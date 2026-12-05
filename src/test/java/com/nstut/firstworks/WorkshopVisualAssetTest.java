@@ -53,14 +53,14 @@ public class WorkshopVisualAssetTest {
     }
 
     @Test
-    public void refractoryBrickItemsUseTransparent64PixelSprites() throws Exception {
+    public void refractoryBrickItemsUseTransparent16PixelSprites() throws Exception {
         for (String name : List.of("unfired_refractory_brick", "refractory_brick")) {
             String model = Files.readString(ASSETS.resolve("models/item/" + name + ".json"));
             assertTrue(model.contains("minecraft:item/generated"), "Brick item should use a sprite: " + name);
             assertTrue(model.contains("firstworks:item/" + name), "Brick item should reference its sprite: " + name);
             var sprite = ImageIO.read(ASSETS.resolve("textures/item/" + name + ".png").toFile());
-            assertTrue(sprite != null && sprite.getWidth() == 64 && sprite.getHeight() == 64,
-                    "Brick sprite must be 64x64: " + name);
+            assertTrue(sprite != null && sprite.getWidth() == 16 && sprite.getHeight() == 16,
+                    "Brick sprite must be 16x16: " + name);
             assertTrue(sprite.getColorModel().hasAlpha() && (sprite.getRGB(0, 0) >>> 24) == 0,
                     "Brick sprite needs a transparent background: " + name);
         }

@@ -1,8 +1,8 @@
 {
   "textures": {
-    "wood": "minecraft:block/oak_planks",
+    "wood": "firstworks:item/primitive_tongs_wood",
     "binding": "minecraft:block/brown_wool",
-    "particle": "minecraft:block/oak_planks"
+    "particle": "#wood"
   },
   "elements": [
     {
