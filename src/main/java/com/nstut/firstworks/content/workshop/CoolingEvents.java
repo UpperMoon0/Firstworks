@@ -5,6 +5,7 @@ import com.nstut.firstworks.registry.ModDataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -70,7 +71,13 @@ public final class CoolingEvents {
     }
     @SubscribeEvent public static void pickup(ItemEntityPickupEvent.Pre e) {
         if (e.getPlayer().level().isClientSide) return;
-        if (!HeatProtection.allow(e.getPlayer(),e.getItemEntity().getItem(),net.minecraft.world.InteractionHand.MAIN_HAND)) e.setCanPickup(TriState.FALSE);
+        if (!HeatProtection.allow(e.getPlayer(),e.getItemEntity().getItem(),InteractionHand.MAIN_HAND)) e.setCanPickup(TriState.FALSE);
+    }
+    @SubscribeEvent public static void afterPickup(ItemEntityPickupEvent.Post e) {
+        var original = e.getOriginalStack();
+        if (e.getCurrentStack().getCount() < original.getCount()) {
+            HeatProtection.wearTongs(e.getPlayer(), original, InteractionHand.MAIN_HAND);
+        }
     }
     @SubscribeEvent public static void departing(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent e) {
         if (e.isCanceled() || e.getEntity().level().isClientSide) return;

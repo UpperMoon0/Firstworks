@@ -37,7 +37,7 @@
     {
       "type": "patchouli:text",
       "title": "Safe Handling",
-      "text": "At 200°C or above, collect hot workpieces with Primitive Tongs in your other hand, or tagged worn heat protection. Tongs use sticks and twine; no copper is required. Wait for cooling if unprotected. Hoppers can still transfer hot items. Creative players are exempt."
+      "text": "At 500°C or hotter by default, use Primitive Tongs in your other hand or wear tagged heat protection. Tongs have 64 durability and wear once per hot stack collected. Craft them from sticks and twine. Hoppers and Creative players can collect hot items freely."
     },
     {
       "type": "patchouli:crafting",

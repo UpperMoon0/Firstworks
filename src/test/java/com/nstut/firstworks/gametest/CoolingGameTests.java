@@ -74,8 +74,11 @@ public final class CoolingGameTests {
         h.assertTrue(pickup.canPickup()==TriState.FALSE,"Unprotected pickup was allowed");
         var simulated=station.getItemHandler(null).extractItem(0,1,true);
         h.assertTrue(!simulated.isEmpty() && !station.getInput().isEmpty(),"Automation simulation changed or rejected hot input");
-        p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
+        var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+        p.setItemInHand(InteractionHand.OFF_HAND,tongs);
         h.assertTrue(station.takeStored(p) && station.getInput().isEmpty(),"Offhand tongs failed to collect");
+        h.assertTrue(tongs.getDamageValue() == 1,"Collecting a hot stack should wear tongs once");
+        h.assertTrue(!station.takeStored(p) && tongs.getDamageValue() == 1,"Empty station collection wore tongs");
         p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
         p.getInventory().add(new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
         h.assertTrue(!HeatProtection.allow(p,item.getItem(),InteractionHand.MAIN_HAND),"Inventory tongs counted as equipped");
@@ -87,6 +90,43 @@ public final class CoolingGameTests {
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,ItemStack.EMPTY);
         p.getAbilities().instabuild=true;
         h.assertTrue(HeatProtection.allow(p,item.getItem(),InteractionHand.MAIN_HAND),"Creative exemption failed");h.succeed();
+    }
+
+    @GameTest(template="empty",timeoutTicks=20)
+    public static void onlySuccessfulProtectedHotPickupsWearTongs(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+        player.setItemInHand(InteractionHand.OFF_HAND,tongs);
+        h.assertTrue(tongs.getMaxDamage() == 64 && tongs.getDamageValue() == 0,"Wrong starting durability");
+
+        var pos = h.absolutePos(POS);
+        var warm = new ItemStack(Items.COPPER_INGOT);
+        ItemHeat.setTemperature(warm,h.getLevel(),499,3600);
+        h.assertTrue(HeatProtection.allow(h.makeMockPlayer(GameType.SURVIVAL),warm,InteractionHand.MAIN_HAND),
+                "Unworkable copper still required heat protection");
+        var warmItem = new ItemEntity(h.getLevel(),pos.getX(),pos.getY(),pos.getZ(),warm);
+        warmItem.playerTouch(player);
+        h.assertTrue(warmItem.isRemoved() && tongs.getDamageValue() == 0,"A warm pickup wore tongs");
+
+        var hot = new ItemStack(Items.COPPER_INGOT,4);
+        ItemHeat.setTemperature(hot,h.getLevel(),500,3600);
+        h.assertTrue(!HeatProtection.allow(h.makeMockPlayer(GameType.SURVIVAL),hot,InteractionHand.MAIN_HAND),
+                "Workable copper was allowed bare-handed");
+        var item = new ItemEntity(h.getLevel(),pos.getX(),pos.getY(),pos.getZ(),hot);
+        item.setPickUpDelay(20);
+        item.playerTouch(player);
+        h.assertTrue(hot.getCount() == 4 && tongs.getDamageValue() == 0,"A delayed pickup wore tongs");
+        item.setNoPickUpDelay();
+        item.playerTouch(player);
+        h.assertTrue(item.isRemoved() && tongs.getDamageValue() == 1,"A hot stack should wear tongs once");
+
+        tongs.setDamageValue(tongs.getMaxDamage() - 1);
+        var last = new ItemStack(Items.COPPER_INGOT);
+        ItemHeat.setTemperature(last,h.getLevel(),600,3600);
+        var lastItem = new ItemEntity(h.getLevel(),pos.getX(),pos.getY(),pos.getZ(),last);
+        lastItem.playerTouch(player);
+        h.assertTrue(lastItem.isRemoved() && player.getOffhandItem().isEmpty(),"The final use did not collect and break the tongs");
+        h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=20)
     public static void explicitProtectionAndAmbientOverridesRemainRespected(GameTestHelper h) {

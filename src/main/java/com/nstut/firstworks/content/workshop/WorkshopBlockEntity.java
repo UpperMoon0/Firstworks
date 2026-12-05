@@ -734,6 +734,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         }
         if (!HeatProtection.allow(player, output, net.minecraft.world.InteractionHand.MAIN_HAND)) return true;
         player.getInventory().placeItemBackInInventory(output.copy());
+        HeatProtection.wearTongs(player, output, net.minecraft.world.InteractionHand.MAIN_HAND);
         output = ItemStack.EMPTY;
         processCancelled = false;
         sync();
@@ -757,6 +758,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
             return false;
         }
         player.getInventory().placeItemBackInInventory(stack.copy());
+        HeatProtection.wearTongs(player, stack, net.minecraft.world.InteractionHand.MAIN_HAND);
         forgeHeat = 0;
         lastForgeAction = "";
         progress = 0;

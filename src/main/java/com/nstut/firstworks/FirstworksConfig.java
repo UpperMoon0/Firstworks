@@ -141,7 +141,7 @@ public final class FirstworksConfig {
             .comment("Require offhand or worn heat protection when manually collecting hot station outputs or dropped items.")
             .define("requireHeatProtection", true);
     public static final ModConfigSpec.IntValue HOT_HANDLING_THRESHOLD = BUILDER
-            .defineInRange("hotHandlingThresholdCelsius", 200, 21, 5000);
+            .defineInRange("hotHandlingThresholdCelsius", 500, 21, 5000);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private FirstworksConfig() {}
