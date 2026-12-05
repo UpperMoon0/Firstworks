@@ -16,6 +16,9 @@ import java.util.*;
 
 /** Reloadable media with stable IDs and deterministic priority/ID selection. */
 public final class CoolingProfiles extends SimpleJsonResourceReloadListener {
+    private static final String SNOW_MEDIUM = "firstworks:snow";
+    private static final String ICE_MEDIUM = "firstworks:ice";
+
     public record Profile(String medium, double multiplier, double endpoint, int priority) {
         public static final Codec<Profile> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("medium").forGetter(Profile::medium),
@@ -28,12 +31,15 @@ public final class CoolingProfiles extends SimpleJsonResourceReloadListener {
                 throw new IllegalArgumentException("Invalid cooling profile");
             if (!medium.equals("air") && ResourceLocation.tryParse(medium) == null) throw new IllegalArgumentException("Invalid medium fluid tag");
         }
+        public boolean solid() { return medium.equals(SNOW_MEDIUM) || medium.equals(ICE_MEDIUM); }
     }
     public record Selected(String id, Profile profile) {}
     public static final CoolingProfiles INSTANCE = new CoolingProfiles();
     private static List<Selected> profiles = List.of();
     private static final Selected AIR = new Selected("firstworks:air",new Profile("air",1,20,0));
     private static final Selected WATER = new Selected("firstworks:water",new Profile("minecraft:water",10,20,0));
+    private static final Selected SNOW = new Selected(SNOW_MEDIUM,new Profile(SNOW_MEDIUM,10,20,0));
+    private static final Selected ICE = new Selected(ICE_MEDIUM,new Profile(ICE_MEDIUM,10,20,0));
     private CoolingProfiles() { super(new Gson(),"firstworks/cooling_profiles"); }
     @Override protected void apply(Map<ResourceLocation,JsonElement> resources, ResourceManager manager, ProfilerFiller profiler) {
         List<Selected> loaded = new ArrayList<>();
@@ -46,9 +52,14 @@ public final class CoolingProfiles extends SimpleJsonResourceReloadListener {
     public static Selected select(FluidState fluid) {
         // Lava is never a coolant even if a datapack puts it in another fluid tag.
         if (fluid.is(net.minecraft.tags.FluidTags.LAVA)) return air();
-        return profiles.stream().filter(s -> !s.profile.medium.equals("air")
+        return profiles.stream().filter(s -> !s.profile.medium.equals("air") && !s.profile.solid()
                 && fluid.is(TagKey.create(Registries.FLUID,ResourceLocation.parse(s.profile.medium))))
                 .findFirst().orElse(fluid.is(net.minecraft.tags.FluidTags.WATER) ? WATER : air());
     }
-    public static Selected air() { return profiles.stream().filter(s -> s.profile.medium.equals("air")).findFirst().orElse(AIR); }
+    private static Selected selectMedium(Selected fallback) {
+        return profiles.stream().filter(s -> s.profile.medium.equals(fallback.profile.medium)).findFirst().orElse(fallback);
+    }
+    public static Selected air() { return selectMedium(AIR); }
+    public static Selected snow() { return selectMedium(SNOW); }
+    public static Selected ice() { return selectMedium(ICE); }
 }

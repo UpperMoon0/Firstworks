@@ -801,17 +801,17 @@ Crucible results eligible for hot forging or `#firstworks:heatable_items` receiv
 
 Air reaches 20°C. The biome provider samples only active hot stacks at their holder/entity/station, at most once per second. Colder biomes accelerate air cooling, warmer biomes slow it, bounded to 0.5–2×. `CoolingSystem.setAmbientProvider` accepts a server-side adapter returning a bounded multiplier; Cold Sweat is not bundled. Dormant storage retains the last sampled profile and cools against world game time. No inventory discovery or chunk loading is performed. A dimension change checkpoints departure temperature before adopting the destination timeline.
 
-Dropped items touching water and the filled interior of water cauldrons cool 10× faster. Holding use on a filled water cauldron immerses the actual held hot stack while target/reach remain valid. Release, look away, empty/remove the cauldron, or change the held stack to stop. Neither physical cooling mode consumes water. Lava always falls back to air. Barrels do not imply immersion.
+Dropped items cool at 10× the base rate while touching water, snow layers, snow blocks, powder snow, or ice blocks tagged `#minecraft:ice`. Water and powder snow cauldrons cool items touching their contents. Quenching leaves the coolant intact. Items in player inventories and hands use ambient cooling. Lava always falls back to air. Barrels do not imply immersion.
 
 ### Cooling medium profiles
 
-Create `data/<namespace>/firstworks/cooling_profiles/<name>.json`. Its resource ID is the stable medium ID referenced by treatments. Profiles select descending priority, then ascending resource ID; the built-ins are `firstworks:air` and `firstworks:water`.
+Create `data/<namespace>/firstworks/cooling_profiles/<name>.json`. Its resource ID is the stable medium ID referenced by treatments. Profiles select descending priority, then ascending resource ID. The built-ins are `firstworks:air`, `firstworks:water`, `firstworks:snow`, and `firstworks:ice`.
 
 ```json
 { "medium": "minecraft:water", "multiplier": 10, "endpoint": 20, "priority": 0 }
 ```
 
-`medium` is `"air"` or a fluid tag ID. `multiplier` must be finite and within 0.01–100; the final multiplier is bounded to that range. `endpoint` is 20–5000°C and cannot raise an item's temperature. Unknown fluids use air. A treatment whose completion threshold is below its medium endpoint is ineligible.
+`medium` is `"air"`, the solid selector `"firstworks:snow"` or `"firstworks:ice"`, or a fluid tag ID. `multiplier` must be finite and within 0.01–100; the final multiplier is bounded to that range. `endpoint` is 20–5000°C and cannot raise an item's temperature. Unknown fluids use air. A treatment whose completion threshold is below its medium endpoint is ineligible.
 
 ### Cooling treatment recipes
 

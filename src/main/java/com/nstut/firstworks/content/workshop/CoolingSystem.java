@@ -61,7 +61,7 @@ public final class CoolingSystem {
         }
         if (temperature > 100 && !medium.profile().medium().equals("air")
                 && old.updatedAt() < level.getGameTime() && old.multiplier() > 1 && old.temperatureCelsius() > temperature)
-            effects(level,pos);
+            effects(level,pos,!medium.profile().solid());
         return stack;
     }
     private static boolean eligible(CoolingRecipe r,ItemStack stack,double temperature,double endpoint) {
@@ -96,7 +96,7 @@ public final class CoolingSystem {
         if (recipe.blockReheating()) stack.set(ModDataComponents.BLOCK_REHEATING.get(),true);
         return stack;
     }
-    private static void effects(Level level,BlockPos pos) {
+    private static void effects(Level level,BlockPos pos,boolean bubbles) {
         if (!(level instanceof ServerLevel server)) return;
         var positions = EFFECTS.computeIfAbsent(level,l -> new HashMap<>());
         long now = level.getGameTime();
@@ -107,7 +107,7 @@ public final class CoolingSystem {
         }
         positions.put(pos.asLong(),now);
         server.sendParticles(ParticleTypes.CLOUD,pos.getX()+0.5,pos.getY()+0.7,pos.getZ()+0.5,3,0.15,0.15,0.15,0.01);
-        server.sendParticles(ParticleTypes.BUBBLE_POP,pos.getX()+0.5,pos.getY()+0.6,pos.getZ()+0.5,2,0.1,0.1,0.1,0.01);
+        if (bubbles) server.sendParticles(ParticleTypes.BUBBLE_POP,pos.getX()+0.5,pos.getY()+0.6,pos.getZ()+0.5,2,0.1,0.1,0.1,0.01);
         level.playSound(null,pos,SoundEvents.FIRE_EXTINGUISH,SoundSource.BLOCKS,0.15f,1.6f);
     }
     private CoolingSystem() {}

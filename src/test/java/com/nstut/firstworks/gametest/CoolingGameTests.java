@@ -13,6 +13,7 @@ import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.material.Fluids;
@@ -152,24 +153,67 @@ public final class CoolingGameTests {
         h.assertTrue(!cancelled.isSheared() && tool.getDamageValue()==8,"Cancelled interaction was processed");h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=40)
-    public static void heldQuenchStartsInTheActualHandAndStopsWithoutExtraCooling(GameTestHelper h) {
-        h.setBlock(POS,Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL,3));
-        var absolute=h.absolutePos(POS);var p=h.makeMockPlayer(GameType.SURVIVAL);
-        p.setPos(absolute.getX()+0.5,absolute.getY()+1.1,absolute.getZ()+0.5);p.setXRot(90);
-        var stack=new ItemStack(Items.COPPER_INGOT);ItemHeat.setTemperature(stack,h.getLevel(),1000,3600);p.setItemInHand(InteractionHand.OFF_HAND,stack);
-        var hit=new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(absolute),net.minecraft.core.Direction.UP,absolute,false);
-        var event=new PlayerInteractEvent.RightClickBlock(p,InteractionHand.OFF_HAND,absolute,hit);CoolingEvents.startQuench(event);
-        h.assertTrue(event.isCanceled() && p.isUsingItem() && p.getUsedItemHand()==InteractionHand.OFF_HAND,"Quench did not start with the actual hand");
-        var tick=new net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Tick(p,stack,72000);CoolingEvents.useTick(tick);
-        h.assertTrue(ItemHeat.coolingRate(stack)>2.9,"Held cauldron use did not adopt water profile");
-        h.runAtTickTime(10,()->{
-            double before=ItemHeat.celsius(stack,h.getLevel());
-            CoolingEvents.stopQuench(new net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Stop(p,stack,71990));
-            h.assertTrue(!p.isUsingItem() && !CoolingEvents.isQuenching(p),"Release did not stop held quenching");
-            h.assertTrue(ItemHeat.celsius(stack,h.getLevel())==before && ItemHeat.coolingRate(stack)<1,"Release restored heat or retained water cooling");
-            h.assertTrue(h.getBlockState(POS).getValue(LayeredCauldronBlock.LEVEL)==3,"Held cooling consumed cauldron water");h.succeed();
+    public static void snowAndIceQuenchDroppedItemsOnContact(GameTestHelper h) {
+        var blocks = new Block[]{
+                Blocks.SNOW, Blocks.SNOW_BLOCK, Blocks.POWDER_SNOW, Blocks.POWDER_SNOW_CAULDRON,
+                Blocks.ICE, Blocks.PACKED_ICE, Blocks.BLUE_ICE, Blocks.ICE
+        };
+        ItemEntity[] items = new ItemEntity[blocks.length];
+        for (int i = 0; i < blocks.length; i++) {
+            var pos = new BlockPos(2 + (i % 3) * 2, 1, 2 + (i / 3) * 2);
+            h.setBlock(pos.below(), Blocks.STONE);
+            h.setBlock(pos, blocks[i]);
+            var absolute = h.absolutePos(pos);
+            var hot = new ItemStack(Items.COPPER_INGOT);
+            ItemHeat.setTemperature(hot, h.getLevel(), 1000, 3600);
+            boolean inside = blocks[i] == Blocks.POWDER_SNOW || blocks[i] == Blocks.POWDER_SNOW_CAULDRON;
+            double height = inside ? 0.4 : i == blocks.length - 1 ? 1.25 : 1.1;
+            var item = new ItemEntity(h.getLevel(), absolute.getX() + 0.5, absolute.getY() + height,
+                    absolute.getZ() + 0.5, hot);
+            item.setNoGravity(inside || i == blocks.length - 1);
+            item.setDeltaMovement(0, 0, 0);
+            h.getLevel().addFreshEntity(item);
+            items[i] = item;
+        }
+        h.runAtTickTime(20, () -> {
+            for (int i = 0; i < items.length; i++) {
+                var stack = items[i].getItem();
+                String expected = i < 4 ? "firstworks:snow" : i < items.length - 1 ? "firstworks:ice" : "firstworks:air";
+                h.assertTrue(stack.get(ModDataComponents.HEAT.get()).medium().equals(expected),
+                        "Incorrect cooling medium for fixture " + i + " (" + blocks[i] + ")");
+                double rate = ItemHeat.coolingRate(stack);
+                h.assertTrue(i == items.length - 1 ? rate < 1 : Math.abs(rate - 3) < 0.0001,
+                        "Cooling rate did not match contact for " + blocks[i]);
+                items[i].discard();
+            }
+            h.assertTrue(h.getBlockState(new BlockPos(2, 1, 4)).is(Blocks.POWDER_SNOW_CAULDRON)
+                    && h.getBlockState(new BlockPos(2, 1, 4)).getValue(LayeredCauldronBlock.LEVEL) == 1,
+                    "Quenching consumed powder snow");
+            h.succeed();
         });
     }
+
+    @GameTest(template="empty",timeoutTicks=20)
+    public static void usingHotItemsOnCoolantsDoesNotStartQuenching(GameTestHelper h) {
+        var hot = new ItemStack(Items.COPPER_INGOT);
+        ItemHeat.setTemperature(hot, h.getLevel(), 1000, 3600);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.OFF_HAND, hot);
+        var absolute = h.absolutePos(POS);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(absolute),
+                net.minecraft.core.Direction.UP, absolute, false);
+        for (var coolant : new Block[]{
+                Blocks.WATER_CAULDRON, Blocks.POWDER_SNOW_CAULDRON, Blocks.SNOW, Blocks.POWDER_SNOW, Blocks.ICE
+        }) {
+            h.setBlock(POS, coolant);
+            var event = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.OFF_HAND, absolute, hit);
+            NeoForge.EVENT_BUS.post(event);
+            h.assertTrue(!event.isCanceled() && !player.isUsingItem() && ItemHeat.coolingRate(hot) < 1,
+                    "Using a hot item started quenching on " + coolant);
+        }
+        h.succeed();
+    }
+
     @GameTest(template="empty",timeoutTicks=20)
     public static void crucibleNonePolicyLeavesEligibleOutputCold(GameTestHelper h) {
         h.setBlock(POS,ModBlocks.CRUCIBLE_FURNACE.get());WorkshopBlockEntity furnace=h.getBlockEntity(POS);

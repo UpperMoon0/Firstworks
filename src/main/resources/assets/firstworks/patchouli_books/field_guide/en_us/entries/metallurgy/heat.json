@@ -32,7 +32,7 @@
     {
       "type": "patchouli:text",
       "title": "Quenching",
-      "text": "Dropped hot items in water or the filled part of a water cauldron cool ten times faster by default. Hold use on a filled water cauldron with a hot workpiece; release or look away to stop. This physical cooling does not consume water and does not turn copper into annealed copper."
+      "text": "Drop hot items onto snow or ice, into water, or into a cauldron with water or powder snow to cool them at ten times the base rate. Quenching leaves the coolant intact. Held items cool in the air."
     },
     {
       "type": "patchouli:text",
