@@ -137,7 +137,7 @@ Major progression systems can be individually enabled or disabled, including tex
 
 Run `./gradlew build` (or `gradlew.bat build` on Windows). The compiled JAR is output to `build/libs/`.
 
-CI additionally runs the NeoForge GameTest server to exercise progression and workshop behavior.
+NsTut-CICD owns the Firstworks Jenkins pipelines. Jenkins runs the standalone and BucketLib GameTests before an approved build can ship to GitHub Releases and CurseForge. Changes to `CURSEFORGE.md` on `main` update the CurseForge project description independently of file releases.
 
 ---
 
