@@ -23,6 +23,30 @@
       "type": "patchouli:text",
       "title": "Units and Settings",
       "text": "Client heatTemperatureUnit selects CELSIUS, FAHRENHEIT, or KELVIN for item tooltips, Jade, and JEI. All gameplay temperatures remain Celsius. Server settings control crucible ceilings, heating/cooling rates, Bellows hold/decay/cooldown, hunger cost, and item maxima."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Hot Castings",
+      "text": "Crucible outputs leave at actual furnace temperature, capped by their material maximum. Waiting outputs cool. Extraction, hoppers, breaking the station, and dropping never reheat them."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quenching",
+      "text": "Drop hot items onto snow or ice, into water, or into a cauldron with water or powder snow to cool them at ten times the base rate. Quenching leaves the coolant intact. Held items cool in the air."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Safe Handling",
+      "text": "At 500°C or hotter by default, use Primitive Tongs in your other hand or wear tagged heat protection. Tongs have 64 durability and wear once per hot stack collected. Craft them from sticks and twine. Hoppers and Creative players can collect hot items freely."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:primitive_tongs"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ambient Cooling",
+      "text": "Colder biomes speed up air cooling; warm biomes slow it. Items keep their last sampled rate while stored. enableAmbientCooling and requireHeatProtection default to true and can each be disabled in server config. The terminal baseline remains 20°C."
     }
   ]
 }

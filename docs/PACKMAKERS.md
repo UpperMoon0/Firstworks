@@ -30,8 +30,9 @@ This document is the authoritative technical reference for modpack developers an
 
 Starting in **0.0.11**, Firstworks registers all gameplay options as a **`SERVER`** configuration. This ensures that gameplay-authoritative rules, progression toggles, durations, and yield multipliers are automatically synchronized from dedicated servers to connected clients (and reflected accurately in client guides such as JEI and Jade).
 
-- **Modpack Default Path**: `defaultconfigs/firstworks-server.toml`
-- **Per-World Path**: `saves/<world>/serverconfig/firstworks-server.toml`
+- Use `config/firstworks-server.toml` in the game or dedicated-server directory for instance-wide settings.
+- For a world override, use `saves/<world>/serverconfig/firstworks-server.toml` in singleplayer or `<level-name>/serverconfig/firstworks-server.toml` on a dedicated server.
+- Pack defaults in `defaultconfigs/firstworks-server.toml` seed new config files. See [NeoForge configuration types](https://docs.neoforged.net/docs/1.21.1/misc/config/#configuration-types).
 
 ### Configuration Options Table
 
@@ -46,6 +47,9 @@ Starting in **0.0.11**, Firstworks registers all gameplay options as a **`SERVER
 | `enableMasonryProgression` | Boolean | `true` | `true / false` | Requires brick molding, firing, wet mortar mixing, and mortar-bound brick blocks. |
 | `enableGrainProgression` | Boolean | `true` | `true / false` | When enabled, rewrites the winning `minecraft:bread`, `minecraft:cookie`, and `minecraft:cake` recipes to require `#c:doughs/wheat` / `#c:flours/wheat`. When disabled, Firstworks leaves those recipe IDs untouched so vanilla or another datapack/mod can own them. |
 | `enablePrimitiveCopperProgression` | Boolean | `true` | `true / false` | When enabled, removes the six vanilla raw/ore copper smelting and blasting recipe IDs. When disabled, Firstworks leaves the winning vanilla/datapack recipes untouched while keeping its copper workshop mechanics available. |
+| `enableAmbientCooling` | Boolean | `true` | `true / false` | Scale air cooling by biome temperature. |
+| `requireHeatProtection` | Boolean | `true` | `true / false` | Require equipped protection to collect hot workpieces by hand. |
+| `hotHandlingThresholdCelsius` | Integer | `500` | `21–5000` | First temperature in °C at which manual collection and dropped-item pickup require protection. |
 | `rainFillsBarrels` | Boolean | `true` | `true / false` | Allows rain to gradually fill open barrels with water during precipitation events. |
 | `rainFillAmount` | Integer | `100` | `1 – 4000` | Millibuckets of water gathered per precipitation event. |
 | `charcoalCarbonizeDuration` | Integer | `6000` | `20 – 72000` | Ticks required for a sealed mound to carbonize (default: 5 minutes / 6000 ticks). |
@@ -792,3 +796,51 @@ For a custom knife, put this in `data/firstworks/tags/item/primitive_knives.json
 ```
 
 Jade reports input/output fluid names and individual amounts alongside shared capacity. Containers drain output first, then input; an incompatible or too-small output amount can prevent filling even when total volume is high. Failed manual transfers consume the click to prevent accidental placement, and display a throttled recovery hint. Creative generic extraction retains the held stack and returns one filled container to inventory (or drops it when inventory is full); creative pouring retains its filled container.
+
+## Cooling and hot handling (0.0.17)
+
+Crucible results eligible for hot forging or `#firstworks:heatable_items` receive actual station temperature, capped by the item maximum. `result_heat` defaults to `"station"`; `"none"` preserves the recipe result's original state. `required_temperature` remains a processing threshold. No new annealing or alloy conversion is bundled.
+
+The default handling cutoff is 500°C, the default minimum for copper forging. It applies to manual Firstworks station collection and dropped-item pickup. Existing server configs keep their saved cutoff. To adopt the new default on an existing instance, set `hotHandlingThresholdCelsius = 500` in the active server config. During ordinary collection, equip Primitive Tongs in the off-hand or wear armor tagged `#firstworks:heat_protection`. Tongs use two sticks and twine, have 64 durability, and wear once per successful hot stack when equipped and heat protection is required. Creative players and automated transfers are exempt. Third-party menus are outside this enforcement contract.
+
+Air reaches 20°C. The biome provider samples only active hot stacks at their holder/entity/station, at most once per second. Colder biomes accelerate air cooling, warmer biomes slow it, bounded to 0.5–2×. `CoolingSystem.setAmbientProvider` accepts a server-side adapter returning a bounded multiplier; Cold Sweat is not bundled. Dormant storage retains the last sampled profile and cools against world game time. No inventory discovery or chunk loading is performed. A dimension change checkpoints departure temperature before adopting the destination timeline.
+
+Dropped items cool at 10× the base rate while in water, on snow layers, snow blocks or ice tagged `#minecraft:ice`, or inside powder snow. Water and powder snow cauldrons cool items touching their contents. Quenching leaves the coolant intact. Items in player inventories and hands use air cooling. Lava falls back to air. Barrels do not imply immersion.
+
+### Cooling medium profiles
+
+Create `data/<namespace>/firstworks/cooling_profiles/<name>.json`. Its resource ID is the stable medium ID referenced by treatments. Profiles select descending priority, then ascending resource ID. The built-ins are `firstworks:air`, `firstworks:water`, `firstworks:snow`, and `firstworks:ice`.
+
+```json
+{ "medium": "minecraft:water", "multiplier": 10, "endpoint": 20, "priority": 0 }
+```
+
+`medium` is `"air"`, the solid selector `"firstworks:snow"` or `"firstworks:ice"`, or a fluid tag ID. `multiplier` must be finite and within 0.01–100; the final multiplier is bounded to that range. `endpoint` is 20–5000°C and cannot raise an item's temperature. Unknown fluids use air. A treatment whose completion threshold is below its medium endpoint is ineligible.
+
+### Cooling treatment recipes
+
+Use the selected profile's resource ID in the recipe's `medium` field. The built-in IDs for snow and ice treatments are `firstworks:snow` and `firstworks:ice`. Powder snow cauldrons use the snow profile. A recipe keyed to `firstworks:water` still requires that profile.
+
+Register recipes under `data/<namespace>/recipe/<name>.json`, or use KubeJS `ServerEvents.recipes(event => event.custom({...}).id('pack:quench'))` with the same JSON. Standard KubeJS removal/reload conventions apply. Media profiles are datapack resources rather than recipes.
+
+```json
+{
+  "type": "firstworks:cooling_treatment",
+  "ingredient": { "item": "minecraft:iron_ingot" },
+  "input_count": 1,
+  "medium": "firstworks:water",
+  "minimum_entry_temperature": 900,
+  "completion_temperature": 100,
+  "marker": "pack:quenched",
+  "block_reheating": false,
+  "priority": 0
+}
+```
+
+An optional `result` uses the normal ItemStack schema. The input stack must contain an integer number of recipe batches, and the complete output must fit one stack. This prevents remainder loss or overflow in inventories and item entities. The optional `preserve_forge_progress` defaults to false: material transformations reject partly forged workpieces unless a pack explicitly declares compatibility. Unrelated input components survive transformation; explicit output components override them, while heat and supported forge progress remain authoritative. `excluded_marker` rejects an already marked item. `block_reheating=true` permanently forbids Firstworks heating; ordinary physical water cooling never adds this restriction.
+
+Selection is deterministic by descending recipe priority, then ascending ID. One selected recipe ID, completion threshold, medium, and finished state remain latched through transfers, splitting, save/load, and recipe reload. A disappeared ID never selects a replacement midway through cooling. Revalidation prevents changed input/count from being consumed. Completion happens at an observed server boundary, never in tooltips or simulated automation. Reheating starts a new selection unless a persistent restriction forbids it. Chemical coolant/reagent consumption is deferred; infinite world water does not satisfy a finite-fluid recipe.
+
+Legacy tick-only and Celsius heat components remain readable. New saved profile fields default to ordinary air. Existing cold outputs are not retroactively heated. Cold normalization removes only transient thermal bookkeeping; forge progress, names, damage, markers, and restrictions survive.
+
+Tagged shears use NeoForge 1.21.1 `Tags.Items.TOOLS_SHEAR` (`#c:tools/shear`). Vanilla and tagged modded shears preserve fleece color/yield, actual hand, and one durability charge. Primitive knife handling retains its existing eight-point durability cost and takes priority for dual-tag tools. Cancelled interactions and downstream shearing cannot produce a second transaction.
