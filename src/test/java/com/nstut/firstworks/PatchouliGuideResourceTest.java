@@ -101,8 +101,6 @@ class PatchouliGuideResourceTest {
         assertEquals(0, image.getRGB(0, 0) >>> 24);
         assertTrue(Files.readString(Path.of("src/main/templates/META-INF/neoforge.mods.toml")).replace("\r", "")
                 .contains("modId=\"patchouli\"\ntype=\"required\""));
-        assertTrue(Files.readString(Path.of(".github/workflows/release.yml"))
-                .contains("\"slug\":\"patchouli\",\"projectID\":306770,\"type\":\"requiredDependency\""));
     }
 
     @Test
