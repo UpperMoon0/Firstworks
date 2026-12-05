@@ -101,7 +101,7 @@ Both stations burn fuel continuously using native Minecraft furnace durations, i
 
 Heatable item tooltips use one line: `Heat: 798°C - Workable ~28s`. Time is the remaining forging window while cooling, rather than time until cold. Warm and cold items omit the forging timer; no extra reheating instruction is shown. Temperature is stored in Celsius with a 20°C ambient baseline. Forge recipes set minimum_temperature; copper defaults to 500°C. heat_ticks controls cooling duration. Item maxima do not rescale already-hot items. Server config `defaultMaxHeatCelsius` supplies the default maximum (1000°C); `itemMaxHeatCelsius` accepts entries such as `minecraft:copper_ingot=1100` or `othermod:metal=1450`. Copper billets and ingots default to 1100°C, iron ingots to 1250°C, and gold ingots to 1000°C. These settings apply only to items that are heatable through a forge recipe or the heatable-item tag.
 
-Crucible castings leave at the furnace's actual temperature and cool while waiting. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Air cooling adapts to biome warmth. Manual collection at 500°C or hotter requires Primitive Tongs in your other hand or tagged worn heat protection by default. Tongs use sticks and twine and have 64 durability, with one point spent per hot stack collected. `enableAmbientCooling` and `requireHeatProtection` both default to true and can be disabled independently. Datapacks and KubeJS can define cooling treatments and persistent markers. See the [Packmaker Guide](docs/PACKMAKERS.md#cooling-and-hot-handling-0017).
+Crucible castings leave at the furnace's actual temperature and cool while waiting. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Held workpieces cool in air. By default, use Primitive Tongs in your off-hand or wear tagged heat protection to collect station outputs or pick up dropped stacks at 500°C or hotter. Tongs have 64 durability and take one point of wear per successful hot stack. See the [Packmaker Guide](docs/PACKMAKERS.md#cooling-and-hot-handling-0017) for cooling settings and datapack or KubeJS treatments.
 
 Client config `heatTemperatureUnit` in `firstworks-client.toml` accepts `CELSIUS` (default), `FAHRENHEIT`, or `KELVIN`. Conversion happens automatically, including the cold baseline; it never changes item heat or forge readiness.
 
@@ -127,11 +127,9 @@ For full JSON schemas, supported ranges, public tags, progression toggles, and K
 
 ## Configuration
 
-Firstworks uses **`SERVER`** configuration so gameplay options synchronize to multiplayer clients:
-- Modpack defaults: `defaultconfigs/firstworks-server.toml`
-- Per-world settings: `saves/<world>/serverconfig/firstworks-server.toml`
+Firstworks uses **`SERVER`** configuration so gameplay options synchronize to multiplayer clients. Edit `config/firstworks-server.toml` in the game or dedicated-server directory. A file of the same name in the world's `serverconfig` folder overrides it. Packs can seed new config files with `defaultconfigs/firstworks-server.toml`.
 
-Major progression systems can be individually enabled or disabled, including textile, masonry, grain, tool-binding, and primitive-copper progression. See the [Packmaker Guide](docs/PACKMAKERS.md) for the complete configuration table and defaults.
+Major progression systems can be individually enabled or disabled, including textile, masonry, grain, tool-binding, and primitive-copper progression. See the [Packmaker Guide](docs/PACKMAKERS.md) for configuration options and defaults.
 
 ---
 

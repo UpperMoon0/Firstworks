@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Cast",
-      "text": "Use three Raw Copper, a reusable fired Casting Mold, native furnace fuel, and explicit ignition. Blow Bellows to raise the ceiling from 800°C to 1150°C. At 1085°C or hotter, the Crucible Furnace casts one Copper Billet after 240 active ticks."
+      "text": "Load three Raw Copper, a reusable fired Casting Mold, and fuel. Ignite the Crucible Furnace and blow the Bellows to raise its ceiling from 800°C to 1150°C. At 1085°C or hotter, the cast takes 240 active ticks. Equip Primitive Tongs in your off-hand to collect the hot billet."
     },
     {
       "type": "patchouli:text",
