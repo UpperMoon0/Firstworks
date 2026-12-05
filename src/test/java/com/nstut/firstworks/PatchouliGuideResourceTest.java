@@ -96,8 +96,7 @@ class PatchouliGuideResourceTest {
                 ROOT.resolve("assets/firstworks/models/item/field_guide.json"))).getAsJsonObject();
         assertEquals("firstworks:item/field_guide", model.getAsJsonObject("textures").get("layer0").getAsString());
         var image = javax.imageio.ImageIO.read(ROOT.resolve("assets/firstworks/textures/item/field_guide.png").toFile());
-        assertEquals(16, image.getWidth());
-        assertEquals(16, image.getHeight());
+        assertEquals(64, image.getWidth()); assertEquals(64, image.getHeight());
         assertTrue(image.getColorModel().hasAlpha());
         assertEquals(0, image.getRGB(0, 0) >>> 24);
         assertTrue(Files.readString(Path.of("src/main/templates/META-INF/neoforge.mods.toml")).replace("\r", "")
