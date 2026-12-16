@@ -276,7 +276,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         int heat = ItemHeat.remaining(input, level);
         boolean burning = tickFire();
         if (burning) {
-            if (capacity > 0) {
+            if (capacity > 0 && !CoolingTreatmentState.blocksReheating(input)) {
                 double maximum = HeatTemperature.maximum(input);
                 double rate = (maximum - ThermalModel.AMBIENT) / (FirstworksConfig.KILN_HEATING_TICKS.get() * (double) input.getCount());
                 ItemHeat.setTemperature(input, level, ThermalModel.approach(ItemHeat.celsius(input, level), maximum,
@@ -564,14 +564,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         if (input.isEmpty()) return incoming.copyWithCount(count);
         ItemStack combined = input.copyWithCount(input.getCount() + count);
         if (station().equals(WorkshopRecipe.STONE_ANVIL)) {
-            double temperature = Math.min(ItemHeat.celsius(input, level), ItemHeat.celsius(incoming, level));
-            ItemHeat first = input.get(ModDataComponents.HEAT.get()), second = incoming.get(ModDataComponents.HEAT.get());
-            combined.remove(ModDataComponents.HEAT.get());
-            var treatment = combined.get(ModDataComponents.COOLING_TREATMENT.get());
-            if (first != null && second != null && temperature > ThermalModel.AMBIENT) {
-                ItemHeat.setTemperature(combined, level, temperature, Math.min(first.capacity(), second.capacity()));
-                if (treatment != null && !treatment.recipe().isEmpty()) combined.set(ModDataComponents.COOLING_TREATMENT.get(),treatment);
-            }
+            ItemHeat.combine(combined, incoming, level);
         }
         return combined;
     }
@@ -720,9 +713,13 @@ public final class WorkshopBlockEntity extends BlockEntity {
         var before = allStacks().stream().map(ItemStack::copy).toList();
         boolean processing = running || progress > 0 || processCancelled;
         var previousRecipe = processing ? activeRecipeId() : Optional.<ResourceLocation>empty();
-        // Burning kiln input has a net heating curve, not a cooling medium transition.
-        if (!station().equals(WorkshopRecipe.KILN) || burnTicks <= 0)
+        // Resolve a threshold crossed in storage before reheating can clear the latch.
+        // Ordinary burning inputs retain their net heating curve. Locked ones cool in air.
+        var treatment = input.get(ModDataComponents.COOLING_TREATMENT.get());
+        if (!station().equals(WorkshopRecipe.KILN) || burnTicks <= 0 || CoolingTreatmentState.blocksReheating(input)
+                || (treatment != null && treatment.due(ItemHeat.celsius(input, level)))) {
             input = CoolingSystem.observe(input, level, worldPosition, CoolingProfiles.air());
+        }
         catalyst = CoolingSystem.observe(catalyst, level, worldPosition, CoolingProfiles.air());
         fuel = CoolingSystem.observe(fuel, level, worldPosition, CoolingProfiles.air());
         output = CoolingSystem.observe(output, level, worldPosition, CoolingProfiles.air());

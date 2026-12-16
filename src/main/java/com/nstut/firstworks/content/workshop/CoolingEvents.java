@@ -60,7 +60,14 @@ public final class CoolingEvents {
     @SubscribeEvent public static void itemTick(EntityTickEvent.Post e) {
         if (!(e.getEntity() instanceof ItemEntity item) || item.level().isClientSide || !item.getItem().has(ModDataComponents.HEAT.get())) return;
         var pos=item.blockPosition();
-        item.setItem(CoolingSystem.observe(item.getItem(),item.level(),pos,droppedCoolant(item,item.level(),pos)));
+        var current = item.getItem();
+        var updated = CoolingSystem.observe(current.copy(), item.level(), pos, droppedCoolant(item, item.level(), pos));
+        // Compare raw components: normal stacking comparisons can erase expired heat
+        // on the live stack before SynchedEntityData sees the change.
+        if (updated.getItem() != current.getItem() || updated.getCount() != current.getCount()
+                || !current.getComponents().equals(updated.getComponents())) {
+            item.setItem(updated);
+        }
     }
     @SubscribeEvent public static void playerTick(PlayerTickEvent.Post e) {
         var p=e.getEntity();

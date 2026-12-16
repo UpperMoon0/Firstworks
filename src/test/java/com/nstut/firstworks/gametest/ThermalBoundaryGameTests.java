@@ -1,0 +1,147 @@
+package com.nstut.firstworks.gametest;
+
+import com.nstut.firstworks.Firstworks;
+import com.nstut.firstworks.content.workshop.*;
+import com.nstut.firstworks.registry.ModBlocks;
+import com.nstut.firstworks.registry.ModDataComponents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(Firstworks.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class ThermalBoundaryGameTests {
+    private static final BlockPos POS = new BlockPos(3, 1, 3);
+
+    private static ItemStack quench(GameTestHelper h, ItemStack stack) {
+        return CoolingSystem.observe(stack, h.getLevel(), h.absolutePos(POS),
+                CoolingProfiles.select(Fluids.WATER.defaultFluidState()));
+    }
+
+    @GameTest(template = "empty")
+    public static void transformationChecksInheritedLimitAtEntryAndCompletion(GameTestHelper h) {
+        var limited = new ItemStack(Items.EMERALD, 2);
+        limited.set(DataComponents.MAX_STACK_SIZE, 2);
+        ItemHeat.setTemperature(limited, h.getLevel(), 900, 3600);
+        var changed = limited.copy();
+        changed.set(DataComponents.MAX_STACK_SIZE, 4);
+        var valid = changed.copy();
+        quench(h, limited);
+        quench(h, changed);
+        quench(h, valid);
+        h.assertTrue(limited.get(ModDataComponents.COOLING_TREATMENT.get()).recipe().isEmpty(),
+                "An impossible transformation claimed the batch");
+        h.assertTrue(!changed.get(ModDataComponents.COOLING_TREATMENT.get()).recipe().isEmpty(),
+                "Valid treatment was not selected");
+        changed.set(DataComponents.MAX_STACK_SIZE, 2);
+        h.runAtTickTime(5, () -> {
+            for (var input : new ItemStack[]{limited, changed}) {
+                var result = quench(h, input);
+                h.assertTrue(result.is(Items.EMERALD) && result.getCount() == 2 && result.getMaxStackSize() == 2
+                        && !result.has(ModDataComponents.THERMAL_MARKER.get()), "Overflow consumed or changed input");
+            }
+            var result = quench(h, valid);
+            h.assertTrue(result.is(Items.GOLD_NUGGET) && result.getCount() == 4 && result.getMaxStackSize() == 4,
+                    "Exact fit was rejected");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void explicitResultLimitOverridesInheritedLimit(GameTestHelper h) {
+        var input = new ItemStack(Items.LAPIS_LAZULI, 2);
+        input.set(DataComponents.MAX_STACK_SIZE, 2);
+        ItemHeat.setTemperature(input, h.getLevel(), 900, 3600);
+        quench(h, input);
+        h.runAtTickTime(5, () -> {
+            var result = quench(h, input);
+            h.assertTrue(result.is(Items.GOLD_NUGGET) && result.getCount() == 4 && result.getMaxStackSize() == 4,
+                    "Explicit result components did not override the input limit");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void burningKilnCompletesOverdueTreatmentBeforeHeating(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.KILN.get());
+        WorkshopBlockEntity kiln = h.getBlockEntity(POS);
+        kiln.insertFuel(new ItemStack(Items.COAL), false);
+        h.assertTrue(kiln.ignite(), "Kiln did not ignite");
+        var hot = new ItemStack(Items.COPPER_INGOT);
+        ItemHeat.setTemperature(hot, h.getLevel(), 900, 3600);
+        quench(h, hot);
+        h.runAtTickTime(5, () -> {
+            h.assertTrue(ItemHeat.celsius(hot, h.getLevel()) < 899 && kiln.insert(hot, false), "Expected overdue input");
+        });
+        h.runAtTickTime(10, () -> {
+            var input = kiln.getInput();
+            h.assertTrue(CoolingTreatmentState.blocksReheating(input)
+                    && input.get(ModDataComponents.COOLING_TREATMENT.get()).finished()
+                    && ItemHeat.celsius(input, h.getLevel()) <= 885, "Burning kiln bypassed cooling lock");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void lockedAssemblyRetainsLowerHeatWithoutPermittingReheat(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.STONE_ANVIL.get());
+        WorkshopBlockEntity anvil = h.getBlockEntity(POS);
+        for (int temperature : new int[]{900, 800}) {
+            var part = new ItemStack(Items.PRISMARINE_SHARD);
+            ItemHeat.setTemperature(part, h.getLevel(), temperature, 1200);
+            part.set(ModDataComponents.BLOCK_REHEATING.get(), true);
+            h.assertTrue(anvil.insert(part, false), "Assembly rejected matching locked components");
+        }
+        var batch = anvil.getInput();
+        ItemHeat.setTemperature(batch, h.getLevel(), 1000, 1200);
+        h.assertTrue(batch.getCount() == 2 && CoolingTreatmentState.blocksReheating(batch)
+                && ItemHeat.celsius(batch, h.getLevel()) == 800, "Incorrect locked batch heat");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void droppedProfileChangesDirtyEntityDataOnce(GameTestHelper h) {
+        h.setBlock(POS, Blocks.WATER);
+        var pos = h.absolutePos(POS);
+        var hot = new ItemStack(Items.COPPER_INGOT);
+        ItemHeat.setTemperature(hot, h.getLevel(), 900, 3600);
+        var entity = new ItemEntity(h.getLevel(), pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, hot);
+        var event = new EntityTickEvent.Post(entity);
+        entity.getEntityData().packDirty();
+        CoolingEvents.itemTick(event);
+        h.assertTrue(entity.getItem().get(ModDataComponents.HEAT.get()).medium().equals("firstworks:water")
+                && entity.getEntityData().isDirty(), "Water profile was not synchronized");
+        entity.getEntityData().packDirty();
+        CoolingEvents.itemTick(event);
+        h.assertTrue(!entity.getEntityData().isDirty(), "Unchanged profile caused redundant synchronization");
+        h.setBlock(POS, Blocks.AIR);
+        CoolingEvents.itemTick(event);
+        h.assertTrue(entity.getEntityData().isDirty(), "Leaving water was not synchronized");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void dormantNetherStorageNormalizesOnlyExpiredHeat(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        h.assertTrue(nether != null, "Nether fixture missing");
+        var stored = new ItemStack(Items.COPPER_INGOT);
+        var plain = stored.copy();
+        ItemHeat.setTemperature(stored, nether, 900, 1);
+        h.assertTrue(!ItemStack.isSameItemSameComponents(plain, stored), "Hot ingot merged");
+        h.runAtTickTime(5, () -> {
+            h.assertTrue(ItemHeat.celsius(stored, nether) == 20 && ItemStack.isSameItemSameComponents(stored, plain),
+                    "Cold Nether ingot did not merge");
+            h.succeed();
+        });
+    }
+}

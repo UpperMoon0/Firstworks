@@ -48,13 +48,11 @@ public final class CoolingSystem {
                     .orElseGet(() -> new CoolingTreatmentState(medium.id(),"",20,false));
             stack.set(ModDataComponents.COOLING_TREATMENT.get(),state);
         }
-        boolean finished = state != null && !state.finished() && !state.recipe().isEmpty()
-                && temperature <= state.completion();
-        if (finished) {
+        if (state != null && state.due(temperature)) {
             var latched = state;
             var recipe = level.getRecipeManager().getAllRecipesFor(ModRecipes.COOLING_TYPE.get()).stream()
                     .filter(h -> h.id().toString().equals(latched.recipe())).findFirst();
-            if (recipe.isPresent()) stack = apply(recipe.get().value(),stack);
+            if (recipe.isPresent()) stack = candidate(recipe.get().value(), stack).orElse(stack);
             stack.set(ModDataComponents.COOLING_TREATMENT.get(),new CoolingTreatmentState(state.medium(),state.recipe(),state.completion(),true));
         }
         if (temperature <= 20) {
@@ -74,38 +72,37 @@ public final class CoolingSystem {
             effects(level,pos,!medium.profile().solid());
         return stack;
     }
-    private static boolean eligible(CoolingRecipe r,ItemStack stack,double temperature,double endpoint) {
-        if (!r.ingredient().test(stack) || stack.getCount() % r.count() != 0 || temperature < r.minimumEntry()
-                || r.completion() < endpoint || r.excludedMarker().filter(m -> m.equals(stack.get(ModDataComponents.THERMAL_MARKER.get()))).isPresent()) return false;
-        if (r.result().isPresent()) {
-            if (stack.has(ModDataComponents.FORGE_PROGRESS.get()) && !r.preserveForgeProgress()) return false;
-            var result = r.result().get();
-            return (long)result.getCount() * (stack.getCount() / r.count()) <= result.getMaxStackSize();
-        }
-        return true;
+    private static boolean eligible(CoolingRecipe recipe, ItemStack stack, double temperature, double endpoint) {
+        return temperature >= recipe.minimumEntry() && recipe.completion() >= endpoint
+                && candidate(recipe, stack).isPresent();
     }
-    private static ItemStack apply(CoolingRecipe recipe,ItemStack stack) {
-        // Revalidate count and input identity after transfers/splits; a stale selection never consumes a partial batch.
-        if (!recipe.ingredient().test(stack) || stack.getCount() % recipe.count() != 0
-                || recipe.excludedMarker().isPresent() && recipe.excludedMarker().get().equals(stack.get(ModDataComponents.THERMAL_MARKER.get()))) return stack;
+
+    // Build on a detached stack at selection and again at completion. Transfers or a
+    // datapack reload can change the inputs or the effective output limit in between.
+    private static Optional<ItemStack> candidate(CoolingRecipe recipe, ItemStack input) {
+        if (!recipe.ingredient().test(input) || input.getCount() % recipe.count() != 0
+                || recipe.excludedMarker().filter(m -> m.equals(input.get(ModDataComponents.THERMAL_MARKER.get()))).isPresent()) {
+            return Optional.empty();
+        }
+        ItemStack output;
         if (recipe.result().isPresent()) {
-            if (stack.has(ModDataComponents.FORGE_PROGRESS.get()) && !recipe.preserveForgeProgress()) return stack;
+            var progress = input.get(ModDataComponents.FORGE_PROGRESS.get());
+            if (progress != null && !recipe.preserveForgeProgress()) return Optional.empty();
             var result = recipe.result().get();
-            int count = result.getCount() * (stack.getCount()/recipe.count());
-            if (count > result.getMaxStackSize()) return stack;
-            // Preserve unrelated input components, then apply explicit output components.
-            var replacement = stack.transmuteCopy(result.getItem(),count);
-            var heat = stack.get(ModDataComponents.HEAT.get());
-            var progress = stack.get(ModDataComponents.FORGE_PROGRESS.get());
-            replacement.applyComponents(result.getComponentsPatch());
-            replacement.set(ModDataComponents.HEAT.get(),heat);
-            if (progress != null) replacement.set(ModDataComponents.FORGE_PROGRESS.get(),progress);
-            stack = replacement;
+            long count = (long) result.getCount() * (input.getCount() / recipe.count());
+            if (count > Integer.MAX_VALUE) return Optional.empty();
+            output = input.transmuteCopy(result.getItem(), (int) count);
+            output.applyComponents(result.getComponentsPatch());
+            output.set(ModDataComponents.HEAT.get(), input.get(ModDataComponents.HEAT.get()));
+            if (progress != null) output.set(ModDataComponents.FORGE_PROGRESS.get(), progress);
+        } else {
+            output = input.copy();
         }
-        if (recipe.marker().isPresent()) stack.set(ModDataComponents.THERMAL_MARKER.get(),recipe.marker().get());
-        if (recipe.blockReheating()) stack.set(ModDataComponents.BLOCK_REHEATING.get(),true);
-        return stack;
+        recipe.marker().ifPresent(marker -> output.set(ModDataComponents.THERMAL_MARKER.get(), marker));
+        if (recipe.blockReheating()) output.set(ModDataComponents.BLOCK_REHEATING.get(), true);
+        return output.getCount() <= output.getMaxStackSize() ? Optional.of(output) : Optional.empty();
     }
+
     private static void effects(Level level,BlockPos pos,boolean bubbles) {
         if (!(level instanceof ServerLevel server)) return;
         var positions = EFFECTS.computeIfAbsent(level,l -> new HashMap<>());

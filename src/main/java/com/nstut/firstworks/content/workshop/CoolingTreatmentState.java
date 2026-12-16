@@ -13,5 +13,9 @@ public record CoolingTreatmentState(String medium, String recipe, double complet
             Codec.doubleRange(20, 5000).fieldOf("completion").forGetter(CoolingTreatmentState::completion),
             Codec.BOOL.fieldOf("finished").forGetter(CoolingTreatmentState::finished)
     ).apply(i, CoolingTreatmentState::new));
+    public boolean due(double temperature) {
+        return !finished && !recipe.isEmpty() && temperature <= completion;
+    }
+
     public static boolean blocksReheating(ItemStack stack) { return Boolean.TRUE.equals(stack.get(ModDataComponents.BLOCK_REHEATING.get())); }
 }

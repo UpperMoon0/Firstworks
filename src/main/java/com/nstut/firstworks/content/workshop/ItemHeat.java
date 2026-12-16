@@ -5,6 +5,10 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.nstut.firstworks.registry.ModDataComponents;
 import com.nstut.firstworks.registry.ModRecipes;
 import com.nstut.firstworks.registry.ModTags;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -90,6 +94,23 @@ public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatu
         if (stack.isEmpty() || level == null || capacity <= 0 || !Double.isFinite(temperature)
                 || CoolingTreatmentState.blocksReheating(stack)) return;
         stack.remove(ModDataComponents.COOLING_TREATMENT.get());
+        writeTemperature(stack, level, temperature, capacity);
+    }
+
+    // Assembly can only lower the batch temperature. Preserve treatment state and
+    // permanent restrictions without going through the deliberate reheating path.
+    static void combine(ItemStack combined, ItemStack incoming, Level level) {
+        ItemHeat first = combined.get(ModDataComponents.HEAT.get());
+        ItemHeat second = incoming.get(ModDataComponents.HEAT.get());
+        double lower = Math.min(celsius(combined, level), celsius(incoming, level));
+        if (first == null || second == null || lower <= ThermalModel.AMBIENT) {
+            combined.remove(ModDataComponents.HEAT.get());
+            return;
+        }
+        writeTemperature(combined, level, lower, Math.min(first.capacity, second.capacity));
+    }
+
+    private static void writeTemperature(ItemStack stack, Level level, double temperature, int capacity) {
         int maximum = HeatTemperature.maximum(stack);
         double actual = Math.max(ThermalModel.AMBIENT, Math.min(maximum, temperature));
         int remaining = (int) Math.ceil((actual - ThermalModel.AMBIENT) / (maximum - ThermalModel.AMBIENT) * capacity);
@@ -139,11 +160,28 @@ public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatu
      * Hot stacks and all other components (especially forging progress) remain distinct.
      */
     public static void normalizeForComparison(ItemStack first, ItemStack second) {
+        if (!ModDataComponents.HEAT.isBound()) return;
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        Level level = server != null && server.isSameThread() ? server.overworld() : clientLevel.get();
-        if (level == null || !ModDataComponents.HEAT.isBound()) return;
-        clearExpired(first, level);
-        clearExpired(second, level);
+        if (server != null && server.isSameThread()) {
+            clearStoredHeat(first, server);
+            clearStoredHeat(second, server);
+        } else {
+            Level level = clientLevel.get();
+            clearExpired(first, level);
+            clearExpired(second, level);
+        }
+    }
+
+    private static void clearStoredHeat(ItemStack stack, MinecraftServer server) {
+        var heat = stack.get(ModDataComponents.HEAT.get());
+        if (heat == null) return;
+        if (heat.dimension.isEmpty()) {
+            clearExpired(stack, server.overworld()); // Legacy timestamps have no dimension.
+            return;
+        }
+        // Unknown or unloaded dimensions have no reliable clock. Keep the saved state.
+        var id = ResourceLocation.tryParse(heat.dimension);
+        if (id != null) clearExpired(stack, server.getLevel(ResourceKey.create(Registries.DIMENSION, id)));
     }
 
     public static void copy(ItemStack source, ItemStack target, Level level) {

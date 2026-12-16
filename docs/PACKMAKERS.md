@@ -826,7 +826,7 @@ Register recipes under `data/<namespace>/recipe/<name>.json`, or use KubeJS `Ser
 ```json
 {
   "type": "firstworks:cooling_treatment",
-  "ingredient": { "item": "minecraft:iron_ingot" },
+  "ingredient": { "item": "minecraft:copper_ingot" },
   "input_count": 1,
   "medium": "firstworks:water",
   "minimum_entry_temperature": 900,
@@ -837,7 +837,9 @@ Register recipes under `data/<namespace>/recipe/<name>.json`, or use KubeJS `Ser
 }
 ```
 
-An optional `result` uses the normal ItemStack schema. The input stack must contain an integer number of recipe batches, and the complete output must fit one stack. This prevents remainder loss or overflow in inventories and item entities. The optional `preserve_forge_progress` defaults to false: material transformations reject partly forged workpieces unless a pack explicitly declares compatibility. Unrelated input components survive transformation; explicit output components override them, while heat and supported forge progress remain authoritative. `excluded_marker` rejects an already marked item. `block_reheating=true` permanently forbids Firstworks heating; ordinary physical water cooling never adds this restriction.
+To try this recipe in standalone Firstworks, heat a copper ingot to at least 900°C in a lit kiln. Allow some extra heat for the trip to the water. Drop the ingot into water while it is still at or above 900°C. Once the server selects the treatment, continuous immersion is optional. You can pick the ingot up with tongs and let it cool more slowly in air. The next server observation at or below 100°C applies the marker, even outside the water. Reheating before completion clears the pending selection. A kiln resolves an already completed cooldown before it can add heat.
+
+An optional `result` uses the normal ItemStack schema. The input stack must contain an integer number of recipe batches, and the complete output must fit one stack after inheriting input components and applying explicit result components. Firstworks checks the effective stack limit at selection and completion. If it no longer fits, the input remains intact and no treatment effects are applied. This prevents remainder loss or overflow in inventories and item entities. The optional `preserve_forge_progress` defaults to false: material transformations reject partly forged workpieces unless a pack explicitly declares compatibility. Unrelated input components survive transformation; explicit output components override them, while heat and supported forge progress remain authoritative. `excluded_marker` rejects an already marked item. `block_reheating=true` permanently forbids Firstworks heating; ordinary physical water cooling never adds this restriction.
 
 Selection is deterministic by descending recipe priority, then ascending ID. One selected recipe ID, completion threshold, medium, and finished state remain latched through transfers, splitting, save/load, and recipe reload. A disappeared ID never selects a replacement midway through cooling. Revalidation prevents changed input/count from being consumed. Completion happens at an observed server boundary, never in tooltips or simulated automation. Reheating starts a new selection unless a persistent restriction forbids it. Chemical coolant/reagent consumption is deferred; infinite world water does not satisfy a finite-fluid recipe.
 
