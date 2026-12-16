@@ -41,6 +41,18 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 @EventBusSubscriber(modid = Firstworks.MOD_ID)
 public final class GameplayEvents {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void allowProtectedRetrieval(PlayerInteractEvent.RightClickBlock event) {
+        if (event.isCanceled() || !event.getUseBlock().isDefault()
+                || event.getHand() != InteractionHand.MAIN_HAND || !event.getItemStack().isEmpty()
+                || !event.getEntity().isSecondaryUseActive()
+                || !event.getEntity().getOffhandItem().is(ModTags.HEAT_PROTECTION)) return;
+        if (event.getLevel().getBlockState(event.getPos()).getBlock()
+                instanceof com.nstut.firstworks.content.workshop.WorkshopBlock) {
+            event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
+        }
+    }
+
     @SubscribeEvent
     public static void allowAnvilHammerControls(PlayerInteractEvent.RightClickBlock event) {
         if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof com.nstut.firstworks.content.workshop.StoneAnvilBlock

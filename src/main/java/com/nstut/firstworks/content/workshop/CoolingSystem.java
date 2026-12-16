@@ -23,6 +23,16 @@ public final class CoolingSystem {
         return Double.isFinite(value) ? Math.max(0.5,Math.min(2,value)) : 1;
     }
     public static ItemStack observe(ItemStack stack,Level level,BlockPos pos,CoolingProfiles.Selected medium) {
+        return observe(stack, level, pos, medium, level.getGameTime() % 20 == 0);
+    }
+
+    // Inventory ticks have their own cadence. Always sample the carrier's current biome.
+    public static ItemStack carried(ItemStack stack, Level level, BlockPos pos) {
+        return observe(stack, level, pos, CoolingProfiles.air(), true);
+    }
+
+    private static ItemStack observe(ItemStack stack, Level level, BlockPos pos, CoolingProfiles.Selected medium,
+                                     boolean sampleAmbient) {
         if (level.isClientSide || stack.isEmpty() || !stack.has(ModDataComponents.HEAT.get())) return stack;
         final ItemStack input = stack;
         var old = stack.get(ModDataComponents.HEAT.get());
@@ -53,7 +63,7 @@ public final class CoolingSystem {
         } else {
             double multiplier = medium.profile().multiplier();
             if (medium.profile().medium().equals("air")) {
-                if (level.getGameTime()%20==0 || !old.medium().equals(medium.id())
+                if (sampleAmbient || !old.medium().equals(medium.id())
                         || !old.dimension().equals(level.dimension().location().toString())) multiplier *= ambientMultiplier(level,pos);
                 else multiplier = old.multiplier();
             }

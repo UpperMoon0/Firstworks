@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,7 +67,7 @@ public final class CoolingEvents {
         if (p.level().isClientSide || p.tickCount%20!=0) return;
         for(int i=0;i<p.getInventory().getContainerSize();i++) {
             var stack=p.getInventory().getItem(i);
-            if (stack.has(ModDataComponents.HEAT.get())) p.getInventory().setItem(i,CoolingSystem.observe(stack,p.level(),p.blockPosition(),CoolingProfiles.air()));
+            if (stack.has(ModDataComponents.HEAT.get())) p.getInventory().setItem(i,CoolingSystem.carried(stack, p.level(), p.blockPosition()));
         }
     }
     @SubscribeEvent public static void pickup(ItemEntityPickupEvent.Pre e) {
@@ -76,7 +77,18 @@ public final class CoolingEvents {
     @SubscribeEvent public static void afterPickup(ItemEntityPickupEvent.Post e) {
         var original = e.getOriginalStack();
         if (e.getCurrentStack().getCount() < original.getCount()) {
-            HeatProtection.wearTongs(e.getPlayer(), original, InteractionHand.MAIN_HAND);
+            var player = e.getPlayer();
+            HeatProtection.wearTongs(player, original, InteractionHand.MAIN_HAND);
+            if (!original.has(ModDataComponents.HEAT.get())) return;
+            // Post fires after vanilla splits/merges the stack. Only update inventory copies,
+            // leaving any uncollected portion of the entity in its actual coolant.
+            var inventory = player.getInventory();
+            for (int i = 0; i < inventory.getContainerSize(); i++) {
+                var stack = inventory.getItem(i);
+                if (ItemStack.isSameItemSameComponents(stack, original)) {
+                    inventory.setItem(i, CoolingSystem.carried(stack, player.level(), player.blockPosition()));
+                }
+            }
         }
     }
     @SubscribeEvent public static void departing(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent e) {

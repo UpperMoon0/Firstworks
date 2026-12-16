@@ -93,7 +93,8 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         }
         var unit = com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get();
         if (WorkshopRecipe.KILN.equals(station) || WorkshopRecipe.CRUCIBLE_FURNACE.equals(station))
-            tooltip.add(Component.translatable("jade.firstworks.workshop.temperature",
+            tooltip.add(Component.translatable(WorkshopRecipe.KILN.equals(station)
+                            ? "jade.firstworks.kiln.temperature" : "jade.firstworks.workshop.temperature",
                     unit.format(data.getDouble("Temperature")), unit.format(data.getDouble("MaxTemperature"))).withStyle(ChatFormatting.GOLD));
         if (data.getInt("BurnTicks") > 0) tooltip.add(Component.translatable("jade.firstworks.workshop.burn_time",
                 (data.getInt("BurnTicks") + 19) / 20).withStyle(ChatFormatting.GOLD));
@@ -101,10 +102,18 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
                 .withStyle(ChatFormatting.YELLOW));
         if (data.getBoolean("Heatable")) {
             float heat = data.getFloat("Heat");
-            tooltip.add(Component.translatable("heat.firstworks." + data.getString("HeatState"))
+            String item = data.getString(data.contains(OUTPUT) ? OUTPUT : INPUT);
+            tooltip.add(Component.translatable("jade.firstworks.workshop.item_temperature",
+                    Component.translatable(item), unit.format(data.getDouble("ItemTemperature")),
+                    Component.translatable("warm".equals(data.getString("HeatState"))
+                            ? "jade.firstworks.workshop.warm" : "heat.firstworks." + data.getString("HeatState")))
                     .withStyle("workable".equals(data.getString("HeatState")) ? ChatFormatting.GOLD : heat > 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
         }
         if (data.getBoolean("NeedsProtection")) tooltip.add(Component.translatable("jade.firstworks.heat_protection").withStyle(ChatFormatting.YELLOW));
+        else if (data.getBoolean("Heatable") && (data.contains(OUTPUT) || WorkshopRecipe.KILN.equals(station)
+                || WorkshopRecipe.STONE_ANVIL.equals(station))) {
+            tooltip.add(Component.translatable("jade.firstworks.workshop.safe").withStyle(ChatFormatting.GREEN));
+        }
         if (data.contains(OUTPUT)) {
             tooltip.add(Component.translatable("hint.firstworks.collect"));
             return;

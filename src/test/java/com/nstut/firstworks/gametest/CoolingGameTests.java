@@ -27,6 +27,131 @@ import java.util.Objects;
 @PrefixGameTestTemplate(false)
 public final class CoolingGameTests {
     private static final BlockPos POS=new BlockPos(3,1,3);
+    @GameTest(template = "empty")
+    public static void sneakRetrievalWithTongsUsesServerDispatch(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.STONE_ANVIL.get());
+        WorkshopBlockEntity anvil = h.getBlockEntity(POS);
+        var player = new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(),
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "HotSmith"));
+        var hot = new ItemStack(ModItems.ANNEALED_COPPER_BILLET.get());
+        ItemHeat.setTemperature(hot, h.getLevel(), 900, 3600);
+        anvil.insert(hot, false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.STONE_HAMMER.get()));
+        h.assertTrue(anvil.forge(player, "flatten"), "Unable to start billet");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+        player.setShiftKeyDown(true);
+        var pos = anvil.getBlockPos();
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
+                net.minecraft.core.Direction.UP, pos, false);
+        var result = player.gameMode.useItemOn(player, h.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(result.consumesAction() && anvil.getInput().isEmpty() && tongs.getDamageValue() == 1
+                && player.getMainHandItem().has(ModDataComponents.FORGE_PROGRESS.get()), "Sneak retrieval failed");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void fullInventoryLeavesBothStationSlotsAndLastTongsUseIntact(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.KILN.get());
+        WorkshopBlockEntity kiln = h.getBlockEntity(POS);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+        tongs.setDamageValue(tongs.getMaxDamage() - 1);
+        player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+        for (int i = 0; i < player.getInventory().items.size(); i++)
+            player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+        var hot = new ItemStack(Items.COPPER_INGOT);
+        ItemHeat.setTemperature(hot, h.getLevel(), 900, 3600);
+        var regs = h.getLevel().registryAccess();
+        var tag = kiln.saveWithoutMetadata(regs);
+        tag.put("Input", hot.save(regs));
+        tag.put("Output", hot.save(regs));
+        kiln.loadWithComponents(tag, regs);
+        kiln.takeStored(player);
+        kiln.takeOutput(player);
+        h.assertTrue(!kiln.getInput().isEmpty() && !kiln.getOutput().isEmpty() && !tongs.isEmpty(), "Full inventory lost work or tongs");
+        player.getInventory().setItem(1, ItemStack.EMPTY);
+        kiln.takeOutput(player);
+        h.assertTrue(kiln.getOutput().isEmpty() && tongs.isEmpty() && player.getInventory().getItem(1).is(Items.COPPER_INGOT),
+                "Last tongs use must transfer exactly once");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void inventorySamplesAmbientOffWorldBoundary(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var hot = new ItemStack(Items.COPPER_INGOT);
+        ItemHeat.setTemperature(hot, level, 900, 3600);
+        var air = CoolingProfiles.air();
+        ItemHeat.profile(hot, level, 5, 20, air.id());
+        player.setItemInHand(InteractionHand.MAIN_HAND, hot);
+        h.succeedWhen(() -> {
+            h.assertTrue(level.getGameTime() % 20 != 0, "Waiting for an offset tick");
+            player.tickCount = 20;
+            CoolingEvents.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
+            double rate = player.getMainHandItem().get(ModDataComponents.HEAT.get()).multiplier();
+            h.assertTrue(rate == CoolingSystem.ambientMultiplier(level, player.blockPosition()), "Stale biome rate");
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void waterPickupThenImmediateStorage(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
+        var level = h.getLevel();
+        var hot = new ItemStack(Items.COPPER_INGOT);
+        ItemHeat.setTemperature(hot, level, 900, 3600);
+        CoolingSystem.observe(hot, level, h.absolutePos(POS), water());
+        var item = new ItemEntity(level, 0, 0, 0, hot);
+        h.setBlock(POS, Blocks.CHEST);
+        net.minecraft.world.level.block.entity.ChestBlockEntity chest = h.getBlockEntity(POS);
+        h.runAtTickTime(4, () -> {
+            double before = ItemHeat.celsius(item.getItem(), level);
+            item.playerTouch(player);
+            chest.setItem(0, player.getInventory().removeItemNoUpdate(0));
+            var stored = chest.getItem(0);
+            h.assertTrue(item.isRemoved() && stored.is(Items.COPPER_INGOT)
+                    && stored.get(ModDataComponents.HEAT.get()).medium().equals(CoolingProfiles.air().id())
+                    && Math.abs(ItemHeat.celsius(stored, level) - before) < 0.001, "Pickup lost the coolant timeline");
+        });
+        h.runAtTickTime(24, () -> {
+            h.assertTrue(ItemHeat.celsius(chest.getItem(0), level) > 870, "Chest retained water cooling");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void transformedChargeCannotInheritProgress(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.CRUCIBLE_FURNACE.get());
+        WorkshopBlockEntity furnace = h.getBlockEntity(POS);
+        var level = h.getLevel();
+        var input = new ItemStack(Items.IRON_NUGGET, 2);
+        ItemHeat.setTemperature(input, level, 900, 400);
+        CoolingSystem.observe(input, level, furnace.getBlockPos(), water());
+        var regs = level.registryAccess();
+        var tag = furnace.saveWithoutMetadata(regs);
+        tag.put("Input", input.save(regs));
+        tag.putInt("Progress", 7);
+        tag.putBoolean("Running", true);
+        furnace.loadWithComponents(tag, regs);
+        var original = furnace.activeRecipe().orElseThrow().id();
+        h.runAtTickTime(1, () -> {
+            h.assertTrue(furnace.getProgress() == 7 && furnace.isRunning(), "Same recipe lost progress");
+            // Advance past completion without relying on local biome temperature.
+            var charge = furnace.getInput();
+            var heat = charge.get(ModDataComponents.HEAT.get());
+            charge.set(ModDataComponents.HEAT.get(), new ItemHeat(heat.ticks(), heat.capacity(),
+                    level.getGameTime(), 790, heat.maximumCelsius()));
+            WorkshopBlockEntity.serverTick(level, furnace.getBlockPos(), furnace.getBlockState(), furnace);
+            h.assertTrue(furnace.getInput().is(Items.GOLD_NUGGET)
+                    && !original.equals(furnace.activeRecipe().orElseThrow().id())
+                    && furnace.getProgress() == 0 && !furnace.isRunning(), "New recipe inherited progress");
+            h.succeed();
+        });
+    }
+
     private static CoolingProfiles.Selected water() { return CoolingProfiles.select(Fluids.WATER.defaultFluidState()); }
     @GameTest(template="empty",timeoutTicks=35)
     public static void switchingMediaAndDuplicateObservationsNeverRestoreHeat(GameTestHelper h) {

@@ -1,0 +1,104 @@
+package com.nstut.firstworks;
+
+import com.nstut.firstworks.content.MortarGrindingRecipe;
+import com.nstut.firstworks.content.SpinningRecipe;
+import com.nstut.firstworks.content.barrel.BarrelRecipe;
+import com.nstut.firstworks.content.brick_mold.BrickMoldingRecipe;
+import com.nstut.firstworks.content.workshop.WorkshopRecipe;
+import com.nstut.firstworks.registry.ModItems;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.*;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.*;
+
+@GameTestHolder(Firstworks.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class ProgressionGameTests {
+    @GameTest(template = "empty")
+    public static void furnaceReachableWithEitherMasonrySetting(GameTestHelper h) {
+        // Isolate each configuration from previous rewrites and other running GameTests.
+        var level = h.getLevel();
+        var baseline = new ArrayList<RecipeHolder<?>>(level.getRecipeManager().getRecipes());
+        var furnace = ResourceLocation.withDefaultNamespace("furnace");
+        var bricks = ResourceLocation.withDefaultNamespace("bricks");
+        baseline.removeIf(r -> r.id().equals(furnace) || r.id().equals(bricks));
+        var vanilla = new ShapedRecipe("", CraftingBookCategory.MISC,
+                ShapedRecipePattern.of(Map.of('#', Ingredient.of(Items.COBBLESTONE)), "###", "# #", "###"),
+                new ItemStack(Items.FURNACE));
+        baseline.add(new RecipeHolder<>(furnace, vanilla));
+        baseline.add(new RecipeHolder<>(bricks, new ShapedRecipe("", CraftingBookCategory.BUILDING,
+                ShapedRecipePattern.of(Map.of('#', Ingredient.of(Items.BRICK)), "##", "##"), new ItemStack(Items.BRICKS))));
+        for (boolean masonry : List.of(false, true)) {
+            for (boolean copper : List.of(false, true)) {
+                var manager = new RecipeManager(level.registryAccess());
+                manager.replaceRecipes(baseline);
+                ToolBindingRecipes.rewrite(manager, false, false, true, masonry, false, copper, false);
+                h.assertTrue(manager.byKey(bricks).isEmpty() == masonry
+                        && manager.byKey(Firstworks.id("mortar_bound_brick_block")).isPresent() == masonry,
+                        "Wrong brick route");
+                checkRoute(h, manager, copper);
+            }
+        }
+        h.succeed();
+    }
+
+    // Check ingredient reachability in dependency order. Basic gathering, crafting table,
+    // wood conversion, water, spider string and mining supply the repeatable inputs.
+    private static void checkRoute(GameTestHelper h, RecipeManager manager, boolean copper) {
+        Set<Item> available = new HashSet<>(List.of(Items.OAK_LOG, Items.OAK_PLANKS, Items.OAK_SLAB, Items.STICK,
+                Items.FLINT, Items.STRING, Items.ROTTEN_FLESH, ModItems.PLANT_FIBRE.get()));
+        Set<String> fluids = new HashSet<>();
+        for (String path : List.of("crude_cordage", "flint_knife", "flint_pickaxe", "fire_starter", "rope",
+                "minecraft:campfire", "barrel", "unfired_clay_bucket", "fire_clay_bucket", "mix_mortar",
+                "brick_mold", "mold_unfired_clay_brick", "fire_clay_brick", "mortar_and_pestle_cobblestone",
+                "grind_grog", "refractory_clay", "mold_unfired_refractory_brick", "campfire_refractory_brick",
+                "pottery_wheel", "wheel_crucible", "wheel_casting_mold", "wheel_tuyere", "campfire_crucible",
+                "campfire_casting_mold", "campfire_tuyere", "crucible_furnace", "kiln", "stone_anvil", "stone_hammer",
+                "hand_spindle", "ret_plant_fibre", "spin_twine", "primitive_tongs", "recover_raw_hide",
+                "soak_raw_hide", "scraped_hide", "brew_tannin_solution", "tan_scraped_hide",
+                "campfire_leather_from_tannin_soaked_hide", "heavy_leather", "bellows", "furnace_cast_copper",
+                "campfire_anneal_copper", "anvil_work_copper", "copper_fasteners")) {
+            var id = path.contains(":") ? ResourceLocation.parse(path) : Firstworks.id(path);
+            var recipe = manager.byKey(id).orElseThrow(() -> new AssertionError("Missing " + id)).value();
+            var needs = new ArrayList<>(recipe.getIngredients());
+            if (recipe instanceof BrickMoldingRecipe mold) needs.add(mold.ingredient());
+            if (recipe instanceof MortarGrindingRecipe mortar) needs.add(mortar.ingredient());
+            if (recipe instanceof SpinningRecipe spinning) needs.add(spinning.ingredient());
+            if (recipe instanceof BarrelRecipe barrel) {
+                needs.add(barrel.ingredient());
+                h.assertTrue(fluids.contains(barrel.fluid().asString()), "Unavailable fluid for " + id);
+                if (barrel.outputFluidAmount() > 0) fluids.add(barrel.outputFluid().toString());
+            }
+            if (recipe instanceof WorkshopRecipe workshop) {
+                needs.add(workshop.ingredient());
+                workshop.catalyst().ifPresent(needs::add);
+            }
+            for (var ingredient : needs) {
+                h.assertTrue(ingredient.isEmpty() || available.stream().map(ItemStack::new).anyMatch(ingredient::test),
+                        "Unavailable input for " + id + " " + Arrays.toString(ingredient.getItems()));
+            }
+            var result = recipe.getResultItem(h.getLevel().registryAccess());
+            if (!result.isEmpty()) available.add(result.getItem());
+            if (result.is(ModItems.FLINT_KNIFE.get())) available.add(ModItems.TREE_BARK.get());
+            if (result.is(ModItems.FLINT_PICKAXE.get())) available.addAll(List.of(Items.COBBLESTONE, Items.COAL,
+                    Items.SAND, Items.CLAY_BALL, Items.RAW_COPPER));
+            if (result.is(ModItems.CLAY_BUCKET.get())) fluids.add("minecraft:water");
+        }
+        h.assertTrue(available.contains(ModItems.COPPER_FASTENERS.get()), "No fasteners");
+        var grid = new ArrayList<>(Collections.nCopies(9, new ItemStack(Items.COBBLESTONE)));
+        for (boolean fastener : List.of(false, true)) {
+            grid.set(4, fastener ? new ItemStack(ModItems.COPPER_FASTENERS.get()) : ItemStack.EMPTY);
+            var input = CraftingInput.of(3, 3, grid);
+            boolean crafted = manager.getRecipeFor(RecipeType.CRAFTING, input, h.getLevel())
+                    .map(holder -> holder.value().assemble(input, h.getLevel().registryAccess()).is(Items.FURNACE)).orElse(false);
+            h.assertTrue(crafted == (copper == fastener), "Wrong furnace gate");
+        }
+    }
+}

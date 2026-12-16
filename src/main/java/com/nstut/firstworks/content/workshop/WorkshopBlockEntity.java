@@ -718,14 +718,39 @@ public final class WorkshopBlockEntity extends BlockEntity {
     private void observeCooling() {
         if (allStacks().stream().noneMatch(s -> s.has(ModDataComponents.HEAT.get()))) return;
         var before = allStacks().stream().map(ItemStack::copy).toList();
+        boolean processing = running || progress > 0 || processCancelled;
+        var previousRecipe = processing ? activeRecipeId() : Optional.<ResourceLocation>empty();
         // Burning kiln input has a net heating curve, not a cooling medium transition.
         if (!station().equals(WorkshopRecipe.KILN) || burnTicks <= 0)
             input = CoolingSystem.observe(input, level, worldPosition, CoolingProfiles.air());
         catalyst = CoolingSystem.observe(catalyst, level, worldPosition, CoolingProfiles.air());
         fuel = CoolingSystem.observe(fuel, level, worldPosition, CoolingProfiles.air());
         output = CoolingSystem.observe(output, level, worldPosition, CoolingProfiles.air());
+        if (processing && !previousRecipe.equals(activeRecipeId())) {
+            processCancelled = false;
+            resetProcessingIfRecipeChanged(INPUT_SLOT, previousRecipe);
+        }
         var after = allStacks();
         for (int i = 0; i < before.size(); i++) if (!ItemStack.matches(before.get(i), after.get(i))) { sync(); break; }
+    }
+
+    // placeItemBackInInventory drops overflow. Keep a whole workpiece at the station
+    // unless vanilla can fit it in main inventory or merge it into the offhand.
+    private static boolean canCollect(Player player, ItemStack stack) {
+        int remaining = stack.getCount();
+        var inventory = player.getInventory();
+        int limit = inventory.getMaxStackSize(stack);
+        for (var slot : inventory.items) {
+            if (slot.isEmpty()) remaining -= limit;
+            else if (slot.isStackable() && ItemStack.isSameItemSameComponents(slot, stack))
+                remaining -= Math.max(0, limit - slot.getCount());
+            if (remaining <= 0) return true;
+        }
+        var offhand = player.getOffhandItem();
+        if (offhand.isStackable() && ItemStack.isSameItemSameComponents(offhand, stack)
+                && remaining <= limit - offhand.getCount()) return true;
+        player.displayClientMessage(Component.translatable("hint.firstworks.inventory_full"), true);
+        return false;
     }
 
     public boolean takeOutput(Player player) {
@@ -733,6 +758,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
             return false;
         }
         if (!HeatProtection.allow(player, output, net.minecraft.world.InteractionHand.MAIN_HAND)) return true;
+        if (!canCollect(player, output)) return true;
         player.getInventory().placeItemBackInInventory(output.copy());
         HeatProtection.wearTongs(player, output, net.minecraft.world.InteractionHand.MAIN_HAND);
         output = ItemStack.EMPTY;
@@ -743,7 +769,9 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
     public boolean takeStored(Player player) {
         ItemStack candidate = !catalyst.isEmpty() ? catalyst : !input.isEmpty() ? input : fuel;
+        if (candidate.isEmpty()) return false;
         if (!HeatProtection.allow(player, candidate, net.minecraft.world.InteractionHand.MAIN_HAND)) return true;
+        if (!canCollect(player, candidate)) return true;
         ItemStack stack;
         if (!catalyst.isEmpty()) {
             stack = catalyst;

@@ -38,7 +38,7 @@ public final class FirstworksConfig {
 
     public static final ModConfigSpec.BooleanValue ENABLE_MASONRY_PROGRESSION = BUILDER
             .comment("Require configurable-press unfired brick molding, brick firing, barrel mortar, and mortar-bound brick blocks for masonry.",
-                    "Disable this to retain vanilla brick progression while keeping Firstworks masonry items available.",
+                    "Disable to keep vanilla brick recipes. Molding, firing and mortar remain available for copper workshops.",
                     "Changing this option requires a datapack reload or game restart.")
             .define("enableMasonryProgression", true);
 
@@ -53,7 +53,7 @@ public final class FirstworksConfig {
     public static final ModConfigSpec.BooleanValue ENABLE_PRIMITIVE_COPPER_PROGRESSION = BUILDER
             .comment("Remove vanilla copper smelting/blasting routes so copper ingots must pass through Firstworks primitive casting,",
                     "annealing, and Stone Anvil work. Require a Copper Fastener in the furnace recipe.",
-                    "Disable this to leave the winning vanilla/datapack copper smelting and blasting recipes untouched while keeping",
+                    "Disable this to retain pack furnace crafting and copper smelting/blasting recipes while keeping",
                     "all Firstworks copper workshop recipes, items, and stations available.",
                     "Changing this option requires a datapack reload or game restart.")
             .define("enablePrimitiveCopperProgression", true);

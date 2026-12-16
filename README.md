@@ -52,7 +52,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Annealing**: Anneal cast billets on a campfire. Heat the annealed billet in a Kiln and forge an ingot, then forge eight Copper Fasteners from the ingot. Surround one fastener with eight stone crafting materials to unlock the vanilla furnace.
 - **Stone Anvil**: Manually work annealed billets with a hammer into vanilla Copper Ingots.
 - **Downstream Copper**: Copper Ingots feed Copper Fasteners and the Copper Knife.
-- **Pack Control**: `enablePrimitiveCopperProgression` can restore vanilla/datapack copper smelting while leaving the Firstworks workshop mechanics available.
+- **Pack Control** — By default, `enablePrimitiveCopperProgression` replaces the winning `minecraft:furnace` recipe with the fastener recipe and removes the six vanilla copper smelting and blasting IDs. Switch it off to retain pack recipes at those IDs. Disable `enableMasonryProgression` to retain vanilla brick recipes instead of requiring mortar-bound brick blocks. Molds, firing and wet mortar stay available either way. Reload datapacks or restart after changing either setting. Existing furnaces keep working. [Recipe IDs and migration](docs/PACKMAKERS.md#primitive-progression-and-integration)
 
 ### 🪨 Quern Workstation
 - **Bulk Milling**: Load grain, minerals, pigments, or pack-defined ingredients into the central feed eye.
