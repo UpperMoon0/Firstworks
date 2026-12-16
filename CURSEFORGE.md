@@ -22,7 +22,7 @@ Barrels anchor tanning, fibre retting, mortar mixing, tannin brewing, and other 
 
 Gather Plant Fibre, twist Crude Cordage, ret better fibres, and spin Twine with the Hand Spindle. Wooden Looms turn Twine or String into Cloth through visible manual shuttle work. Sheep provide color-aware Raw Fleece that can be washed into Clean Wool for textile progression.
 
-Animals provide Raw Hide instead of ready-made leather. Soak, scrape, tan, and dry hides through a visible multi-step workflow. Heavy Leather extends that chain into tougher workshop components such as Bellows.
+Animals provide Raw Hide. Seal eight Rotten Flesh with 1000 mB of water in a Barrel for five minutes to recover one Raw Hide. Soak, scrape, tan and dry hides from either source to make Leather. Heavy Leather extends that chain into tougher workshop components such as Bellows.
 
 Primitive Flint, Bone and Copper Knives support fibre gathering and hide work.
 
@@ -51,13 +51,13 @@ Wet Mortar remains the primitive binder for structural brick construction.
 
 ## Primitive copperworking
 
-Copper now has a complete optional primitive workshop route before mature foundry machinery:
+Craft **Primitive Tongs** from two sticks and one Twine before you start. By default, collecting workpieces at 500°C or hotter requires tongs in your offhand or tagged protective armor. Keep your main hand empty when collecting from a station.
 
-1. Load raw copper into the **Crucible Furnace** with a reusable Casting Mold.
+1. Load three Raw Copper into the **Crucible Furnace** with a reusable Casting Mold.
 2. Load coal or charcoal and ignite the fuel.
 3. Work adjacent **Bellows** to provide the airflow required for processing.
-4. Cast a Copper Billet.
-5. Anneal the billet on a campfire and reheat it in a Kiln.
+4. Collect the Cast Copper Billet.
+5. Anneal the billet on a campfire and heat it in a lit Kiln until its tooltip says **Workable**.
 6. Work the annealed billet on a **Stone Anvil** with a hammer to produce a vanilla Copper Ingot.
 7. Reheat the ingot and forge eight Copper Fasteners. Surround one fastener with eight cobblestone to craft a furnace.
 
@@ -71,7 +71,7 @@ Mill wheat into Flour (`#c:flours/wheat`), knead Wheat Dough (`#c:doughs/wheat`)
 
 - Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). By default, craft each Ground Ochre into one vanilla Red Dye for normal coloring. Packs may override these recipes.
 
-The construction chain also includes Lime and Plaster, including reversible Plaster Blocks for early finished building surfaces.
+Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. For one Lime, crush four matching eggs once in the Mortar and Pestle, grind for 16 ticks, then fire the Crushed Eggshells. Use Lime to make Plaster and reversible Plaster Blocks.
 
 ## Earthen charcoal mounds
 

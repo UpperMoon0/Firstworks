@@ -71,13 +71,15 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Physical Charcoal Piles**: Finished mounds replace logs bottom-up with layered Charcoal Pile blocks storing charcoal directly in-world.
 
 ### 🧱 Lime & Plaster Construction
-- Smelt calcite into Lime, combine it into Plaster, and craft reversible Plaster Blocks for an early construction-material loop.
+- Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. For one Lime, crush four matching eggs once in the Mortar and Pestle, grind for 16 ticks, then fire the Crushed Eggshells.
+- Make Plaster with Lime, sand and a Water Clay Bucket. Craft four Plaster into a Plaster Block or break the block down again in the crafting grid.
 
 ### 📦 Woven Baskets
 - 9-slot primitive storage crafted from woven fibres, with hopper and automation support.
 
 ### 🥩 Data-Driven Animal Materials & Hide Tanning
 - Vertebrate animals drop bones and raw hide from customizable animal material profiles.
+- Seal eight Rotten Flesh with 1000 mB of water in a Barrel for five minutes to recover one Raw Hide.
 - Soak Raw Hides, scrape them with primitive knives, brew Tannin Solution from tree bark, tan scraped hides, and dry them into Leather or Heavy Leather progression materials.
 
 ### 🕯️ Other Early Survival Pieces
@@ -101,7 +103,7 @@ Both stations burn fuel continuously using native Minecraft furnace durations, i
 
 Heatable item tooltips use one line: `Heat: 798°C - Workable ~28s`. Time is the remaining forging window while cooling, rather than time until cold. Warm and cold items omit the forging timer; no extra reheating instruction is shown. Temperature is stored in Celsius with a 20°C ambient baseline. Forge recipes set minimum_temperature; copper defaults to 500°C. heat_ticks controls cooling duration. Item maxima do not rescale already-hot items. Server config `defaultMaxHeatCelsius` supplies the default maximum (1000°C); `itemMaxHeatCelsius` accepts entries such as `minecraft:copper_ingot=1100` or `othermod:metal=1450`. Copper billets and ingots default to 1100°C, iron ingots to 1250°C, and gold ingots to 1000°C. These settings apply only to items that are heatable through a forge recipe or the heatable-item tag.
 
-Crucible castings leave at the furnace's actual temperature and cool while waiting. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Held workpieces cool in air. By default, use Primitive Tongs in your off-hand or wear tagged heat protection to collect station outputs or pick up dropped stacks at 500°C or hotter. Tongs have 64 durability and take one point of wear per successful hot stack. See the [Packmaker Guide](docs/PACKMAKERS.md#cooling-and-hot-handling-0017) for cooling settings and datapack or KubeJS treatments.
+Crucible castings leave at the furnace's actual temperature and cool while waiting. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Held workpieces cool in air. By default, use Primitive Tongs in your off-hand or wear tagged heat protection to collect workpieces from stations or pick up dropped stacks at 500°C or hotter. Keep your main hand empty when collecting from a station. Tongs have 64 durability and take one point of wear per successful hot stack. See the [Packmaker Guide](docs/PACKMAKERS.md#cooling-and-hot-handling-0017) for cooling settings and datapack or KubeJS treatments.
 
 Client config `heatTemperatureUnit` in `firstworks-client.toml` accepts `CELSIUS` (default), `FAHRENHEIT`, or `KELVIN`. Conversion happens automatically, including the cold baseline; it never changes item heat or forge readiness.
 
