@@ -120,7 +120,9 @@ class PatchouliGuideResourceTest {
                 var recipe = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
                 String type = recipe.get("type").getAsString();
                 String id = file.getFileName().toString().replace(".json", "");
-                if (type.startsWith("minecraft:crafting_") || type.equals("minecraft:smelting"))
+                // A conditional recipe may be absent. A live smelting page would then fail to render.
+                if (type.startsWith("minecraft:crafting_")
+                        || (type.equals("minecraft:smelting") && !recipe.has("neoforge:conditions")))
                     assertTrue(recipeIds.contains("firstworks:" + id), id);
                 else {
                     String title = id.replace('_', ' ');

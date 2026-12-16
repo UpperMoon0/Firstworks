@@ -14,7 +14,7 @@ Its early-survival chains cover fibre and cloth, leatherworking, resin and tool 
 
 - Open barrels accept NeoForge fluid containers, including BucketLib Wooden and Ceramic Buckets and compatible modded fluids. Containers retain their own restrictions and returned items. Manual use fills input and drains output first from any face; sealed lids and automation face rules remain. Firstworks clay buckets remain water/tannin-only; Water Bottles add 250 mB. Jade lists each stored fluid and amount; rejected transfers show a recovery hint. Creative extraction returns a filled container.
 
-A supported offhand container transfers without triggering an empty-mainhand lid/output action. If a fluid-capable item also matches a datapack barrel recipe ingredient, **sneak-use** to insert it; normal use still transfers fluid.
+Use either hand to open a sealed barrel. On open barrels a supported offhand container transfers without triggering an empty-mainhand lid/output action. If a fluid-capable item also matches a datapack barrel recipe ingredient, **sneak-use** to insert it; normal use still transfers fluid.
 
 Barrels anchor tanning, fibre retting, mortar mixing, tannin brewing, and other early wet-processing recipes.
 
@@ -45,7 +45,7 @@ The pottery chain includes:
 - Crucibles and Tuyères
 - Reusable Casting Molds
 - A tactile Pottery Wheel with animated work and 1/2/3-item primary-input placement by top-plate hit radius
-- Vanilla-furnace firing for ceramic components
+- Campfire and furnace firing for ceramic components
 
 Wet Mortar remains the primitive binder for structural brick construction.
 
@@ -54,15 +54,14 @@ Wet Mortar remains the primitive binder for structural brick construction.
 Copper now has a complete optional primitive workshop route before mature foundry machinery:
 
 1. Load raw copper into the **Crucible Furnace** with a reusable Casting Mold.
-2. Supply tagged furnace fuel such as Coal or Charcoal.
+2. Load coal or charcoal and ignite the fuel.
 3. Work adjacent **Bellows** to provide the airflow required for processing.
 4. Cast a Copper Billet.
-5. Anneal the billet in a vanilla furnace.
+5. Anneal the billet on a campfire and reheat it in a Kiln.
 6. Work the annealed billet on a **Stone Anvil** with a hammer to produce a vanilla Copper Ingot.
+7. Reheat the ingot and forge eight Copper Fasteners. Surround one fastener with eight cobblestone to craft a furnace.
 
-Bellows strokes bank a finite airflow reserve, while Crucible Furnace fuel remains a separate reserve that can be topped up without resetting the active batch. Copper Ingots then feed Copper Fasteners and the Copper Knife.
-
-Modpacks can add fuels through `#firstworks:crucible_furnace_fuels` and can disable Firstworks' vanilla-copper smelting bypass removal through `enablePrimitiveCopperProgression` while keeping all workshop mechanics available.
+Packs can disable `enablePrimitiveCopperProgression` to retain their furnace crafting and copper smelting recipes.
 
 ## Mortar, Quern, grain, and construction materials
 
@@ -82,7 +81,7 @@ Build a connected log pile, encase it with suitable earthen blocks, leave an ope
 
 - 9-slot Woven Baskets with hopper/automation support
 - Standing Torches for rustic floor-supported lighting
-- Fire Starters for primitive ignition
+- Fire Starters with four successful ignitions each
 - Clay Buckets for water and tannin handling before iron
 
 ## Made for survival and modpacks

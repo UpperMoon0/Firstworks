@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "firstworks:crushed_eggshells"
+  },
+  "result": {
+    "id": "firstworks:lime",
+    "count": 1
+  },
+  "experience": 0.1,
+  "cookingtime": 360
+}

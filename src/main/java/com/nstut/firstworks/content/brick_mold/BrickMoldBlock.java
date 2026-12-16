@@ -94,9 +94,16 @@ public class BrickMoldBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hitResult) {
-        if (!(level.getBlockEntity(pos) instanceof BrickMoldBlockEntity mold) || stack.isEmpty()) {
+        if (!(level.getBlockEntity(pos) instanceof BrickMoldBlockEntity mold)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if ((!stack.isEmpty() || !player.isShiftKeyDown())
+                && !mold.getInput().isEmpty() && mold.getOutput().isEmpty()
+                && mold.getMatchingRecipe().filter(r -> mold.getInput().getCount() >= r.value().inputCount()).isPresent()) {
+            press(level, pos, mold);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (stack.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!mold.canInsert(stack)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (!level.isClientSide && mold.insert(stack, player.getAbilities().instabuild)) {
             level.playSound(null, pos, SoundEvents.GRAVEL_PLACE, SoundSource.BLOCKS, 0.7F, 1.0F);
@@ -117,19 +124,23 @@ public class BrickMoldBlock extends BaseEntityBlock {
                 level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.5F, 1.0F);
                 return InteractionResult.SUCCESS;
             }
-            ItemStack pressedMaterial = mold.getInput().copyWithCount(1);
-            if (!player.isShiftKeyDown() && mold.press()) {
-                level.playSound(null, pos, SoundEvents.MUD_HIT, SoundSource.BLOCKS, 0.8F, 0.85F);
-                if (level instanceof ServerLevel serverLevel) {
-                    serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM,
-                                    pressedMaterial),
-                            pos.getX() + 0.5, pos.getY() + 0.22, pos.getZ() + 0.5,
-                            7, 0.18, 0.04, 0.12, 0.025);
-                }
-                return InteractionResult.SUCCESS;
-            }
+            if (!player.isShiftKeyDown()) press(level, pos, mold);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private static void press(Level level, BlockPos pos, BrickMoldBlockEntity mold) {
+        if (level.isClientSide) return;
+        ItemStack pressedMaterial = mold.getInput().copyWithCount(1);
+        if (mold.press()) {
+            level.playSound(null, pos, SoundEvents.MUD_HIT, SoundSource.BLOCKS, 0.8F, 0.85F);
+            if (level instanceof ServerLevel serverLevel) {
+                serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM,
+                                pressedMaterial),
+                        pos.getX() + 0.5, pos.getY() + 0.22, pos.getZ() + 0.5,
+                        7, 0.18, 0.04, 0.12, 0.025);
+            }
+        }
     }
 
     @Override

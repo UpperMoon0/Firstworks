@@ -145,12 +145,12 @@ public class BarrelBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (state.getValue(SEALED)) {
+            setLid(level, pos, state, barrel, false);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (stack.isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        if (state.getValue(SEALED)) {
-            transferFeedback(player, "sealed");
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
         // A fluid-capable item may also be a datapack barrel recipe ingredient.
@@ -302,6 +302,10 @@ public class BarrelBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel)) {
             return InteractionResult.PASS;
         }
+        if (state.getValue(SEALED)) {
+            setLid(level, pos, state, barrel, false);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         // Vanilla attempts main-hand block fallback before the offhand item.
         // Do not collect output or toggle the lid ahead of an offhand container.
         if (isSupportedOffhandFluidContainer(player.getOffhandItem())) {
@@ -313,14 +317,17 @@ public class BarrelBlock extends BaseEntityBlock {
         if (!level.isClientSide && barrel.takeOutput(player)) {
             return InteractionResult.SUCCESS;
         }
+        setLid(level, pos, state, barrel, true);
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private static void setLid(Level level, BlockPos pos, BlockState state, BarrelBlockEntity barrel, boolean sealed) {
         if (!level.isClientSide) {
-            boolean sealed = !state.getValue(SEALED);
             level.setBlock(pos, state.setValue(SEALED, sealed), 3);
             barrel.onLidChanged(sealed);
             level.playSound(null, pos, sealed ? SoundEvents.WOODEN_TRAPDOOR_CLOSE : SoundEvents.WOODEN_TRAPDOOR_OPEN,
                     SoundSource.BLOCKS, 0.8F, 0.9F);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

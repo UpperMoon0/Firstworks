@@ -4,6 +4,10 @@
     "firstworks:mortar_and_pestle",
     "firstworks:charcoal_pile",
     "firstworks:quern",
-    "firstworks:kiln"
+    "firstworks:kiln",
+    "firstworks:pottery_wheel",
+    "firstworks:stone_anvil",
+    "firstworks:crucible_furnace",
+    "firstworks:plaster_block"
   ]
 }

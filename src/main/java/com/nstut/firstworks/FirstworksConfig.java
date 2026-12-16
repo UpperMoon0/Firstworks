@@ -52,7 +52,7 @@ public final class FirstworksConfig {
 
     public static final ModConfigSpec.BooleanValue ENABLE_PRIMITIVE_COPPER_PROGRESSION = BUILDER
             .comment("Remove vanilla copper smelting/blasting routes so copper ingots must pass through Firstworks primitive casting,",
-                    "annealing, and Stone Anvil work.",
+                    "annealing, and Stone Anvil work. Require a Copper Fastener in the furnace recipe.",
                     "Disable this to leave the winning vanilla/datapack copper smelting and blasting recipes untouched while keeping",
                     "all Firstworks copper workshop recipes, items, and stations available.",
                     "Changing this option requires a datapack reload or game restart.")

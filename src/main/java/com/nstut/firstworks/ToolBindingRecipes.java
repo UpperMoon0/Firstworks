@@ -70,6 +70,12 @@ public final class ToolBindingRecipes {
                     Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE, Items.DIAMOND_SHOVEL, Items.DIAMOND_HOE, Items.DIAMOND_SWORD);
         }
 
+        if (primitiveCopper) {
+            replacements.put(vanilla("furnace"), shapedMisc(Items.FURNACE, 1,
+                    Map.of('#', Ingredient.of(ItemTags.STONE_CRAFTING_MATERIALS),
+                            'F', Ingredient.of(ModItems.COPPER_FASTENERS.get())), "###", "#F#", "###"));
+        }
+
         if (replaceLeather) {
             replacements.put(vanilla("leather"),
                     shapedSimple(ModItems.RAW_HIDE.get(), Ingredient.of(Items.RABBIT_HIDE), "##", "##"));

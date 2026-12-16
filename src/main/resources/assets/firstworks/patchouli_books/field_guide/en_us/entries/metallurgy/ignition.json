@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Light the Fuel",
-      "text": "Right-click loaded Kilns and Crucible Furnaces with Flint and Steel, Fire Starter, Fire Charge, or a supported igniter. Hoppers and Bellows never ignite cold fuel. Both hands can operate an igniter."
+      "text": "Right-click loaded Kilns and Crucible Furnaces with Flint and Steel, Fire Starter, Fire Charge, or a supported igniter. Hoppers and Bellows never ignite cold fuel. A Fire Starter lasts four successful ignitions, including fires and charcoal mounds."
     },
     {
       "type": "patchouli:text",

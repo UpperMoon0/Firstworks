@@ -163,6 +163,71 @@
       "type": "patchouli:text",
       "title": "Copper Fasteners",
       "text": "Stone Anvil. Input: 1 Copper Ingot. Heat to at least 500°C, then Flatten > Draw > Bend with a Stone Hammer. Output: 8 Copper Fasteners. Cooling duration: 3600 ticks from maximum temperature to ambient."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Campfire Anneal Copper",
+      "text": "Fire Cast Copper Billet for 420 ticks on a campfire to obtain 1 Annealed Copper Billet."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Campfire Casting Mold",
+      "text": "Fire Unfired Casting Mold for 660 ticks on a campfire to obtain 1 Casting Mold."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Campfire Crucible",
+      "text": "Fire Unfired Crucible for 720 ticks on a campfire to obtain 1 Crucible."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Campfire Leather From Tannin Soaked Hide",
+      "text": "Fire Tannin-Soaked Hide for 1800 ticks on a campfire to obtain 1 Leather."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Campfire Lime",
+      "text": "Fire Calcite for 540 ticks on a campfire to obtain 2 Lime."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Campfire Lime From Eggshells",
+      "text": "Fire Crushed Eggshells for 1080 ticks on a campfire to obtain 1 Lime."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Campfire Lime From Large Shell",
+      "text": "Fire a Nautilus Shell for 1080 ticks on a campfire to obtain 2 Lime."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Campfire Lime From Small Shell",
+      "text": "Fire a small carbonate shell for 1080 ticks on a campfire to obtain 1 Lime. Requires a pack-provided shell."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Campfire Refractory Brick",
+      "text": "Fire Unfired Refractory Brick for 480 ticks on a campfire to obtain 1 Refractory Brick."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Campfire Tuyere",
+      "text": "Fire Unfired Tuyere for 600 ticks on a campfire to obtain 1 Tuyere."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Recover Raw Hide",
+      "text": "Seal eight Rotten Flesh with 1000 mB water in a Barrel for 6000 ticks for one Raw Hide."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Grind Eggshells",
+      "text": "Crush four matching eggs once and grind for 16 ticks for one Crushed Eggshells."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Smelt Lime From Small Shell",
+      "text": "Packs can supply small carbonate shells. Fire one in a furnace for 360 ticks for one Lime."
     }
   ]
 }

@@ -303,6 +303,14 @@
     {
       "type": "patchouli:crafting",
       "recipe": "firstworks:primitive_tongs"
+    },
+    {
+      "type": "patchouli:smelting",
+      "recipe": "firstworks:smelt_lime_from_eggshells"
+    },
+    {
+      "type": "patchouli:smelting",
+      "recipe": "firstworks:smelt_lime_from_large_shell"
     }
   ]
 }

@@ -28,6 +28,7 @@ public final class TreeBarkTextureManager implements ResourceManagerReloadListen
 
     @Override
     public void onResourceManagerReload(ResourceManager resourceManager) {
+        TEXTURE_LOCATIONS.values().forEach(Minecraft.getInstance().getTextureManager()::release);
         TEXTURE_LOCATIONS.clear();
         MESH_CACHE.clear();
 
@@ -98,6 +99,8 @@ public final class TreeBarkTextureManager implements ResourceManagerReloadListen
         addDefaultWood(map, "bamboo", "minecraft", "bamboo_block");
         addDefaultWood(map, "crimson", "minecraft", "crimson_stem");
         addDefaultWood(map, "warped", "minecraft", "warped_stem");
+
+        if (!com.nstut.firstworks.FirstworksClientConfig.DISCOVER_MODDED_BARK.getAsBoolean()) return map;
 
         Map<String, Map<String, ResourceLocation>> byTypeAndSuffix = new LinkedHashMap<>();
         for (ResourceLocation loc : BuiltInRegistries.BLOCK.keySet()) {
@@ -188,13 +191,14 @@ public final class TreeBarkTextureManager implements ResourceManagerReloadListen
     }
 
     private static NativeImage processBark(NativeImage logTex, NativeImage mask, NativeImage shade) {
-        int width = mask.getWidth();
-        int height = mask.getHeight();
+        // Bound per-pixel geometry even when a pack supplies high-resolution masks.
+        int width = Math.min(32, mask.getWidth());
+        int height = Math.min(32, mask.getHeight());
         NativeImage result = new NativeImage(width, height, true);
 
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                int maskRgb = mask.getPixelRGBA(x, y);
+                int maskRgb = mask.getPixelRGBA(x * mask.getWidth() / width, y * mask.getHeight() / height);
                 int maskAlpha = (maskRgb >>> 24) & 0xFF;
 
                 if (maskAlpha < 10) {
@@ -202,13 +206,13 @@ public final class TreeBarkTextureManager implements ResourceManagerReloadListen
                     continue;
                 }
 
-                int logRgb = logTex.getPixelRGBA(x % logTex.getWidth(), y % logTex.getHeight());
+                int logRgb = logTex.getPixelRGBA(x * logTex.getWidth() / width, y * Math.min(logTex.getHeight(), logTex.getWidth()) / height);
                 int logA = (logRgb >>> 24) & 0xFF;
                 int logR = logRgb & 0xFF;
                 int logG = (logRgb >> 8) & 0xFF;
                 int logB = (logRgb >> 16) & 0xFF;
 
-                int shadeRgb = shade.getPixelRGBA(x, y);
+                int shadeRgb = shade.getPixelRGBA(x * shade.getWidth() / width, y * shade.getHeight() / height);
                 int shadeA = (shadeRgb >>> 24) & 0xFF;
                 int shadeR = shadeRgb & 0xFF;
                 int shadeG = (shadeRgb >> 8) & 0xFF;

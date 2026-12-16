@@ -1,0 +1,14 @@
+{
+  "type": "firstworks:barrel_processing",
+  "ingredient": {
+    "item": "minecraft:rotten_flesh"
+  },
+  "fluid": "minecraft:water",
+  "fluid_amount": 1000,
+  "result": {
+    "id": "firstworks:raw_hide"
+  },
+  "duration": 6000,
+  "sealed": true,
+  "input_count": 8
+}

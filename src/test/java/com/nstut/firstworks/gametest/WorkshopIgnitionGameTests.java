@@ -3,6 +3,10 @@ package com.nstut.firstworks.gametest;
 import com.nstut.firstworks.Firstworks;
 import com.nstut.firstworks.content.workshop.*;
 import com.nstut.firstworks.registry.*;
+import com.nstut.firstworks.GameplayEvents;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -56,10 +60,19 @@ public final class WorkshopIgnitionGameTests {
         h.assertTrue(kiln.getBurnTicks() == 0 && kiln.getFuel().getCount() == 1, "Cold kiln relit on refill");
         var starter = new ItemStack(ModItems.FIRE_STARTER.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, starter);
-        kiln.getBlockState().useItemOn(starter, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
-        h.assertTrue(starter.isEmpty() && kiln.getBurnTicks() > 0, "One-use fire starter did not ignite");
-        tick(h, kiln, kiln.getBurnTicks());
-        kiln.insertFuel(new ItemStack(Items.STICK), false);
+        h.assertTrue(starter.getMaxDamage() == 4, "Fire Starter durability");
+        for (int use = 1; use <= 4; use++) {
+            kiln.getBlockState().useItemOn(starter, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(kiln.getBurnTicks() > 0, "Starter failed to ignite");
+            if (use < 4) {
+                kiln.getBlockState().useItemOn(starter, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+                h.assertTrue(starter.getDamageValue() == use, "Redundant ignition cost durability");
+            } else {
+                h.assertTrue(starter.isEmpty(), "Fourth ignition did not break starter");
+            }
+            tick(h, kiln, kiln.getBurnTicks());
+            kiln.insertFuel(new ItemStack(Items.STICK), false);
+        }
         var tagged = new ItemStack(Items.BLAZE_ROD, 2);
         h.assertTrue(WorkshopIgnition.isIgniter(tagged), "Datapack igniter fallback was ignored");
         player.setItemInHand(InteractionHand.MAIN_HAND, tagged);
@@ -115,6 +128,45 @@ public final class WorkshopIgnitionGameTests {
         h.assertTrue(furnace.getProgress() > progress && furnace.isHot(), "Fresh boost did not resume work");
         furnace.getBlockState().useItemOn(tool, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
         h.assertTrue(tool.getDamageValue() == 1, "Live fire consumed duplicate ignition durability");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void starterFireAndMound(GameTestHelper h) {
+        // Vanilla fire placement charges durability only for a ServerPlayer.
+        var player = new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(),
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "StarterTest"));
+        var starter = new ItemStack(ModItems.FIRE_STARTER.get());
+        var hand = InteractionHand.MAIN_HAND;
+        player.setItemInHand(hand, starter);
+        var pos = new BlockPos(3, 2, 3);
+        var absolute = h.absolutePos(pos);
+        var hit = new BlockHitResult(Vec3.atCenterOf(absolute), Direction.UP, absolute, false);
+        h.setBlock(pos, Blocks.STONE);
+        h.setBlock(pos.above(), Blocks.STONE);
+        var use = new UseOnContext(player, hand, hit);
+        starter.getItem().useOn(use);
+        h.assertTrue(starter.getDamageValue() == 0, "Blocked fire cost durability");
+        h.setBlock(pos.above(), Blocks.AIR);
+        starter.getItem().useOn(use);
+        h.assertTrue(starter.getDamageValue() == 1 && h.getBlockState(pos.above()).is(Blocks.FIRE), "Fire ignition");
+        h.setBlock(pos.above(), Blocks.AIR);
+        for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) {
+            var log = pos.offset(x, 0, z);
+            h.setBlock(log, Blocks.OAK_LOG);
+            for (var face : Direction.values()) {
+                var neighbor = log.relative(face);
+                if (!neighbor.equals(pos.above()) && h.getBlockState(neighbor).isAir()) h.setBlock(neighbor, Blocks.DIRT);
+            }
+        }
+        for (int i = 0; i < 2; i++) {
+            var event = new PlayerInteractEvent.RightClickBlock(player, hand, absolute, hit);
+            GameplayEvents.igniteCharcoalMound(event);
+            h.assertTrue(event.isCanceled() && starter.getDamageValue() == 2, "Mound must ignite only once");
+        }
+        player.getAbilities().instabuild = true;
+        WorkshopIgnition.consume(starter, player, hand);
+        h.assertTrue(starter.getDamageValue() == 2, "Creative wear");
         h.succeed();
     }
 

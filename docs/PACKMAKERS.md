@@ -749,7 +749,7 @@ The 0.0.15 changes cover Stone Anvil, Loom, and Mortar controls through contextu
 
 Patchouli 1.21.1-93 or newer is required on client and server. Craft `firstworks:field_guide` unconditionally from Book + Plant Fibre. Eight categories cover all features, controls, progression, recovery, settings, and bundled recipes. Crafting/smelting pages resolve live recipes; processing-reference text describes bundled defaults. The custom model uses a transparent 64×64 book texture. Resource-pack content remains replaceable. CurseForge release metadata also declares Patchouli as required.
 
-Kilns and Crucible Furnaces require player ignition: load fuel, then right-click with Flint and Steel, a Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
+Kilns and Crucible Furnaces require player ignition: load fuel, then right-click with Flint and Steel, a four-use Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
 
 Both stations burn fuel continuously using native Minecraft furnace durations, independently of recipes. Lit fires consume queued fuel when the timer expires; cold refills require ignition. Bellows affect the Crucible Furnace temperature ceiling only: 30 seconds at 1150°C followed by 15 seconds of decay to 800°C. Current heat is clamped to the falling ceiling. Copper casting requires 1085°C; progress pauses below it. Successful blows cost one food point with a one-second cooldown; creative mode is exempt.
 
@@ -773,7 +773,7 @@ Server settings: `crucibleBaseTemperature=800`, `crucibleBoostTemperature=1150`,
 
 Override `firstworks:grind_ochre`, `firstworks:quern_ochre`, or `firstworks:red_dye_from_ochre` using ordinary datapack recipes / KubeJS recipe overrides. Defaults: one raw → two ground (two crushes, 48 grind ticks); four raw → eight ground (60 Quern work); one ground → one vanilla Red Dye. Ground Ochre has no dye tag/direct DyeItem interaction claim.
 
-Register a NeoForge `Capabilities.FluidHandler.ITEM` provider for custom containers. Manual barrel use delegates to `FluidUtil.interactWithFluidHandler`; no BucketLib hard dependency or item-ID allowlist is needed. Your provider controls fluid eligibility, amount, components, container replacement and durability. Fluid simulation must agree with execution. Manual transfers use the combined output-first handler, while automation faces retain their rules. Firstworks clay buckets and 250 mB water bottles keep their existing dedicated interactions. When a fluid-capable item also matches a `barrel_processing` ingredient, sneak-use on an open barrel to insert one as an item; ordinary use transfers fluid, including after that ingredient has been loaded. Empty or unrelated main-hand use defers to a supported offhand container before attempting lid/output actions. To use ordinary empty-hand retrieval or lid controls, clear the offhand fluid container.
+Register a NeoForge `Capabilities.FluidHandler.ITEM` provider for custom containers. Manual barrel use delegates to `FluidUtil.interactWithFluidHandler`; no BucketLib hard dependency or item-ID allowlist is needed. Your provider controls fluid eligibility, amount, components, container replacement and durability. Fluid simulation must agree with execution. Manual transfers use the combined output-first handler, while automation faces retain their rules. Firstworks clay buckets and 250 mB water bottles keep their existing dedicated interactions. When a fluid-capable item also matches a `barrel_processing` ingredient, sneak-use on an open barrel to insert one as an item; ordinary use transfers fluid, including after that ingredient has been loaded. Using a sealed barrel opens it without transferring items or fluid. On open barrels, empty or unrelated main-hand use defers to a supported offhand container before attempting lid/output actions. To use ordinary empty-hand retrieval or lid controls, clear the offhand fluid container.
 
 Verification: `./gradlew build runGameTestServer` tests the mod without BucketLib. `./gradlew -PbucketCompat build runGameTestServer` additionally loads pinned BucketLib 1.21-4.1.7.2, Wooden Bucket 1.21-4.1.4.0 and Ceramic Bucket 1.21-6.1.1.0 as development-only native fixtures. Test resources add stone to the source tag to prove datapack customization; they are not packaged in the production jar.
 
@@ -844,3 +844,32 @@ Selection is deterministic by descending recipe priority, then ascending ID. One
 Legacy tick-only and Celsius heat components remain readable. New saved profile fields default to ordinary air. Existing cold outputs are not retroactively heated. Cold normalization removes only transient thermal bookkeeping; forge progress, names, damage, markers, and restrictions survive.
 
 Tagged shears use NeoForge 1.21.1 `Tags.Items.TOOLS_SHEAR` (`#c:tools/shear`). Vanilla and tagged modded shears preserve fleece color/yield, actual hand, and one durability charge. Primitive knife handling retains its existing eight-point durability cost and takes priority for dual-tag tools. Cancelled interactions and downstream shearing cannot produce a second transaction.
+
+## Primitive progression and integration
+
+With `enablePrimitiveCopperProgression` enabled, the server rewrites `minecraft:furnace` at datapack sync. Eight `#minecraft:stone_crafting_materials` surround one `firstworks:copper_fasteners`. The existing recipe ID keeps the recipe book and JEI in sync. Disable this setting and reload to keep the winning pack recipe and vanilla copper cooking routes. Recipes with other IDs remain pack-owned. Furnaces found in structures, recovered from furnace minecarts or carried over from old worlds still work. Looted copper can shorten the route, but still needs forging into fasteners.
+
+1. Mine coal or make charcoal in a sealed mound. Craft a campfire with either fuel, sticks and logs. Use a Brick Mold and campfire for bricks, grind one brick into grog in the Mortar and Pestle, then mix grog with clay. Use the mold for refractory bricks and the Pottery Wheel for the crucible, tuyere and casting mold. Fire these parts on the campfire.
+2. Fire a clay bucket on the campfire. Mix sand and water in a sealed barrel for Kiln mortar. Lime is available for plaster at this stage. Brew bark and water for tannin. For an alternative to animal hides, seal eight rotten flesh with 1000 mB water for 6000 ticks (`firstworks:recover_raw_hide`). Soak, scrape and tan the resulting Raw Hide. Dry the tanned hide on the campfire, then treat leather with tannin for heavy leather for Bellows.
+3. Use the Crucible Furnace with Bellows to cast three raw copper with the reusable mold. Campfire annealing accepts only a cast billet. Heat it in a Kiln, forge an ingot on the Stone Anvil, then reheat and forge eight fasteners. The furnace unlocks faster firing. Raw ores have no campfire route.
+
+### Carbonate inputs
+
+| Item tag or item | Default | Lime | Furnace ticks | Campfire ticks |
+| --- | --- | ---: | ---: | ---: |
+| `#firstworks:lime_sources/mineral` | Calcite | 2 | 180 | 540 |
+| `#firstworks:lime_sources/large_shell` | Nautilus Shell | 2 | 360 | 1080 |
+| `#firstworks:lime_sources/small_shell` | Empty until populated | 1 | 360 | 1080 |
+| `firstworks:crushed_eggshells` | Mortar output | 1 | 360 | 1080 |
+
+The existing `firstworks:smelt_lime` ID stays in place. The mortar recipe `firstworks:grind_eggshells` takes four matching items in `#firstworks:lime_sources/eggs` (chicken eggs, optional blue and brown eggs), one crush and 16 grinding ticks. Keep tags disjoint and reserve them for carbonate sources.
+
+**Inventors migration after a verified release.** Retain the temporary KubeJS item and recipes until then. Back up a test world, redirect quests and integrations to the new item, disable redundant vanilla routes, and keep the old item registered with a one-way, one-for-one conversion from `kubejs:crushed_eggshells`. Verify stored stacks, quest progress and JEI recipe counts before rollout. Keep limestone, chalk, clams, snails, duck and ostrich egg balance and mechanical coral crushing in the pack.
+
+### Moving equipment and client settings
+
+Use a bone or flint axe for barrels, looms, baskets, bellows and brick molds. Wood can also be recovered by hand. Use a bone or flint pickaxe for the mortar, quern, pottery wheel, stone anvil, kiln, crucible furnace and plaster block. No metal tier is required. Standing torches and resin scars break instantly. Scars have no loot. Charcoal piles allow shovels or picks and retain layered drops. Drain barrels before moving them. Loose item contents drop separately and stored fluids do not travel with the block.
+
+Right-click a full mold with either hand for one press. Sneak with an empty hand to retrieve unfinished input. Opening a sealed barrel resets current progress and consumes only the interaction.
+
+Set `discoverModdedBark = false` in `firstworks-client.toml` and reload resources to generate bark only for vanilla and explicitly registered woods. Other species retain their names and use the oak fallback. Heat overlays wrap plain vanilla SimpleBakedModel inventory models only. Custom model classes keep their identity and may omit the overlay.

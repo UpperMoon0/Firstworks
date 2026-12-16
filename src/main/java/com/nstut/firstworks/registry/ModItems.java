@@ -41,7 +41,7 @@ public final class ModItems {
     public static final DeferredHolder<Item, Item> PLANT_FIBRE = simple("plant_fibre");
     public static final DeferredHolder<Item, Item> CRUDE_CORDAGE = simple("crude_cordage");
     public static final DeferredHolder<Item, Item> FIRE_STARTER = ITEMS.register(
-            "fire_starter", () -> new FlintAndSteelItem(new Item.Properties().durability(1)));
+            "fire_starter", () -> new FlintAndSteelItem(new Item.Properties().durability(4)));
     public static final DeferredHolder<Item, Item> UNFIRED_CLAY_BUCKET = simple("unfired_clay_bucket");
     public static final DeferredHolder<Item, Item> UNFIRED_CLAY_BRICK = simple("unfired_clay_brick");
     public static final DeferredHolder<Item, Item> MORTAR = simple("mortar");
@@ -114,6 +114,7 @@ public final class ModItems {
     // Primitive copper and copper workshop upgrades.
     public static final DeferredHolder<Item, Item> CAST_COPPER_BILLET = simple("cast_copper_billet");
     public static final DeferredHolder<Item, Item> ANNEALED_COPPER_BILLET = simple("annealed_copper_billet");
+    public static final DeferredHolder<Item, Item> CRUSHED_EGGSHELLS = simple("crushed_eggshells");
     public static final DeferredHolder<Item, Item> LIME = simple("lime");
     public static final DeferredHolder<Item, Item> PLASTER = simple("plaster");
     public static final DeferredHolder<Item, Item> PLASTER_BLOCK = blockItem("plaster_block", ModBlocks.PLASTER_BLOCK);

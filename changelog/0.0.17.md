@@ -1,6 +1,12 @@
 
 ## 0.0.17
 
+- Require a Copper Fastener to craft a furnace by default. Use campfires for early ceramics, tanning, lime and cast billet annealing.
+- Recover Raw Hide from rotten flesh in sealed barrels and make lime from nautilus shells or crushed eggshells.
+- Open sealed barrels and press full molds with either hand. Fire Starters last four ignitions.
+- Correct workstation mining tags and the placed Tannin Solution name.
+- Preserve custom inventory model classes during loading and add the discoverModdedBark client option.
+
 - Hot crucible castings preserve actual station temperature through storage and extraction.
 - Dropped hot items quench in water, snow, ice, and the contents of water and powder snow cauldrons.
 - Ambient cooling and hot-handling protection are enabled by default and independently configurable.

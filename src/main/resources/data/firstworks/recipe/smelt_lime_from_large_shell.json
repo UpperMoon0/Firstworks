@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "tag": "firstworks:lime_sources/large_shell"
+  },
+  "result": {
+    "id": "firstworks:lime",
+    "count": 2
+  },
+  "experience": 0.1,
+  "cookingtime": 360
+}

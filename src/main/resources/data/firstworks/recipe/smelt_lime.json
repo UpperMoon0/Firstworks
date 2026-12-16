@@ -2,7 +2,7 @@
   "type": "minecraft:smelting",
   "category": "misc",
   "ingredient": {
-    "item": "minecraft:calcite"
+    "tag": "firstworks:lime_sources/mineral"
   },
   "result": {
     "id": "firstworks:lime",

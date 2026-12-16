@@ -15,6 +15,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 
@@ -30,7 +31,10 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void heatModels(ModelEvent.ModifyBakingResult event) {
+        // Mods such as LimaCore retrieve concrete model types during renderer setup.
+        // Even subclasses of SimpleBakedModel can be part of that contract.
         event.getModels().replaceAll((id, model) -> id.getVariant().equals("inventory")
+                && model.getClass() == SimpleBakedModel.class
                 ? new HeatGlowModel(model) : model);
     }
 
