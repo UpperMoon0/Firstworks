@@ -32,6 +32,16 @@ public final class CoolingRecipeCategory implements IRecipeCategory<CoolingRecip
     @Override public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder,CoolingRecipe recipe,IRecipeSlotsView slots,IFocusGroup focus) {
         WorkshopRecipeCategory.addProcessDisplay(builder,graphics->drawInfo(recipe,graphics));
     }
+    private void drawThreshold(GuiGraphics graphics, Component line, int y) {
+        var font = Minecraft.getInstance().font;
+        float scale = Math.min(1f, (getWidth() - 16f) / font.width(line));
+        graphics.pose().pushPose();
+        graphics.pose().translate(8, y, 0);
+        graphics.pose().scale(scale, scale, 1);
+        graphics.drawString(font, line, 0, 0, 0xFF606060, false);
+        graphics.pose().popPose();
+    }
+
     private void drawInfo(CoolingRecipe recipe, GuiGraphics graphics) {
         var font = Minecraft.getInstance().font;
         var unit = FirstworksClientConfig.HEAT_UNIT.get();
@@ -39,8 +49,8 @@ public final class CoolingRecipeCategory implements IRecipeCategory<CoolingRecip
         String fallback = id.substring(id.indexOf(':') + 1).replace('_', ' ').replace('/', ' ');
         var medium = Component.translatableWithFallback("jei.firstworks.cooling.medium." + id.replace(':', '.'), fallback);
         graphics.drawString(font, font.plainSubstrByWidth(medium.getString(), 116), 32, 8, 0xFF404040, false);
-        graphics.drawString(font, Component.translatable("jei.firstworks.cooling.entry", unit.format(recipe.minimumEntry())), 8, 27, 0xFF606060, false);
-        graphics.drawString(font, Component.translatable("jei.firstworks.cooling.finish", unit.format(recipe.completion())), 8, 39, 0xFF606060, false);
+        drawThreshold(graphics, Component.translatable("jei.firstworks.cooling.entry", unit.formatThreshold(recipe.minimumEntry())), 27);
+        drawThreshold(graphics, Component.translatable("jei.firstworks.cooling.finish", unit.formatThreshold(recipe.completion())), 39);
         int y = 51;
         for (var line : CoolingDisplay.effects(recipe)) {
             // The input tooltip retains the full marker IDs even on narrow layouts.

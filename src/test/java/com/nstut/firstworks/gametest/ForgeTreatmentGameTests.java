@@ -20,7 +20,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import snownee.jade.api.BlockAccessor;
@@ -107,7 +109,7 @@ public final class ForgeTreatmentGameTests {
         stack.set(ModDataComponents.HEAT.get(), new ItemHeat(3000, 3600, level.getGameTime() - 1000,
                 800, 1100, 1, 20, "minecraft:the_nether", "firstworks:air"));
         player.getInventory().setItem(0, stack);
-        CoolingEvents.arrived(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(
                 player, net.minecraft.world.level.Level.NETHER, level.dimension()));
         var stored = player.getInventory().removeItemNoUpdate(0);
         h.assertTrue(ItemHeat.celsius(stored, level) == 800, "Travel changed departure temperature");
