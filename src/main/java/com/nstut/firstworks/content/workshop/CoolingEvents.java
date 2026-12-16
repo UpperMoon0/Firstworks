@@ -71,7 +71,17 @@ public final class CoolingEvents {
     }
     @SubscribeEvent public static void playerTick(PlayerTickEvent.Post e) {
         var p=e.getEntity();
-        if (p.level().isClientSide || p.tickCount%20!=0) return;
+        if (!p.level().isClientSide && p.tickCount % 20 == 0) observeInventory(p);
+    }
+
+    @SubscribeEvent
+    public static void arrived(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
+        // The player may store a workpiece before the next periodic inventory tick.
+        Player player = event.getEntity();
+        if (!player.level().isClientSide) observeInventory(player);
+    }
+
+    private static void observeInventory(Player p) {
         for(int i=0;i<p.getInventory().getContainerSize();i++) {
             var stack=p.getInventory().getItem(i);
             if (stack.has(ModDataComponents.HEAT.get())) p.getInventory().setItem(i,CoolingSystem.carried(stack, p.level(), p.blockPosition()));

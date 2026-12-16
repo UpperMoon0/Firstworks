@@ -1,6 +1,7 @@
 package com.nstut.firstworks.content.workshop;
 
-import java.util.Locale;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 public enum TemperatureUnit {
     CELSIUS("°C"), FAHRENHEIT("°F"), KELVIN("K");
@@ -14,6 +15,10 @@ public enum TemperatureUnit {
         };
     }
     public String format(double celsius) {
-        return String.format(Locale.ROOT, "%.0f%s", convert(celsius), symbol);
+        // Gameplay thresholds are whole Celsius degrees. Round down in that
+        // scale first so a sub-threshold reading never displays as ready.
+        double tenths = Math.floor(celsius * 10) / 10;
+        return BigDecimal.valueOf(convert(tenths)).setScale(2, RoundingMode.HALF_UP)
+                .stripTrailingZeros().toPlainString() + symbol;
     }
 }

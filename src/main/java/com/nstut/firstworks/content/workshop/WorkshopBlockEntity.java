@@ -266,12 +266,13 @@ public final class WorkshopBlockEntity extends BlockEntity {
                     ? "hint.firstworks.anvil.locked" : "hint.firstworks.anvil.reheat");
         }
         String next = forge.get().actions().get(Math.min(progress, forge.get().actions().size() - 1));
-        if (forge.get().heatTicks() == 0) return Component.translatable("hint.firstworks.anvil.action_cold",
+        var window = ItemHeat.workableSeconds(input, level, forge.get().minimumTemperature());
+        if (forge.get().heatTicks() == 0 || window.isEmpty()) return Component.translatable("hint.firstworks.anvil.action_cold",
                 Component.translatable("action.firstworks." + action), Component.translatable("action.firstworks." + next));
         return Component.translatable("hint.firstworks.anvil.action",
                 Component.translatable("action.firstworks." + action),
                 Component.translatable("action.firstworks." + next),
-                ItemHeat.workableSeconds(input, level, forge.get().minimumTemperature()));
+                window.getAsInt());
     }
 
     private void tickKiln() {
@@ -718,9 +719,9 @@ public final class WorkshopBlockEntity extends BlockEntity {
         var treatment = input.get(ModDataComponents.COOLING_TREATMENT.get());
         if (!station().equals(WorkshopRecipe.KILN) || burnTicks <= 0 || CoolingTreatmentState.blocksReheating(input)
                 || (treatment != null && treatment.due(ItemHeat.celsius(input, level)))) {
-            input = CoolingSystem.observe(input, level, worldPosition, CoolingProfiles.air());
+            input = CoolingSystem.observe(input, level, worldPosition, CoolingProfiles.air(), this::inputLimit);
         }
-        catalyst = CoolingSystem.observe(catalyst, level, worldPosition, CoolingProfiles.air());
+        catalyst = CoolingSystem.observe(catalyst, level, worldPosition, CoolingProfiles.air(), this::catalystLimit);
         fuel = CoolingSystem.observe(fuel, level, worldPosition, CoolingProfiles.air());
         output = CoolingSystem.observe(output, level, worldPosition, CoolingProfiles.air());
         if (processing && !previousRecipe.equals(activeRecipeId())) {

@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Read the Line",
-      "text": "Workable means the item meets a forging recipe’s minimum temperature. The timer estimates how long it will stay workable. Check Jade at the anvil if a catalyst changes the recipe. A separate warning tells you when reheating is permanently blocked."
+      "text": "Workable means the item meets a forging recipe’s minimum temperature. The timer estimates how long it will stay workable. It disappears if cooling stops at or above the minimum. Check Jade at the anvil if a catalyst changes the recipe. A separate warning tells you when reheating is permanently blocked."
     },
     {
       "type": "patchouli:text",
@@ -37,7 +37,7 @@
     {
       "type": "patchouli:text",
       "title": "Safe Handling",
-      "text": "At 500°C or hotter by default, use Primitive Tongs in your other hand or wear tagged heat protection. Tongs have 64 durability and wear once per hot stack collected. Craft them from sticks and twine. Hoppers and Creative players can collect hot items freely."
+      "text": "At 500°C or hotter by default, use Primitive Tongs in your offhand or wear tagged heat protection. Tongs have 64 durability and wear once per hot stack collected. Craft them from sticks and twine. Hoppers and Creative players can collect hot items freely."
     },
     {
       "type": "patchouli:crafting",

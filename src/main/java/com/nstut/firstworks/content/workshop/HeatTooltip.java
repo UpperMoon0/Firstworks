@@ -16,8 +16,8 @@ public final class HeatTooltip {
         var line = Component.translatable("heat.firstworks.tooltip", unit.format(temperature),
                 Component.translatable("heat.firstworks.status." + state));
         if (workable && stack.has(ModDataComponents.HEAT.get())) {
-            line.append(Component.translatable("heat.firstworks.window",
-                    ItemHeat.workableSeconds(stack, level, forge.orElseThrow().minimumTemperature())));
+            ItemHeat.workableSeconds(stack, level, forge.orElseThrow().minimumTemperature())
+                    .ifPresent(seconds -> line.append(Component.translatable("heat.firstworks.window", seconds)));
         }
         return line.withStyle(workable ? ChatFormatting.GOLD : warm ? ChatFormatting.RED : ChatFormatting.GRAY);
     }

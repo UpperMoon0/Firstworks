@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.Comparator;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /** Heat expires against world time, including in inventories and unloaded containers. */
 public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatureCelsius, double maximumCelsius, double multiplier, double endpoint, String dimension, String medium) {
@@ -68,8 +69,10 @@ public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatu
         return heat == null ? 0 : ((heat.maximumCelsius > ThermalModel.AMBIENT ? heat.maximumCelsius : HeatTemperature.maximum(stack))
                 - ThermalModel.AMBIENT) / heat.capacity * heat.multiplier;
     }
-    public static int workableSeconds(ItemStack stack, Level level, double minimum) {
-        return ThermalModel.workableSeconds(celsius(stack, level), minimum, coolingRate(stack));
+    public static OptionalInt workableSeconds(ItemStack stack, Level level, double minimum) {
+        var heat = stack.get(ModDataComponents.HEAT.get());
+        if (heat == null || heat.endpoint >= minimum) return OptionalInt.empty();
+        return OptionalInt.of(ThermalModel.workableSeconds(celsius(stack, level), minimum, coolingRate(stack)));
     }
 
     /** A stack with no hot forging recipe cannot reach a workable temperature. */

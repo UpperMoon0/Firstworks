@@ -52,6 +52,72 @@ public final class ForgeTreatmentGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void stationSlotsRejectOversizedCoolingResults(GameTestHelper h) {
+        var anvil = anvil(h);
+        var kilnPos = POS.east();
+        h.setBlock(kilnPos, ModBlocks.KILN.get());
+        WorkshopBlockEntity kiln = h.getBlockEntity(kilnPos);
+        var billet = hot(h, new ItemStack(ModItems.ANNEALED_COPPER_BILLET.get()), 900);
+        var pending = observe(h, billet, CoolingProfiles.snow());
+        h.assertTrue(kiln.insert(pending.copy(), false) && anvil.insert(pending.copy(), false), "Insertion failed");
+        h.runAtTickTime(10, () -> {
+            var loose = observe(h, pending, CoolingProfiles.air());
+            h.assertTrue(loose.is(Items.COPPER_INGOT) && loose.getCount() == 2, "Loose treatment failed");
+            for (var station : List.of(kiln, anvil)) {
+                var input = station.getInput();
+                h.assertTrue(input.is(ModItems.ANNEALED_COPPER_BILLET.get()) && input.getCount() == 1
+                        && input.get(ModDataComponents.COOLING_TREATMENT.get()).finished()
+                        && !input.has(ModDataComponents.THERMAL_MARKER.get())
+                        && !CoolingTreatmentState.blocksReheating(input), "Oversized result changed station input");
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void reloadedTreatmentMustMatchOriginalMedium(GameTestHelper h) {
+        var ingot = hot(h, new ItemStack(Items.COPPER_INGOT), 850);
+        // Saved latch predates a pack change from ice to water at the same ID.
+        ingot.set(ModDataComponents.COOLING_TREATMENT.get(),
+                new CoolingTreatmentState("firstworks:ice", "firstworks:gametest_cooling_lock", 899, false));
+        var result = observe(h, ingot, water());
+        h.assertTrue(!CoolingTreatmentState.blocksReheating(result)
+                && result.get(ModDataComponents.COOLING_TREATMENT.get()).finished(), "Applied a different medium");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void noCountdownWhenCoolingStopsAtForgeMinimum(GameTestHelper h) {
+        var anvil = anvil(h);
+        var ingot = hot(h, new ItemStack(Items.COPPER_INGOT), 800);
+        ItemHeat.profile(ingot, h.getLevel(), 1, 500);
+        h.assertTrue(anvil.insert(ingot, false), "Insertion failed");
+        var line = HeatTooltip.line(anvil.getInput(), h.getLevel(), TemperatureUnit.CELSIUS);
+        var hint = (TranslatableContents) anvil.anvilHint("flatten", true).getContents();
+        h.assertTrue(ItemHeat.workable(anvil.getInput(), h.getLevel()) && line.getSiblings().isEmpty()
+                && hint.getArgs().length == 2, "Displayed a finite forging window");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void immediateStorageAfterDimensionTravelUsesDestinationClock(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var level = h.getLevel();
+        var stack = new ItemStack(Items.COPPER_INGOT);
+        stack.set(ModDataComponents.HEAT.get(), new ItemHeat(3000, 3600, level.getGameTime() - 1000,
+                800, 1100, 1, 20, "minecraft:the_nether", "firstworks:air"));
+        player.getInventory().setItem(0, stack);
+        CoolingEvents.arrived(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(
+                player, net.minecraft.world.level.Level.NETHER, level.dimension()));
+        var stored = player.getInventory().removeItemNoUpdate(0);
+        h.assertTrue(ItemHeat.celsius(stored, level) == 800, "Travel changed departure temperature");
+        h.runAtTickTime(5, () -> {
+            h.assertTrue(ItemHeat.celsius(stored, level) < 800, "Stored item retained departure clock");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
     public static void onlyOneCompatibleBatchCanRetainAStrike(GameTestHelper h) {
         var station = anvil(h);
         var player = h.makeMockPlayer(GameType.SURVIVAL);

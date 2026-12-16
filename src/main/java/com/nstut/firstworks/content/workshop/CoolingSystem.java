@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import java.util.*;
+import java.util.function.ToIntFunction;
 
 public final class CoolingSystem {
     @FunctionalInterface public interface AmbientProvider { double multiplier(Level level, BlockPos pos); }
@@ -24,16 +25,21 @@ public final class CoolingSystem {
         return Double.isFinite(value) ? Math.max(0.5,Math.min(2,value)) : 1;
     }
     public static ItemStack observe(ItemStack stack,Level level,BlockPos pos,CoolingProfiles.Selected medium) {
-        return observe(stack, level, pos, medium, level.getGameTime() % 20 == 0);
+        return observe(stack, level, pos, medium, ItemStack::getMaxStackSize);
+    }
+
+    static ItemStack observe(ItemStack stack, Level level, BlockPos pos, CoolingProfiles.Selected medium,
+                             ToIntFunction<ItemStack> slotLimit) {
+        return observe(stack, level, pos, medium, level.getGameTime() % 20 == 0, slotLimit);
     }
 
     // Inventory ticks have their own cadence. Always sample the carrier's current biome.
     public static ItemStack carried(ItemStack stack, Level level, BlockPos pos) {
-        return observe(stack, level, pos, CoolingProfiles.air(), true);
+        return observe(stack, level, pos, CoolingProfiles.air(), true, ItemStack::getMaxStackSize);
     }
 
     private static ItemStack observe(ItemStack stack, Level level, BlockPos pos, CoolingProfiles.Selected medium,
-                                     boolean sampleAmbient) {
+                                     boolean sampleAmbient, ToIntFunction<ItemStack> slotLimit) {
         if (level.isClientSide || stack.isEmpty() || !stack.has(ModDataComponents.HEAT.get())) return stack;
         final ItemStack input = stack;
         var old = stack.get(ModDataComponents.HEAT.get());
@@ -52,8 +58,12 @@ public final class CoolingSystem {
         if (state != null && state.due(temperature)) {
             var latched = state;
             var recipe = level.getRecipeManager().getAllRecipesFor(ModRecipes.COOLING_TYPE.get()).stream()
-                    .filter(h -> h.id().toString().equals(latched.recipe())).findFirst();
-            if (recipe.isPresent()) stack = candidate(recipe.get().value(), stack, level).orElse(stack);
+                    .filter(h -> h.id().toString().equals(latched.recipe())
+                            && h.value().medium().equals(latched.medium())).findFirst();
+            // Recheck the destination slot only at completion. The workpiece may
+            // have moved since selection, and the result can have a new item type.
+            if (recipe.isPresent()) stack = candidate(recipe.get().value(), stack, level)
+                    .filter(result -> result.getCount() <= slotLimit.applyAsInt(result)).orElse(stack);
             stack.set(ModDataComponents.COOLING_TREATMENT.get(),new CoolingTreatmentState(state.medium(),state.recipe(),state.completion(),true));
         }
         if (temperature <= 20) {

@@ -6,11 +6,20 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HeatTemperatureTest {
+    @Test void neverDisplayAThresholdBeforeItIsReached() {
+        assertEquals("499.7°C", TemperatureUnit.CELSIUS.format(499.7));
+        assertEquals("500°C", TemperatureUnit.CELSIUS.format(500));
+        assertEquals("500.3°C", TemperatureUnit.CELSIUS.format(500.3));
+        for (var unit : TemperatureUnit.values()) {
+            assertNotEquals(unit.format(500), unit.format(Math.nextDown(500.0)));
+        }
+    }
+
     @Test void unitsConvertTheSameTemperature() {
         assertEquals("100°C", TemperatureUnit.CELSIUS.format(100));
         assertEquals("212°F", TemperatureUnit.FAHRENHEIT.format(100));
         assertEquals(373.15, TemperatureUnit.KELVIN.convert(100), 0.0001);
-        assertEquals("373K", TemperatureUnit.KELVIN.format(100));
+        assertEquals("373.15K", TemperatureUnit.KELVIN.format(100));
         assertEquals("68°F", TemperatureUnit.FAHRENHEIT.format(20));
     }
     @Test void temperaturesRespectItemMaximumAndColdFloor() {
