@@ -10,10 +10,12 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.Set;
 
@@ -25,6 +27,13 @@ public record WorkshopRecipe(String station, Ingredient ingredient, int inputCou
     public static final String POTTERY_WHEEL = "pottery_wheel";
     public static final String STONE_ANVIL = "stone_anvil";
     public static final String CRUCIBLE_FURNACE = "crucible_furnace";
+    static final Comparator<RecipeHolder<WorkshopRecipe>> SELECTION_ORDER =
+            Comparator.comparingInt((RecipeHolder<WorkshopRecipe> holder) -> holder.value().priority()).reversed()
+                    .thenComparing(Comparator.comparingInt(
+                            (RecipeHolder<WorkshopRecipe> holder) -> holder.value().inputCount()).reversed())
+                    .thenComparingInt(holder -> holder.value().hasCatalyst() ? 0 : 1)
+                    .thenComparing(holder -> holder.id().toString());
+
     private static final Set<String> VALID_STATIONS = Set.of(
             POTTERY_WHEEL, STONE_ANVIL, CRUCIBLE_FURNACE);
 

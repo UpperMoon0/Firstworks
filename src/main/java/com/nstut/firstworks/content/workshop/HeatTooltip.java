@@ -8,15 +8,22 @@ import net.minecraft.world.level.Level;
 
 public final class HeatTooltip {
     public static Component line(ItemStack stack, Level level, TemperatureUnit unit) {
-        float fraction = ItemHeat.fraction(stack, level);
-        String temperature = unit.format(ItemHeat.celsius(stack, level));
-        var status = Component.translatable("heat.firstworks.status." + ItemHeat.state(stack, level));
-        var line = Component.translatable("heat.firstworks.tooltip", temperature, status);
-        var heat = stack.get(ModDataComponents.HEAT.get());
-        if (ItemHeat.workable(stack, level) && heat != null) line.append(Component.translatable("heat.firstworks.window",
-                ThermalModel.workableSeconds(ItemHeat.celsius(stack, level), ItemHeat.minimumWorkable(stack, level), ItemHeat.coolingRate(stack))));
-        return line.withStyle(ItemHeat.workable(stack, level) ? ChatFormatting.GOLD
-                : fraction > 0 ? ChatFormatting.RED : ChatFormatting.GRAY);
+        double temperature = ItemHeat.celsius(stack, level);
+        double minimum = ItemHeat.minimumWorkable(stack, level);
+        boolean workable = temperature >= minimum;
+        boolean warm = temperature > ThermalModel.AMBIENT;
+        String state = workable ? "workable" : warm ? "warm" : "cold";
+        var line = Component.translatable("heat.firstworks.tooltip", unit.format(temperature),
+                Component.translatable("heat.firstworks.status." + state));
+        if (workable && stack.has(ModDataComponents.HEAT.get())) {
+            line.append(Component.translatable("heat.firstworks.window", ItemHeat.workableSeconds(stack, level, minimum)));
+        }
+        return line.withStyle(workable ? ChatFormatting.GOLD : warm ? ChatFormatting.RED : ChatFormatting.GRAY);
     }
+
+    public static Component reheatingBlocked() {
+        return Component.translatable("heat.firstworks.locked").withStyle(ChatFormatting.RED);
+    }
+
     private HeatTooltip() {}
 }

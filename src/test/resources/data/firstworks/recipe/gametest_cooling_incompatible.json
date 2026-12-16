@@ -1,0 +1,16 @@
+{
+  "type": "firstworks:cooling_treatment",
+  "ingredient": {
+    "item": "minecraft:prismarine_shard"
+  },
+  "input_count": 2,
+  "medium": "firstworks:snow",
+  "minimum_entry_temperature": 900,
+  "completion_temperature": 899,
+  "result": {
+    "id": "minecraft:prismarine_crystals",
+    "count": 2
+  },
+  "marker": "processed",
+  "preserve_forge_progress": true
+}

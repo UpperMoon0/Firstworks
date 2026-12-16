@@ -261,14 +261,17 @@ public final class WorkshopBlockEntity extends BlockEntity {
         if (processCancelled) return Component.translatable("hint.firstworks.cancelled");
         var forge = active.get().value().forge();
         if (forge.isEmpty()) return Component.translatable("hint.firstworks.anvil.smash");
-        if (forge.get().heatTicks() > 0 && ItemHeat.celsius(input, level) < forge.get().minimumTemperature())
-            return Component.translatable("hint.firstworks.anvil.reheat");
+        if (forge.get().heatTicks() > 0 && ItemHeat.celsius(input, level) < forge.get().minimumTemperature()) {
+            return Component.translatable(CoolingTreatmentState.blocksReheating(input)
+                    ? "hint.firstworks.anvil.locked" : "hint.firstworks.anvil.reheat");
+        }
         String next = forge.get().actions().get(Math.min(progress, forge.get().actions().size() - 1));
         if (forge.get().heatTicks() == 0) return Component.translatable("hint.firstworks.anvil.action_cold",
                 Component.translatable("action.firstworks." + action), Component.translatable("action.firstworks." + next));
         return Component.translatable("hint.firstworks.anvil.action",
                 Component.translatable("action.firstworks." + action),
-                Component.translatable("action.firstworks." + next), (getForgeHeat() + 19) / 20);
+                Component.translatable("action.firstworks." + next),
+                ItemHeat.workableSeconds(input, level, forge.get().minimumTemperature()));
     }
 
     private void tickKiln() {
@@ -346,11 +349,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         progress = 0;
         ForgeProgress saved = input.get(ModDataComponents.FORGE_PROGRESS.get());
         if (saved == null || !station().equals(WorkshopRecipe.STONE_ANVIL)) return;
-        activeRecipe().filter(h -> h.id().toString().equals(saved.recipe())
-                && h.value().forge().isPresent() && h.value().inputCount() == saved.batchSize()
-                && input.getCount() == saved.batchSize()
-                && String.join(",", h.value().forge().get().actions()).equals(saved.sequence()))
-                .ifPresent(h -> progress = Math.min(saved.completed(), h.value().requiredWork() - 1));
+        activeRecipe().filter(h -> saved.matches(h, input)).ifPresent(h -> progress = saved.completed());
     }
 
     public int getBurnTicks() { return burnTicks; }
@@ -494,12 +493,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
                     ForgeProgress saved = input.get(ModDataComponents.FORGE_PROGRESS.get());
                     return saved == null || holder.id().toString().equals(saved.recipe());
                 })
-                .sorted(Comparator.comparingInt((RecipeHolder<WorkshopRecipe> holder) -> holder.value().priority())
-                        .reversed()
-                        .thenComparing(Comparator.comparingInt(
-                                (RecipeHolder<WorkshopRecipe> holder) -> holder.value().inputCount()).reversed())
-                        .thenComparingInt(holder -> holder.value().hasCatalyst() ? 0 : 1)
-                        .thenComparing(holder -> holder.id().toString()));
+                .sorted(WorkshopRecipe.SELECTION_ORDER);
     }
 
     private Optional<ResourceLocation> activeRecipeId() {
@@ -553,11 +547,17 @@ public final class WorkshopBlockEntity extends BlockEntity {
         ItemStack stored = input.copy(), incoming = stack.copy();
         stored.remove(ModDataComponents.HEAT.get());
         incoming.remove(ModDataComponents.HEAT.get());
-        for (var candidate : List.of(stored,incoming)) {
+        boolean cold = ItemHeat.celsius(input, level) <= ThermalModel.AMBIENT
+                || ItemHeat.celsius(stack, level) <= ThermalModel.AMBIENT;
+        for (var candidate : List.of(stored, incoming)) {
             var treatment = candidate.get(ModDataComponents.COOLING_TREATMENT.get());
-            if (treatment != null && treatment.recipe().isEmpty()) candidate.remove(ModDataComponents.COOLING_TREATMENT.get());
+            if (treatment != null && (treatment.recipe().isEmpty() || cold && treatment.finished())) {
+                candidate.remove(ModDataComponents.COOLING_TREATMENT.get());
+            }
         }
-        return canStack(stored, incoming);
+        // These copies deliberately lack heat. Avoid cold-stack normalization on them.
+        return stored.is(incoming.getItem()) && stored.getComponents().equals(incoming.getComponents())
+                && stored.getCount() < stored.getMaxStackSize();
     }
 
     private ItemStack assembleInput(ItemStack incoming, int count) {

@@ -77,16 +77,20 @@ public class WorkshopRecipeValidationTest {
     public void workshopRecipeSupportsPriorityAndStableTieBreakers() throws Exception {
         String recipe = Files.readString(WORKSHOP_RECIPE);
         String entity = Files.readString(WORKSHOP_BE);
+        String heat = Files.readString(WORKSHOP_BE.resolveSibling("ItemHeat.java"));
+        assertTrue(entity.contains(".sorted(WorkshopRecipe.SELECTION_ORDER)")
+                        && heat.contains(".thenComparing(WorkshopRecipe.SELECTION_ORDER)"),
+                "the anvil and heat hints must share the workshop recipe ordering");
         assertTrue(recipe.contains("int priority"), "WorkshopRecipe must carry an explicit priority field");
         assertTrue(recipe.contains("optionalFieldOf(\"priority\", 0)"),
                 "workshop priority must default to 0 for compatibility");
         assertTrue(recipe.contains("buffer.writeVarInt(recipe.priority)"),
                 "workshop priority must be synchronized to clients");
-        assertTrue(entity.contains("holder.value().priority()") && entity.contains(".reversed()"),
+        assertTrue(recipe.contains("holder.value().priority()") && recipe.contains(".reversed()"),
                 "highest-priority workshop recipe must be selected first");
-        assertTrue(entity.contains("holder.value().inputCount()")
-                        && entity.contains("holder.value().hasCatalyst() ? 0 : 1")
-                        && entity.contains("holder.id().toString()"),
+        assertTrue(recipe.contains("holder.value().inputCount()")
+                        && recipe.contains("holder.value().hasCatalyst() ? 0 : 1")
+                        && recipe.contains("holder.id().toString()"),
                 "priority ties must retain deterministic batch/catalyst/id ordering");
     }
 

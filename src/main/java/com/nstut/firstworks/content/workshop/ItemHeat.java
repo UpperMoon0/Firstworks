@@ -10,7 +10,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
+
+import java.util.Comparator;
 
 /** Heat expires against world time, including in inventories and unloaded containers. */
 public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatureCelsius, double maximumCelsius, double multiplier, double endpoint, String dimension, String medium) {
@@ -63,14 +66,23 @@ public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatu
         return heat == null ? 0 : ((heat.maximumCelsius > ThermalModel.AMBIENT ? heat.maximumCelsius : HeatTemperature.maximum(stack))
                 - ThermalModel.AMBIENT) / heat.capacity * heat.multiplier;
     }
+    public static int workableSeconds(ItemStack stack, Level level, double minimum) {
+        return ThermalModel.workableSeconds(celsius(stack, level), minimum, coolingRate(stack));
+    }
+
     public static double minimumWorkable(ItemStack stack, Level level) {
         if (level == null) return 500;
         ForgeProgress progress = stack.get(ModDataComponents.FORGE_PROGRESS.get());
         return level.getRecipeManager().getAllRecipesFor(ModRecipes.WORKSHOP_PROCESSING_TYPE.get()).stream()
                 .filter(h -> WorkshopRecipe.STONE_ANVIL.equals(h.value().station()) && h.value().ingredient().test(stack)
                         && (progress == null || h.id().toString().equals(progress.recipe())))
-                .flatMap(h -> h.value().forge().stream()).filter(f -> f.heatTicks() > 0)
-                .mapToInt(ForgeData::minimumTemperature).min().orElse(500);
+                .filter(h -> h.value().forge().filter(f -> f.heatTicks() > 0).isPresent())
+                // Prefer the recipe the anvil would select with this stack and no catalyst.
+                // A loose ingredient can still show its prospective batch threshold.
+                .min(Comparator.comparing((RecipeHolder<WorkshopRecipe> h) ->
+                        h.value().inputCount() > stack.getCount() || h.value().hasCatalyst())
+                        .thenComparing(WorkshopRecipe.SELECTION_ORDER))
+                .map(h -> h.value().forge().orElseThrow().minimumTemperature()).orElse(500);
     }
     public static String state(ItemStack stack, Level level) {
         return workable(stack, level) ? "workable" : celsius(stack, level) > ThermalModel.AMBIENT ? "warm" : "cold";
@@ -104,7 +116,7 @@ public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatu
         ItemHeat second = incoming.get(ModDataComponents.HEAT.get());
         double lower = Math.min(celsius(combined, level), celsius(incoming, level));
         if (first == null || second == null || lower <= ThermalModel.AMBIENT) {
-            combined.remove(ModDataComponents.HEAT.get());
+            clearColdState(combined);
             return;
         }
         writeTemperature(combined, level, lower, Math.min(first.capacity, second.capacity));
@@ -145,15 +157,17 @@ public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatu
     public static void setClientLevelSupplier(java.util.function.Supplier<Level> supplier) { clientLevel = supplier; }
 
     public static void clearExpired(ItemStack stack, Level level) {
-        if (level != null && !stack.isEmpty() && stack.has(ModDataComponents.HEAT.get())
-                && celsius(stack, level) <= ThermalModel.AMBIENT) {
-            // Treatment completion must occur at an observed server boundary, never during comparisons.
-            var state = stack.get(ModDataComponents.COOLING_TREATMENT.get());
-            if (state == null || state.recipe().isEmpty() || state.finished()) {
-                stack.remove(ModDataComponents.HEAT.get());
-                stack.remove(ModDataComponents.COOLING_TREATMENT.get());
-            }
-        }
+        if (level != null && !stack.isEmpty() && (stack.has(ModDataComponents.HEAT.get())
+                || stack.has(ModDataComponents.COOLING_TREATMENT.get()))
+                && celsius(stack, level) <= ThermalModel.AMBIENT) clearColdState(stack);
+    }
+
+    private static void clearColdState(ItemStack stack) {
+        // A pending treatment still needs server observation. Other selections are transient.
+        var state = stack.get(ModDataComponents.COOLING_TREATMENT.get());
+        if (state != null && !state.recipe().isEmpty() && !state.finished()) return;
+        stack.remove(ModDataComponents.HEAT.get());
+        stack.remove(ModDataComponents.COOLING_TREATMENT.get());
     }
 
     /** Normalize only when comparing stacks, including dormant storage and third-party transfers.
@@ -174,7 +188,10 @@ public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatu
 
     private static void clearStoredHeat(ItemStack stack, MinecraftServer server) {
         var heat = stack.get(ModDataComponents.HEAT.get());
-        if (heat == null) return;
+        if (heat == null) {
+            if (stack.has(ModDataComponents.COOLING_TREATMENT.get())) clearColdState(stack);
+            return;
+        }
         if (heat.dimension.isEmpty()) {
             clearExpired(stack, server.overworld()); // Legacy timestamps have no dimension.
             return;
