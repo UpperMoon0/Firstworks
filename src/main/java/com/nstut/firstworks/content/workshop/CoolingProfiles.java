@@ -43,9 +43,15 @@ public final class CoolingProfiles extends SimpleJsonResourceReloadListener {
     private CoolingProfiles() { super(new Gson(),"firstworks/cooling_profiles"); }
     @Override protected void apply(Map<ResourceLocation,JsonElement> resources, ResourceManager manager, ProfilerFiller profiler) {
         List<Selected> loaded = new ArrayList<>();
-        resources.forEach((id,json) -> Profile.CODEC.parse(JsonOps.INSTANCE,json)
-                .resultOrPartial(err -> Firstworks.LOGGER.error("Invalid cooling profile {}: {}",id,err))
-                .ifPresent(p -> loaded.add(new Selected(id.toString(),p))));
+        resources.forEach((id, json) -> {
+            try {
+                var profile = Profile.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(IllegalArgumentException::new);
+                loaded.add(new Selected(id.toString(), profile));
+            } catch (IllegalArgumentException invalid) {
+                // Both codec errors and record validation failures belong to this resource only.
+                Firstworks.LOGGER.error("Invalid cooling profile {}: {}", id, invalid.getMessage());
+            }
+        });
         loaded.sort(Comparator.<Selected>comparingInt(s -> s.profile.priority).reversed().thenComparing(Selected::id));
         profiles = List.copyOf(loaded);
     }
