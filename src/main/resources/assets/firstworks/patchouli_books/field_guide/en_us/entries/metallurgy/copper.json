@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "Anneal",
-      "text": "Smelt the Cast Copper Billet on a campfire for 420 ticks or in a furnace for 140 ticks to produce an Annealed Copper Billet. This transforms the item. A Kiln cannot anneal or smelt it."
+      "text": "A hot Cast Copper Billet still needs annealing. The Stone Anvil requires an Annealed Copper Billet. Use a campfire for 420 ticks or a furnace for 140 ticks to make one. A Kiln only changes temperature."
     },
     {
       "type": "patchouli:text",

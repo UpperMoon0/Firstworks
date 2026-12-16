@@ -9,14 +9,15 @@ import net.minecraft.world.level.Level;
 public final class HeatTooltip {
     public static Component line(ItemStack stack, Level level, TemperatureUnit unit) {
         double temperature = ItemHeat.celsius(stack, level);
-        double minimum = ItemHeat.minimumWorkable(stack, level);
-        boolean workable = temperature >= minimum;
+        var forge = ItemHeat.previewForge(stack, level);
+        String state = ItemHeat.state(stack, temperature, forge);
+        boolean workable = "workable".equals(state);
         boolean warm = temperature > ThermalModel.AMBIENT;
-        String state = workable ? "workable" : warm ? "warm" : "cold";
         var line = Component.translatable("heat.firstworks.tooltip", unit.format(temperature),
                 Component.translatable("heat.firstworks.status." + state));
         if (workable && stack.has(ModDataComponents.HEAT.get())) {
-            line.append(Component.translatable("heat.firstworks.window", ItemHeat.workableSeconds(stack, level, minimum)));
+            line.append(Component.translatable("heat.firstworks.window",
+                    ItemHeat.workableSeconds(stack, level, forge.orElseThrow().minimumTemperature())));
         }
         return line.withStyle(workable ? ChatFormatting.GOLD : warm ? ChatFormatting.RED : ChatFormatting.GRAY);
     }

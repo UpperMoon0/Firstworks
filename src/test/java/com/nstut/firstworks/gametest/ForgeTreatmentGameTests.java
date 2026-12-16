@@ -1,6 +1,7 @@
 package com.nstut.firstworks.gametest;
 
 import com.nstut.firstworks.Firstworks;
+import com.nstut.firstworks.compat.jade.WorkshopProgressProvider;
 import com.nstut.firstworks.content.workshop.*;
 import com.nstut.firstworks.registry.ModBlocks;
 import com.nstut.firstworks.registry.ModItems;
@@ -9,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
@@ -21,6 +23,10 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import snownee.jade.api.BlockAccessor;
+
+import java.lang.reflect.Proxy;
+import java.util.List;
 
 @GameTestHolder(Firstworks.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -147,6 +153,84 @@ public final class ForgeTreatmentGameTests {
         station.insert(ingot, false);
         var hint = (TranslatableContents) station.anvilHint("flatten", true).getContents();
         h.assertTrue(hint.getKey().equals("hint.firstworks.anvil.locked"), "Locked billet prompted reheating");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 160)
+    public static void overdueTreatmentSurvivesEitherAssemblyOrder(GameTestHelper h) {
+        var level = h.getLevel();
+        var first = anvil(h);
+        var other = POS.east();
+        h.setBlock(other, ModBlocks.STONE_ANVIL.get());
+        WorkshopBlockEntity second = h.getBlockEntity(other);
+        var old = new ItemStack(Items.PRISMARINE_SHARD);
+        ItemHeat.setTemperature(old, level, 850, 1200);
+        observe(h, old, water());
+        h.runAtTickTime(110, () -> {
+            var fresh = new ItemStack(Items.PRISMARINE_SHARD);
+            ItemHeat.setTemperature(fresh, level, 850, 1200);
+            observe(h, fresh, water());
+            h.assertTrue(ItemHeat.celsius(old, level) == 20 && ItemHeat.celsius(fresh, level) == 850,
+                    "Expected one overdue and one fresh treatment");
+            h.assertTrue(first.insert(old.copy(), false) && second.insert(fresh.copy(), false), "First insertion failed");
+            var handler = second.getItemHandler(null);
+            h.assertTrue(handler.insertItem(0, old, true).isEmpty() && second.getInput().getCount() == 1
+                    && ItemHeat.celsius(second.getInput(), level) == 850 && old.getCount() == 1
+                    && old.get(ModDataComponents.COOLING_TREATMENT.get()).due(20), "Simulation changed treatment");
+            h.assertTrue(first.insert(fresh, false) && second.insert(old, false), "Failed to assemble treated shards");
+            for (var station : List.of(first, second)) {
+                var batch = station.getInput();
+                h.assertTrue(batch.getCount() == 2 && ItemHeat.celsius(batch, level) == 20,
+                        "Order of insertion granted heat");
+                h.assertTrue(batch.get(ModDataComponents.COOLING_TREATMENT.get()).due(20),
+                        "Assembly lost the overdue treatment");
+            }
+        });
+        h.runAtTickTime(112, () -> {
+            var batch = first.getInput();
+            h.assertTrue(CoolingTreatmentState.blocksReheating(batch)
+                    && !batch.has(ModDataComponents.HEAT.get())
+                    && !batch.has(ModDataComponents.COOLING_TREATMENT.get())
+                    && ItemStack.matches(batch, second.getInput()), "Treatment did not finish equally in both orders");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void castingHeatDoesNotImplyWorkability(GameTestHelper h) {
+        var station = anvil(h);
+        for (var item : List.of(ModItems.CAST_COPPER_BILLET.get(), ModItems.COPPER_FASTENERS.get(),
+                Items.STICK, ModItems.ANNEALED_COPPER_BILLET.get())) {
+            var stack = hot(h, new ItemStack(item), 900);
+            boolean ready = stack.is(ModItems.ANNEALED_COPPER_BILLET.get());
+            String status = ready ? "workable" : stack.is(ModItems.CAST_COPPER_BILLET.get()) ? "annealing" : "hot";
+            h.assertTrue(station.canInsert(stack) == ready && ItemHeat.workable(stack, h.getLevel()) == ready
+                    && ItemHeat.state(stack, h.getLevel()).equals(status), "Incorrect readiness for " + item);
+            var line = HeatTooltip.line(stack, h.getLevel(), TemperatureUnit.CELSIUS);
+            var label = (Component) ((TranslatableContents) line.getContents()).getArgs()[1];
+            h.assertTrue(((TranslatableContents) label.getContents()).getKey().equals("heat.firstworks.status." + status)
+                    && line.getSiblings().size() == (ready ? 1 : 0), "Incorrect heat label or countdown for " + item);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void jadeUsesSelectedCatalystThreshold(GameTestHelper h) {
+        var station = anvil(h);
+        var copper = hot(h, new ItemStack(Items.COPPER_INGOT), 700);
+        h.assertTrue(ItemHeat.workable(copper, h.getLevel()) && station.insert(copper, false)
+                && station.insert(new ItemStack(Items.NETHER_STAR), false), "Expected a workable generic preview");
+        h.assertTrue(station.activeRecipe().orElseThrow().value().forge().orElseThrow().minimumTemperature() == 900
+                && ((TranslatableContents) station.anvilHint("draw", true).getContents()).getKey()
+                .equals("hint.firstworks.anvil.reheat"), "Expected the catalyst recipe to require reheating");
+        var accessor = (BlockAccessor) Proxy.newProxyInstance(BlockAccessor.class.getClassLoader(),
+                new Class<?>[]{BlockAccessor.class}, (proxy, method, args) -> station);
+        var data = new CompoundTag();
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(data.getString("HeatState").equals("warm"), "Jade ignored the 900 degree threshold");
+        ItemHeat.setTemperature(station.getInput(), h.getLevel(), 900, 3600);
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(data.getString("HeatState").equals("workable"), "Jade rejected equality at 900 degrees");
         h.succeed();
     }
 }

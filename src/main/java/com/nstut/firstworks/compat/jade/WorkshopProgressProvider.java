@@ -55,10 +55,15 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         data.putFloat("Heat", ItemHeat.fraction(visible, workshop.getLevel()));
         data.putBoolean("Heatable", ItemHeat.capacity(visible, workshop.getLevel()) > 0
                 || visible.has(com.nstut.firstworks.registry.ModDataComponents.HEAT.get()));
-        data.putString("HeatState", ItemHeat.state(visible, workshop.getLevel()));
+        var active = workshop.activeRecipe();
+        double itemTemperature = ItemHeat.celsius(visible, workshop.getLevel());
+        boolean anvilInput = WorkshopRecipe.STONE_ANVIL.equals(workshop.station()) && workshop.getOutput().isEmpty();
+        data.putString("HeatState", anvilInput && active.isPresent()
+                ? ItemHeat.state(visible, itemTemperature, active.get().value().forge())
+                : ItemHeat.state(visible, workshop.getLevel()));
         data.putBoolean("NeedsProtection", com.nstut.firstworks.FirstworksConfig.REQUIRE_HEAT_PROTECTION.get()
-                && ItemHeat.celsius(visible,workshop.getLevel()) >= com.nstut.firstworks.FirstworksConfig.HOT_HANDLING_THRESHOLD.get());
-        data.putDouble("ItemTemperature",ItemHeat.celsius(visible,workshop.getLevel()));
+                && itemTemperature >= com.nstut.firstworks.FirstworksConfig.HOT_HANDLING_THRESHOLD.get());
+        data.putDouble("ItemTemperature",itemTemperature);
         data.putInt("BurnTicks", workshop.getBurnTicks());
         data.putDouble("Temperature", workshop.getTemperature());
         data.putDouble("MaxTemperature", workshop.getMaxTemperature());
@@ -72,7 +77,7 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         data.putBoolean(RUNNING, workshop.isRunning());
         if (WorkshopRecipe.STONE_ANVIL.equals(workshop.station()))
             data.putInt("RecipeChoices", workshop.getMatchingRecipeCount());
-        workshop.activeRecipe().ifPresent(holder -> {
+        active.ifPresent(holder -> {
             data.putString(RESULT, holder.value().result().getDescriptionId());
             data.putInt("RequiredTemperature", holder.value().requiredTemperature());
             data.putInt(WORK, holder.value().requiredWork());
@@ -108,8 +113,7 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
             float heat = data.getFloat("Heat");
             String item = data.getString(data.contains(OUTPUT) ? OUTPUT : INPUT);
             String status = data.getString("HeatState");
-            String label = "warm".equals(status) ? "jade.firstworks.workshop.warm" : "heat.firstworks." + status;
-            if (locked && !"workable".equals(status)) label = "heat.firstworks.status.warm";
+            String label = "heat.firstworks.status." + status;
             tooltip.add(Component.translatable("jade.firstworks.workshop.item_temperature",
                     Component.translatable(item), unit.format(data.getDouble("ItemTemperature")),
                     Component.translatable(label))

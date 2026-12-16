@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Read the Line",
-      "text": "A heatable item shows one line, such as Heat: 794°C - Workable ~17s. This is actual stored temperature. The timer estimates cooling time until the recipe’s minimum workable temperature, not time until cold. Warm/cold items omit it."
+      "text": "Workable means the item meets a forging recipe’s minimum temperature. The timer estimates how long it will stay workable. Check Jade at the anvil if a catalyst changes the recipe. A separate warning tells you when reheating is permanently blocked."
     },
     {
       "type": "patchouli:text",
@@ -27,7 +27,7 @@
     {
       "type": "patchouli:text",
       "title": "Hot Castings",
-      "text": "Crucible outputs leave at actual furnace temperature, capped by their material maximum. Waiting outputs cool. Extraction, hoppers, breaking the station, and dropping never reheat them."
+      "text": "A Cast Copper Billet carries heat from the crucible but still needs annealing on a campfire or in a furnace. Finished Copper Fasteners can also stay Hot. Only items with a hot forging recipe show a forging timer."
     },
     {
       "type": "patchouli:text",

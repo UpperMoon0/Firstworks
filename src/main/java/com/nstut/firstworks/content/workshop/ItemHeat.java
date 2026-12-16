@@ -3,6 +3,7 @@ package com.nstut.firstworks.content.workshop;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.nstut.firstworks.registry.ModDataComponents;
+import com.nstut.firstworks.registry.ModItems;
 import com.nstut.firstworks.registry.ModRecipes;
 import com.nstut.firstworks.registry.ModTags;
 import net.minecraft.core.registries.Registries;
@@ -14,6 +15,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 
 import java.util.Comparator;
+import java.util.Optional;
 
 /** Heat expires against world time, including in inventories and unloaded containers. */
 public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatureCelsius, double maximumCelsius, double multiplier, double endpoint, String dimension, String medium) {
@@ -70,8 +72,13 @@ public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatu
         return ThermalModel.workableSeconds(celsius(stack, level), minimum, coolingRate(stack));
     }
 
+    /** A stack with no hot forging recipe cannot reach a workable temperature. */
     public static double minimumWorkable(ItemStack stack, Level level) {
-        if (level == null) return 500;
+        return previewForge(stack, level).map(f -> (double) f.minimumTemperature()).orElse(Double.POSITIVE_INFINITY);
+    }
+
+    static Optional<ForgeData> previewForge(ItemStack stack, Level level) {
+        if (level == null || stack.isEmpty()) return Optional.empty();
         ForgeProgress progress = stack.get(ModDataComponents.FORGE_PROGRESS.get());
         return level.getRecipeManager().getAllRecipesFor(ModRecipes.WORKSHOP_PROCESSING_TYPE.get()).stream()
                 .filter(h -> WorkshopRecipe.STONE_ANVIL.equals(h.value().station()) && h.value().ingredient().test(stack)
@@ -82,10 +89,20 @@ public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatu
                 .min(Comparator.comparing((RecipeHolder<WorkshopRecipe> h) ->
                         h.value().inputCount() > stack.getCount() || h.value().hasCatalyst())
                         .thenComparing(WorkshopRecipe.SELECTION_ORDER))
-                .map(h -> h.value().forge().orElseThrow().minimumTemperature()).orElse(500);
+                .flatMap(h -> h.value().forge());
     }
+
     public static String state(ItemStack stack, Level level) {
-        return workable(stack, level) ? "workable" : celsius(stack, level) > ThermalModel.AMBIENT ? "warm" : "cold";
+        return state(stack, celsius(stack, level), previewForge(stack, level));
+    }
+
+    public static String state(ItemStack stack, double temperature, Optional<ForgeData> forge) {
+        if (forge.isPresent() && forge.get().heatTicks() > 0) {
+            if (temperature >= forge.get().minimumTemperature()) return "workable";
+            return temperature > ThermalModel.AMBIENT ? "warm" : "cold";
+        }
+        if (temperature <= ThermalModel.AMBIENT) return "cold";
+        return stack.is(ModItems.CAST_COPPER_BILLET.get()) ? "annealing" : "hot";
     }
     public static int light(ItemStack stack, Level level) { return Math.round(12 * fraction(stack, level)); }
     public static String state(float fraction) {
@@ -116,7 +133,15 @@ public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatu
         ItemHeat second = incoming.get(ModDataComponents.HEAT.get());
         double lower = Math.min(celsius(combined, level), celsius(incoming, level));
         if (first == null || second == null || lower <= ThermalModel.AMBIENT) {
-            clearColdState(combined);
+            // A pending treatment needs HEAT for the next server observation. Anchor
+            // it at ambient first so keeping that component cannot keep the hotter input.
+            var treatment = combined.get(ModDataComponents.COOLING_TREATMENT.get());
+            if (treatment != null && treatment.due(ThermalModel.AMBIENT)) {
+                int capacity = Math.min(first == null ? 1 : first.capacity, second == null ? 1 : second.capacity);
+                writeTemperature(combined, level, ThermalModel.AMBIENT, capacity);
+            } else {
+                clearColdState(combined);
+            }
             return;
         }
         writeTemperature(combined, level, lower, Math.min(first.capacity, second.capacity));
