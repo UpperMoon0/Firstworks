@@ -260,6 +260,7 @@
   "hint.firstworks.kiln.load": "Add a workpiece and fuel",
   "hint.firstworks.kiln.heat": "%s - Empty-hand use to retrieve",
   "jade.firstworks.kiln.heating": "Heating",
+  "jade.firstworks.kiln.retrieve": "Cannot heat this item. Retrieve with an empty main hand.",
   "jade.firstworks.workshop.burn_time": "Fire: ~%ss remaining",
   "jade.firstworks.workshop.temperature": "Furnace: %s / %s",
   "jade.firstworks.workshop.item_temperature": "%s: %s — %s",

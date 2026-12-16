@@ -1,6 +1,7 @@
 package com.nstut.firstworks.gametest;
 
 import com.nstut.firstworks.Firstworks;
+import com.nstut.firstworks.compat.jade.WorkshopProgressProvider;
 import com.nstut.firstworks.content.workshop.*;
 import com.nstut.firstworks.registry.ModBlocks;
 import com.nstut.firstworks.registry.ModDataComponents;
@@ -8,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -17,6 +19,9 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import snownee.jade.api.BlockAccessor;
+
+import java.lang.reflect.Proxy;
 
 @GameTestHolder(Firstworks.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -69,6 +74,39 @@ public final class ThermalBoundaryGameTests {
                     "Explicit result components did not override the input limit");
             h.succeed();
         });
+    }
+
+    @GameTest(template = "empty")
+    public static void jadeDistinguishesResidualHeatFromKilnCapacity(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.KILN.get());
+        WorkshopBlockEntity kiln = h.getBlockEntity(POS);
+        kiln.insertFuel(new ItemStack(Items.COAL), false);
+        h.assertTrue(kiln.ignite(), "Kiln did not ignite");
+        var accessor = (BlockAccessor) Proxy.newProxyInstance(BlockAccessor.class.getClassLoader(),
+                new Class<?>[]{BlockAccessor.class}, (proxy, method, args) -> kiln);
+        var data = new CompoundTag();
+        var level = h.getLevel();
+        var ingot = new ItemStack(Items.COPPER_INGOT);
+        ItemHeat.setTemperature(ingot, level, 800, 3600);
+        h.assertTrue(kiln.insert(ingot, false), "Kiln rejected copper");
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(!data.getBoolean("KilnCannotHeat"), "Ordinary copper cannot heat");
+        kiln.getInput().set(ModDataComponents.BLOCK_REHEATING.get(), true);
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(data.getBoolean("KilnCannotHeat"), "Locked copper received heating advice");
+
+        // Restore a kiln whose treatment already transformed the input into a hot, unheatable item.
+        var saved = kiln.saveWithoutMetadata(level.registryAccess());
+        var result = new ItemStack(Items.STICK);
+        ItemHeat.setTemperature(result, level, 800, 3600);
+        saved.put("Input", result.saveOptional(level.registryAccess()));
+        kiln.loadWithComponents(saved, level.registryAccess());
+        data = new CompoundTag();
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(data.getBoolean("KilnCannotHeat") && !data.getBoolean("ReheatingBlocked")
+                && data.getBoolean("Heatable") && data.getDouble("ItemTemperature") == 800
+                && data.getInt("BurnTicks") > 0, "Retained heat was mistaken for kiln capacity");
+        h.succeed();
     }
 
     @GameTest(template = "empty")

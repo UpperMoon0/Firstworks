@@ -51,9 +51,14 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
 
         data.putString(STATION, workshop.station());
         var visible = workshop.getOutput().isEmpty() ? workshop.getInput() : workshop.getOutput();
-        data.putBoolean("ReheatingBlocked", CoolingTreatmentState.blocksReheating(visible));
+        boolean locked = CoolingTreatmentState.blocksReheating(visible);
+        boolean hasCapacity = ItemHeat.capacity(visible, workshop.getLevel()) > 0;
+        data.putBoolean("ReheatingBlocked", locked);
+        // A treatment result can retain residual heat even when the kiln cannot heat it.
+        data.putBoolean("KilnCannotHeat", WorkshopRecipe.KILN.equals(workshop.station())
+                && !visible.isEmpty() && (locked || !hasCapacity));
         data.putFloat("Heat", ItemHeat.fraction(visible, workshop.getLevel()));
-        data.putBoolean("Heatable", ItemHeat.capacity(visible, workshop.getLevel()) > 0
+        data.putBoolean("Heatable", hasCapacity
                 || visible.has(com.nstut.firstworks.registry.ModDataComponents.HEAT.get()));
         var active = workshop.activeRecipe();
         double itemTemperature = ItemHeat.celsius(visible, workshop.getLevel());
@@ -100,7 +105,7 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
                     Component.translatable("action.firstworks." + action)).withStyle(ChatFormatting.YELLOW));
         }
         var unit = com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get();
-        if (WorkshopRecipe.KILN.equals(station) || WorkshopRecipe.CRUCIBLE_FURNACE.equals(station))
+        if (!data.getBoolean("KilnCannotHeat") && (WorkshopRecipe.KILN.equals(station) || WorkshopRecipe.CRUCIBLE_FURNACE.equals(station)))
             tooltip.add(Component.translatable(WorkshopRecipe.KILN.equals(station)
                             ? "jade.firstworks.kiln.temperature" : "jade.firstworks.workshop.temperature",
                     unit.format(data.getDouble("Temperature")), unit.format(data.getDouble("MaxTemperature"))).withStyle(ChatFormatting.GOLD));
@@ -137,7 +142,10 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         }
 
         if (WorkshopRecipe.KILN.equals(station)) {
-            if (locked) return;
+            if (data.getBoolean("KilnCannotHeat") || locked) {
+                tooltip.add(Component.translatable("jade.firstworks.kiln.retrieve").withStyle(ChatFormatting.YELLOW));
+                return;
+            }
             tooltip.add(Component.translatable(data.getInt("BurnTicks") > 0
                     ? "jade.firstworks.kiln.heating" : data.getBoolean("NeedsIgnition")
                             ? "hint.firstworks.workshop.ignite" : "jade.firstworks.workshop.needs_fuel").withStyle(ChatFormatting.GRAY));
