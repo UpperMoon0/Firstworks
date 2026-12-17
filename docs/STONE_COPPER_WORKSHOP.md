@@ -1,6 +1,6 @@
 # Stone/Copper Workshop API
 
-Firstworks 0.0.14 exposes the Stone-to-Copper workshop as reusable mechanics. Pack-specific stages and quest locks should remain outside Firstworks.
+This API applies to the full **NeoForge 1.21.1** build of Firstworks 0.0.18. The [experimental ports](MULTIVERSION.md#testing-the-experimental-ports) have no workshop stations. Pack-specific stages and quest locks should remain outside Firstworks.
 
 ## Public tags
 - `firstworks:resin_trees` (block): living trees that can receive renewable resin scars.
@@ -12,17 +12,20 @@ Firstworks 0.0.14 exposes the Stone-to-Copper workshop as reusable mechanics. Pa
 - `firstworks:strong_bindings` (item): includes Rope and Hafting Compound by default.
 
 ## Workshop recipes
-Recipe type: `firstworks:workshop_processing`.
+Use `firstworks:workshop_processing` in `data/<namespace>/recipe/<name>.json`. The Kiln heats items and cannot be selected as a processing station.
 
 Fields:
 - `station`: `pottery_wheel`, `stone_anvil`, or `crucible_furnace`. Unknown station ids are rejected during recipe loading instead of producing unreachable recipes.
 - `ingredient`: primary input ingredient.
 - `input_count`: optional primary-input count, default 1, valid range 1–64.
 - `catalyst`: optional catalyst/tool/mold ingredient. Field presence is authoritative: an explicitly declared catalyst that resolves to an empty ingredient/tag still remains required and therefore matches nothing. Omit the field entirely for catalyst-free recipes.
-- `catalyst_count`: optional catalyst count, default 1, valid range 1–64.
+- `catalyst_count`: optional catalyst count, default 1, valid range 1–64. Only a count of one fits the Crucible Furnace. Values other than one require a declared catalyst.
 - `consume_catalyst`: whether the catalyst is consumed, default false. Declaring `consume_catalyst: true` without a catalyst is invalid.
 - `result`: result item stack.
-- `work`: manual strokes for manual stations or processing ticks for heated stations, valid range 1–72000.
+- `work`: manual strokes or active casting ticks, default 20, range 1–72000.
+- `forge` is optional and restricted to the Stone Anvil. Its [ordered actions](PACKMAKERS.md#stone-anvil-ordered-forging-and-workability) override the numeric work count.
+- `required_temperature` sets the minimum crucible temperature in °C, default 1085, range 0–5000.
+- `result_heat` defaults to `station`. Eligible crucible outputs inherit the station temperature up to the item maximum. Use `none` to keep the recipe result’s original heat. See [cooling and protection](PACKMAKERS.md#cooling-and-hot-handling-0017).
 - `priority`: optional integer, default 0. Higher values win when multiple recipes match the same loaded workshop state.
 
 For Java/API integrations, `WorkshopRecipe` uses `WorkshopRecipeInput`, which carries the station, primary input stack, and catalyst stack. Standard `RecipeManager#getRecipeFor` calls therefore enforce the complete workshop state instead of matching only the primary item. Firstworks' station block entity then applies its deterministic multi-match ordering on top of that contract.
@@ -39,7 +42,7 @@ Normal right-click insertion favors workshop recipe roles before fuel when an it
 ### KubeJS lifecycle events
 Workshop processing has the same start/completion extension surface as the older processing APIs:
 
-- `FirstworksEvents.workshopProcessingStarting(event)`: cancellable before the first manual work unit or before a Crucible Furnace consumes fuel. The event exposes `level`, `pos`, `workshop`, `station`, `recipeId`, `recipe`, and copies of `input`, `catalyst`, and `result`.
+- `FirstworksEvents.workshopProcessingStarting(event)`: cancellable before the first manual work unit or before the first temperature-qualified casting tick. Cancelling a batch leaves the fire burning and does not refund fuel. The event exposes `level`, `pos`, `workshop`, `station`, `recipeId`, `recipe`, and copies of `input`, `catalyst`, and `result`.
 - `FirstworksEvents.workshopProcessingCompleted(event)`: fires after output is produced and exposes the same context using snapshots of the batch that completed.
 
 For ticking Crucible Furnaces, a cancelled start is latched until workshop state changes or the furnace is explicitly restoked, avoiding per-tick event spam. Manual stations may retry on the next explicit player work action.
@@ -48,13 +51,17 @@ For ticking Crucible Furnaces, a cancelled start is latched until workshop state
 Resin scars attach to horizontal faces of blocks in `firstworks:resin_trees`. A tappable trunk must belong to a connected `firstworks:resin_trees` structure that reaches a `#minecraft:leaves` canopy, so isolated/player-placed logs are not renewable resin sources by themselves. Their four visible growth stages progress from a fresh cut to a resin-heavy ripe scar; only the ripe stage can be harvested. The scar remains attached to the tapped face and resets to its fresh visual state after harvesting.
 
 ## Default primitive-copper contract
-The bundled default path is raw copper → cast billet (Crucible Furnace + fired mold + air) → annealed billet (campfire or furnace) → copper ingot (Stone Anvil + hammer). Firstworks copper knife and fasteners use vanilla copper ingots so packs can gate mature metallurgy later without replacing the primitive mechanics. Copper Knife repair also uses vanilla copper ingots.
+1. Load three Raw Copper and one reusable Casting Mold. Ignite the fuel and use Bellows to keep the crucible at or above 1085°C for 240 active ticks. Use Primitive Tongs in the offhand when collecting hot output.
+2. Anneal the cast billet on a campfire or in a furnace. Heat the annealed billet in a lit Kiln. At 500°C or hotter, use a hammer on the Stone Anvil to flatten, draw, bend and flatten it into an ingot.
+3. Reheat the ingot to at least 500°C. Flatten, draw and bend it into eight Copper Fasteners. One fastener surrounded by eight stone crafting materials makes a furnace with primitive copper progression enabled.
 
-`enablePrimitiveCopperProgression=true` by default. While enabled, Firstworks removes the six vanilla smelting/blasting recipe ids for raw copper, copper ore, and deepslate copper ore on datapack sync and replaces the center slot of the vanilla furnace recipe with one Copper Fastener. See the [pack integration notes](PACKMAKERS.md#primitive-progression-and-integration) for alternate acquisition paths. When disabled, Firstworks leaves the winning vanilla/datapack recipes for those ids untouched while retaining the Crucible Furnace, cast/annealed billets, Stone Anvil recipe, and all other Firstworks mechanics for packs that want to compose their own progression. The mortar and pestle grinds one brick into one grog before copper is available (three crush strikes followed by 40 held grinding ticks). The quern requires copper fasteners and upgrades the yield to two grog per brick. The stone hammer uses a stone head, strong binding, and stick handle.
+The Firstworks copper knife and fasteners use vanilla copper ingots so packs can gate mature metallurgy later without replacing the primitive mechanics. Copper Knife repair also uses vanilla copper ingots.
+
+`enablePrimitiveCopperProgression=true` by default. While enabled, Firstworks removes the six vanilla smelting/blasting recipe ids for raw copper, copper ore, and deepslate copper ore on datapack sync and replaces the winning `minecraft:furnace` recipe with the fastener recipe. See the [pack integration notes](PACKMAKERS.md#primitive-progression-and-integration) for alternate acquisition paths. When disabled, Firstworks leaves the winning vanilla/datapack recipes for those ids untouched while retaining the Crucible Furnace, cast/annealed billets, Stone Anvil recipe, and all other Firstworks mechanics for packs that want to compose their own progression. The mortar and pestle grinds one brick into one grog before copper is available (three crush strikes followed by 40 held grinding ticks). The quern requires copper fasteners and upgrades the yield to two grog per brick. The stone hammer uses a stone head, strong binding, and stick handle.
 
 Kilns and Crucible Furnaces require player ignition: load fuel, then right-click with Flint and Steel, a four-use Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
 
-A lit kiln catches queued fuel while burning; after burnout it must be lit again. Each crucible batch needs ignition and Bellows airflow. When its air expires, progress and paid fuel are retained, but supplying air alone cannot relight it: use an igniter again. Already-burning saved kilns and paid legacy crucible batches retain their state on load.
+Both stations draw queued fuel automatically when a burn period ends. After burnout, add fuel and use an igniter. Bellows raise the temperature ceiling and cannot relight a furnace. If the fire goes out or the temperature drops below the threshold, casting pauses. Keep the same batch loaded and restore heat to resume. A burning furnace can start another batch without a new ignition.
 
 ## Ochre and fluid containers (0.0.16)
 

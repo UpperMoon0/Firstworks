@@ -1,8 +1,12 @@
 # Firstworks build matrix
 
-Use Python 3.10+ and point JAVA8_HOME, JAVA17_HOME, JAVA21_HOME and JAVA25_HOME
+Choose the exact loader and Minecraft pair below. Forge covers the three versions below 1.21.1. NeoForge covers 1.21.1 and both 26.x releases. There are no Fabric targets.
+
+## Building from a checkout
+
+Use Python 3.10+ and point `JAVA8_HOME`, `JAVA17_HOME`, `JAVA21_HOME` and `JAVA25_HOME`
 at JDK directories. Only the selected JDK is needed for one target. If the
-matching variable is unset, the wrapper uses JAVA_HOME or Java on PATH.
+matching variable is unset, the wrapper uses `JAVA_HOME` or Java on `PATH`.
 
 | Target | Build directory | Gradle | Build JDK | Game Java | Loader |
 | --- | --- | --- | --- | --- | --- |
@@ -13,7 +17,9 @@ matching variable is unset, the wrapper uses JAVA_HOME or Java on PATH.
 | neoforge-26.1.2 | neoforge-26.1.2 | 9.5.1 | 25 | 25 | NeoForge 26.1.2.76 |
 | neoforge-26.2 | neoforge-26.2 | 9.5.1 | 25 | 25 | NeoForge 26.2.0.93 |
 
-Run from the repository root.
+Use the **Build JDK** for Gradle. The Game Java column gives the target Java version. Forge 1.16.5 uses JDK 17 with `--release 8`. The full mod also requires Patchouli 1.21.1-93+ at runtime. Its Gradle build resolves the development dependency.
+
+For example, set a wrapper JDK for one PowerShell session with `$env:JAVA17_HOME = 'C:\path\to\jdk-17'` or in a POSIX shell with `export JAVA17_HOME=/path/to/jdk-17`. Use the JDK directory containing `bin`. Start with network access to resolve wrappers, dependencies and Minecraft artifacts. Run from the repository root.
 
 ```sh
 python scripts/matrix.py forge-1.20.1
@@ -22,11 +28,26 @@ python scripts/matrix.py all --verify-only
 ```
 
 The runner builds sequentially, stops on failure and checks the jar in each
-build directory's build/libs. Use --offline with a warm Gradle cache. For direct
+build directory's `build/libs`. Use `--offline` with a warm Gradle cache. For direct
 Gradle tasks on experimental builds, run the wrapper in that directory and pass
--Ppython=python if the Python 3 executable is named python. On machines where
-Vineflower exhausts its heap, try JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2
+`-Ppython=python` if the Python 3 executable is named python. On machines where
+Vineflower exhausts its heap, try `JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2`
 for the affected invocation.
+
+### Outputs and checks
+
+| Build | Jar path for 0.0.18 |
+| --- | --- |
+| Full | `build/libs/firstworks-0.0.18.jar` |
+| Experimental | `<target>/build/libs/firstworks-<target>-0.0.18-experimental.jar` |
+
+Substitute the complete target name from the table, such as `neoforge-26.2`. The version comes from [gradle.properties](../gradle.properties). The [matrix runner](../scripts/matrix.py) runs each selected wrapper’s `build` task, then reads the jar. `--verify-only` reads existing jars without compiling or running tests. It can pass on stale files. Rebuild after editing code or resources.
+
+The runner checks the entry class Java version, selected metadata, item models and material textures. It checks the root spinning resource, the port spindle class and seven port recipes, and 26.x item model references. It does not launch Minecraft, fully decode recipes or compare every metadata field. See the [verification record](validation/PR49.md) for the separate version checks.
+
+To run just the Forge regressions, enter `forge-1.12.2`, set `JAVA_HOME` to JDK 8 and run `sh gradlew test -Ppython=python --tests com.nstut.firstworks.HandSpindleTest`. On Windows use `.\gradlew.bat` in place of `sh gradlew`. The matrix-specific JDK environment variables apply only through the Python runner.
+
+For the full mod, run `sh gradlew runGameTestServer` from the root on JDK 21. Repeat with `-PbucketCompat` for the optional bucket fixtures. These tasks are separate from the matrix.
 
 ## Layout and scope
 
@@ -37,23 +58,48 @@ root. Only that build has the full mod. New builds read the root version and add
 an experimental suffix. No release jobs have been added.
 
 The five ports register 31 materials and a hand spindle. The two 26.x builds
-share Java under shared/neoforge. Forge has separate adapters for MCP, the
+share Java under `shared/neoforge`. Forge has separate adapters for MCP, the
 1.16.5 Forge packages and the 1.20.1 API. The shared Gradle script runs
-scripts/port.py to generate a Java material list, spin counts and duration,
-English names, models, textures and seven shapeless recipes under build/generated.
+`scripts/port.py` to generate a Java material list, spin counts and duration,
+English names, models, textures and seven shapeless recipes under `build/generated/port/`.
 Edit the source resources or the allowlist in the script, never the generated files.
 Spinning uses the default recipe at build time. Rope accepts three vanilla strings
 or three twine, without mixed stacks or third-party tags. The spindle accepts rope
 or crude cordage. Its model is static.
+
+## Testing the experimental ports
+
+Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The ports omit the guide, stations, config, integrations, custom recipe types and progression changes. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+
+All five ports share the [31 material IDs](../scripts/port.py) under the `firstworks` namespace. Many have no survival source. The seven crafting recipes are shapeless. Use the following IDs with the same namespace.
+
+| Recipe ID | Inputs | Output |
+| --- | --- | --- |
+| `crude_cordage` | 3 Plant Fibre | 1 Crude Cordage |
+| `rope` | 3 String | 1 Rope |
+| `rope_from_twine` | 3 Twine | 1 Rope |
+| `hand_spindle` | Stick, Flint, Rope | 1 Hand Spindle |
+| `hand_spindle_from_crude_cordage` | Stick, Flint, Crude Cordage | 1 Hand Spindle |
+| `hafting_compound` | Resin, Charcoal Powder, Twine | 2 Hafting Compound |
+| `refractory_clay` | 2 Clay Balls, Grog | 2 Refractory Clay |
+
+Hand spinning is a separate item interaction. The generator reads [spin_twine.json](../src/main/resources/data/firstworks/recipe/spin_twine.json) during the build. Reloading a world cannot change those compiled values.
+
+### Manual spindle checks
+
+1. Craft a spindle from the table and run `/give @p firstworks:retted_fibre 2` in a test world with commands enabled.
+2. In survival, put the spindle in the main hand and the fibre in the offhand. Release Use early and check that the fibre and tool remain intact. Hold Use for 32 ticks and check that the player receives two Twine, consumes two fibres and loses one point of spindle durability.
+3. Repeat in creative. The output should appear without fibre consumption or tool damage.
+4. On Forge 1.12.2, use `/give @p firstworks:hand_spindle 1 127` to prepare the last use. Equip it, fill every other main inventory slot with unrelated items, remove any Twine and put two Retted Fibre in the offhand. Spin once. The tool should break and two Twine should drop for pickup. Check the ground and inventory together because the empty hand can accept the drop shortly afterward. Legacy damage breaks above 127, giving 128 uses.
 
 ## Source checks
 
 Vanilla reference [MC-Modding-Src at 01087a39](https://github.com/UpperMoon0/MC-Modding-Src/tree/01087a3908d6e14c43de4ecc39cf1d4f5025a8bb)
 was inspected per version. No vanilla source is bundled.
 
-- 1.12.2 uses item/Item and item/crafting/ShapelessRecipes, with onItemRightClick,
+- 1.12.2 uses `item/Item` and `item/crafting/ShapelessRecipes`, with onItemRightClick,
   onItemUseFinish and object ingredients. The Forge recipe directory is under assets.
-- 1.16.5 and 1.20.1 use world/item/Item and crafting/ShapelessRecipe. Forge 1.16.5
+- 1.16.5 and 1.20.1 use `world/item/Item` and `world/item/crafting/ShapelessRecipe`. Forge 1.16.5
   retains legacy class packages. Some 1.20.1 decompiled method names are obfuscated.
   Check signatures against the mapped Forge classpath when changing adapters.
 - 1.21.1 Item takes the user in getUseDuration. The existing datapack recipes
@@ -66,10 +112,7 @@ was inspected per version. No vanilla source is bundled.
 
 - Test a fresh dedicated server and matching client. Check recipe loading, models,
   localization, rejoining and inventory persistence. Use a disposable world.
-- Craft rope from three string, then combine rope, flint and stick. Give the player
-  two firstworks:retted_fibre, put them in the offhand and hold use with the spindle
-  in the main hand. Check for two twine after 32 ticks, one durability consumed,
-  early cancellation, full inventory and creative handling.
+- Run the [manual spindle checks](#manual-spindle-checks) on each port, including the 1.12.2 final-use case.
 - Port the remaining survival inputs, blocks and block entities, fluids, automation,
   thermal processing, tools, networking, rendering, configuration, guide and integrations.
   Many materials currently require commands. Existing worlds are unsafe to migrate.
