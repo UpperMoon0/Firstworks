@@ -772,7 +772,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         // Check space against the delivered components without mutating a blocked pickup.
         ItemStack delivered = candidate.copy();
         if (candidate == input && station().equals(WorkshopRecipe.KILN)) {
-            delivered = CoolingSystem.carried(delivered, level, player.blockPosition());
+            delivered = CoolingSystem.carried(delivered, level, player.blockPosition(), this::inputLimit);
         }
         if (!canCollect(player, delivered)) return true;
         if (!catalyst.isEmpty()) catalyst = ItemStack.EMPTY;
@@ -1017,7 +1017,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
                 ItemStack result = input.copyWithCount(count);
                 if (station().equals(WorkshopRecipe.KILN)) {
                     // Preview on a copy so the destination sees the same air profile as execution.
-                    result = CoolingSystem.carried(result, level, worldPosition);
+                    result = CoolingSystem.carried(result, level, worldPosition, WorkshopBlockEntity.this::inputLimit);
                     if (result.getCount() > amount) return ItemStack.EMPTY;
                 }
                 if (!simulate) {

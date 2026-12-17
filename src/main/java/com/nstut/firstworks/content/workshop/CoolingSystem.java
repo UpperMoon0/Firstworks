@@ -35,7 +35,12 @@ public final class CoolingSystem {
 
     // Inventory ticks have their own cadence. Always sample the carrier's current biome.
     public static ItemStack carried(ItemStack stack, Level level, BlockPos pos) {
-        return observe(stack, level, pos, CoolingProfiles.air(), true, ItemStack::getMaxStackSize);
+        return carried(stack, level, pos, ItemStack::getMaxStackSize);
+    }
+
+    // A treatment already due on departure must fit the source slot before we adopt destination air.
+    static ItemStack carried(ItemStack stack, Level level, BlockPos pos, ToIntFunction<ItemStack> sourceLimit) {
+        return observe(stack, level, pos, CoolingProfiles.air(), true, sourceLimit);
     }
 
     private static ItemStack observe(ItemStack stack, Level level, BlockPos pos, CoolingProfiles.Selected medium,

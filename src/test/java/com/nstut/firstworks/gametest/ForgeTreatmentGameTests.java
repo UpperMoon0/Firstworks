@@ -76,6 +76,63 @@ public final class ForgeTreatmentGameTests {
         });
     }
 
+    private static ItemStack pendingKilnExpansion(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.KILN.get());
+        var billet = hot(h, new ItemStack(ModItems.ANNEALED_COPPER_BILLET.get()), 900);
+        return observe(h, billet, CoolingProfiles.snow());
+    }
+
+    private static void checkRejectedExpansion(GameTestHelper h, ItemStack stack, BlockPos destination) {
+        h.assertTrue(stack.is(ModItems.ANNEALED_COPPER_BILLET.get()) && stack.getCount() == 1,
+                "Overdue extraction must return one unchanged billet, got " + stack);
+        var treatment = stack.get(ModDataComponents.COOLING_TREATMENT.get());
+        var heat = stack.get(ModDataComponents.HEAT.get());
+        h.assertTrue(treatment != null && treatment.finished() && !stack.has(ModDataComponents.THERMAL_MARKER.get())
+                && !CoolingTreatmentState.blocksReheating(stack), "Rejected expansion left pending or permanent effects");
+        h.assertTrue(heat != null && heat.medium().equals(CoolingProfiles.air().id())
+                && heat.multiplier() == CoolingSystem.ambientMultiplier(h.getLevel(), destination),
+                "Extraction lost destination air cooling");
+    }
+
+    @GameTest(template = "empty")
+    public static void manualKilnExtractionChecksOverdueSlotLimit(GameTestHelper h) {
+        var pending = pendingKilnExpansion(h);
+        WorkshopBlockEntity kiln = h.getBlockEntity(POS);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
+        h.runAtTickTime(5, () -> {
+            h.assertTrue(kiln.insert(pending, false) && kiln.takeStored(player) && kiln.getInput().isEmpty(),
+                    "Immediate manual pickup failed");
+            checkRejectedExpansion(h, player.getMainHandItem(), player.blockPosition());
+            h.assertTrue(player.getOffhandItem().getDamageValue() == 1, "Expected one tongs use");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void automatedKilnExtractionChecksOverdueSlotLimit(GameTestHelper h) {
+        var pending = pendingKilnExpansion(h);
+        WorkshopBlockEntity kiln = h.getBlockEntity(POS);
+        var handler = kiln.getItemHandler(null);
+        h.runAtTickTime(5, () -> {
+            h.assertTrue(kiln.insert(pending.copy(), false), "Control insertion failed");
+            WorkshopBlockEntity.serverTick(h.getLevel(), kiln.getBlockPos(), kiln.getBlockState(), kiln);
+            var control = handler.extractItem(0, 1, false);
+            checkRejectedExpansion(h, control, kiln.getBlockPos());
+            for (int amount : new int[]{1, 64}) {
+                h.assertTrue(kiln.insert(pending.copy(), false), "Overdue insertion failed");
+                var before = kiln.getInput().copy();
+                var preview = handler.extractItem(0, amount, true);
+                h.assertTrue(ItemStack.matches(before, kiln.getInput()), "Simulation changed kiln input");
+                checkRejectedExpansion(h, preview, kiln.getBlockPos());
+                var actual = handler.extractItem(0, amount, false);
+                h.assertTrue(kiln.getInput().isEmpty() && ItemStack.matches(control, actual)
+                        && ItemStack.matches(preview, actual), "Extraction differed from tick or preview for " + amount);
+            }
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty")
     public static void reloadedTreatmentMustMatchOriginalMedium(GameTestHelper h) {
         var ingot = hot(h, new ItemStack(Items.COPPER_INGOT), 850);
