@@ -18,7 +18,8 @@ final class HandSpindle extends Item {
 
     HandSpindle(Supplier<Item> fibre, Supplier<Item> twine) {
         setMaxStackSize(1);
-        setMaxDamage(128);
+        // 1.12.2 breaks a stack when damage exceeds the maximum.
+        setMaxDamage(127);
         this.fibre = fibre;
         this.twine = twine;
     }
@@ -53,12 +54,17 @@ final class HandSpindle extends Item {
             EntityPlayer player = (EntityPlayer) entity;
             ItemStack input = player.getHeldItemOffhand();
             if (canSpin(input)) {
-                if (!player.isCreative()) {
+                boolean survival = !player.isCreative();
+                if (survival) {
                     input.shrink(Materials.FIBRE_COUNT);
-                    stack.damageItem(1, player);
                 }
+                // Keep the hand occupied during insertion. Vanilla replaces it with
+                // the returned stack after this callback, even when the tool breaks.
                 ItemStack output = new ItemStack(twine.get(), Materials.TWINE_COUNT);
                 player.inventory.placeItemBackInInventory(level, output);
+                if (survival) {
+                    stack.damageItem(1, player);
+                }
             }
         }
         return stack;
