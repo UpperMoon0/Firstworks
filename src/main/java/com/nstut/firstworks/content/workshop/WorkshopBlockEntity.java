@@ -765,15 +765,22 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return true;
     }
 
+    private boolean hasExtractableWorkpiece() {
+        return station().equals(WorkshopRecipe.KILN) || station().equals(WorkshopRecipe.STONE_ANVIL);
+    }
+
+    private ItemStack previewWorkpiece(BlockPos destination) {
+        // Resolve the whole source batch before a transfer can split it or change its slot limit.
+        return CoolingSystem.carried(input.copy(), level, destination, this::inputLimit);
+    }
+
     public boolean takeStored(Player player) {
         ItemStack candidate = !catalyst.isEmpty() ? catalyst : !input.isEmpty() ? input : fuel;
         if (candidate.isEmpty()) return false;
         if (!HeatProtection.allow(player, candidate, net.minecraft.world.InteractionHand.MAIN_HAND)) return true;
         // Check space against the delivered components without mutating a blocked pickup.
-        ItemStack delivered = candidate.copy();
-        if (candidate == input && station().equals(WorkshopRecipe.KILN)) {
-            delivered = CoolingSystem.carried(delivered, level, player.blockPosition(), this::inputLimit);
-        }
+        ItemStack delivered = candidate == input && hasExtractableWorkpiece()
+                ? previewWorkpiece(player.blockPosition()) : candidate.copy();
         if (!canCollect(player, delivered)) return true;
         if (!catalyst.isEmpty()) catalyst = ItemStack.EMPTY;
         else if (!input.isEmpty()) input = ItemStack.EMPTY;
@@ -1010,18 +1017,13 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (slot == INPUT_SLOT && (station().equals(WorkshopRecipe.KILN) || station().equals(WorkshopRecipe.STONE_ANVIL))) {
+            if (slot == INPUT_SLOT && hasExtractableWorkpiece()) {
                 if (amount <= 0 || input.isEmpty()) return ItemStack.EMPTY;
                 if (input.has(ModDataComponents.FORGE_PROGRESS.get()) && amount < input.getCount()) return ItemStack.EMPTY;
-                int count = Math.min(amount, input.getCount());
-                ItemStack result = input.copyWithCount(count);
-                if (station().equals(WorkshopRecipe.KILN)) {
-                    // Preview on a copy so the destination sees the same air profile as execution.
-                    result = CoolingSystem.carried(result, level, worldPosition, WorkshopBlockEntity.this::inputLimit);
-                    if (result.getCount() > amount) return ItemStack.EMPTY;
-                }
+                ItemStack batch = previewWorkpiece(worldPosition);
+                ItemStack result = batch.split(amount);
                 if (!simulate) {
-                    input.shrink(count);
+                    input = batch.isEmpty() ? ItemStack.EMPTY : batch;
                     restoreForgeProgress();
                     lastForgeAction = "";
                     processCancelled = false;

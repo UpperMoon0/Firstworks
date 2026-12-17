@@ -19,10 +19,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import snownee.jade.api.BlockAccessor;
@@ -76,8 +78,7 @@ public final class ForgeTreatmentGameTests {
         });
     }
 
-    private static ItemStack pendingKilnExpansion(GameTestHelper h) {
-        h.setBlock(POS, ModBlocks.KILN.get());
+    private static ItemStack pendingExpansion(GameTestHelper h) {
         var billet = hot(h, new ItemStack(ModItems.ANNEALED_COPPER_BILLET.get()), 900);
         return observe(h, billet, CoolingProfiles.snow());
     }
@@ -96,13 +97,25 @@ public final class ForgeTreatmentGameTests {
 
     @GameTest(template = "empty")
     public static void manualKilnExtractionChecksOverdueSlotLimit(GameTestHelper h) {
-        var pending = pendingKilnExpansion(h);
-        WorkshopBlockEntity kiln = h.getBlockEntity(POS);
+        manualExtraction(h, ModBlocks.KILN.get());
+    }
+
+    @GameTest(template = "empty")
+    public static void manualAnvilExtractionChecksOverdueSlotLimit(GameTestHelper h) {
+        manualExtraction(h, ModBlocks.STONE_ANVIL.get());
+    }
+
+    private static void manualExtraction(GameTestHelper h, Block block) {
+        h.setBlock(POS, block);
+        var pending = pendingExpansion(h);
+        WorkshopBlockEntity station = h.getBlockEntity(POS);
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
         h.runAtTickTime(5, () -> {
-            h.assertTrue(kiln.insert(pending, false) && kiln.takeStored(player) && kiln.getInput().isEmpty(),
+            h.assertTrue(station.insert(pending, false) && station.takeStored(player) && station.getInput().isEmpty(),
                     "Immediate manual pickup failed");
+            player.tickCount = 20;
+            CoolingEvents.playerTick(new PlayerTickEvent.Post(player));
             checkRejectedExpansion(h, player.getMainHandItem(), player.blockPosition());
             h.assertTrue(player.getOffhandItem().getDamageValue() == 1, "Expected one tongs use");
             h.succeed();
@@ -111,24 +124,54 @@ public final class ForgeTreatmentGameTests {
 
     @GameTest(template = "empty")
     public static void automatedKilnExtractionChecksOverdueSlotLimit(GameTestHelper h) {
-        var pending = pendingKilnExpansion(h);
-        WorkshopBlockEntity kiln = h.getBlockEntity(POS);
-        var handler = kiln.getItemHandler(null);
+        automatedExtraction(h, ModBlocks.KILN.get());
+    }
+
+    @GameTest(template = "empty")
+    public static void automatedAnvilExtractionChecksOverdueSlotLimit(GameTestHelper h) {
+        automatedExtraction(h, ModBlocks.STONE_ANVIL.get());
+    }
+
+    private static void automatedExtraction(GameTestHelper h, Block block) {
+        h.setBlock(POS, block);
+        var pending = pendingExpansion(h);
+        WorkshopBlockEntity station = h.getBlockEntity(POS);
+        var handler = station.getItemHandler(null);
         h.runAtTickTime(5, () -> {
-            h.assertTrue(kiln.insert(pending.copy(), false), "Control insertion failed");
-            WorkshopBlockEntity.serverTick(h.getLevel(), kiln.getBlockPos(), kiln.getBlockState(), kiln);
+            h.assertTrue(station.insert(pending.copy(), false), "Control insertion failed");
+            WorkshopBlockEntity.serverTick(h.getLevel(), station.getBlockPos(), station.getBlockState(), station);
             var control = handler.extractItem(0, 1, false);
-            checkRejectedExpansion(h, control, kiln.getBlockPos());
+            checkRejectedExpansion(h, control, station.getBlockPos());
             for (int amount : new int[]{1, 64}) {
-                h.assertTrue(kiln.insert(pending.copy(), false), "Overdue insertion failed");
-                var before = kiln.getInput().copy();
+                h.assertTrue(station.insert(pending.copy(), false), "Overdue insertion failed");
+                var before = station.getInput().copy();
                 var preview = handler.extractItem(0, amount, true);
-                h.assertTrue(ItemStack.matches(before, kiln.getInput()), "Simulation changed kiln input");
-                checkRejectedExpansion(h, preview, kiln.getBlockPos());
+                h.assertTrue(ItemStack.matches(before, station.getInput()), "Simulation changed station input");
                 var actual = handler.extractItem(0, amount, false);
-                h.assertTrue(kiln.getInput().isEmpty() && ItemStack.matches(control, actual)
+                checkRejectedExpansion(h, observe(h, actual.copy(), CoolingProfiles.air()), station.getBlockPos());
+                checkRejectedExpansion(h, preview, station.getBlockPos());
+                h.assertTrue(station.getInput().isEmpty() && ItemStack.matches(control, actual)
                         && ItemStack.matches(preview, actual), "Extraction differed from tick or preview for " + amount);
             }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void partialAnvilExtractionResolvesTreatmentBeforeSplitting(GameTestHelper h) {
+        var station = anvil(h);
+        var handler = station.getItemHandler(null);
+        var shards = hot(h, new ItemStack(Items.PRISMARINE_SHARD, 2), 900);
+        var pending = observe(h, shards, CoolingProfiles.ice());
+        h.runAtTickTime(5, () -> {
+            h.assertTrue(handler.insertItem(0, pending, false).isEmpty(), "Anvil rejected the batch");
+            var before = station.getInput().copy();
+            var preview = handler.extractItem(0, 1, true);
+            h.assertTrue(ItemStack.matches(before, station.getInput()), "Preview modified the batch");
+            var extracted = handler.extractItem(0, 1, false);
+            h.assertTrue(extracted.getCount() == 1 && extracted.has(ModDataComponents.THERMAL_MARKER.get())
+                    && ItemStack.matches(preview, extracted) && ItemStack.matches(station.getInput(), extracted),
+                    "Both shards must receive the valid two-item treatment before splitting");
             h.succeed();
         });
     }
