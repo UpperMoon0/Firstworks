@@ -97,6 +97,69 @@ public final class ThermalBoundaryGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void jadeWarnsForHotCatalystWithColdWorkpiece(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.STONE_ANVIL.get());
+        WorkshopBlockEntity anvil = h.getBlockEntity(POS);
+        var star = new ItemStack(Items.NETHER_STAR);
+        ItemHeat.setTemperature(star, h.getLevel(), 900, 3600);
+        h.assertTrue(anvil.insert(new ItemStack(Items.COPPER_INGOT), false) && anvil.insert(star, false),
+                "Catalyst recipe setup failed");
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var accessor = inspecting(anvil, player);
+        var data = new CompoundTag();
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        anvil.takeStored(player);
+        h.assertTrue(anvil.getCatalyst().is(Items.NETHER_STAR) && data.getBoolean("NeedsProtection")
+                && !data.getBoolean("Protected"), "Blocked catalyst pickup was advertised as safe");
+        h.assertTrue(data.getDouble("ItemTemperature") == 20 && data.getDouble("CollectionTemperature") == 900
+                && data.getString("CollectionItem").equals(Items.NETHER_STAR.getDescriptionId()),
+                "Jade confused the workpiece and collection temperatures");
+        var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(data.getBoolean("Protected") && !data.getBoolean("NeedsProtection")
+                && tongs.getDamageValue() == 0, "Inspecting the hot catalyst ignored or wore tongs");
+        anvil.takeStored(player);
+        h.assertTrue(player.getMainHandItem().is(Items.NETHER_STAR) && tongs.getDamageValue() == 1,
+                "Protected retrieval did not return the catalyst");
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(!data.getBoolean("Protected") && !data.getBoolean("NeedsProtection")
+                && !data.contains("CollectionItem"), "Jade retained the previous catalyst warning");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void jadeFollowsOutputCatalystThenInput(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.STONE_ANVIL.get());
+        WorkshopBlockEntity anvil = h.getBlockEntity(POS);
+        var copper = new ItemStack(Items.COPPER_INGOT);
+        ItemHeat.setTemperature(copper, h.getLevel(), 800, 3600);
+        h.assertTrue(anvil.insert(copper, false) && anvil.insert(new ItemStack(Items.NETHER_STAR), false),
+                "Catalyst recipe setup failed");
+        var regs = h.getLevel().registryAccess();
+        var saved = anvil.saveWithoutMetadata(regs);
+        var output = new ItemStack(Items.GOLD_INGOT);
+        ItemHeat.setTemperature(output, h.getLevel(), 700, 3600);
+        saved.put("Output", output.save(regs));
+        anvil.loadWithComponents(saved, regs);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var accessor = inspecting(anvil, player);
+        var data = new CompoundTag();
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(data.getBoolean("NeedsProtection") && data.getDouble("ItemTemperature") == 700,
+                "A cold catalyst hid the hot output warning");
+        anvil.getItemHandler(null).extractItem(3, 1, false);
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(!data.getBoolean("NeedsProtection") && data.getDouble("ItemTemperature") == 800,
+                "A hot input incorrectly blocked cold catalyst collection");
+        anvil.takeStored(player);
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(player.getMainHandItem().is(Items.NETHER_STAR) && data.getBoolean("NeedsProtection"),
+                "Jade did not switch to the hot input after catalyst pickup");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void jadeChecksTheInspectingPlayersProtection(GameTestHelper h) {
         var kiln = burningKiln(h);
         var player = h.makeMockPlayer(GameType.SURVIVAL);

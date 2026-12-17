@@ -68,7 +68,18 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         data.putString("HeatState", anvilInput && active.isPresent()
                 ? ItemHeat.state(visible, itemTemperature, active.get().value().forge())
                 : ItemHeat.state(visible, workshop.getLevel()));
-        boolean hazardous = HeatProtection.hazardous(itemTemperature);
+        // The workpiece drives forging hints, but a catalyst may be collected first.
+        var collection = workshop.nextCollectionStack();
+        double collectionTemperature = collection == visible ? itemTemperature
+                : ItemHeat.celsius(collection, workshop.getLevel());
+        boolean hazardous = !collection.isEmpty() && HeatProtection.hazardous(collectionTemperature);
+        if (collection != visible && !collection.isEmpty() && (hazardous || data.getBoolean("Heatable"))) {
+            data.putString("CollectionItem", collection.getDescriptionId());
+            data.putDouble("CollectionTemperature", collectionTemperature);
+        } else {
+            data.remove("CollectionItem");
+            data.remove("CollectionTemperature");
+        }
         var player = accessor.getPlayer();
         boolean protectedPlayer = hazardous && (player.hasInfiniteMaterials()
                 || HeatProtection.protectedByEquipment(player, InteractionHand.MAIN_HAND));
@@ -131,6 +142,11 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
                     .withStyle("workable".equals(data.getString("HeatState")) ? ChatFormatting.GOLD : heat > 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
         }
         if (locked) tooltip.add(HeatTooltip.reheatingBlocked());
+        if (data.contains("CollectionItem")) {
+            tooltip.add(Component.translatable("jade.firstworks.workshop.collect_next",
+                    Component.translatable(data.getString("CollectionItem")),
+                    unit.format(data.getDouble("CollectionTemperature"))));
+        }
         if (data.getBoolean("NeedsProtection")) tooltip.add(Component.translatable("jade.firstworks.heat_protection").withStyle(ChatFormatting.YELLOW));
         else if (data.getBoolean("Protected")) {
             tooltip.add(Component.translatable("jade.firstworks.workshop.protected").withStyle(ChatFormatting.GREEN));

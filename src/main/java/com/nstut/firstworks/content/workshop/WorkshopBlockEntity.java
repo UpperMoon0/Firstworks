@@ -781,8 +781,18 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return collectSlot(player, OUTPUT_SLOT);
     }
 
+    private int nextStoredSlot() {
+        if (!catalyst.isEmpty()) return CATALYST_SLOT;
+        return !input.isEmpty() ? INPUT_SLOT : FUEL_SLOT;
+    }
+
+    /** Manual collection offers finished output before stored materials. */
+    public ItemStack nextCollectionStack() {
+        return output.isEmpty() ? stackInSlot(nextStoredSlot()) : output;
+    }
+
     public boolean takeStored(Player player) {
-        return collectSlot(player, !catalyst.isEmpty() ? CATALYST_SLOT : !input.isEmpty() ? INPUT_SLOT : FUEL_SLOT);
+        return collectSlot(player, nextStoredSlot());
     }
 
     private boolean collectSlot(Player player, int slot) {
