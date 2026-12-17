@@ -1,6 +1,8 @@
 # Firstworks
 
-Firstworks is a standalone NeoForge 1.21.1 mod about primitive, in-world processing. Barrels, hand-operated textile tools, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Crucible Furnaces, Querns, and Charcoal Mounds turn early-game materials into tangible workshop projects without machine menus or instant conversions.
+**Version status** — This guide describes the full NeoForge 1.21.1 mod. Experimental builds for Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 26.1.2 and 26.2 currently include materials, crafting and hand spinning. See the [build matrix and port checklist](docs/MULTIVERSION.md) before testing them.
+
+Firstworks is a standalone Minecraft mod about primitive, in-world processing. Barrels, hand-operated textile tools, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Crucible Furnaces, Querns, and Charcoal Mounds turn early-game materials into tangible workshop projects without machine menus or instant conversions.
 
 The mod has no hard dependency on Create or other tech mods. Its recipes, tags, progression switches, automation surfaces, Jade tooltips, JEI categories, and KubeJS lifecycle hooks are designed to be reusable by modpacks and datapacks.
 
@@ -137,7 +139,7 @@ Major progression systems can be individually enabled or disabled, including tex
 
 ## Building from Source
 
-Run `./gradlew build` (or `gradlew.bat build` on Windows). The compiled JAR is output to `build/libs/`.
+For any target, run `python scripts/matrix.py <loader-version>` or use `all` for the full matrix. For NeoForge 1.21.1 alone, run `./gradlew build` (or `gradlew.bat build` on Windows). The compiled JAR is output to `build/libs/`.
 
 NsTut-CICD owns the Firstworks Jenkins pipelines. Jenkins runs the standalone and BucketLib GameTests before an approved build can ship to GitHub Releases and CurseForge. Changes to `CURSEFORGE.md` on `main` update the CurseForge project description independently of file releases.
 
