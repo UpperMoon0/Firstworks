@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "Loading Roles",
-      "text": "Empty-hand use collects output; sneak-empty-hand use retrieves stored material. Normal insertion favours input and catalyst. Sneak-use a valid fuel to force the fuel role when a pack also uses that item as a recipe ingredient."
+      "text": "Use an empty main hand to collect output or sneak to retrieve materials. For hot items, equip offhand Primitive Tongs or wear heat protection. Normal insertion favours input and catalyst. Sneak-use a valid fuel to force the fuel role when a pack also uses that item as a recipe ingredient."
     },
     {
       "type": "patchouli:crafting",

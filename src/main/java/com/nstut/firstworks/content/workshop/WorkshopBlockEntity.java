@@ -19,6 +19,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -32,6 +34,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 
 public final class WorkshopBlockEntity extends BlockEntity {
@@ -98,6 +101,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         }
         workshop.migrateLegacyForgeProgress();
         workshop.importLegacyItemState();
+        if (!level.isClientSide) workshop.observeCooling();
         if (workshop.station().equals(WorkshopRecipe.KILN)) {
             workshop.tickKiln();
             return;
@@ -260,14 +264,18 @@ public final class WorkshopBlockEntity extends BlockEntity {
         if (processCancelled) return Component.translatable("hint.firstworks.cancelled");
         var forge = active.get().value().forge();
         if (forge.isEmpty()) return Component.translatable("hint.firstworks.anvil.smash");
-        if (forge.get().heatTicks() > 0 && ItemHeat.celsius(input, level) < forge.get().minimumTemperature())
-            return Component.translatable("hint.firstworks.anvil.reheat");
+        if (forge.get().heatTicks() > 0 && ItemHeat.celsius(input, level) < forge.get().minimumTemperature()) {
+            return Component.translatable(CoolingTreatmentState.blocksReheating(input)
+                    ? "hint.firstworks.anvil.locked" : "hint.firstworks.anvil.reheat");
+        }
         String next = forge.get().actions().get(Math.min(progress, forge.get().actions().size() - 1));
-        if (forge.get().heatTicks() == 0) return Component.translatable("hint.firstworks.anvil.action_cold",
+        var window = ItemHeat.workableSeconds(input, level, forge.get().minimumTemperature());
+        if (forge.get().heatTicks() == 0 || window.isEmpty()) return Component.translatable("hint.firstworks.anvil.action_cold",
                 Component.translatable("action.firstworks." + action), Component.translatable("action.firstworks." + next));
         return Component.translatable("hint.firstworks.anvil.action",
                 Component.translatable("action.firstworks." + action),
-                Component.translatable("action.firstworks." + next), (getForgeHeat() + 19) / 20);
+                Component.translatable("action.firstworks." + next),
+                window.getAsInt());
     }
 
     private void tickKiln() {
@@ -275,7 +283,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         int heat = ItemHeat.remaining(input, level);
         boolean burning = tickFire();
         if (burning) {
-            if (capacity > 0) {
+            if (capacity > 0 && !CoolingTreatmentState.blocksReheating(input)) {
                 double maximum = HeatTemperature.maximum(input);
                 double rate = (maximum - ThermalModel.AMBIENT) / (FirstworksConfig.KILN_HEATING_TICKS.get() * (double) input.getCount());
                 ItemHeat.setTemperature(input, level, ThermalModel.approach(ItemHeat.celsius(input, level), maximum,
@@ -345,11 +353,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         progress = 0;
         ForgeProgress saved = input.get(ModDataComponents.FORGE_PROGRESS.get());
         if (saved == null || !station().equals(WorkshopRecipe.STONE_ANVIL)) return;
-        activeRecipe().filter(h -> h.id().toString().equals(saved.recipe())
-                && h.value().forge().isPresent() && h.value().inputCount() == saved.batchSize()
-                && input.getCount() == saved.batchSize()
-                && String.join(",", h.value().forge().get().actions()).equals(saved.sequence()))
-                .ifPresent(h -> progress = Math.min(saved.completed(), h.value().requiredWork() - 1));
+        activeRecipe().filter(h -> saved.matches(h, input)).ifPresent(h -> progress = saved.completed());
     }
 
     public int getBurnTicks() { return burnTicks; }
@@ -454,6 +458,10 @@ public final class WorkshopBlockEntity extends BlockEntity {
         }
         output = recipe.result().copy();
         if (station().equals(WorkshopRecipe.STONE_ANVIL)) ItemHeat.copy(eventInput, output, level);
+        if (station().equals(WorkshopRecipe.CRUCIBLE_FURNACE) && recipe.resultHeat().equals("station")) {
+            int capacity = ItemHeat.capacity(output, level);
+            if (capacity > 0) ItemHeat.setTemperature(output, level, temperatureCelsius, capacity);
+        }
         input.remove(ModDataComponents.FORGE_PROGRESS.get());
         forgeHeat = 0;
         progress = 0;
@@ -489,12 +497,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
                     ForgeProgress saved = input.get(ModDataComponents.FORGE_PROGRESS.get());
                     return saved == null || holder.id().toString().equals(saved.recipe());
                 })
-                .sorted(Comparator.comparingInt((RecipeHolder<WorkshopRecipe> holder) -> holder.value().priority())
-                        .reversed()
-                        .thenComparing(Comparator.comparingInt(
-                                (RecipeHolder<WorkshopRecipe> holder) -> holder.value().inputCount()).reversed())
-                        .thenComparingInt(holder -> holder.value().hasCatalyst() ? 0 : 1)
-                        .thenComparing(holder -> holder.id().toString()));
+                .sorted(WorkshopRecipe.SELECTION_ORDER);
     }
 
     private Optional<ResourceLocation> activeRecipeId() {
@@ -548,18 +551,24 @@ public final class WorkshopBlockEntity extends BlockEntity {
         ItemStack stored = input.copy(), incoming = stack.copy();
         stored.remove(ModDataComponents.HEAT.get());
         incoming.remove(ModDataComponents.HEAT.get());
-        return canStack(stored, incoming);
+        boolean cold = ItemHeat.celsius(input, level) <= ThermalModel.AMBIENT
+                || ItemHeat.celsius(stack, level) <= ThermalModel.AMBIENT;
+        for (var candidate : List.of(stored, incoming)) {
+            var treatment = candidate.get(ModDataComponents.COOLING_TREATMENT.get());
+            if (treatment != null && (treatment.recipe().isEmpty() || cold && treatment.finished())) {
+                candidate.remove(ModDataComponents.COOLING_TREATMENT.get());
+            }
+        }
+        // These copies deliberately lack heat. Avoid cold-stack normalization on them.
+        return stored.is(incoming.getItem()) && stored.getComponents().equals(incoming.getComponents())
+                && stored.getCount() < stored.getMaxStackSize();
     }
 
     private ItemStack assembleInput(ItemStack incoming, int count) {
         if (input.isEmpty()) return incoming.copyWithCount(count);
         ItemStack combined = input.copyWithCount(input.getCount() + count);
         if (station().equals(WorkshopRecipe.STONE_ANVIL)) {
-            double temperature = Math.min(ItemHeat.celsius(input, level), ItemHeat.celsius(incoming, level));
-            ItemHeat first = input.get(ModDataComponents.HEAT.get()), second = incoming.get(ModDataComponents.HEAT.get());
-            combined.remove(ModDataComponents.HEAT.get());
-            if (first != null && second != null && temperature > ThermalModel.AMBIENT)
-                ItemHeat.setTemperature(combined, level, temperature, Math.min(first.capacity(), second.capacity()));
+            ItemHeat.combine(combined, incoming, level);
         }
         return combined;
     }
@@ -703,39 +712,127 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return target;
     }
 
-    public boolean takeOutput(Player player) {
-        if (output.isEmpty()) {
-            return false;
+    private void observeCooling() {
+        if (allStacks().stream().noneMatch(s -> s.has(ModDataComponents.HEAT.get()))) return;
+        var before = allStacks().stream().map(ItemStack::copy).toList();
+        boolean processing = running || progress > 0 || processCancelled;
+        var previousRecipe = processing ? activeRecipeId() : Optional.<ResourceLocation>empty();
+        // Resolve a threshold crossed in storage before reheating can clear the latch.
+        // Ordinary burning inputs retain their net heating curve. Locked ones cool in air.
+        var treatment = input.get(ModDataComponents.COOLING_TREATMENT.get());
+        if (!station().equals(WorkshopRecipe.KILN) || burnTicks <= 0 || CoolingTreatmentState.blocksReheating(input)
+                || (treatment != null && treatment.due(ItemHeat.celsius(input, level)))) {
+            input = CoolingSystem.observe(input, level, worldPosition, CoolingProfiles.air(), slotLimit(INPUT_SLOT));
         }
-        player.getInventory().placeItemBackInInventory(output.copy());
-        output = ItemStack.EMPTY;
+        catalyst = CoolingSystem.observe(catalyst, level, worldPosition, CoolingProfiles.air(), slotLimit(CATALYST_SLOT));
+        fuel = CoolingSystem.observe(fuel, level, worldPosition, CoolingProfiles.air(), slotLimit(FUEL_SLOT));
+        output = CoolingSystem.observe(output, level, worldPosition, CoolingProfiles.air(), slotLimit(OUTPUT_SLOT));
+        if (processing && !previousRecipe.equals(activeRecipeId())) {
+            processCancelled = false;
+            resetProcessingIfRecipeChanged(INPUT_SLOT, previousRecipe);
+        }
+        var after = allStacks();
+        for (int i = 0; i < before.size(); i++) if (!ItemStack.matches(before.get(i), after.get(i))) { sync(); break; }
+    }
+
+    // placeItemBackInInventory drops overflow. Keep a whole workpiece at the station
+    // unless vanilla can fit it in main inventory or merge it into the offhand.
+    private static boolean canCollect(Player player, ItemStack stack) {
+        int remaining = stack.getCount();
+        var inventory = player.getInventory();
+        int limit = inventory.getMaxStackSize(stack);
+        for (var slot : inventory.items) {
+            if (slot.isEmpty()) remaining -= limit;
+            else if (slot.isStackable() && ItemStack.isSameItemSameComponents(slot, stack))
+                remaining -= Math.max(0, limit - slot.getCount());
+            if (remaining <= 0) return true;
+        }
+        var offhand = player.getOffhandItem();
+        if (offhand.isStackable() && ItemStack.isSameItemSameComponents(offhand, stack)
+                && remaining <= limit - offhand.getCount()) return true;
+        player.displayClientMessage(Component.translatable("hint.firstworks.inventory_full"), true);
+        return false;
+    }
+
+    private ToIntFunction<ItemStack> slotLimit(int slot) {
+        return switch (slot) {
+            case INPUT_SLOT -> this::inputLimit;
+            case CATALYST_SLOT -> this::catalystLimit;
+            default -> ItemStack::getMaxStackSize;
+        };
+    }
+
+    private ItemStack stackInSlot(int slot) {
+        return switch (slot) {
+            case INPUT_SLOT -> input;
+            case CATALYST_SLOT -> catalyst;
+            case FUEL_SLOT -> fuel;
+            case OUTPUT_SLOT -> output;
+            default -> ItemStack.EMPTY;
+        };
+    }
+
+    private ItemStack previewExtraction(int slot, BlockPos destination) {
+        // Resolve the full batch on a copy before it leaves the slot or gets split.
+        return CoolingSystem.carried(stackInSlot(slot).copy(), level, destination, slotLimit(slot));
+    }
+
+    public boolean takeOutput(Player player) {
+        return collectSlot(player, OUTPUT_SLOT);
+    }
+
+    private int nextStoredSlot() {
+        if (!catalyst.isEmpty()) return CATALYST_SLOT;
+        return !input.isEmpty() ? INPUT_SLOT : FUEL_SLOT;
+    }
+
+    /** Manual collection offers finished output before stored materials. */
+    public ItemStack nextCollectionStack() {
+        return output.isEmpty() ? stackInSlot(nextStoredSlot()) : output;
+    }
+
+    public boolean takeStored(Player player) {
+        return collectSlot(player, nextStoredSlot());
+    }
+
+    private boolean collectSlot(Player player, int slot) {
+        ItemStack candidate = stackInSlot(slot);
+        if (candidate.isEmpty()) return false;
+        if (!HeatProtection.allow(player, candidate, InteractionHand.MAIN_HAND)) return true;
+        ItemStack delivered = previewExtraction(slot, player.blockPosition());
+        if (!canCollect(player, delivered)) return true;
+        clearSlot(slot);
+        player.getInventory().placeItemBackInInventory(delivered);
+        HeatProtection.wearTongs(player, candidate, InteractionHand.MAIN_HAND);
+        if (slot != OUTPUT_SLOT) {
+            forgeHeat = 0;
+            lastForgeAction = "";
+            progress = 0;
+            running = false;
+        }
         processCancelled = false;
         sync();
         return true;
     }
 
-    public boolean takeStored(Player player) {
-        ItemStack stack;
-        if (!catalyst.isEmpty()) {
-            stack = catalyst;
-            catalyst = ItemStack.EMPTY;
-        } else if (!input.isEmpty()) {
-            stack = input;
-            input = ItemStack.EMPTY;
-        } else if (!fuel.isEmpty()) {
-            stack = fuel;
-            fuel = ItemStack.EMPTY;
-        } else {
-            return false;
+    private void clearSlot(int slot) {
+        switch (slot) {
+            case INPUT_SLOT -> input = ItemStack.EMPTY;
+            case CATALYST_SLOT -> catalyst = ItemStack.EMPTY;
+            case FUEL_SLOT -> fuel = ItemStack.EMPTY;
+            case OUTPUT_SLOT -> output = ItemStack.EMPTY;
         }
-        player.getInventory().placeItemBackInInventory(stack.copy());
-        forgeHeat = 0;
-        lastForgeAction = "";
-        progress = 0;
-        running = false;
-        processCancelled = false;
-        sync();
-        return true;
+    }
+
+    void dropContents() {
+        if (level == null || level.isClientSide) return;
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            if (stackInSlot(slot).isEmpty()) continue;
+            ItemStack dropped = previewExtraction(slot, worldPosition);
+            clearSlot(slot);
+            Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5,
+                    worldPosition.getZ() + 0.5, dropped);
+        }
     }
 
     public List<ItemStack> allStacks() {
@@ -913,13 +1010,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
         @Override
         public ItemStack getStackInSlot(int slot) {
-            return switch (slot) {
-                case INPUT_SLOT -> input.copy();
-                case CATALYST_SLOT -> catalyst.copy();
-                case FUEL_SLOT -> fuel.copy();
-                case OUTPUT_SLOT -> output.copy();
-                default -> ItemStack.EMPTY;
-            };
+            return stackInSlot(slot).copy();
         }
 
         @Override
@@ -931,8 +1022,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
             if (!current.isEmpty() && !(slot == INPUT_SLOT ? compatibleInput(stack) : ItemStack.isSameItemSameComponents(current, stack))) {
                 return stack;
             }
-            int limit = slot == INPUT_SLOT ? inputLimit(stack)
-                    : slot == CATALYST_SLOT ? catalystLimit(stack) : stack.getMaxStackSize();
+            int limit = slotLimit(slot).applyAsInt(stack);
             int accepted = Math.min(limit - current.getCount(), stack.getCount());
             if (accepted <= 0) {
                 return stack;
@@ -959,29 +1049,22 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (slot == INPUT_SLOT && (station().equals(WorkshopRecipe.KILN) || station().equals(WorkshopRecipe.STONE_ANVIL))) {
-                if (amount <= 0 || input.isEmpty()) return ItemStack.EMPTY;
-                if (input.has(ModDataComponents.FORGE_PROGRESS.get()) && amount < input.getCount()) return ItemStack.EMPTY;
-                int count = Math.min(amount, input.getCount());
-                ItemStack result = input.copyWithCount(count);
-                if (!simulate) {
-                    input.shrink(count);
+            boolean workpiece = slot == INPUT_SLOT && (station().equals(WorkshopRecipe.KILN)
+                    || station().equals(WorkshopRecipe.STONE_ANVIL));
+            if (!workpiece && slot != OUTPUT_SLOT) return ItemStack.EMPTY;
+            ItemStack source = stackInSlot(slot);
+            if (amount <= 0 || source.isEmpty()) return ItemStack.EMPTY;
+            if (source.has(ModDataComponents.FORGE_PROGRESS.get()) && amount < source.getCount()) return ItemStack.EMPTY;
+            ItemStack batch = previewExtraction(slot, worldPosition);
+            ItemStack result = batch.split(amount);
+            if (!simulate) {
+                ItemStack remainder = batch.isEmpty() ? ItemStack.EMPTY : batch;
+                if (workpiece) {
+                    input = remainder;
                     restoreForgeProgress();
                     lastForgeAction = "";
-                    processCancelled = false;
-                    sync();
-                }
-                return result;
-            }
-            if (slot != OUTPUT_SLOT || output.isEmpty() || amount <= 0) {
-                return ItemStack.EMPTY;
-            }
-            int count = Math.min(amount, output.getCount());
-            ItemStack result = output.copyWithCount(count);
-            if (!simulate) {
-                output.shrink(count);
-                if (output.isEmpty()) {
-                    output = ItemStack.EMPTY;
+                } else {
+                    output = remainder;
                 }
                 processCancelled = false;
                 sync();

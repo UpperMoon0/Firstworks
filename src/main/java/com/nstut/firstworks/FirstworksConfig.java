@@ -38,7 +38,7 @@ public final class FirstworksConfig {
 
     public static final ModConfigSpec.BooleanValue ENABLE_MASONRY_PROGRESSION = BUILDER
             .comment("Require configurable-press unfired brick molding, brick firing, barrel mortar, and mortar-bound brick blocks for masonry.",
-                    "Disable this to retain vanilla brick progression while keeping Firstworks masonry items available.",
+                    "Disable to keep vanilla brick recipes. Molding, firing and mortar remain available for copper workshops.",
                     "Changing this option requires a datapack reload or game restart.")
             .define("enableMasonryProgression", true);
 
@@ -52,8 +52,8 @@ public final class FirstworksConfig {
 
     public static final ModConfigSpec.BooleanValue ENABLE_PRIMITIVE_COPPER_PROGRESSION = BUILDER
             .comment("Remove vanilla copper smelting/blasting routes so copper ingots must pass through Firstworks primitive casting,",
-                    "annealing, and Stone Anvil work.",
-                    "Disable this to leave the winning vanilla/datapack copper smelting and blasting recipes untouched while keeping",
+                    "annealing, and Stone Anvil work. Require a Copper Fastener in the furnace recipe.",
+                    "Disable this to retain pack furnace crafting and copper smelting/blasting recipes while keeping",
                     "all Firstworks copper workshop recipes, items, and stations available.",
                     "Changing this option requires a datapack reload or game restart.")
             .define("enablePrimitiveCopperProgression", true);
@@ -134,6 +134,14 @@ public final class FirstworksConfig {
             .comment("Minimum time between successful blows on one furnace.").defineInRange("bellowsCooldownTicks", 20, 1, 1200);
     public static final ModConfigSpec.IntValue BELLOWS_FOOD_COST = BUILDER
             .comment("Food points charged per successful survival blow; one point is half a hunger icon.").defineInRange("bellowsFoodCost", 1, 1, 20);
+    public static final ModConfigSpec.BooleanValue ENABLE_AMBIENT_COOLING = BUILDER
+            .comment("Sample biome warmth as a bounded air cooling multiplier; terminal temperature remains 20 C.")
+            .define("enableAmbientCooling", true);
+    public static final ModConfigSpec.BooleanValue REQUIRE_HEAT_PROTECTION = BUILDER
+            .comment("Require offhand or worn heat protection when manually collecting hot station outputs or dropped items.")
+            .define("requireHeatProtection", true);
+    public static final ModConfigSpec.IntValue HOT_HANDLING_THRESHOLD = BUILDER
+            .defineInRange("hotHandlingThresholdCelsius", 500, 21, 5000);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private FirstworksConfig() {}

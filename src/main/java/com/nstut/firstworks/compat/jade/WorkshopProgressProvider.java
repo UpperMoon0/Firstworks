@@ -4,6 +4,10 @@ import com.nstut.firstworks.Firstworks;
 import com.nstut.firstworks.content.workshop.WorkshopBlockEntity;
 import com.nstut.firstworks.content.workshop.WorkshopRecipe;
 import com.nstut.firstworks.content.workshop.ItemHeat;
+import com.nstut.firstworks.content.workshop.HeatTooltip;
+import com.nstut.firstworks.content.workshop.HeatProtection;
+import net.minecraft.world.InteractionHand;
+import com.nstut.firstworks.content.workshop.CoolingTreatmentState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -49,10 +53,39 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
 
         data.putString(STATION, workshop.station());
         var visible = workshop.getOutput().isEmpty() ? workshop.getInput() : workshop.getOutput();
+        boolean locked = CoolingTreatmentState.blocksReheating(visible);
+        boolean hasCapacity = ItemHeat.capacity(visible, workshop.getLevel()) > 0;
+        data.putBoolean("ReheatingBlocked", locked);
+        // A treatment result can retain residual heat even when the kiln cannot heat it.
+        data.putBoolean("KilnCannotHeat", WorkshopRecipe.KILN.equals(workshop.station())
+                && !visible.isEmpty() && (locked || !hasCapacity));
         data.putFloat("Heat", ItemHeat.fraction(visible, workshop.getLevel()));
-        data.putBoolean("Heatable", ItemHeat.capacity(visible, workshop.getLevel()) > 0
+        data.putBoolean("Heatable", hasCapacity
                 || visible.has(com.nstut.firstworks.registry.ModDataComponents.HEAT.get()));
-        data.putString("HeatState", ItemHeat.state(visible, workshop.getLevel()));
+        var active = workshop.activeRecipe();
+        double itemTemperature = ItemHeat.celsius(visible, workshop.getLevel());
+        boolean anvilInput = WorkshopRecipe.STONE_ANVIL.equals(workshop.station()) && workshop.getOutput().isEmpty();
+        data.putString("HeatState", anvilInput && active.isPresent()
+                ? ItemHeat.state(visible, itemTemperature, active.get().value().forge())
+                : ItemHeat.state(visible, workshop.getLevel()));
+        // The workpiece drives forging hints, but a catalyst may be collected first.
+        var collection = workshop.nextCollectionStack();
+        double collectionTemperature = collection == visible ? itemTemperature
+                : ItemHeat.celsius(collection, workshop.getLevel());
+        boolean hazardous = !collection.isEmpty() && HeatProtection.hazardous(collectionTemperature);
+        if (collection != visible && !collection.isEmpty() && (hazardous || data.getBoolean("Heatable"))) {
+            data.putString("CollectionItem", collection.getDescriptionId());
+            data.putDouble("CollectionTemperature", collectionTemperature);
+        } else {
+            data.remove("CollectionItem");
+            data.remove("CollectionTemperature");
+        }
+        var player = accessor.getPlayer();
+        boolean protectedPlayer = hazardous && (player.hasInfiniteMaterials()
+                || HeatProtection.protectedByEquipment(player, InteractionHand.MAIN_HAND));
+        data.putBoolean("NeedsProtection", hazardous && !protectedPlayer);
+        data.putBoolean("Protected", protectedPlayer);
+        data.putDouble("ItemTemperature",itemTemperature);
         data.putInt("BurnTicks", workshop.getBurnTicks());
         data.putDouble("Temperature", workshop.getTemperature());
         data.putDouble("MaxTemperature", workshop.getMaxTemperature());
@@ -66,7 +99,7 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         data.putBoolean(RUNNING, workshop.isRunning());
         if (WorkshopRecipe.STONE_ANVIL.equals(workshop.station()))
             data.putInt("RecipeChoices", workshop.getMatchingRecipeCount());
-        workshop.activeRecipe().ifPresent(holder -> {
+        active.ifPresent(holder -> {
             data.putString(RESULT, holder.value().result().getDescriptionId());
             data.putInt("RequiredTemperature", holder.value().requiredTemperature());
             data.putInt(WORK, holder.value().requiredWork());
@@ -89,17 +122,37 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
                     Component.translatable("action.firstworks." + action)).withStyle(ChatFormatting.YELLOW));
         }
         var unit = com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get();
-        if (WorkshopRecipe.KILN.equals(station) || WorkshopRecipe.CRUCIBLE_FURNACE.equals(station))
-            tooltip.add(Component.translatable("jade.firstworks.workshop.temperature",
+        if (!data.getBoolean("KilnCannotHeat") && (WorkshopRecipe.KILN.equals(station) || WorkshopRecipe.CRUCIBLE_FURNACE.equals(station)))
+            tooltip.add(Component.translatable(WorkshopRecipe.KILN.equals(station)
+                            ? "jade.firstworks.kiln.temperature" : "jade.firstworks.workshop.temperature",
                     unit.format(data.getDouble("Temperature")), unit.format(data.getDouble("MaxTemperature"))).withStyle(ChatFormatting.GOLD));
         if (data.getInt("BurnTicks") > 0) tooltip.add(Component.translatable("jade.firstworks.workshop.burn_time",
                 (data.getInt("BurnTicks") + 19) / 20).withStyle(ChatFormatting.GOLD));
         if (data.getBoolean("NeedsIgnition") && !WorkshopRecipe.KILN.equals(station)) tooltip.add(Component.translatable("hint.firstworks.workshop.ignite")
                 .withStyle(ChatFormatting.YELLOW));
+        boolean locked = data.getBoolean("ReheatingBlocked");
         if (data.getBoolean("Heatable")) {
             float heat = data.getFloat("Heat");
-            tooltip.add(Component.translatable("heat.firstworks." + data.getString("HeatState"))
+            String item = data.getString(data.contains(OUTPUT) ? OUTPUT : INPUT);
+            String status = data.getString("HeatState");
+            String label = "heat.firstworks.status." + status;
+            tooltip.add(Component.translatable("jade.firstworks.workshop.item_temperature",
+                    Component.translatable(item), unit.format(data.getDouble("ItemTemperature")),
+                    Component.translatable(label))
                     .withStyle("workable".equals(data.getString("HeatState")) ? ChatFormatting.GOLD : heat > 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
+        }
+        if (locked) tooltip.add(HeatTooltip.reheatingBlocked());
+        if (data.contains("CollectionItem")) {
+            tooltip.add(Component.translatable("jade.firstworks.workshop.collect_next",
+                    Component.translatable(data.getString("CollectionItem")),
+                    unit.format(data.getDouble("CollectionTemperature"))));
+        }
+        if (data.getBoolean("NeedsProtection")) tooltip.add(Component.translatable("jade.firstworks.heat_protection").withStyle(ChatFormatting.YELLOW));
+        else if (data.getBoolean("Protected")) {
+            tooltip.add(Component.translatable("jade.firstworks.workshop.protected").withStyle(ChatFormatting.GREEN));
+        } else if (data.getBoolean("Heatable") && (data.contains(OUTPUT) || WorkshopRecipe.KILN.equals(station)
+                || WorkshopRecipe.STONE_ANVIL.equals(station))) {
+            tooltip.add(Component.translatable("jade.firstworks.workshop.safe").withStyle(ChatFormatting.GREEN));
         }
         if (data.contains(OUTPUT)) {
             tooltip.add(Component.translatable("hint.firstworks.collect"));
@@ -107,12 +160,23 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         }
 
         if (!data.contains(INPUT)) {
+            if (data.contains(CATALYST) && !data.contains("CollectionItem")) {
+                tooltip.add(Component.translatable("jade.firstworks.workshop.catalyst",
+                        data.getInt(CATALYST_COUNT), Component.translatable(data.getString(CATALYST))));
+            }
+            if (data.getInt(FUEL_COUNT) > 0) {
+                tooltip.add(Component.translatable("jade.firstworks.workshop.fuel_reserve", data.getInt(FUEL_COUNT)));
+            }
             tooltip.add(Component.translatable("jade.firstworks.workshop.empty"));
             appendManualHint(tooltip, station);
             return;
         }
 
         if (WorkshopRecipe.KILN.equals(station)) {
+            if (data.getBoolean("KilnCannotHeat") || locked) {
+                tooltip.add(Component.translatable("jade.firstworks.kiln.retrieve").withStyle(ChatFormatting.YELLOW));
+                return;
+            }
             tooltip.add(Component.translatable(data.getInt("BurnTicks") > 0
                     ? "jade.firstworks.kiln.heating" : data.getBoolean("NeedsIgnition")
                             ? "hint.firstworks.workshop.ignite" : "jade.firstworks.workshop.needs_fuel").withStyle(ChatFormatting.GRAY));
@@ -186,6 +250,8 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
 
     private static void putStack(CompoundTag data, String itemKey, String countKey, ItemStack stack) {
         if (stack.isEmpty()) {
+            data.remove(itemKey);
+            data.remove(countKey);
             return;
         }
         data.putString(itemKey, stack.getDescriptionId());

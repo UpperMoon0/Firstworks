@@ -1,0 +1,99 @@
+{
+  "textures": {
+    "wood": "firstworks:item/primitive_tongs_wood",
+    "binding": "minecraft:block/brown_wool",
+    "particle": "#wood"
+  },
+  "elements": [
+    {
+      "from": [5.25, 1.25, 7],
+      "to": [10.75, 3.25, 9],
+      "faces": {
+        "north": {"texture": "#wood"},
+        "south": {"texture": "#wood"},
+        "east": {"texture": "#wood"},
+        "west": {"texture": "#wood"},
+        "up": {"texture": "#wood"},
+        "down": {"texture": "#wood"}
+      }
+    },
+    {
+      "from": [5, 3.25, 6.75],
+      "to": [11, 4.75, 9.25],
+      "faces": {
+        "north": {"texture": "#binding"},
+        "south": {"texture": "#binding"},
+        "east": {"texture": "#binding"},
+        "west": {"texture": "#binding"},
+        "up": {"texture": "#binding"},
+        "down": {"texture": "#binding"}
+      }
+    },
+    {
+      "from": [5.25, 4.75, 7.125],
+      "to": [6.75, 12.25, 8.875],
+      "faces": {
+        "north": {"texture": "#wood"},
+        "south": {"texture": "#wood"},
+        "east": {"texture": "#wood"},
+        "west": {"texture": "#wood"},
+        "up": {"texture": "#wood"},
+        "down": {"texture": "#wood"}
+      }
+    },
+    {
+      "from": [9.25, 4.75, 7.125],
+      "to": [10.75, 12.25, 8.875],
+      "faces": {
+        "north": {"texture": "#wood"},
+        "south": {"texture": "#wood"},
+        "east": {"texture": "#wood"},
+        "west": {"texture": "#wood"},
+        "up": {"texture": "#wood"},
+        "down": {"texture": "#wood"}
+      }
+    },
+    {
+      "from": [5.15, 11.75, 7],
+      "to": [6.65, 14, 9],
+      "rotation": {"origin": [6, 12, 8], "axis": "z", "angle": -22.5},
+      "faces": {
+        "north": {"texture": "#wood"},
+        "south": {"texture": "#wood"},
+        "east": {"texture": "#wood"},
+        "west": {"texture": "#wood"},
+        "up": {"texture": "#wood"},
+        "down": {"texture": "#wood"}
+      }
+    },
+    {
+      "from": [9.35, 11.75, 7],
+      "to": [10.85, 14, 9],
+      "rotation": {"origin": [10, 12, 8], "axis": "z", "angle": 22.5},
+      "faces": {
+        "north": {"texture": "#wood"},
+        "south": {"texture": "#wood"},
+        "east": {"texture": "#wood"},
+        "west": {"texture": "#wood"},
+        "up": {"texture": "#wood"},
+        "down": {"texture": "#wood"}
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [10, -15, -36],
+      "scale": [0.95, 0.95, 0.95]
+    },
+    "thirdperson_righthand": {
+      "rotation": [-18, 0, -8],
+      "translation": [0.38, 3.54, 0.2],
+      "scale": [0.65, 0.65, 0.65]
+    },
+    "firstperson_righthand": {
+      "rotation": [-55, 0, 25],
+      "translation": [-1, 1.8, -1.7],
+      "scale": [0.52, 0.52, 0.52]
+    }
+  }
+}

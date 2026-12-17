@@ -13,12 +13,12 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class WorkpieceEvents {
     @SubscribeEvent public static void tooltip(ItemTooltipEvent event) {
         var player = event.getEntity();
-        if (player == null) return;
         var stack = event.getItemStack();
-        if (stack.has(ModDataComponents.HEAT.get()) || ItemHeat.capacity(stack, player.level()) > 0) {
+        if (player != null && (stack.has(ModDataComponents.HEAT.get()) || ItemHeat.capacity(stack, player.level()) > 0)) {
             event.getToolTip().add(HeatTooltip.line(stack, player.level(),
                     com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get()));
         }
+        if (CoolingTreatmentState.blocksReheating(stack)) event.getToolTip().add(HeatTooltip.reheatingBlocked());
         var progress = stack.get(ModDataComponents.FORGE_PROGRESS.get());
         if (progress != null) event.getToolTip().add(Component.translatable("jade.firstworks.workshop.progress",
                 progress.completed(), progress.sequence().split(",").length).withStyle(ChatFormatting.GRAY));

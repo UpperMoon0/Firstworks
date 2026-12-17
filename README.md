@@ -20,7 +20,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **In-World Crafting**: Craft Barrels from matching planks and slabs across every vanilla wood family.
 - **Dual Fluid Stores**: Separate input and output fluid stores share a 4000 mB capacity, preventing recipe contamination.
 - Open barrels accept NeoForge fluid containers, including BucketLib Wooden and Ceramic Buckets and compatible modded fluids. Containers retain their own restrictions and returned items. Manual use fills input and drains output first from any face; sealed lids and automation face rules remain. Firstworks clay buckets remain water/tannin-only; Water Bottles add 250 mB. Jade lists each stored fluid and amount; rejected transfers show a recovery hint. Creative extraction returns a filled container.
-- **Container vs ingredient**: Ordinary use transfers fluid even if a container matches a datapack barrel recipe. Sneak-use a matching fluid-capable ingredient to insert it instead; an offhand container takes priority over empty-mainhand lid/output actions.
+- **Container vs ingredient**: Ordinary use transfers fluid even if a container matches a datapack barrel recipe. Sneak-use a matching fluid-capable ingredient to insert it instead; on open barrels an offhand container takes priority over empty-mainhand lid/output actions. Using a sealed barrel opens it without transferring anything.
 - **Rain Collection**: Open barrels gradually collect rainwater during precipitation (configurable).
 - **Automation Ready**: Top face for input items/fluid, bottom face for output items/fluid, side faces for bi-directional transfer. Sealing the lid locks transfer.
 - **Redstone Control**: Rising redstone pulses toggle the lid open and closed.
@@ -42,17 +42,17 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 ### 🧱 Clay, Refractory & Masonry Work
 - **Wooden Brick Mold**: Place clay into the mold, press it by hand, and retrieve unfired bricks.
 - **Pottery Wheel**: Shape data-driven workshop recipes directly in-world, including refractory crucibles, tuyères, and casting molds. The top plate supports 1/2/3-item primary-input batch placement by hit radius.
-- **Vanilla Furnace Firing**: Fire ceramics and refractory parts in standard furnaces rather than a separate machine GUI.
+- **Campfire firing** — Fire ceramics and refractory parts, dry tanned hides and make lime on a campfire. A furnace speeds up these processes after copper.
 - **Refractory Chain**: Produce grog, refractory clay, refractory bricks, fired crucibles, tuyères, and reusable casting molds for primitive metallurgy.
 - **Wet Mortar**: Mix sand and water in sealed Barrels to create wet mortar for structural brick construction.
 
 ### 🔨 Primitive Copper Workshop
 - **Crucible Furnace**: Cast raw copper into billets using a reusable casting mold and native furnace fuel with continuous burn time.
 - **Bellows Airflow**: Bellows temporarily raise the Crucible Furnace ceiling from 800°C to 1150°C. Copper casting requires 1085°C. Successful blows cost half a hunger icon and refresh a bounded boost.
-- **Annealing**: Cast billets are annealed through vanilla furnace recipes.
+- **Annealing**: Anneal cast billets on a campfire. Heat the annealed billet in a Kiln and forge an ingot, then forge eight Copper Fasteners from the ingot. Surround one fastener with eight stone crafting materials to unlock the vanilla furnace.
 - **Stone Anvil**: Manually work annealed billets with a hammer into vanilla Copper Ingots.
 - **Downstream Copper**: Copper Ingots feed Copper Fasteners and the Copper Knife.
-- **Pack Control**: `enablePrimitiveCopperProgression` can restore vanilla/datapack copper smelting while leaving the Firstworks workshop mechanics available.
+- **Pack Control** — By default, `enablePrimitiveCopperProgression` replaces the winning `minecraft:furnace` recipe with the fastener recipe and removes the six vanilla copper smelting and blasting IDs. Switch it off to retain pack recipes at those IDs. Disable `enableMasonryProgression` to retain vanilla brick recipes instead of requiring mortar-bound brick blocks. Molds, firing and wet mortar stay available either way. Reload datapacks or restart after changing either setting. Existing furnaces keep working. [Recipe IDs and migration](docs/PACKMAKERS.md#primitive-progression-and-integration)
 
 ### 🪨 Quern Workstation
 - **Bulk Milling**: Load grain, minerals, pigments, or pack-defined ingredients into the central feed eye.
@@ -71,13 +71,15 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Physical Charcoal Piles**: Finished mounds replace logs bottom-up with layered Charcoal Pile blocks storing charcoal directly in-world.
 
 ### 🧱 Lime & Plaster Construction
-- Smelt calcite into Lime, combine it into Plaster, and craft reversible Plaster Blocks for an early construction-material loop.
+- Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. For one Lime, crush four matching eggs once in the Mortar and Pestle, grind for 16 ticks, then fire the Crushed Eggshells.
+- Make Plaster with Lime, sand and a Water Clay Bucket. Craft four Plaster into a Plaster Block or break the block down again in the crafting grid.
 
 ### 📦 Woven Baskets
 - 9-slot primitive storage crafted from woven fibres, with hopper and automation support.
 
 ### 🥩 Data-Driven Animal Materials & Hide Tanning
 - Vertebrate animals drop bones and raw hide from customizable animal material profiles.
+- Seal eight Rotten Flesh with 1000 mB of water in a Barrel for five minutes to recover one Raw Hide.
 - Soak Raw Hides, scrape them with primitive knives, brew Tannin Solution from tree bark, tan scraped hides, and dry them into Leather or Heavy Leather progression materials.
 
 ### 🕯️ Other Early Survival Pieces
@@ -95,11 +97,13 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 
 See [packmaker documentation](docs/PACKMAKERS.md#0015-workstation-interactions) for optional recipe metadata and compatibility behavior.
 
-Kilns and Crucible Furnaces require player ignition: load fuel, then right-click with Flint and Steel, a Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
+Kilns and Crucible Furnaces require player ignition: load fuel, then right-click with Flint and Steel, a four-use Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
 
 Both stations burn fuel continuously using native Minecraft furnace durations, independently of recipes. Lit fires consume queued fuel when the timer expires; cold refills require ignition. Bellows affect the Crucible Furnace temperature ceiling only: 30 seconds at 1150°C followed by 15 seconds of decay to 800°C. Current heat is clamped to the falling ceiling. Copper casting requires 1085°C; progress pauses below it. Successful blows cost one food point with a one-second cooldown; creative mode is exempt.
 
 Heatable item tooltips use one line: `Heat: 798°C - Workable ~28s`. Time is the remaining forging window while cooling, rather than time until cold. Warm and cold items omit the forging timer; no extra reheating instruction is shown. Temperature is stored in Celsius with a 20°C ambient baseline. Forge recipes set minimum_temperature; copper defaults to 500°C. heat_ticks controls cooling duration. Item maxima do not rescale already-hot items. Server config `defaultMaxHeatCelsius` supplies the default maximum (1000°C); `itemMaxHeatCelsius` accepts entries such as `minecraft:copper_ingot=1100` or `othermod:metal=1450`. Copper billets and ingots default to 1100°C, iron ingots to 1250°C, and gold ingots to 1000°C. These settings apply only to items that are heatable through a forge recipe or the heatable-item tag.
+
+Crucible castings leave at the furnace's actual temperature and cool while waiting. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Held workpieces cool in air. By default, use Primitive Tongs in your off-hand or wear tagged heat protection to collect workpieces from stations or pick up dropped stacks at 500°C or hotter. Keep your main hand empty when collecting from a station. Tongs have 64 durability and take one point of wear per successful hot stack. See the [Packmaker Guide](docs/PACKMAKERS.md#cooling-and-hot-handling-0017) for cooling settings and datapack or KubeJS treatments.
 
 Client config `heatTemperatureUnit` in `firstworks-client.toml` accepts `CELSIUS` (default), `FAHRENHEIT`, or `KELVIN`. Conversion happens automatically, including the cold baseline; it never changes item heat or forge readiness.
 
@@ -125,11 +129,9 @@ For full JSON schemas, supported ranges, public tags, progression toggles, and K
 
 ## Configuration
 
-Firstworks uses **`SERVER`** configuration so gameplay options synchronize to multiplayer clients:
-- Modpack defaults: `defaultconfigs/firstworks-server.toml`
-- Per-world settings: `saves/<world>/serverconfig/firstworks-server.toml`
+Firstworks uses **`SERVER`** configuration so gameplay options synchronize to multiplayer clients. Edit `config/firstworks-server.toml` in the game or dedicated-server directory. A file of the same name in the world's `serverconfig` folder overrides it. Packs can seed new config files with `defaultconfigs/firstworks-server.toml`.
 
-Major progression systems can be individually enabled or disabled, including textile, masonry, grain, tool-binding, and primitive-copper progression. See the [Packmaker Guide](docs/PACKMAKERS.md) for the complete configuration table and defaults.
+Major progression systems can be individually enabled or disabled, including textile, masonry, grain, tool-binding, and primitive-copper progression. See the [Packmaker Guide](docs/PACKMAKERS.md) for configuration options and defaults.
 
 ---
 

@@ -1,0 +1,21 @@
+{
+  "type": "firstworks:workshop_processing",
+  "station": "stone_anvil",
+  "ingredient": {
+    "item": "minecraft:copper_ingot"
+  },
+  "catalyst": {
+    "item": "minecraft:nether_star"
+  },
+  "priority": 100,
+  "forge": {
+    "actions": [
+      "draw",
+      "bend"
+    ],
+    "minimum_temperature": 900
+  },
+  "result": {
+    "id": "minecraft:gold_ingot"
+  }
+}

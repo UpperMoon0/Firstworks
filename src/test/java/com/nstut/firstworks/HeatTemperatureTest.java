@@ -6,11 +6,33 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HeatTemperatureTest {
+    @Test void neverDisplayAThresholdBeforeItIsReached() {
+        assertEquals("499.7°C", TemperatureUnit.CELSIUS.format(499.7));
+        assertEquals("500°C", TemperatureUnit.CELSIUS.format(500));
+        assertEquals("500.3°C", TemperatureUnit.CELSIUS.format(500.3));
+        for (var unit : TemperatureUnit.values()) {
+            assertNotEquals(unit.format(500), unit.format(Math.nextDown(500.0)));
+        }
+    }
+
+    @Test void coolingThresholdsRetainRecipePrecisionInEveryUnit() {
+        assertEquals("900.09°C", TemperatureUnit.CELSIUS.formatThreshold(900.09));
+        assertEquals("900.01°C", TemperatureUnit.CELSIUS.formatThreshold(900.01));
+        assertEquals("1652.162°F", TemperatureUnit.FAHRENHEIT.formatThreshold(900.09));
+        assertEquals("1652.018°F", TemperatureUnit.FAHRENHEIT.formatThreshold(900.01));
+        assertEquals("1173.24K", TemperatureUnit.KELVIN.formatThreshold(900.09));
+        assertEquals("1173.16K", TemperatureUnit.KELVIN.formatThreshold(900.01));
+        for (var unit : TemperatureUnit.values()) {
+            assertEquals(unit.format(900), unit.format(900.09));
+            assertNotEquals(unit.formatThreshold(900), unit.formatThreshold(Math.nextUp(900.0)));
+        }
+    }
+
     @Test void unitsConvertTheSameTemperature() {
         assertEquals("100°C", TemperatureUnit.CELSIUS.format(100));
         assertEquals("212°F", TemperatureUnit.FAHRENHEIT.format(100));
         assertEquals(373.15, TemperatureUnit.KELVIN.convert(100), 0.0001);
-        assertEquals("373K", TemperatureUnit.KELVIN.format(100));
+        assertEquals("373.15K", TemperatureUnit.KELVIN.format(100));
         assertEquals("68°F", TemperatureUnit.FAHRENHEIT.format(20));
     }
     @Test void temperaturesRespectItemMaximumAndColdFloor() {

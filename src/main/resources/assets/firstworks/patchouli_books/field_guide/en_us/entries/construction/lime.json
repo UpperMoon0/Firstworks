@@ -29,6 +29,11 @@
     {
       "type": "patchouli:crafting",
       "recipe": "firstworks:plaster_from_block"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Renewable Lime",
+      "text": "Crush four matching chicken eggs once and grind for 16 ticks in a Mortar and Pestle. Fire the Crushed Eggshells for one Lime or a Nautilus Shell for two. Both take 360 ticks in a furnace or 1080 on a campfire. Calcite gives two Lime in 540 ticks on a campfire."
     }
   ]
 }

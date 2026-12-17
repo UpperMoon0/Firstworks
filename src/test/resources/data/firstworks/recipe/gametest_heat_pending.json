@@ -1,0 +1,11 @@
+{
+  "type": "firstworks:cooling_treatment",
+  "ingredient": {
+    "item": "minecraft:prismarine_shard"
+  },
+  "medium": "firstworks:water",
+  "priority": -100,
+  "minimum_entry_temperature": 850,
+  "completion_temperature": 700,
+  "block_reheating": true
+}

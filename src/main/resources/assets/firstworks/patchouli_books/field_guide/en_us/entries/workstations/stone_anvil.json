@@ -17,12 +17,12 @@
     {
       "type": "patchouli:text",
       "title": "Reheat and Resume",
-      "text": "Sneak-empty-hand use retrieves unfinished work. Item heat and completed actions survive transfer, storage, drops, and saves. Reheat and reinsert the whole batch to resume. Begun batches lock extra material insertion and cannot be split to duplicate completed actions."
+      "text": "Sneak with an empty main hand to retrieve unfinished work. For hot items, equip offhand Primitive Tongs or wear heat protection. Item heat and completed actions survive transfer, storage, drops, and saves. Reheat and reinsert the whole batch to resume. Begun batches lock extra material insertion and cannot be split to duplicate completed actions."
     },
     {
       "type": "patchouli:text",
       "title": "Other Recipes",
-      "text": "Recipes without forge actions use simple hammer-smashing work. Packs may define cold working, ordered operations, staged models, or deformable visuals. Empty-hand use collects output. Item glow and surrounding light fade with cooling."
+      "text": "Recipes without forge actions use simple hammer-smashing work. Packs may define cold working, ordered operations, staged models, or deformable visuals. Use an empty main hand to collect output, with offhand tongs or worn protection for hot items. Item glow and surrounding light fade with cooling."
     },
     {
       "type": "patchouli:crafting",

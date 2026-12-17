@@ -40,6 +40,30 @@ public final class MortarGameTests {
         });
     }
 
+    @GameTest(template = "empty", timeoutTicks = 30)
+    public static void grindFourEggs(GameTestHelper h) {
+        var mortar = mortar(h);
+        var player = operator(h, false);
+        var eggs = new ItemStack(Items.EGG, 5);
+        for (int i = 0; i < 3; i++) check(h, mortar.insert(eggs, false), "Egg rejected");
+        check(h, !mortar.operate(player, "crush"), "Short batch accepted");
+        check(h, mortar.insert(eggs, false) && !mortar.insert(eggs, false) && eggs.getCount() == 1,
+                "Expected four eggs");
+        check(h, mortar.operate(player, "crush"), "Crush rejected");
+        for (int i = 2; i <= 17; i++) {
+            h.runAtTickTime(i, () -> {
+                aim(h, player, true);
+                check(h, mortar.operate(player, "grind"), "Grinding failed");
+            });
+        }
+        h.runAtTickTime(18, () -> {
+            check(h, mortar.getInput().isEmpty() && mortar.getOutput().getCount() == 1
+                    && mortar.getOutput().is(com.nstut.firstworks.registry.ModItems.CRUSHED_EGGSHELLS.get()),
+                    "Unexpected shell yield");
+            h.succeed();
+        });
+    }
+
     private static Player operator(GameTestHelper h, boolean grind) {
         Player p = h.makeMockPlayer(GameType.SURVIVAL);
         aim(h, p, grind);

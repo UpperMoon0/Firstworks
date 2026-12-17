@@ -37,6 +37,13 @@ public final class FirstworksGameTests {
 
     private FirstworksGameTests() {}
 
+    private static ItemStack campfire(GameTestHelper h, ItemStack stack) {
+        var level = h.getLevel();
+        var input = new net.minecraft.world.item.crafting.SingleRecipeInput(stack);
+        return level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CAMPFIRE_COOKING,
+                input, level).map(holder -> holder.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
+    }
+
     private static ItemStack smelt(GameTestHelper helper, BlockPos pos, ItemStack input, int ticks) {
         helper.setBlock(pos, Blocks.FURNACE);
         net.minecraft.world.level.block.entity.FurnaceBlockEntity furnace = helper.getBlockEntity(pos);
@@ -60,6 +67,7 @@ public final class FirstworksGameTests {
         }
         var manager = level.getRecipeManager();
         for (var input : List.of(Items.RAW_COPPER, Items.COPPER_ORE, Items.DEEPSLATE_COPPER_ORE)) {
+            check(helper, campfire(helper, new ItemStack(input)).isEmpty(), "Campfire bypassed casting");
             var recipeInput = new net.minecraft.world.item.crafting.SingleRecipeInput(new ItemStack(input));
             check(helper, manager.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING,
                     recipeInput, level).isEmpty(), "Copper still smelts directly in furnace");
@@ -69,12 +77,33 @@ public final class FirstworksGameTests {
         check(helper, manager.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING,
                 new net.minecraft.world.item.crafting.SingleRecipeInput(new ItemStack(Items.RAW_IRON)), level).isPresent(),
                 "Unrelated iron smelting was removed");
+        var grid = new java.util.ArrayList<>(java.util.Collections.nCopies(9, new ItemStack(Items.COBBLESTONE)));
+        for (boolean gated : List.of(false, true)) {
+            grid.set(4, gated ? new ItemStack(ModItems.COPPER_FASTENERS.get()) : ItemStack.EMPTY);
+            var craft = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid);
+            var furnace = manager.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, craft, level)
+                    .map(holder -> holder.value().assemble(craft, level.registryAccess()).is(Items.FURNACE)).orElse(false);
+            check(helper, furnace == gated, "Furnace gate mismatch");
+        }
+        check(helper, campfire(helper, new ItemStack(ModItems.TANNIN_SOAKED_HIDE.get())).is(Items.LEATHER)
+                && campfire(helper, new ItemStack(Items.ROTTEN_FLESH)).isEmpty(), "Leather chain broken");
+        check(helper, campfire(helper, new ItemStack(ModItems.UNFIRED_CLAY_BRICK.get())).is(Items.BRICK)
+                && campfire(helper, new ItemStack(ModItems.UNFIRED_CLAY_BUCKET.get())).is(ModItems.CLAY_BUCKET.get()),
+                "Missing pre-copper ceramics");
+        for (var source : List.of(Items.NAUTILUS_SHELL, ModItems.CRUSHED_EGGSHELLS.get())) {
+            var early = campfire(helper, new ItemStack(source));
+            var late = smelt(helper, new BlockPos(source == Items.NAUTILUS_SHELL ? 8 : 9, 1, 2), new ItemStack(source), 360);
+            check(helper, early.is(ModItems.LIME.get()) && early.getCount() == (source == Items.NAUTILUS_SHELL ? 2 : 1)
+                    && ItemStack.matches(early, late), "Shell yield mismatch");
+        }
         var inputs = List.of(ModItems.UNFIRED_CASTING_MOLD.get(), ModItems.UNFIRED_CRUCIBLE.get(),
                 ModItems.UNFIRED_TUYERE.get(), ModItems.UNFIRED_REFRACTORY_BRICK.get(),
                 ModItems.CAST_COPPER_BILLET.get(), Items.CALCITE);
         var outputs = List.of(ModItems.CASTING_MOLD.get(), ModItems.CRUCIBLE.get(), ModItems.TUYERE.get(),
                 ModItems.REFRACTORY_BRICK.get(), ModItems.ANNEALED_COPPER_BILLET.get(), ModItems.LIME.get());
         for (int i = 0; i < inputs.size(); i++) {
+            ItemStack early = campfire(helper, new ItemStack(inputs.get(i)));
+            check(helper, early.is(outputs.get(i)) && early.getCount() == (i == 5 ? 2 : 1), "Campfire " + inputs.get(i));
             ItemStack result = smelt(helper, new BlockPos(2 + i, 1, 2), new ItemStack(inputs.get(i)), 250);
             check(helper, result.is(outputs.get(i)) && result.getCount() == (i == 5 ? 2 : 1),
                     "Migrated furnace recipe produced wrong result: " + inputs.get(i));
@@ -98,8 +127,8 @@ public final class FirstworksGameTests {
         use(helper, wheelPos, player, 8);
         check(helper, wheel.getOutput().is(ModItems.UNFIRED_CASTING_MOLD.get()), "Pottery Wheel did not shape an unfired casting mold");
 
-        ItemStack moldResult = smelt(helper, new BlockPos(5, 1, 2), wheel.getOutput().copy(), 220);
-        check(helper, moldResult.is(ModItems.CASTING_MOLD.get()), "Vanilla furnace did not process mold");
+        ItemStack moldResult = campfire(helper, wheel.getOutput().copy());
+        check(helper, moldResult.is(ModItems.CASTING_MOLD.get()), "Campfire did not process mold");
 
         BlockPos bellowsPos = new BlockPos(7, 1, 3);
         BlockPos furnacePos = new BlockPos(8, 1, 3);
@@ -128,8 +157,8 @@ public final class FirstworksGameTests {
         check(helper, furnace.getOutput().is(ModItems.CAST_COPPER_BILLET.get()), "Crucible Furnace did not cast a copper billet");
         check(helper, furnace.getCatalyst().is(ModItems.CASTING_MOLD.get()), "Reusable casting mold was consumed");
 
-        ItemStack annealResult = smelt(helper, new BlockPos(11, 1, 3), furnace.getOutput().copy(), 140);
-        check(helper, annealResult.is(ModItems.ANNEALED_COPPER_BILLET.get()), "Vanilla furnace did not process anneal");
+        ItemStack annealResult = campfire(helper, furnace.getOutput().copy());
+        check(helper, annealResult.is(ModItems.ANNEALED_COPPER_BILLET.get()), "Campfire did not process anneal");
 
         BlockPos anvilPos = new BlockPos(13, 1, 3);
         helper.setBlock(anvilPos, ModBlocks.STONE_ANVIL.get());

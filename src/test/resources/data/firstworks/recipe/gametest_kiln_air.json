@@ -1,0 +1,8 @@
+{
+  "type": "firstworks:cooling_treatment",
+  "ingredient": {"item": "firstworks:cast_copper_billet"},
+  "medium": "firstworks:air",
+  "minimum_entry_temperature": 1020,
+  "completion_temperature": 500,
+  "marker": "air_cooled"
+}

@@ -30,8 +30,9 @@ This document is the authoritative technical reference for modpack developers an
 
 Starting in **0.0.11**, Firstworks registers all gameplay options as a **`SERVER`** configuration. This ensures that gameplay-authoritative rules, progression toggles, durations, and yield multipliers are automatically synchronized from dedicated servers to connected clients (and reflected accurately in client guides such as JEI and Jade).
 
-- **Modpack Default Path**: `defaultconfigs/firstworks-server.toml`
-- **Per-World Path**: `saves/<world>/serverconfig/firstworks-server.toml`
+- Use `config/firstworks-server.toml` in the game or dedicated-server directory for instance-wide settings.
+- For a world override, use `saves/<world>/serverconfig/firstworks-server.toml` in singleplayer or `<level-name>/serverconfig/firstworks-server.toml` on a dedicated server.
+- Pack defaults in `defaultconfigs/firstworks-server.toml` seed new config files. See [NeoForge configuration types](https://docs.neoforged.net/docs/1.21.1/misc/config/#configuration-types).
 
 ### Configuration Options Table
 
@@ -43,9 +44,12 @@ Starting in **0.0.11**, Firstworks registers all gameplay options as a **`SERVER
 | `bindPrimitiveVanillaTools` | Boolean | `true` | `true / false` | Requires `#firstworks:primitive_bindings` for wooden and stone tools. |
 | `bindMetalVanillaTools` | Boolean | `true` | `true / false` | Requires `#firstworks:strong_bindings` for iron, gold, and diamond tools. |
 | `enableTextileProgression` | Boolean | `true` | `true / false` | Replaces wool drops with raw fleece, disables String-to-Wool, and requires Cloth/Clean Wool for beds. |
-| `enableMasonryProgression` | Boolean | `true` | `true / false` | Requires brick molding, firing, wet mortar mixing, and mortar-bound brick blocks. |
+| `enableMasonryProgression` | Boolean | `true` | `true / false` | Replaces vanilla brick progression with mortar-bound brick blocks. When off, keeps vanilla brick recipes. Molding, firing and wet mortar always remain available. Reload datapacks or restart. |
 | `enableGrainProgression` | Boolean | `true` | `true / false` | When enabled, rewrites the winning `minecraft:bread`, `minecraft:cookie`, and `minecraft:cake` recipes to require `#c:doughs/wheat` / `#c:flours/wheat`. When disabled, Firstworks leaves those recipe IDs untouched so vanilla or another datapack/mod can own them. |
-| `enablePrimitiveCopperProgression` | Boolean | `true` | `true / false` | When enabled, removes the six vanilla raw/ore copper smelting and blasting recipe IDs. When disabled, Firstworks leaves the winning vanilla/datapack recipes untouched while keeping its copper workshop mechanics available. |
+| `enablePrimitiveCopperProgression` | Boolean | `true` | `true / false` | Replaces `minecraft:furnace` with the Copper Fastener recipe and removes six vanilla copper cooking IDs. Disable to retain winning pack recipes at those IDs. Independent of masonry. Reload datapacks or restart. |
+| `enableAmbientCooling` | Boolean | `true` | `true / false` | Scale air cooling by biome temperature. |
+| `requireHeatProtection` | Boolean | `true` | `true / false` | Require equipped protection to collect hot workpieces by hand. |
+| `hotHandlingThresholdCelsius` | Integer | `500` | `21–5000` | First temperature in °C at which manual collection and dropped-item pickup require protection. |
 | `rainFillsBarrels` | Boolean | `true` | `true / false` | Allows rain to gradually fill open barrels with water during precipitation events. |
 | `rainFillAmount` | Integer | `100` | `1 – 4000` | Millibuckets of water gathered per precipitation event. |
 | `charcoalCarbonizeDuration` | Integer | `6000` | `20 – 72000` | Ticks required for a sealed mound to carbonize (default: 5 minutes / 6000 ticks). |
@@ -654,7 +658,7 @@ Because all Firstworks routes match by common tag (`#c:flours/wheat`, `#c:doughs
 3. **Quern Visual Speed**: the grinding stone's rotation advances with the work applied per crank (`quernManualWorkPerCrank`); there are still no per-source labor or duration fields on recipes.
 4. **Workshop Catalyst Semantics**: `firstworks:workshop_processing` distinguishes an omitted catalyst from a declared catalyst whose ingredient/tag resolves empty. Declared-empty catalysts match nothing instead of becoming catalyst-free recipes.
 5. **Workshop Role Routing**: player insertion now resolves recipe roles before fuel; sneak-right-click a native furnace fuel item on a heated workshop station explicitly targets the fuel reserve. Automation retains fixed slots 0=input, 1=catalyst, 2=fuel, 3=output. Same-recipe input/catalyst top-ups preserve heated progress.
-6. **Primitive Copper Progression Toggle**: `enablePrimitiveCopperProgression` defaults to `true`. Disabling it leaves the winning vanilla/datapack copper smelting and blasting recipes untouched while retaining Firstworks copper mechanics.
+6. **Primitive Copper Progression Toggle**: `enablePrimitiveCopperProgression` defaults to `true`. Disable it and reload to retain the winning furnace crafting and copper cooking recipes. See [progression and migration](#primitive-progression-and-integration).
 7. **Crucible Fuel Tag**: `#firstworks:crucible_furnace_fuels` remains a legacy compatibility tag. Runtime insertion and JEI use native furnace burn values, including modded fuels.
 8. **Workshop Priority and Bounds**: `firstworks:workshop_processing` adds optional integer `priority` (default `0`). `input_count` / `catalyst_count` are `1–64`, `work` is `1–72000`, and the KubeJS schema exposes the same limits.
 9. **Workshop KubeJS Lifecycle**: `workshopProcessingStarting` is cancellable before progress/fuel consumption and `workshopProcessingCompleted` fires after output production, with level/position/station/recipe/input/catalyst/result context.
@@ -690,8 +694,9 @@ Existing `workshop_processing` Stone Anvil recipes without `forge` retain their 
 - The small center pad selects Flatten, the surrounding top edge strips select Draw, and only the exposed projecting horn selects Bend. Coordinates rotate with the block; input item geometry never changes the controls. A subtle outline and contextual hint identify the targeted zone.
 - Jade shows the selected recipe's sequence, not a combined sequence for all matching recipes. Multiple matches are labeled as automatic selection using the normal priority/batch/catalyst/id ordering. The first successful forging action stores the recipe id with the workpiece, locking subsequent strikes and reheated work to that recipe.
 - `heat_ticks`: the full-to-cold cooling capacity in world ticks, default 3600 (180 seconds), range 0–72000. Work requires the recipe minimum_temperature (default 500°C). Zero enables cold working for custom recipes. This is separate from progress and tool durability.
-- For heat-requiring recipes, heat the workpiece in a fueled Kiln and transfer it to the anvil. Heat and recipe-specific completed actions are item data components, preserved during transfer, drops, and saves. Heat cools against world game time even in unloaded storage (not while the world is closed). Only the anvil advances actions. Work requires the recipe minimum_temperature. Kiln fuel uses native furnace fuel durations. The input slot accepts one loose item or one complete, indivisible partly forged batch; the fuel slot remains stackable. One item heats to its configured maximum in about 600 ticks; a worked batch takes proportionally longer according to its material count. `firstworks:heatable_items` additionally enables items without a hot forging recipe (3600-tick capacity). Hot forge ingredients are automatically heatable using their recipe `heat_ticks`; matching recipes use the largest value. The kiln has no workshop-processing recipes and never smelts or transforms items.
-- Multi-item forge recipes can assemble separately heated ingredients on the anvil. Only heat differences are ignored during assembly; all other components, including recipe progress and custom names, must match. The combined workpiece takes the lower temperature and shorter cooling capacity, so assembly never grants free heat or a longer cooling window. A cold ingredient cools the combined batch to ambient. Once forging starts, the complete batch can be retrieved and reheated in the kiln without splitting its materials or resetting its actions. Automation simulation does not modify counts or heat.
+- For heat-requiring recipes, heat the workpiece in a fueled Kiln and transfer it to the anvil. Heat and recipe-specific completed actions are item data components, preserved during transfer, drops, and saves. Heat cools against world game time even in unloaded storage (not while the world is closed). Only the anvil advances actions. Work requires the recipe minimum_temperature. Kiln fuel uses native furnace fuel durations. The input slot accepts one loose item or one complete, indivisible partly forged batch; the fuel slot remains stackable. One item heats to its configured maximum in about 600 ticks; a worked batch takes proportionally longer according to its material count. `firstworks:heatable_items` additionally enables items without a hot forging recipe (3600-tick capacity). Hot forge ingredients are automatically heatable using their recipe `heat_ticks`; matching recipes use the largest value. The kiln has no workshop-processing recipes and never smelts items. A pending cooling treatment can still transform a workpiece in its slot, including when a cooldown completed in storage before heating starts.
+- Multi-item forge recipes can assemble separately heated ingredients on the anvil. The batch takes the lower temperature and shorter cooling capacity in either insertion order. A cold ingredient brings the whole batch to ambient. Pending treatments must match, as must permanent restrictions, markers, names and forging progress. Empty selections and, at ambient, finished selections can be discarded.
+- If a pending treatment is overdue after dormant storage, assembly retains the selection at the lower temperature, even at 20°C. The next server observation revalidates the treatment against the combined batch and completes it before clearing expired heat. Simulated insertion changes neither ingredient. Once forging starts, retrieve the complete batch to keep its actions together. Reheat it only if the treatment allows it.
 - Empty-hand use collects output. Sneak-empty-hand use retrieves stored items and resets work. Adding input/catalysts during partial forging is rejected to preserve progress.
 - `visual` is optional. Without it, the original input item/model is rendered until completion. Built-in metalworking uses a solid workpiece; drawing lengthens it, flattening spreads/thins it, and bending raises its profile.
 - `visual.type: "deformable"` supports `initial_profile: "billet"` or `"plate"`; dimensions are block units with length 0.05–0.6, width 0.05–0.4, and height 0.02–0.3. The generic solid visual uses copper material.
@@ -745,11 +750,13 @@ The 0.0.15 changes cover Stone Anvil, Loom, and Mortar controls through contextu
 
 Patchouli 1.21.1-93 or newer is required on client and server. Craft `firstworks:field_guide` unconditionally from Book + Plant Fibre. Eight categories cover all features, controls, progression, recovery, settings, and bundled recipes. Crafting/smelting pages resolve live recipes; processing-reference text describes bundled defaults. The custom model uses a transparent 64×64 book texture. Resource-pack content remains replaceable. CurseForge release metadata also declares Patchouli as required.
 
-Kilns and Crucible Furnaces require player ignition: load fuel, then right-click with Flint and Steel, a Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
+Kilns and Crucible Furnaces require player ignition: load fuel, then right-click with Flint and Steel, a four-use Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
 
 Both stations burn fuel continuously using native Minecraft furnace durations, independently of recipes. Lit fires consume queued fuel when the timer expires; cold refills require ignition. Bellows affect the Crucible Furnace temperature ceiling only: 30 seconds at 1150°C followed by 15 seconds of decay to 800°C. Current heat is clamped to the falling ceiling. Copper casting requires 1085°C; progress pauses below it. Successful blows cost one food point with a one-second cooldown; creative mode is exempt.
 
-Heatable item tooltips use one line: `Heat: 798°C - Workable ~28s`. Time is the remaining forging window while cooling, rather than time until cold. Warm and cold items omit the forging timer; no extra reheating instruction is shown. Temperature is stored in Celsius with a 20°C ambient baseline. Forge recipes set minimum_temperature; copper defaults to 500°C. heat_ticks controls cooling duration. Item maxima do not rescale already-hot items. Server config `defaultMaxHeatCelsius` supplies the default maximum (1000°C); `itemMaxHeatCelsius` accepts entries such as `minecraft:copper_ingot=1100` or `othermod:metal=1450`. Copper billets and ingots default to 1100°C, iron ingots to 1250°C, and gold ingots to 1000°C. These settings apply only to items that are heatable through a forge recipe or the heatable-item tag.
+Live temperature displays round down to tenths of a degree Celsius before unit conversion. JEI shows cooling recipe entry and completion temperatures at their configured precision, so 900.09°C and 900.01°C remain distinct in every unit. A workable item shows a countdown only if its current cooling profile can take it below the forging minimum. For example, an 800°C copper ingot cooling at 6°C/s shows `Heat: 800°C - Workable ~50s` until it reaches 500°C. Inventory previews prefer an available recipe without a catalyst. Jade uses the loaded anvil's selected recipe, including its catalyst. Without a hot forging recipe, a hot Cast Copper Billet shows `Annealing required` and other hot items show `Hot`. A permanent restriction adds a separate `Reheating permanently blocked` warning even after the item cools.
+
+Temperature is stored in Celsius with a 20°C ambient baseline. Forge recipes set minimum_temperature; copper defaults to 500°C. heat_ticks controls cooling duration. Item maxima do not rescale already-hot items. Server config `defaultMaxHeatCelsius` supplies the default maximum (1000°C); `itemMaxHeatCelsius` accepts entries such as `minecraft:copper_ingot=1100` or `othermod:metal=1450`. Copper billets and ingots default to 1100°C, iron ingots to 1250°C, and gold ingots to 1000°C. These settings apply only to items that are heatable through a forge recipe or the heatable-item tag.
 
 Client config `heatTemperatureUnit` in `firstworks-client.toml` accepts `CELSIUS` (default), `FAHRENHEIT`, or `KELVIN`. Conversion happens automatically, including the cold baseline; it never changes item heat or forge readiness.
 
@@ -769,7 +776,7 @@ Server settings: `crucibleBaseTemperature=800`, `crucibleBoostTemperature=1150`,
 
 Override `firstworks:grind_ochre`, `firstworks:quern_ochre`, or `firstworks:red_dye_from_ochre` using ordinary datapack recipes / KubeJS recipe overrides. Defaults: one raw → two ground (two crushes, 48 grind ticks); four raw → eight ground (60 Quern work); one ground → one vanilla Red Dye. Ground Ochre has no dye tag/direct DyeItem interaction claim.
 
-Register a NeoForge `Capabilities.FluidHandler.ITEM` provider for custom containers. Manual barrel use delegates to `FluidUtil.interactWithFluidHandler`; no BucketLib hard dependency or item-ID allowlist is needed. Your provider controls fluid eligibility, amount, components, container replacement and durability. Fluid simulation must agree with execution. Manual transfers use the combined output-first handler, while automation faces retain their rules. Firstworks clay buckets and 250 mB water bottles keep their existing dedicated interactions. When a fluid-capable item also matches a `barrel_processing` ingredient, sneak-use on an open barrel to insert one as an item; ordinary use transfers fluid, including after that ingredient has been loaded. Empty or unrelated main-hand use defers to a supported offhand container before attempting lid/output actions. To use ordinary empty-hand retrieval or lid controls, clear the offhand fluid container.
+Register a NeoForge `Capabilities.FluidHandler.ITEM` provider for custom containers. Manual barrel use delegates to `FluidUtil.interactWithFluidHandler`; no BucketLib hard dependency or item-ID allowlist is needed. Your provider controls fluid eligibility, amount, components, container replacement and durability. Fluid simulation must agree with execution. Manual transfers use the combined output-first handler, while automation faces retain their rules. Firstworks clay buckets and 250 mB water bottles keep their existing dedicated interactions. When a fluid-capable item also matches a `barrel_processing` ingredient, sneak-use on an open barrel to insert one as an item; ordinary use transfers fluid, including after that ingredient has been loaded. Using a sealed barrel opens it without transferring items or fluid. On open barrels, empty or unrelated main-hand use defers to a supported offhand container before attempting lid/output actions. To use ordinary empty-hand retrieval or lid controls, clear the offhand fluid container.
 
 Verification: `./gradlew build runGameTestServer` tests the mod without BucketLib. `./gradlew -PbucketCompat build runGameTestServer` additionally loads pinned BucketLib 1.21-4.1.7.2, Wooden Bucket 1.21-4.1.4.0 and Ceramic Bucket 1.21-6.1.1.0 as development-only native fixtures. Test resources add stone to the source tag to prove datapack customization; they are not packaged in the production jar.
 
@@ -792,3 +799,86 @@ For a custom knife, put this in `data/firstworks/tags/item/primitive_knives.json
 ```
 
 Jade reports input/output fluid names and individual amounts alongside shared capacity. Containers drain output first, then input; an incompatible or too-small output amount can prevent filling even when total volume is high. Failed manual transfers consume the click to prevent accidental placement, and display a throttled recovery hint. Creative generic extraction retains the held stack and returns one filled container to inventory (or drops it when inventory is full); creative pouring retains its filled container.
+
+## Cooling and hot handling (0.0.17)
+
+Crucible results eligible for hot forging or `#firstworks:heatable_items` receive actual station temperature, capped by the item maximum. `result_heat` defaults to `"station"`; `"none"` preserves the recipe result's original state. `required_temperature` remains a processing threshold. No new annealing or alloy conversion is bundled.
+
+The default handling cutoff is 500°C, the default minimum for copper forging. It applies to manual Firstworks station collection and dropped-item pickup. Existing server configs keep their saved cutoff. To adopt the new default on an existing instance, set `hotHandlingThresholdCelsius = 500` in the active server config. During ordinary collection, equip Primitive Tongs in the off-hand or wear armor tagged `#firstworks:heat_protection`. Tongs use two sticks and twine, have 64 durability, and wear once per successful hot stack when equipped and heat protection is required. Creative players and automated transfers are exempt. Third-party menus are outside this enforcement contract.
+
+The default air profile reaches 20°C. Firstworks samples biome temperature for active hot stacks every 20 ticks during ordinary air cooling. It also samples on pickup, on arrival in a new dimension and when switching to air. Colder biomes accelerate air cooling, warmer biomes slow it, bounded to 0.5–2×. `CoolingSystem.setAmbientProvider` accepts a server-side adapter returning a bounded multiplier; Cold Sweat is not bundled. Dormant storage retains the last sampled profile and cools against world game time. No inventory discovery or chunk loading is performed. Player travel checkpoints departure temperature and adopts the destination air profile on arrival, before the next inventory tick.
+
+Dropped items cool at 10× the base rate while in water, on snow layers, snow blocks or ice tagged `#minecraft:ice`, or inside powder snow. Water and powder snow cauldrons cool items touching their contents. Quenching leaves the coolant intact. Items in player inventories and hands use air cooling. Lava falls back to air. Barrels do not imply immersion.
+
+### Cooling medium profiles
+
+Create `data/<namespace>/firstworks/cooling_profiles/<name>.json`. Its resource ID is the stable medium ID referenced by treatments. Profiles select descending priority, then ascending resource ID. Firstworks logs and skips invalid profile definitions during reload. If no valid profile matches a built-in medium, its built-in defaults apply. The built-ins are `firstworks:air`, `firstworks:water`, `firstworks:snow`, and `firstworks:ice`.
+
+```json
+{ "medium": "minecraft:water", "multiplier": 10, "endpoint": 20, "priority": 0 }
+```
+
+`medium` is `"air"`, the solid selector `"firstworks:snow"` or `"firstworks:ice"`, or a fluid tag ID. `multiplier` must be finite and within 0.01–100; the final multiplier is bounded to that range. `endpoint` is 20–5000°C and cannot raise an item's temperature. Unknown fluids use air. A treatment whose completion threshold is below its medium endpoint is ineligible.
+
+### Cooling treatment recipes
+
+Use the selected profile's resource ID in the recipe's `medium` field. The built-in IDs for snow and ice treatments are `firstworks:snow` and `firstworks:ice`. Powder snow cauldrons use the snow profile. A recipe keyed to `firstworks:water` still requires that profile.
+
+Register recipes under `data/<namespace>/recipe/<name>.json`, or use KubeJS `ServerEvents.recipes(event => event.custom({...}).id('pack:quench'))` with the same JSON. Standard KubeJS removal/reload conventions apply. Media profiles are datapack resources rather than recipes.
+
+```json
+{
+  "type": "firstworks:cooling_treatment",
+  "ingredient": { "item": "minecraft:copper_ingot" },
+  "input_count": 1,
+  "medium": "firstworks:water",
+  "minimum_entry_temperature": 900,
+  "completion_temperature": 100,
+  "marker": "pack:quenched",
+  "block_reheating": false,
+  "priority": 0
+}
+```
+
+To try this recipe in standalone Firstworks, heat a copper ingot to at least 900°C in a lit kiln. Allow some extra heat for the trip to the water. Drop the ingot into water while it is still at or above 900°C. Once the server selects the treatment, continuous immersion is optional. You can pick the ingot up with tongs and let it cool more slowly in air. The next server observation at or below 100°C applies the marker, even outside the water. Reheating before completion clears the pending selection. A kiln resolves an already completed cooldown before it can add heat.
+
+An optional `result` uses the normal ItemStack schema. The input stack must contain an integer number of recipe batches, and the complete output must fit one stack after inheriting input components and applying explicit result components. Firstworks checks the effective stack limit and Minecraft component validity at selection and completion. At completion the result must also fit its current station slot, including the one-item limit for loose kiln inputs and crucible catalysts. Manual collection, automated extraction and block drops check overdue treatments against the full batch and its original slot limit before applying air cooling. For example, a recipe that turns one Casting Mold into two ingots cannot expand a Crucible Furnace catalyst, even if the player retrieves it before the next station tick. The same recipe can produce both ingots in an output slot that fits them. Automation splits the resulting batch only after that check. The requested quantity does not change the limit. An invalid result leaves the input intact without applying markers or restrictions.
+
+Material transformations reject partly forged workpieces by default. With `preserve_forge_progress=true`, the original and resulting stacks must each represent exactly one batch of the saved Stone Anvil recipe. Both must match its ingredient, input count and ordered actions. Changing the batch size or action sequence during a reload invalidates the transfer. A result cannot create forging progress. Unrelated input components survive transformation; explicit output components override them, while heat and supported forge progress remain authoritative. `excluded_marker` rejects an already marked item. `block_reheating=true` permanently forbids Firstworks heating; ordinary physical water cooling never adds this restriction.
+
+Selection is deterministic by descending recipe priority, then ascending ID. One selected recipe ID, completion threshold, medium, and finished state remain latched through transfers, splitting, save/load, and recipe reload. A missing ID or a recipe changed to another medium at completion leaves the input unchanged. Neither case selects a replacement midway through cooling. Revalidation prevents changed input/count from being consumed. Completion happens at an observed server boundary, never in tooltips or simulated automation. Reheating starts a new selection unless a persistent restriction forbids it. Chemical coolant/reagent consumption is deferred; infinite world water does not satisfy a finite-fluid recipe.
+
+Legacy tick-only and Celsius heat components remain readable. New saved profile fields default to ordinary air. Existing cold outputs are not retroactively heated. Cold normalization removes only transient thermal bookkeeping; forge progress, names, damage, markers, and restrictions survive.
+
+Tagged shears use NeoForge 1.21.1 `Tags.Items.TOOLS_SHEAR` (`#c:tools/shear`). Vanilla and tagged modded shears preserve fleece color/yield, actual hand, and one durability charge. Primitive knife handling retains its existing eight-point durability cost and takes priority for dual-tag tools. Cancelled interactions and downstream shearing cannot produce a second transaction.
+
+## Primitive progression and integration
+
+With `enablePrimitiveCopperProgression` enabled, the server rewrites `minecraft:furnace` at datapack sync. Eight `#minecraft:stone_crafting_materials` surround one `firstworks:copper_fasteners`. The existing recipe ID keeps the recipe book and JEI in sync. Disable this setting and reload to keep the winning pack recipe and vanilla copper cooking routes. Recipes with other IDs remain pack-owned. Furnaces found in structures, recovered from furnace minecarts or carried over from old worlds still work. Looted copper can shorten the route, but still needs forging into fasteners.
+
+The copper switch removes `minecraft:copper_ingot_from_smelting_*` and `minecraft:copper_ingot_from_blasting_*` for exactly `raw_copper`, `copper_ore` and `deepslate_copper_ore`, including datapack overrides at those IDs. The independent masonry switch removes `minecraft:brick`, `minecraft:brick_from_blasting` and `minecraft:bricks` when enabled. When disabled it leaves them intact and removes only `firstworks:mortar_bound_brick_block`. Both settings retain the Brick Mold, campfire and furnace firing, and wet mortar for workshop construction. After changing settings use `/reload` or restart the server to rebuild recipes from the pack. Existing stations and inventories need no conversion.
+
+1. Mine coal or make charcoal in a sealed mound. Craft a campfire with either fuel, sticks and logs. Use a Brick Mold and campfire for bricks, grind one brick into grog in the Mortar and Pestle, then mix grog with clay. Use the mold for refractory bricks and the Pottery Wheel for the crucible, tuyere and casting mold. Fire these parts on the campfire.
+2. Fire a clay bucket on the campfire. Mix sand and water in a sealed barrel for Kiln mortar. Lime is available for plaster at this stage. Brew bark and water for tannin. For an alternative to animal hides, seal eight rotten flesh with 1000 mB water for 6000 ticks (`firstworks:recover_raw_hide`). Soak, scrape and tan the resulting Raw Hide. Dry the tanned hide on the campfire, then treat leather with tannin for heavy leather for Bellows.
+3. Use the Crucible Furnace with Bellows to cast three raw copper with the reusable mold. Campfire annealing accepts only a cast billet. Heat it in a Kiln, forge an ingot on the Stone Anvil, then reheat and forge eight fasteners. The furnace unlocks faster firing. Raw ores have no campfire route.
+
+### Carbonate inputs
+
+| Item tag or item | Default | Lime | Furnace ticks | Campfire ticks |
+| --- | --- | ---: | ---: | ---: |
+| `#firstworks:lime_sources/mineral` | Calcite | 2 | 180 | 540 |
+| `#firstworks:lime_sources/large_shell` | Nautilus Shell | 2 | 360 | 1080 |
+| `#firstworks:lime_sources/small_shell` | Empty until populated | 1 | 360 | 1080 |
+| `firstworks:crushed_eggshells` | Mortar output | 1 | 360 | 1080 |
+
+The existing `firstworks:smelt_lime` ID stays in place. The mortar recipe `firstworks:grind_eggshells` takes four matching items in `#firstworks:lime_sources/eggs` (chicken eggs, optional blue and brown eggs), one crush and 16 grinding ticks. Keep tags disjoint and reserve them for carbonate sources.
+
+**Inventors migration after a verified release.** Retain the temporary KubeJS item and recipes until then. Back up a test world, redirect quests and integrations to the new item, disable redundant vanilla routes, and keep the old item registered with a one-way, one-for-one conversion from `kubejs:crushed_eggshells`. Verify stored stacks, quest progress and JEI recipe counts before rollout. Keep limestone, chalk, clams, snails, duck and ostrich egg balance and mechanical coral crushing in the pack.
+
+### Moving equipment and client settings
+
+Use a bone or flint axe for barrels, looms, baskets, bellows and brick molds. Wood can also be recovered by hand. Use a bone or flint pickaxe for the mortar, quern, pottery wheel, stone anvil, kiln, crucible furnace and plaster block. No metal tier is required. Standing torches and resin scars break instantly. Scars have no loot. Charcoal piles allow shovels or picks and retain layered drops. Drain barrels before moving them. Loose item contents drop separately and stored fluids do not travel with the block.
+
+Right-click a full mold with either hand for one press. Sneak with an empty hand to retrieve unfinished input. Opening a sealed barrel resets current progress and consumes only the interaction.
+
+Set `discoverModdedBark = false` in `firstworks-client.toml` and reload resources to generate bark only for vanilla and explicitly registered woods. Other species retain their names and use the oak fallback. Heat overlays wrap plain vanilla SimpleBakedModel inventory models only. Custom model classes keep their identity and may omit the overlay.

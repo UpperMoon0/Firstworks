@@ -123,9 +123,9 @@ public final class BarrelContainerGameTests {
         h.getLevel().setBlock(b.getBlockPos(), b.getBlockState().setValue(BarrelBlock.SEALED, true), 3);
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         useLikeVanilla(h, b, p);
-        h.assertTrue(b.getBlockState().getValue(BarrelBlock.SEALED)
+        h.assertTrue(!b.getBlockState().getValue(BarrelBlock.SEALED)
                 && b.getInputTank().getFluidAmount() == 1000 && p.getOffhandItem().is(Items.BUCKET),
-                "Sealed barrel was opened or drained before the offhand could be rejected");
+                "Opening the lid must consume the click without draining into the offhand");
         h.succeed();
     }
 

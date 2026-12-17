@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Tan and Dry",
-      "text": "Seal one Scraped Hide with 250 mB Tannin Solution for 12000 ticks, or ten minutes, to get Tannin-Soaked Hide. Smelt it for 600 ticks to dry into Leather. Raw, soaked, scraped, and tanned hide are distinct stages."
+      "text": "Seal one Scraped Hide with 250 mB Tannin Solution for 12000 ticks, or ten minutes, to get Tannin-Soaked Hide. Heat it on a campfire for 1800 ticks or in a furnace for 600 ticks to dry into Leather. Raw, soaked, scraped, and tanned hide are distinct stages."
     },
     {
       "type": "patchouli:text",
@@ -27,6 +27,11 @@
     {
       "type": "patchouli:smelting",
       "recipe": "firstworks:leather_from_tannin_soaked_hide"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Recover a Hide",
+      "text": "Seal eight Rotten Flesh with 1000 mB water in a Barrel for five minutes. Collect one Raw Hide and follow the same soaking, scraping, tanning and drying steps as for animal hides."
     }
   ]
 }

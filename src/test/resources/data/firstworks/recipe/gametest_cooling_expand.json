@@ -1,0 +1,14 @@
+{
+  "type": "firstworks:cooling_treatment",
+  "ingredient": {
+    "item": "minecraft:emerald"
+  },
+  "medium": "firstworks:water",
+  "minimum_entry_temperature": 900,
+  "completion_temperature": 899,
+  "result": {
+    "id": "minecraft:gold_nugget",
+    "count": 2
+  },
+  "marker": "expanded"
+}

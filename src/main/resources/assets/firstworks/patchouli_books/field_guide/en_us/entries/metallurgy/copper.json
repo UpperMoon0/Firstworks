@@ -7,12 +7,12 @@
     {
       "type": "patchouli:text",
       "title": "Cast",
-      "text": "Use three Raw Copper, a reusable fired Casting Mold, native furnace fuel, and explicit ignition. Blow Bellows to raise the ceiling from 800°C to 1150°C. At 1085°C or hotter, the Crucible Furnace casts one Copper Billet after 240 active ticks."
+      "text": "Load three Raw Copper, a reusable fired Casting Mold, and fuel. Ignite the Crucible Furnace and blow the Bellows to raise its ceiling from 800°C to 1150°C. At 1085°C or hotter, the cast takes 240 active ticks. Equip Primitive Tongs in your off-hand to collect the hot billet."
     },
     {
       "type": "patchouli:text",
       "title": "Anneal",
-      "text": "Smelt the Cast Copper Billet in a normal furnace for 140 ticks to produce an Annealed Copper Billet. This transforms the item. A Kiln cannot anneal or smelt it."
+      "text": "A hot Cast Copper Billet still needs annealing. The Stone Anvil requires an Annealed Copper Billet. Use a campfire for 420 ticks or a furnace for 140 ticks to make one. A Kiln only changes temperature."
     },
     {
       "type": "patchouli:text",
@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "Use Copper",
-      "text": "Heat one Copper Ingot to at least 500°C in a Kiln, then forge Flatten, Draw, Bend on the Stone Anvil to make eight Copper Fasteners for the Quern. Copper and strong bindings make a Copper Knife. Primitive copper progression normally removes vanilla copper smelting/blasting bypasses."
+      "text": "Heat one Copper Ingot to at least 500°C in a Kiln, then forge Flatten, Draw, Bend on the Stone Anvil to make eight Copper Fasteners for the Quern and Furnace. Put one fastener in the center of eight cobblestone to craft a Furnace. Copper and strong bindings make a Copper Knife. Primitive copper progression normally removes vanilla copper smelting/blasting bypasses."
     },
     {
       "type": "patchouli:smelting",

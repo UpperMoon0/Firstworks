@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Fire the Parts",
-      "text": "Output ceramics are unfired. Smelt them in a normal furnace before construction. The Kiln heats workpieces and cannot fire pottery. Packs can add workshop ingredients, catalysts, catalyst consumption, and work requirements."
+      "text": "Output ceramics are unfired. Fire them on a campfire or in a furnace before construction. The Kiln heats workpieces and cannot fire pottery. Packs can add workshop ingredients, catalysts, catalyst consumption, and work requirements."
     },
     {
       "type": "patchouli:crafting",

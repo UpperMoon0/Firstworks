@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "misc",
+  "ingredient": {
+    "item": "firstworks:tannin_soaked_hide"
+  },
+  "result": {
+    "id": "minecraft:leather"
+  },
+  "experience": 0.1,
+  "cookingtime": 1800
+}

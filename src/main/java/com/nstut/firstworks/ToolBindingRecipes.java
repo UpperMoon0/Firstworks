@@ -48,7 +48,7 @@ public final class ToolBindingRecipes {
         com.nstut.firstworks.content.barrel.BarrelBlockEntity.invalidateAllBarrels();
     }
 
-    private static void rewrite(RecipeManager manager, boolean bindPrimitive, boolean bindMetal,
+    static void rewrite(RecipeManager manager, boolean bindPrimitive, boolean bindMetal,
                                 boolean textiles, boolean masonry, boolean grain, boolean primitiveCopper,
                                 boolean replaceLeather) {
         Ingredient primitiveBinding = Ingredient.of(ModTags.PRIMITIVE_BINDINGS);
@@ -68,6 +68,12 @@ public final class ToolBindingRecipes {
                     Items.GOLDEN_PICKAXE, Items.GOLDEN_AXE, Items.GOLDEN_SHOVEL, Items.GOLDEN_HOE, Items.GOLDEN_SWORD);
             addTier(replacements, "diamond", Ingredient.of(Items.DIAMOND), rope,
                     Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE, Items.DIAMOND_SHOVEL, Items.DIAMOND_HOE, Items.DIAMOND_SWORD);
+        }
+
+        if (primitiveCopper) {
+            replacements.put(vanilla("furnace"), shapedMisc(Items.FURNACE, 1,
+                    Map.of('#', Ingredient.of(ItemTags.STONE_CRAFTING_MATERIALS),
+                            'F', Ingredient.of(ModItems.COPPER_FASTENERS.get())), "###", "#F#", "###"));
         }
 
         if (replaceLeather) {
@@ -149,9 +155,8 @@ public final class ToolBindingRecipes {
     }
 
     private static boolean isFirstworksMasonryRecipe(ResourceLocation id) {
-        return id.getNamespace().equals(Firstworks.MOD_ID) && Set.of(
-                "brick_mold", "mold_unfired_clay_brick", "fire_clay_brick", "fire_clay_brick_from_smelting",
-                "mix_mortar", "mortar_bound_brick_block").contains(id.getPath());
+        // Molding, campfire firing and mortar also supply grog, the Kiln and refractory parts.
+        return id.equals(Firstworks.id("mortar_bound_brick_block"));
     }
 
     private static void addGrainProgressionRoutes(Map<ResourceLocation, Recipe<?>> replacements) {

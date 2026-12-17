@@ -41,6 +41,18 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 @EventBusSubscriber(modid = Firstworks.MOD_ID)
 public final class GameplayEvents {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void allowProtectedRetrieval(PlayerInteractEvent.RightClickBlock event) {
+        if (event.isCanceled() || !event.getUseBlock().isDefault()
+                || event.getHand() != InteractionHand.MAIN_HAND || !event.getItemStack().isEmpty()
+                || !event.getEntity().isSecondaryUseActive()
+                || !event.getEntity().getOffhandItem().is(ModTags.HEAT_PROTECTION)) return;
+        if (event.getLevel().getBlockState(event.getPos()).getBlock()
+                instanceof com.nstut.firstworks.content.workshop.WorkshopBlock) {
+            event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
+        }
+    }
+
     @SubscribeEvent
     public static void allowAnvilHammerControls(PlayerInteractEvent.RightClickBlock event) {
         if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof com.nstut.firstworks.content.workshop.StoneAnvilBlock
@@ -151,6 +163,7 @@ public final class GameplayEvents {
     @SubscribeEvent
     public static void onAddReloadListeners(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
         event.addListener(com.nstut.firstworks.content.animal.AnimalMaterialManager.INSTANCE);
+        event.addListener(com.nstut.firstworks.content.workshop.CoolingProfiles.INSTANCE);
     }
 
     @SubscribeEvent
@@ -247,13 +260,14 @@ public final class GameplayEvents {
 
     @SubscribeEvent
     public static void shearFleece(PlayerInteractEvent.EntityInteract event) {
+        if (event.isCanceled()) return;
         if (!FirstworksConfig.ENABLE_TEXTILE_PROGRESSION.getAsBoolean()
                 || !(event.getTarget() instanceof Sheep sheep)) {
             return;
         }
 
         ItemStack shears = event.getEntity().getItemInHand(event.getHand());
-        if (!shears.is(Items.SHEARS) || !sheep.readyForShearing()) {
+        if (!shears.is(net.neoforged.neoforge.common.Tags.Items.TOOLS_SHEAR) || !sheep.readyForShearing()) {
             return;
         }
 
@@ -273,6 +287,7 @@ public final class GameplayEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void knifeShearFleece(PlayerInteractEvent.EntityInteract event) {
+        if (event.isCanceled()) return;
         if (!FirstworksConfig.ENABLE_TEXTILE_PROGRESSION.getAsBoolean()
                 || !(event.getTarget() instanceof Sheep sheep)
                 || !sheep.readyForShearing()) {
