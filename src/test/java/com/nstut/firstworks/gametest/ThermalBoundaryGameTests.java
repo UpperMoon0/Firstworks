@@ -5,16 +5,22 @@ import com.nstut.firstworks.compat.jade.WorkshopProgressProvider;
 import com.nstut.firstworks.content.workshop.*;
 import com.nstut.firstworks.registry.ModBlocks;
 import com.nstut.firstworks.registry.ModDataComponents;
+import com.nstut.firstworks.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -27,6 +33,92 @@ import java.lang.reflect.Proxy;
 @PrefixGameTestTemplate(false)
 public final class ThermalBoundaryGameTests {
     private static final BlockPos POS = new BlockPos(3, 1, 3);
+
+    private static BlockAccessor inspecting(WorkshopBlockEntity station, Player player) {
+        return (BlockAccessor) Proxy.newProxyInstance(BlockAccessor.class.getClassLoader(),
+                new Class<?>[]{BlockAccessor.class}, (proxy, method, args) ->
+                        method.getName().equals("getPlayer") ? player : station);
+    }
+
+    private static WorkshopBlockEntity burningKiln(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.KILN.get());
+        WorkshopBlockEntity kiln = h.getBlockEntity(POS);
+        kiln.insertFuel(new ItemStack(Items.COAL), false);
+        var billet = new ItemStack(ModItems.CAST_COPPER_BILLET.get());
+        ItemHeat.setTemperature(billet, h.getLevel(), 1050, 3600);
+        h.assertTrue(kiln.ignite() && kiln.insert(billet, false), "Kiln setup failed");
+        return kiln;
+    }
+
+    private static void checkStorage(GameTestHelper h, ItemStack extracted, BlockPos source) {
+        h.setBlock(POS.east(), Blocks.CHEST);
+        ChestBlockEntity chest = h.getBlockEntity(POS.east());
+        chest.setItem(0, extracted);
+        var stack = chest.getItem(0);
+        var heat = stack.get(ModDataComponents.HEAT.get());
+        var treatment = stack.get(ModDataComponents.COOLING_TREATMENT.get());
+        double rate = CoolingSystem.ambientMultiplier(h.getLevel(), source);
+        h.assertTrue(heat != null && heat.medium().equals("firstworks:air") && heat.multiplier() == rate,
+                "Immediate storage missed ambient cooling");
+        h.assertTrue(treatment != null && treatment.recipe().equals("firstworks:gametest_kiln_air"),
+                "Air treatment was not selected at extraction");
+        double initial = ItemHeat.celsius(stack, h.getLevel());
+        h.runAfterDelay(8, () -> {
+            double expected = initial - 8 * ItemHeat.coolingRate(stack);
+            h.assertTrue(Math.abs(ItemHeat.celsius(chest.getItem(0), h.getLevel()) - expected) < 0.001,
+                    "Stored billet lost the extraction cooling rate");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void kilnManualExtractionSamplesAirBeforeStorage(GameTestHelper h) {
+        var kiln = burningKiln(h);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var before = kiln.getInput().copy();
+        kiln.takeStored(player);
+        h.assertTrue(ItemStack.matches(kiln.getInput(), before), "Blocked pickup changed the kiln");
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
+        kiln.takeStored(player);
+        h.assertTrue(kiln.getInput().isEmpty() && player.getOffhandItem().getDamageValue() == 1, "Pickup failed");
+        checkStorage(h, player.getInventory().removeItemNoUpdate(0), player.blockPosition());
+    }
+
+    @GameTest(template = "empty")
+    public static void kilnAutoExtractionSamplesAirBeforeStorage(GameTestHelper h) {
+        var kiln = burningKiln(h);
+        var handler = kiln.getItemHandler(null);
+        var before = kiln.getInput().copy();
+        var preview = handler.extractItem(0, 1, true);
+        h.assertTrue(ItemStack.matches(kiln.getInput(), before), "Simulation changed the kiln");
+        var extracted = handler.extractItem(0, 1, false);
+        h.assertTrue(ItemStack.matches(preview, extracted) && kiln.getInput().isEmpty(), "Extraction disagreed with preview");
+        checkStorage(h, extracted, kiln.getBlockPos());
+    }
+
+    @GameTest(template = "empty")
+    public static void jadeChecksTheInspectingPlayersProtection(GameTestHelper h) {
+        var kiln = burningKiln(h);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var data = new CompoundTag();
+        var accessor = inspecting(kiln, player);
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(data.getBoolean("NeedsProtection") && !data.getBoolean("Protected"), "Missing heat warning");
+        var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(!data.getBoolean("NeedsProtection") && data.getBoolean("Protected")
+                && tongs.getDamageValue() == 0, "Jade ignored or consumed tongs");
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(!data.getBoolean("NeedsProtection") && data.getBoolean("Protected"), "Tagged armor ignored");
+        var creative = h.makeMockPlayer(GameType.CREATIVE);
+        creative.getAbilities().instabuild = true;
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, inspecting(kiln, creative));
+        h.assertTrue(!data.getBoolean("NeedsProtection") && data.getBoolean("Protected"), "Creative player warned");
+        h.succeed();
+    }
 
     private static ItemStack quench(GameTestHelper h, ItemStack stack) {
         return CoolingSystem.observe(stack, h.getLevel(), h.absolutePos(POS),
@@ -82,8 +174,7 @@ public final class ThermalBoundaryGameTests {
         WorkshopBlockEntity kiln = h.getBlockEntity(POS);
         kiln.insertFuel(new ItemStack(Items.COAL), false);
         h.assertTrue(kiln.ignite(), "Kiln did not ignite");
-        var accessor = (BlockAccessor) Proxy.newProxyInstance(BlockAccessor.class.getClassLoader(),
-                new Class<?>[]{BlockAccessor.class}, (proxy, method, args) -> kiln);
+        var accessor = inspecting(kiln, h.makeMockPlayer(GameType.SURVIVAL));
         var data = new CompoundTag();
         var level = h.getLevel();
         var ingot = new ItemStack(Items.COPPER_INGOT);

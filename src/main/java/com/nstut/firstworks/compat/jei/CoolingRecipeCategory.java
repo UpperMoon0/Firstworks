@@ -4,6 +4,7 @@ import com.nstut.firstworks.content.workshop.CoolingRecipe;
 import com.nstut.firstworks.FirstworksClientConfig;
 import com.nstut.firstworks.registry.ModItems;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
@@ -16,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.Arrays;
 
 public final class CoolingRecipeCategory implements IRecipeCategory<CoolingRecipe> {
+    private static final int MEDIUM_X = 32, MEDIUM_Y = 8, MEDIUM_WIDTH = 116;
     private final IDrawable icon;
     public CoolingRecipeCategory(IGuiHelper helper) { icon=helper.createDrawableItemLike(ModItems.PRIMITIVE_TONGS.get()); }
     @Override public RecipeType<CoolingRecipe> getRecipeType() { return WorkshopJeiPlugin.COOLING; }
@@ -32,6 +34,14 @@ public final class CoolingRecipeCategory implements IRecipeCategory<CoolingRecip
     @Override public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder,CoolingRecipe recipe,IRecipeSlotsView slots,IFocusGroup focus) {
         WorkshopRecipeCategory.addProcessDisplay(builder,graphics->drawInfo(recipe,graphics));
     }
+    @Override public void getTooltip(ITooltipBuilder tooltip, CoolingRecipe recipe, IRecipeSlotsView slots,
+                                     double mouseX, double mouseY) {
+        if (mouseX >= MEDIUM_X && mouseX < MEDIUM_X + MEDIUM_WIDTH
+                && mouseY >= MEDIUM_Y - 2 && mouseY < MEDIUM_Y + 11) {
+            tooltip.add(Component.literal(recipe.medium()));
+        }
+    }
+
     private void drawThreshold(GuiGraphics graphics, Component line, int y) {
         var font = Minecraft.getInstance().font;
         float scale = Math.min(1f, (getWidth() - 16f) / font.width(line));
@@ -48,7 +58,7 @@ public final class CoolingRecipeCategory implements IRecipeCategory<CoolingRecip
         String id = recipe.medium();
         String fallback = id.substring(id.indexOf(':') + 1).replace('_', ' ').replace('/', ' ');
         var medium = Component.translatableWithFallback("jei.firstworks.cooling.medium." + id.replace(':', '.'), fallback);
-        graphics.drawString(font, font.plainSubstrByWidth(medium.getString(), 116), 32, 8, 0xFF404040, false);
+        graphics.drawString(font, font.plainSubstrByWidth(medium.getString(), MEDIUM_WIDTH), MEDIUM_X, MEDIUM_Y, 0xFF404040, false);
         drawThreshold(graphics, Component.translatable("jei.firstworks.cooling.entry", unit.formatThreshold(recipe.minimumEntry())), 27);
         drawThreshold(graphics, Component.translatable("jei.firstworks.cooling.finish", unit.formatThreshold(recipe.completion())), 39);
         int y = 51;

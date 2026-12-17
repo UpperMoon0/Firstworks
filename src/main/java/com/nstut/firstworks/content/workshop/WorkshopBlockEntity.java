@@ -769,22 +769,17 @@ public final class WorkshopBlockEntity extends BlockEntity {
         ItemStack candidate = !catalyst.isEmpty() ? catalyst : !input.isEmpty() ? input : fuel;
         if (candidate.isEmpty()) return false;
         if (!HeatProtection.allow(player, candidate, net.minecraft.world.InteractionHand.MAIN_HAND)) return true;
-        if (!canCollect(player, candidate)) return true;
-        ItemStack stack;
-        if (!catalyst.isEmpty()) {
-            stack = catalyst;
-            catalyst = ItemStack.EMPTY;
-        } else if (!input.isEmpty()) {
-            stack = input;
-            input = ItemStack.EMPTY;
-        } else if (!fuel.isEmpty()) {
-            stack = fuel;
-            fuel = ItemStack.EMPTY;
-        } else {
-            return false;
+        // Check space against the delivered components without mutating a blocked pickup.
+        ItemStack delivered = candidate.copy();
+        if (candidate == input && station().equals(WorkshopRecipe.KILN)) {
+            delivered = CoolingSystem.carried(delivered, level, player.blockPosition());
         }
-        player.getInventory().placeItemBackInInventory(stack.copy());
-        HeatProtection.wearTongs(player, stack, net.minecraft.world.InteractionHand.MAIN_HAND);
+        if (!canCollect(player, delivered)) return true;
+        if (!catalyst.isEmpty()) catalyst = ItemStack.EMPTY;
+        else if (!input.isEmpty()) input = ItemStack.EMPTY;
+        else fuel = ItemStack.EMPTY;
+        player.getInventory().placeItemBackInInventory(delivered);
+        HeatProtection.wearTongs(player, candidate, net.minecraft.world.InteractionHand.MAIN_HAND);
         forgeHeat = 0;
         lastForgeAction = "";
         progress = 0;
@@ -1020,6 +1015,11 @@ public final class WorkshopBlockEntity extends BlockEntity {
                 if (input.has(ModDataComponents.FORGE_PROGRESS.get()) && amount < input.getCount()) return ItemStack.EMPTY;
                 int count = Math.min(amount, input.getCount());
                 ItemStack result = input.copyWithCount(count);
+                if (station().equals(WorkshopRecipe.KILN)) {
+                    // Preview on a copy so the destination sees the same air profile as execution.
+                    result = CoolingSystem.carried(result, level, worldPosition);
+                    if (result.getCount() > amount) return ItemStack.EMPTY;
+                }
                 if (!simulate) {
                     input.shrink(count);
                     restoreForgeProgress();

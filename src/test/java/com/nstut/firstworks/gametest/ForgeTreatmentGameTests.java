@@ -291,8 +291,10 @@ public final class ForgeTreatmentGameTests {
         h.assertTrue(station.activeRecipe().orElseThrow().value().forge().orElseThrow().minimumTemperature() == 900
                 && ((TranslatableContents) station.anvilHint("draw", true).getContents()).getKey()
                 .equals("hint.firstworks.anvil.reheat"), "Expected the catalyst recipe to require reheating");
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
         var accessor = (BlockAccessor) Proxy.newProxyInstance(BlockAccessor.class.getClassLoader(),
-                new Class<?>[]{BlockAccessor.class}, (proxy, method, args) -> station);
+                new Class<?>[]{BlockAccessor.class}, (proxy, method, args) ->
+                        method.getName().equals("getPlayer") ? player : station);
         var data = new CompoundTag();
         WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
         h.assertTrue(data.getString("HeatState").equals("warm"), "Jade ignored the 900 degree threshold");

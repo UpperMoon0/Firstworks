@@ -267,6 +267,7 @@
   "jade.firstworks.kiln.temperature": "Kiln: %s / %s",
   "jade.firstworks.workshop.warm": "Warm",
   "jade.firstworks.workshop.safe": "Safe to collect",
+  "jade.firstworks.workshop.protected": "Protected — safe to collect",
   "hint.firstworks.inventory_full": "Make room for the whole stack before collecting it.",
   "jei.firstworks.cooling.keep": "Keeps the same item",
   "jei.firstworks.cooling.lock": "Reheating permanently blocked",

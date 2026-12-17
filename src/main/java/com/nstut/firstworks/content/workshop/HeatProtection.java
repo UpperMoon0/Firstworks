@@ -19,8 +19,12 @@ public final class HeatProtection {
     }
 
     private static boolean requiresProtection(Player player, ItemStack stack) {
-        return FirstworksConfig.REQUIRE_HEAT_PROTECTION.get() && !player.hasInfiniteMaterials()
-                && ItemHeat.celsius(stack, player.level()) >= FirstworksConfig.HOT_HANDLING_THRESHOLD.get();
+        return !player.hasInfiniteMaterials() && hazardous(ItemHeat.celsius(stack, player.level()));
+    }
+
+    public static boolean hazardous(double temperature) {
+        return FirstworksConfig.REQUIRE_HEAT_PROTECTION.get()
+                && temperature >= FirstworksConfig.HOT_HANDLING_THRESHOLD.get();
     }
 
     public static boolean protectedByEquipment(Player player,InteractionHand hand) {

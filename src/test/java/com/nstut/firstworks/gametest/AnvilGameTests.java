@@ -66,8 +66,11 @@ public final class AnvilGameTests {
         check(h, !anvil.insert(new ItemStack(Items.AMETHYST_SHARD), false), "Insertion reset partial forging");
         var saved = anvil.saveWithoutMetadata(h.getLevel().registryAccess());
         anvil.loadWithComponents(saved, h.getLevel().registryAccess());
-        check(h, anvil.getProgress() == 1 && anvil.getForgeHeat() == 3 && anvil.getLastForgeAction().equals("draw"), "Reload lost heat/action/shape state");
-        h.runAtTickTime(5, () -> {
+        // This recipe has three base ticks. The kiln transfer already sampled the biome.
+        int ticks = (int) Math.ceil(3 / CoolingSystem.ambientMultiplier(h.getLevel(), h.absolutePos(new BlockPos(7, 1, 7))));
+        check(h, anvil.getProgress() == 1 && anvil.getForgeHeat() == ticks
+                && anvil.getLastForgeAction().equals("draw"), "Reload lost heat/action/shape state");
+        h.runAtTickTime(ticks + 1, () -> {
             check(h, anvil.getForgeHeat() == 0 && !anvil.forge(player, "bend"), "Cooling did not block forging");
             check(h, anvil.getProgress() == 1, "Cooling reset partial work");
             heatOnAnvil(h, anvil);

@@ -5,6 +5,8 @@ import com.nstut.firstworks.content.workshop.WorkshopBlockEntity;
 import com.nstut.firstworks.content.workshop.WorkshopRecipe;
 import com.nstut.firstworks.content.workshop.ItemHeat;
 import com.nstut.firstworks.content.workshop.HeatTooltip;
+import com.nstut.firstworks.content.workshop.HeatProtection;
+import net.minecraft.world.InteractionHand;
 import com.nstut.firstworks.content.workshop.CoolingTreatmentState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -66,8 +68,12 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         data.putString("HeatState", anvilInput && active.isPresent()
                 ? ItemHeat.state(visible, itemTemperature, active.get().value().forge())
                 : ItemHeat.state(visible, workshop.getLevel()));
-        data.putBoolean("NeedsProtection", com.nstut.firstworks.FirstworksConfig.REQUIRE_HEAT_PROTECTION.get()
-                && itemTemperature >= com.nstut.firstworks.FirstworksConfig.HOT_HANDLING_THRESHOLD.get());
+        boolean hazardous = HeatProtection.hazardous(itemTemperature);
+        var player = accessor.getPlayer();
+        boolean protectedPlayer = hazardous && (player.hasInfiniteMaterials()
+                || HeatProtection.protectedByEquipment(player, InteractionHand.MAIN_HAND));
+        data.putBoolean("NeedsProtection", hazardous && !protectedPlayer);
+        data.putBoolean("Protected", protectedPlayer);
         data.putDouble("ItemTemperature",itemTemperature);
         data.putInt("BurnTicks", workshop.getBurnTicks());
         data.putDouble("Temperature", workshop.getTemperature());
@@ -126,7 +132,9 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         }
         if (locked) tooltip.add(HeatTooltip.reheatingBlocked());
         if (data.getBoolean("NeedsProtection")) tooltip.add(Component.translatable("jade.firstworks.heat_protection").withStyle(ChatFormatting.YELLOW));
-        else if (data.getBoolean("Heatable") && (data.contains(OUTPUT) || WorkshopRecipe.KILN.equals(station)
+        else if (data.getBoolean("Protected")) {
+            tooltip.add(Component.translatable("jade.firstworks.workshop.protected").withStyle(ChatFormatting.GREEN));
+        } else if (data.getBoolean("Heatable") && (data.contains(OUTPUT) || WorkshopRecipe.KILN.equals(station)
                 || WorkshopRecipe.STONE_ANVIL.equals(station))) {
             tooltip.add(Component.translatable("jade.firstworks.workshop.safe").withStyle(ChatFormatting.GREEN));
         }

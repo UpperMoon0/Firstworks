@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "Costs",
-      "text": "Successful ignition uses one durability on damageable tools, or one nondamageable item. Creative players pay nothing. Failed/redundant ignition costs nothing. The primitive Fire Starter has one durability and is therefore single-use."
+      "text": "Successful ignition uses one durability on damageable tools, or one nondamageable item. Creative players pay nothing. Failed/redundant ignition costs nothing."
     },
     {
       "type": "patchouli:text",
