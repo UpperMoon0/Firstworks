@@ -14,12 +14,15 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -84,8 +87,12 @@ public final class ForgeTreatmentGameTests {
     }
 
     private static void checkRejectedExpansion(GameTestHelper h, ItemStack stack, BlockPos destination) {
-        h.assertTrue(stack.is(ModItems.ANNEALED_COPPER_BILLET.get()) && stack.getCount() == 1,
-                "Overdue extraction must return one unchanged billet, got " + stack);
+        checkRejectedExpansion(h, stack, destination, ModItems.ANNEALED_COPPER_BILLET.get());
+    }
+
+    private static void checkRejectedExpansion(GameTestHelper h, ItemStack stack, BlockPos destination, Item original) {
+        h.assertTrue(stack.is(original) && stack.getCount() == 1,
+                "Overdue extraction must return one unchanged " + original + ", got " + stack);
         var treatment = stack.get(ModDataComponents.COOLING_TREATMENT.get());
         var heat = stack.get(ModDataComponents.HEAT.get());
         h.assertTrue(treatment != null && treatment.finished() && !stack.has(ModDataComponents.THERMAL_MARKER.get())
@@ -93,6 +100,79 @@ public final class ForgeTreatmentGameTests {
         h.assertTrue(heat != null && heat.medium().equals(CoolingProfiles.air().id())
                 && heat.multiplier() == CoolingSystem.ambientMultiplier(h.getLevel(), destination),
                 "Extraction lost destination air cooling");
+    }
+
+    private static ItemStack pendingMold(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.CRUCIBLE_FURNACE.get());
+        return observe(h, hot(h, new ItemStack(ModItems.CASTING_MOLD.get()), 900), CoolingProfiles.snow());
+    }
+
+    @GameTest(template = "empty")
+    public static void crucibleCatalystChecksOverdueSlotLimit(GameTestHelper h) {
+        var mold = pendingMold(h);
+        WorkshopBlockEntity furnace = h.getBlockEntity(POS);
+        var handler = furnace.getItemHandler(null);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+        h.runAtTickTime(5, () -> {
+            for (boolean tickFirst : new boolean[]{true, false}) {
+                h.assertTrue(handler.insertItem(1, mold.copy(), false).isEmpty(), "Catalyst insertion failed");
+                if (tickFirst) {
+                    WorkshopBlockEntity.serverTick(h.getLevel(), furnace.getBlockPos(), furnace.getBlockState(), furnace);
+                } else {
+                    var before = furnace.getCatalyst().copy();
+                    for (int i = 0; i < player.getInventory().items.size(); i++)
+                        player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+                    furnace.takeStored(player);
+                    h.assertTrue(ItemStack.matches(before, furnace.getCatalyst()) && tongs.getDamageValue() == 1,
+                            "Blocked pickup changed the catalyst or wore tongs");
+                    player.getInventory().setItem(0, ItemStack.EMPTY);
+                }
+                h.assertTrue(furnace.takeStored(player) && furnace.getCatalyst().isEmpty(), "Manual pickup failed");
+                player.tickCount = 20;
+                CoolingEvents.playerTick(new PlayerTickEvent.Post(player));
+                checkRejectedExpansion(h, player.getInventory().removeItemNoUpdate(0), player.blockPosition(),
+                        ModItems.CASTING_MOLD.get());
+            }
+            h.assertTrue(tongs.getDamageValue() == 2, "Expected one tongs use per pickup");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void breakingCrucibleChecksOverdueCatalystLimit(GameTestHelper h) {
+        var mold = pendingMold(h);
+        WorkshopBlockEntity furnace = h.getBlockEntity(POS);
+        h.runAtTickTime(5, () -> {
+            h.assertTrue(furnace.getItemHandler(null).insertItem(1, mold, false).isEmpty(), "Mold insertion failed");
+            h.setBlock(POS, Blocks.AIR);
+            var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(POS)));
+            h.assertTrue(drops.size() == 1, "Expected one dropped catalyst");
+            checkRejectedExpansion(h, observe(h, drops.getFirst().getItem(), CoolingProfiles.air()),
+                    h.absolutePos(POS), ModItems.CASTING_MOLD.get());
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void outputUsesItsOwnLimitBeforeAutomationSplitsTheBatch(GameTestHelper h) {
+        var mold = pendingMold(h);
+        WorkshopBlockEntity furnace = h.getBlockEntity(POS);
+        var handler = furnace.getItemHandler(null);
+        h.runAtTickTime(5, () -> {
+            var regs = h.getLevel().registryAccess();
+            var saved = furnace.saveWithoutMetadata(regs);
+            saved.put("Output", mold.save(regs));
+            furnace.loadWithComponents(saved, regs);
+            var preview = handler.extractItem(3, 1, true);
+            h.assertTrue(ItemStack.matches(furnace.getOutput(), mold), "Simulation changed the output");
+            var taken = handler.extractItem(3, 1, false);
+            h.assertTrue(taken.is(Items.COPPER_INGOT) && taken.getCount() == 1 && ItemStack.matches(taken, preview)
+                    && ItemStack.matches(taken, furnace.getOutput()) && CoolingTreatmentState.blocksReheating(taken),
+                    "Output slot should allow both ingots before splitting");
+            h.succeed();
+        });
     }
 
     @GameTest(template = "empty")

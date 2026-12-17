@@ -8,7 +8,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -218,11 +217,7 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         if (state.getBlock() != next.getBlock()
                 && level.getBlockEntity(pos) instanceof WorkshopBlockEntity workshop) {
-            for (ItemStack stack : workshop.allStacks()) {
-                if (!stack.isEmpty()) {
-                    Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
-                }
-            }
+            workshop.dropContents();
         }
         super.onRemove(state, level, pos, next, moving);
     }

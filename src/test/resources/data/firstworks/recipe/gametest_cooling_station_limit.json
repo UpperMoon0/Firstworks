@@ -1,6 +1,9 @@
 {
   "type": "firstworks:cooling_treatment",
-  "ingredient": { "item": "firstworks:annealed_copper_billet" },
+  "ingredient": [
+    { "item": "firstworks:annealed_copper_billet" },
+    { "item": "firstworks:casting_mold" }
+  ],
   "medium": "firstworks:snow",
   "minimum_entry_temperature": 900,
   "completion_temperature": 899,

@@ -19,6 +19,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -32,6 +34,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 
 public final class WorkshopBlockEntity extends BlockEntity {
@@ -719,11 +722,11 @@ public final class WorkshopBlockEntity extends BlockEntity {
         var treatment = input.get(ModDataComponents.COOLING_TREATMENT.get());
         if (!station().equals(WorkshopRecipe.KILN) || burnTicks <= 0 || CoolingTreatmentState.blocksReheating(input)
                 || (treatment != null && treatment.due(ItemHeat.celsius(input, level)))) {
-            input = CoolingSystem.observe(input, level, worldPosition, CoolingProfiles.air(), this::inputLimit);
+            input = CoolingSystem.observe(input, level, worldPosition, CoolingProfiles.air(), slotLimit(INPUT_SLOT));
         }
-        catalyst = CoolingSystem.observe(catalyst, level, worldPosition, CoolingProfiles.air(), this::catalystLimit);
-        fuel = CoolingSystem.observe(fuel, level, worldPosition, CoolingProfiles.air());
-        output = CoolingSystem.observe(output, level, worldPosition, CoolingProfiles.air());
+        catalyst = CoolingSystem.observe(catalyst, level, worldPosition, CoolingProfiles.air(), slotLimit(CATALYST_SLOT));
+        fuel = CoolingSystem.observe(fuel, level, worldPosition, CoolingProfiles.air(), slotLimit(FUEL_SLOT));
+        output = CoolingSystem.observe(output, level, worldPosition, CoolingProfiles.air(), slotLimit(OUTPUT_SLOT));
         if (processing && !previousRecipe.equals(activeRecipeId())) {
             processCancelled = false;
             resetProcessingIfRecipeChanged(INPUT_SLOT, previousRecipe);
@@ -751,49 +754,75 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return false;
     }
 
+    private ToIntFunction<ItemStack> slotLimit(int slot) {
+        return switch (slot) {
+            case INPUT_SLOT -> this::inputLimit;
+            case CATALYST_SLOT -> this::catalystLimit;
+            default -> ItemStack::getMaxStackSize;
+        };
+    }
+
+    private ItemStack stackInSlot(int slot) {
+        return switch (slot) {
+            case INPUT_SLOT -> input;
+            case CATALYST_SLOT -> catalyst;
+            case FUEL_SLOT -> fuel;
+            case OUTPUT_SLOT -> output;
+            default -> ItemStack.EMPTY;
+        };
+    }
+
+    private ItemStack previewExtraction(int slot, BlockPos destination) {
+        // Resolve the full batch on a copy before it leaves the slot or gets split.
+        return CoolingSystem.carried(stackInSlot(slot).copy(), level, destination, slotLimit(slot));
+    }
+
     public boolean takeOutput(Player player) {
-        if (output.isEmpty()) {
-            return false;
-        }
-        if (!HeatProtection.allow(player, output, net.minecraft.world.InteractionHand.MAIN_HAND)) return true;
-        if (!canCollect(player, output)) return true;
-        player.getInventory().placeItemBackInInventory(output.copy());
-        HeatProtection.wearTongs(player, output, net.minecraft.world.InteractionHand.MAIN_HAND);
-        output = ItemStack.EMPTY;
-        processCancelled = false;
-        sync();
-        return true;
-    }
-
-    private boolean hasExtractableWorkpiece() {
-        return station().equals(WorkshopRecipe.KILN) || station().equals(WorkshopRecipe.STONE_ANVIL);
-    }
-
-    private ItemStack previewWorkpiece(BlockPos destination) {
-        // Resolve the whole source batch before a transfer can split it or change its slot limit.
-        return CoolingSystem.carried(input.copy(), level, destination, this::inputLimit);
+        return collectSlot(player, OUTPUT_SLOT);
     }
 
     public boolean takeStored(Player player) {
-        ItemStack candidate = !catalyst.isEmpty() ? catalyst : !input.isEmpty() ? input : fuel;
+        return collectSlot(player, !catalyst.isEmpty() ? CATALYST_SLOT : !input.isEmpty() ? INPUT_SLOT : FUEL_SLOT);
+    }
+
+    private boolean collectSlot(Player player, int slot) {
+        ItemStack candidate = stackInSlot(slot);
         if (candidate.isEmpty()) return false;
-        if (!HeatProtection.allow(player, candidate, net.minecraft.world.InteractionHand.MAIN_HAND)) return true;
-        // Check space against the delivered components without mutating a blocked pickup.
-        ItemStack delivered = candidate == input && hasExtractableWorkpiece()
-                ? previewWorkpiece(player.blockPosition()) : candidate.copy();
+        if (!HeatProtection.allow(player, candidate, InteractionHand.MAIN_HAND)) return true;
+        ItemStack delivered = previewExtraction(slot, player.blockPosition());
         if (!canCollect(player, delivered)) return true;
-        if (!catalyst.isEmpty()) catalyst = ItemStack.EMPTY;
-        else if (!input.isEmpty()) input = ItemStack.EMPTY;
-        else fuel = ItemStack.EMPTY;
+        clearSlot(slot);
         player.getInventory().placeItemBackInInventory(delivered);
-        HeatProtection.wearTongs(player, candidate, net.minecraft.world.InteractionHand.MAIN_HAND);
-        forgeHeat = 0;
-        lastForgeAction = "";
-        progress = 0;
-        running = false;
+        HeatProtection.wearTongs(player, candidate, InteractionHand.MAIN_HAND);
+        if (slot != OUTPUT_SLOT) {
+            forgeHeat = 0;
+            lastForgeAction = "";
+            progress = 0;
+            running = false;
+        }
         processCancelled = false;
         sync();
         return true;
+    }
+
+    private void clearSlot(int slot) {
+        switch (slot) {
+            case INPUT_SLOT -> input = ItemStack.EMPTY;
+            case CATALYST_SLOT -> catalyst = ItemStack.EMPTY;
+            case FUEL_SLOT -> fuel = ItemStack.EMPTY;
+            case OUTPUT_SLOT -> output = ItemStack.EMPTY;
+        }
+    }
+
+    void dropContents() {
+        if (level == null || level.isClientSide) return;
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            if (stackInSlot(slot).isEmpty()) continue;
+            ItemStack dropped = previewExtraction(slot, worldPosition);
+            clearSlot(slot);
+            Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5,
+                    worldPosition.getZ() + 0.5, dropped);
+        }
     }
 
     public List<ItemStack> allStacks() {
@@ -971,13 +1000,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
         @Override
         public ItemStack getStackInSlot(int slot) {
-            return switch (slot) {
-                case INPUT_SLOT -> input.copy();
-                case CATALYST_SLOT -> catalyst.copy();
-                case FUEL_SLOT -> fuel.copy();
-                case OUTPUT_SLOT -> output.copy();
-                default -> ItemStack.EMPTY;
-            };
+            return stackInSlot(slot).copy();
         }
 
         @Override
@@ -989,8 +1012,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
             if (!current.isEmpty() && !(slot == INPUT_SLOT ? compatibleInput(stack) : ItemStack.isSameItemSameComponents(current, stack))) {
                 return stack;
             }
-            int limit = slot == INPUT_SLOT ? inputLimit(stack)
-                    : slot == CATALYST_SLOT ? catalystLimit(stack) : stack.getMaxStackSize();
+            int limit = slotLimit(slot).applyAsInt(stack);
             int accepted = Math.min(limit - current.getCount(), stack.getCount());
             if (accepted <= 0) {
                 return stack;
@@ -1017,29 +1039,22 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (slot == INPUT_SLOT && hasExtractableWorkpiece()) {
-                if (amount <= 0 || input.isEmpty()) return ItemStack.EMPTY;
-                if (input.has(ModDataComponents.FORGE_PROGRESS.get()) && amount < input.getCount()) return ItemStack.EMPTY;
-                ItemStack batch = previewWorkpiece(worldPosition);
-                ItemStack result = batch.split(amount);
-                if (!simulate) {
-                    input = batch.isEmpty() ? ItemStack.EMPTY : batch;
+            boolean workpiece = slot == INPUT_SLOT && (station().equals(WorkshopRecipe.KILN)
+                    || station().equals(WorkshopRecipe.STONE_ANVIL));
+            if (!workpiece && slot != OUTPUT_SLOT) return ItemStack.EMPTY;
+            ItemStack source = stackInSlot(slot);
+            if (amount <= 0 || source.isEmpty()) return ItemStack.EMPTY;
+            if (source.has(ModDataComponents.FORGE_PROGRESS.get()) && amount < source.getCount()) return ItemStack.EMPTY;
+            ItemStack batch = previewExtraction(slot, worldPosition);
+            ItemStack result = batch.split(amount);
+            if (!simulate) {
+                ItemStack remainder = batch.isEmpty() ? ItemStack.EMPTY : batch;
+                if (workpiece) {
+                    input = remainder;
                     restoreForgeProgress();
                     lastForgeAction = "";
-                    processCancelled = false;
-                    sync();
-                }
-                return result;
-            }
-            if (slot != OUTPUT_SLOT || output.isEmpty() || amount <= 0) {
-                return ItemStack.EMPTY;
-            }
-            int count = Math.min(amount, output.getCount());
-            ItemStack result = output.copyWithCount(count);
-            if (!simulate) {
-                output.shrink(count);
-                if (output.isEmpty()) {
-                    output = ItemStack.EMPTY;
+                } else {
+                    output = remainder;
                 }
                 processCancelled = false;
                 sync();
