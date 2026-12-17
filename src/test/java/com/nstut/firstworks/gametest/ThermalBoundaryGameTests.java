@@ -97,6 +97,34 @@ public final class ThermalBoundaryGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void jadeRetainsMoldAndFuelAfterOutputPickup(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.CRUCIBLE_FURNACE.get());
+        WorkshopBlockEntity furnace = h.getBlockEntity(POS);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var accessor = inspecting(furnace, player);
+        var data = new CompoundTag();
+        var handler = furnace.getItemHandler(null);
+        h.assertTrue(handler.insertItem(1, new ItemStack(ModItems.CASTING_MOLD.get()), false).isEmpty()
+                && furnace.insertFuel(new ItemStack(Items.COAL), false), "Failed to load crucible");
+        var regs = h.getLevel().registryAccess();
+        var saved = furnace.saveWithoutMetadata(regs);
+        saved.put("Output", new ItemStack(ModItems.CAST_COPPER_BILLET.get()).save(regs));
+        furnace.loadWithComponents(saved, regs);
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(data.contains("FirstworksWorkshopOutput") && furnace.takeOutput(player), "No output to collect");
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(!data.contains("FirstworksWorkshopOutput") && !data.contains("FirstworksWorkshopInput")
+                && data.getString("FirstworksWorkshopCatalyst").equals(ModItems.CASTING_MOLD.get().getDescriptionId())
+                && data.getInt("FirstworksWorkshopCatalystCount") == 1
+                && data.getInt("FirstworksWorkshopFuelCount") == 1, "Expected only the mold and fuel");
+        furnace.takeStored(player);
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(!data.contains("FirstworksWorkshopCatalyst") && !data.contains("FirstworksWorkshopCatalystCount")
+                && data.getInt("FirstworksWorkshopFuelCount") == 1, "Stale catalyst after removal");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void jadeWarnsForHotCatalystWithColdWorkpiece(GameTestHelper h) {
         h.setBlock(POS, ModBlocks.STONE_ANVIL.get());
         WorkshopBlockEntity anvil = h.getBlockEntity(POS);

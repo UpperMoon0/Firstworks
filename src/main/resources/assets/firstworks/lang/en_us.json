@@ -185,7 +185,7 @@
   "jei.firstworks.workshop.catalyst_reusable": "Catalyst is reusable",
   "jei.firstworks.workshop.pottery_batch": "Sneak-place top plate: batch 1–3",
   "jade.firstworks.workshop.ready": "Ready: %sx %s",
-  "jade.firstworks.workshop.empty": "Empty - add workshop material",
+  "jade.firstworks.workshop.empty": "Add workshop material",
   "jade.firstworks.workshop.input": "Input: %sx %s",
   "jade.firstworks.workshop.catalyst": "Catalyst: %sx %s",
   "jade.firstworks.workshop.incomplete": "Incomplete recipe - adjust batch or catalyst",

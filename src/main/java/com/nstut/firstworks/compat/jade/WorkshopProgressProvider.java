@@ -160,6 +160,13 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         }
 
         if (!data.contains(INPUT)) {
+            if (data.contains(CATALYST) && !data.contains("CollectionItem")) {
+                tooltip.add(Component.translatable("jade.firstworks.workshop.catalyst",
+                        data.getInt(CATALYST_COUNT), Component.translatable(data.getString(CATALYST))));
+            }
+            if (data.getInt(FUEL_COUNT) > 0) {
+                tooltip.add(Component.translatable("jade.firstworks.workshop.fuel_reserve", data.getInt(FUEL_COUNT)));
+            }
             tooltip.add(Component.translatable("jade.firstworks.workshop.empty"));
             appendManualHint(tooltip, station);
             return;
@@ -243,6 +250,8 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
 
     private static void putStack(CompoundTag data, String itemKey, String countKey, ItemStack stack) {
         if (stack.isEmpty()) {
+            data.remove(itemKey);
+            data.remove(countKey);
             return;
         }
         data.putString(itemKey, stack.getDescriptionId());
