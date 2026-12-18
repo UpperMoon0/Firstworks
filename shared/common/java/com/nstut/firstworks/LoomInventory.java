@@ -7,7 +7,7 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
     private final S empty;
     int passes, packing;
     float shuttle;
-    boolean started;
+    boolean started, cancelled;
     private UUID operator;
     private long lastSample = Long.MIN_VALUE;
 
@@ -26,7 +26,7 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
     }
 
     boolean insert(S stack, boolean creative) {
-        if (started || !valid(stack) || (count(input) > 0 && !same(input, stack))) return false;
+        if (started || cancelled || !valid(stack) || (count(input) > 0 && !same(input, stack))) return false;
         int amount = Math.min(count(stack), limit(stack) - count(input));
         if (amount <= 0) return false;
         input = copy(stack, count(input) + amount);
@@ -39,6 +39,7 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
         if (count(taken) <= 0) return false;
         if (withdraw) {
             input = empty;
+            cancelled = false;
             restore(0, 0, 0, false);
         } else {
             output = empty;
@@ -65,6 +66,15 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
         operator = player;
         lastSample = now;
         if (packing > 0) return false;
+        if (cancelled) return false;
+        if (!started) {
+            ManualRecipe recipe = recipe(id(input));
+            if (event("loomWeaving", true, recipe.recipeId, copy(input, recipe.required),
+                    create(recipe.result, recipe.yieldCount), empty)) {
+                cancelled = true;
+                return true;
+            }
+        }
         started = true;
         float target = (float) ((x - .3) / .4);
         if (target < .05F) target = 0;
@@ -82,9 +92,11 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
         if (packing == 0) return false;
         if (--packing == 0 && ready() && ++passes >= recipe(id(input)).work) {
             ManualRecipe recipe = recipe(id(input));
+            S consumed = copy(input, recipe.required);
             consume(input, recipe.required);
             if (count(input) == 0) input = empty;
             output = create(recipe.result, count(output) + recipe.yieldCount);
+            event("loomWeaving", false, recipe.recipeId, consumed, copy(output, recipe.yieldCount), empty);
             restore(0, 0, 0, false);
         }
         return true;

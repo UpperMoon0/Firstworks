@@ -9,6 +9,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     S mold;
     S fuel;
     int burn, boost, progress;
+    boolean cancelled;
     double temperature = ThermalModel.AMBIENT;
     long lastBlow = Long.MIN_VALUE;
     private long lastStrike = Long.MIN_VALUE;
@@ -106,10 +107,18 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         if (recipe == null || count(input) < recipe.required || count(mold) != 1 || count(output) != 0
                 || !recipe.catalyst.equals(id(mold))) {
             progress = 0;
-        } else if (burning && temperature >= recipe.minimum && ++progress >= recipe.work) {
+        } else if (!cancelled && burning && temperature >= recipe.minimum) {
+            if (progress == 0 && event("workshopProcessing", true, recipe.recipeId, copy(input, recipe.required),
+                    create(recipe.result, recipe.yieldCount), mold)) {
+                cancelled = true;
+                return;
+            }
+            if (++progress < recipe.work) return;
+            S consumed = copy(input, recipe.required);
             consume(input, recipe.required);
             output = create(recipe.result, recipe.yieldCount);
             heat(output, temperature, now);
+            event("workshopProcessing", false, recipe.recipeId, consumed, output, mold);
             progress = 0;
         }
     }
@@ -121,10 +130,17 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         String[] actions = recipe.actions;
         int step = worked(input);
         if (step < 0 || step >= actions.length || !actions[step].equals(action)) return false;
+        if (cancelled) return false;
+        if (step == 0 && event("workshopProcessing", true, recipe.recipeId, input,
+                create(recipe.result, recipe.yieldCount), empty)) {
+            cancelled = true;
+            return false;
+        }
         lastStrike = now;
         if (++step == actions.length) {
             output = create(recipe.result, recipe.yieldCount);
             heat(output, heat(input, now), now);
+            event("workshopProcessing", false, recipe.recipeId, input, output, empty);
             input = empty;
         } else worked(input, step);
         return true;
@@ -142,7 +158,10 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         else if (stack == mold) mold = empty;
         else if (stack == input) input = empty;
         else fuel = empty;
-        if (count(input) < HeatData.BATCH || count(mold) == 0) progress = 0;
+        if (count(input) == 0 || count(mold) == 0) {
+            progress = 0;
+            cancelled = false;
+        }
         return stack;
     }
 

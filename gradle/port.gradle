@@ -33,3 +33,15 @@ processResources {
 sourceSets.main.java.srcDir '../shared/common/java'
 sourceSets.test.java.srcDir '../shared/common/test'
 dependencies { testImplementation 'junit:junit:4.13.2' }
+
+// The reference manifest pins each loader API, including pre-Maven KubeJS releases.
+if (!project.name.endsWith('26.2')) {
+    def apiDir = file(".gradle/firstworks-api")
+    def prepareApis = tasks.register('prepareFirstworksApis', Exec) {
+        inputs.files '../scripts/optional_apis.py', '../docs/validation/port-dependencies.json'
+        commandLine(project.findProperty('python') ?: 'python3', '../scripts/optional_apis.py', project.projectDir.name)
+        if (gradle.startParameter.offline) args '--offline'
+    }
+    compileJava.dependsOn prepareApis
+    dependencies { compileOnly fileTree(dir: apiDir, include: '*.jar') }
+}

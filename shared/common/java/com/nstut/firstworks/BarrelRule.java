@@ -2,6 +2,7 @@ package com.nstut.firstworks;
 
 /** Default sealed water and tannin recipes compiled from the reference datapack. */
 final class BarrelRule {
+    String recipeId;
     final String ingredient;
     final int count;
     final int fluidCost;

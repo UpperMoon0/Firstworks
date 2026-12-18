@@ -12,7 +12,9 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             def buckets = project.hasProperty("testBuckets")
-            gameDirectory = layout.buildDirectory.dir(buckets ? 'bucket-run' : 'gametest-run').get().asFile
+            def scripts = project.hasProperty("testScripts")
+            gameDirectory = layout.buildDirectory.dir(scripts ? 'script-run' : buckets ? 'bucket-run' : 'gametest-run').get().asFile
+            if (scripts) systemProperty "firstworks.testScripts", "true"
             if (buckets) systemProperty "firstworks.testBuckets", "true"
         }
     }
@@ -36,3 +38,19 @@ processTestResources {
 }
 
 apply from: '../gradle/port.gradle'
+
+if (project.hasProperty("testScripts")) {
+    tasks.named("runGameTestServer") {
+        dependsOn "prepareFirstworksApis"
+        doFirst {
+            copy {
+                from "../shared/script-tests"
+                into "build/script-run/kubejs/server_scripts"
+            }
+            copy {
+                from ".gradle/firstworks-api"
+                into "build/script-run/mods"
+            }
+        }
+    }
+}

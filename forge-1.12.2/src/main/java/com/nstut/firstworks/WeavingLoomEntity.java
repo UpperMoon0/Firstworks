@@ -13,6 +13,9 @@ public final class WeavingLoomEntity extends TileEntity implements net.minecraft
         @Override ManualRecipe recipe(String item) {
             return LegacyProcesses.active.select("loom", item, 64);
         }
+        @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
+            return ScriptHooks.fire(WeavingLoomEntity.this, action, start, id, input, result, catalyst);
+        }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {

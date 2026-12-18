@@ -1,0 +1,11 @@
+package com.nstut.firstworks;
+
+import net.minecraft.item.ItemStack;
+
+final class ScriptHooks {
+    static boolean enabled;
+    static boolean fire(Object owner, String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
+        if (id == null || !enabled) return false;
+        return WorkshopScriptEvent.send(owner, action, start, id, input, result, catalyst);
+    }
+}

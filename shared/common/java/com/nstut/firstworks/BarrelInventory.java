@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 
 /** Shared server-side rules. Real stacks are saved by each loader, never reduced to IDs on disk. */
 abstract class BarrelInventory<S> extends ProcessingSlots<S> {
+    boolean cancelled;
     final BarrelProcess process = new BarrelProcess();
 
     BarrelInventory(S empty) { super(empty); }
@@ -64,20 +65,32 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
 
     boolean tick(boolean sealed) {
         if (!sealed || count(input) == 0 || count(output) != 0 || (process.water == 0 && process.tannin == 0)) {
-            boolean changed = process.progress != 0;
+            boolean changed = process.progress != 0 || cancelled;
+            cancelled = false;
             process.progress = 0;
             return changed;
         }
         BarrelRule rule = find(id(input));
-        if (rule == null) return false;
+        if (rule == null || cancelled) return false;
+        int space = rule.brewsTannin ? BarrelProcess.CAPACITY - process.brewed : limit(create(rule.result, 1));
+        if (process.progress == 0) {
+            int size = rule.batches(count(input), rule.needsTannin ? process.tannin : process.water, space);
+            if (size > 0 && event("barrelProcess", true, rule.recipeId, copy(input, size * rule.count),
+                    rule.brewsTannin ? output : create(rule.result, size * rule.yield), copy(input, 0))) {
+                cancelled = true;
+                return true;
+            }
+        }
         int previous = process.progress;
-        int batches = process.tick(true, rule, count(input), rule.brewsTannin ? 0 : limit(create(rule.result, 1)));
+        int batches = process.tick(true, rule, count(input), space);
         if (batches > 0) {
             int amount = batches * rule.yield;
             if (!rule.brewsTannin) {
                 output = WorkshopCraft.CLEAN.equals(rule.result) ? wash(input, amount) : create(rule.result, amount);
             }
+            S consumed = copy(input, batches * rule.count);
             consume(input, batches * rule.count);
+            event("barrelProcess", false, rule.recipeId, consumed, output, copy(consumed, 0));
             return true;
         }
         return process.progress != previous && process.progress % 200 == 0;

@@ -1,6 +1,7 @@
 package com.nstut.firstworks;
 
 final class ManualRecipe {
+    String recipeId;
     String catalyst;
     int minimum;
     String[] actions;

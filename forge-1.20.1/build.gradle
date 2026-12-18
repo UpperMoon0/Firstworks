@@ -15,7 +15,13 @@ minecraft {
         client {}
         server {}
         gameTestServer {
-            workingDirectory project.file(project.hasProperty("testBuckets") ? "build/bucket-run" : "build/gametest-run")
+            workingDirectory project.file(project.hasProperty("testScripts") ? "build/script-run" :
+                    project.hasProperty("testBuckets") ? "build/bucket-run" : "build/gametest-run")
+            if (project.hasProperty("testScripts")) {
+                property 'firstworks.testScripts', 'true'
+                property 'mixin.env.remapRefMap', 'true'
+                property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
+            }
             if (project.hasProperty("testBuckets")) property 'firstworks.testBuckets', 'true'
             property 'forge.enabledGameTestNamespaces', 'firstworks'
             mods { firstworks { source sourceSets.test } }
@@ -40,5 +46,21 @@ if (project.hasProperty("testBuckets")) {
         runtimeOnly fg.deobf("local:bucketlib:1.20.1-2.3.8.0")
         runtimeOnly fg.deobf("local:woodenbucket:1.20.1-2.1.2.0")
         runtimeOnly fg.deobf("local:ceramicbucket:1.20.1-4.1.1.0")
+    }
+}
+
+if (project.hasProperty("testScripts")) {
+    repositories { flatDir { dirs file(".gradle/firstworks-api") } }
+    dependencies {
+        for (String mod in ["kubejs", "architectury", "rhino"]) runtimeOnly fg.deobf("local:${mod}:pinned")
+    }
+    tasks.matching { it.name == "runGameTestServer" }.configureEach {
+        dependsOn "prepareFirstworksApis", "createSrgToMcp"
+        doFirst {
+            copy {
+                from "../shared/script-tests"
+                into "build/script-run/kubejs/server_scripts"
+            }
+        }
     }
 }

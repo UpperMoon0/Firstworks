@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 abstract class ManualInventory<S> extends ProcessingSlots<S> {
     private final S empty;
     int progress;
+    boolean cancelled;
     private long lastWork = Long.MIN_VALUE;
     private long lastCrush = Long.MIN_VALUE;
 
@@ -39,9 +40,11 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
                 input = empty;
             }
             progress = 0;
+            cancelled = false;
             give.accept(taken);
             return true;
         }
+        if (cancelled) return false;
         ManualRecipe recipe = count(input) == 0 ? null : select(station, id(input), count(input));
         if (!bare && !(station.equals("brick_mold") && recipe != null)) {
             if (count(input) > 0 && !same(input, held)) return false;
@@ -60,10 +63,19 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
             lastWork = time;
             if (crush) lastCrush = time;
         }
+        String eventName = station.equals("mortar_and_pestle") ? "mortarGrinding" : station.equals("quern")
+                ? "quernGrinding" : station.equals("brick_mold") ? "brickMolding" : "workshopProcessing";
+        if (progress == 0 && event(eventName, true, recipe.recipeId, copy(input, recipe.required),
+                create(recipe.result, recipe.yieldCount), empty)) {
+            cancelled = true;
+            return true;
+        }
         progress += station.equals("quern") ? 5 : 1;
         if (progress >= recipe.crushes + recipe.work) {
             output = create(recipe.result, recipe.yieldCount);
+            S consumed = copy(input, recipe.required);
             consume(input, recipe.required);
+            event(eventName, false, recipe.recipeId, consumed, output, empty);
             if (count(input) == 0) input = empty;
             progress = 0;
         }

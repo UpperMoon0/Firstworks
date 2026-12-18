@@ -8,6 +8,8 @@ abstract class ProcessingSlots<S> {
         input = output = empty;
     }
 
+    boolean event(String action, boolean starting, String id, S input, S result, S catalyst) { return false; }
+
     abstract int count(S stack);
     abstract int limit(S stack);
     abstract S copy(S stack, int count);

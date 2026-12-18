@@ -51,6 +51,7 @@ final class LegacyProcesses {
         if (spec.kind.equals("spinning") && (!name.equals("spin_twine") || spec.tag
                 || !spec.ingredient.equals("firstworks:retted_fibre") || !spec.manual.result.equals("firstworks:twine")))
             throw new IllegalArgumentException("Legacy spindles require retted fibre and twine");
+        spec.identify("firstworks:" + name);
         entries.put(name, spec);
     }
 

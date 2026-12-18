@@ -100,6 +100,11 @@ final class ProcessSpec {
         manual.actions = actions;
     }
 
+    void identify(String id) {
+        if (barrel != null) barrel.recipeId = id;
+        else manual.recipeId = id;
+    }
+
     private static String id(JsonObject object, String key) {
         String value = object.get(key).getAsString();
         if (!value.matches("[a-z0-9_.-]+:[a-z0-9_/.-]+") || value.equals("minecraft:air"))

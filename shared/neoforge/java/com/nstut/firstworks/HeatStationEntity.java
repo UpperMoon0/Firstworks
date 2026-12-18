@@ -26,6 +26,9 @@ public final class HeatStationEntity extends BlockEntity {
             return ProcessRecipe.select(level, station, item, 64);
         }
         @Override boolean catalyst(String item) { return ProcessRecipe.catalyst(level, item); }
+        @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
+            return ScriptHooks.fire(HeatStationEntity.this, action, start, id, input, result, catalyst);
+        }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {

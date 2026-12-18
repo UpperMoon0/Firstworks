@@ -73,7 +73,11 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
         return CACHE.computeIfAbsent(level.getServer().getRecipeManager(), manager -> {
             Map<String, ProcessRecipe> sorted = new TreeMap<>();
             for (RecipeHolder<?> holder : manager.getRecipes())
-                if (holder.value() instanceof ProcessRecipe recipe && recipe.usable()) sorted.put(holder.id().toString(), recipe);
+                if (holder.value() instanceof ProcessRecipe recipe && recipe.usable()) {
+                    String id = holder.id().identifier().toString();
+                    recipe.spec.identify(id);
+                    sorted.put(id, recipe);
+                }
             return new ArrayList<>(sorted.values());
         });
     }

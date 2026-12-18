@@ -21,6 +21,13 @@ final class HandSpindle extends Item {
                 || (!level.isClientSide() && ProcessRecipe.spin(level, player.getOffhandItem()) == null)) {
             return ActionResult.fail(stack);
         }
+        if (!level.isClientSide()) {
+            ManualRecipe recipe = ProcessRecipe.spin(level, player.getOffhandItem());
+            ItemStack consumed = player.getOffhandItem().copy();
+            consumed.setCount(recipe.required);
+            if (ScriptHooks.fire(player, "spindleSpinning", true, recipe.recipeId, consumed,
+                    ProcessRecipe.stack(recipe.result, recipe.yieldCount), ItemStack.EMPTY)) return ActionResult.fail(stack);
+        }
         player.startUsingItem(hand);
         return ActionResult.consume(stack);
     }
@@ -44,12 +51,16 @@ final class HandSpindle extends Item {
             if (recipe == null) {
                 player.stopUsingItem();
             } else if (getUseDuration(stack) - remaining + 1 >= recipe.work) {
+                ItemStack consumed = input.copy();
+                consumed.setCount(recipe.required);
                 if (!player.isCreative()) {
                     input.shrink(recipe.required);
                     stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(Hand.MAIN_HAND));
                 }
                 ItemStack output = ProcessRecipe.stack(recipe.result, recipe.yieldCount);
                 player.inventory.placeItemBackInInventory(level, output);
+                ScriptHooks.fire(player, "spindleSpinning", false, recipe.recipeId, consumed,
+                        ProcessRecipe.stack(recipe.result, recipe.yieldCount), ItemStack.EMPTY);
                 player.stopUsingItem();
             }
         }

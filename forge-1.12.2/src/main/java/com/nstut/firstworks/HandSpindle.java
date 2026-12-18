@@ -38,6 +38,13 @@ final class HandSpindle extends Item {
         if (hand != EnumHand.MAIN_HAND || !canSpin(player.getHeldItemOffhand())) {
             return new ActionResult<>(EnumActionResult.FAIL, stack);
         }
+        if (!level.isRemote) {
+            ManualRecipe recipe = recipe();
+            ItemStack consumed = player.getHeldItemOffhand().copy();
+            consumed.setCount(recipe.required);
+            if (ScriptHooks.fire(player, "spindleSpinning", true, recipe.recipeId, consumed,
+                    new ItemStack(twine.get(), recipe.yieldCount), ItemStack.EMPTY)) return new ActionResult<>(EnumActionResult.FAIL, stack);
+        }
         player.setActiveHand(hand);
         return new ActionResult<>(EnumActionResult.SUCCESS, stack);
     }
@@ -58,6 +65,9 @@ final class HandSpindle extends Item {
             EntityPlayer player = (EntityPlayer) entity;
             ItemStack input = player.getHeldItemOffhand();
             if (canSpin(input)) {
+                ManualRecipe recipe = recipe();
+                ItemStack consumed = input.copy();
+                consumed.setCount(recipe.required);
                 boolean survival = !player.isCreative();
                 if (survival) {
                     input.shrink(recipe().required);
@@ -66,6 +76,8 @@ final class HandSpindle extends Item {
                 // the returned stack after this callback, even when the tool breaks.
                 ItemStack output = new ItemStack(twine.get(), recipe().yieldCount);
                 player.inventory.placeItemBackInInventory(level, output);
+                ScriptHooks.fire(player, "spindleSpinning", false, recipe.recipeId, consumed,
+                        new ItemStack(twine.get(), recipe.yieldCount), ItemStack.EMPTY);
                 if (survival) {
                     stack.damageItem(1, player);
                 }

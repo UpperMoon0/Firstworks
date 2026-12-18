@@ -16,6 +16,9 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickable 
             return WorkshopItems.INSTANCE.fleece(WorkshopCraft.CLEAN, amount, WorkshopItems.INSTANCE.color(stack));
         }
         @Override BarrelRule find(String item) { return LegacyProcesses.active.barrel(item); }
+        @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
+            return ScriptHooks.fire(WorkshopBarrelEntity.this, action, start, id, input, result, catalyst);
+        }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {
@@ -67,6 +70,7 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickable 
         } else if (!net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player,
                 net.minecraft.util.EnumHand.MAIN_HAND, new BarrelFluids(this, null))
                 && !slots.insert(held, player.isCreative())) return;
+        slots.cancelled = false;
         slots.process.progress = 0;
         markDirty();
     }

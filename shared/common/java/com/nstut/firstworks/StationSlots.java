@@ -41,14 +41,14 @@ final class StationSlots<S> {
         String id = slots.id(stack);
         if (slots instanceof LoomInventory) {
             LoomInventory<S> loom = (LoomInventory<S>) slots;
-            return !loom.started && loom.packing == 0 && loom.recipe(id) != null ? limit : 0;
+            return !loom.started && !loom.cancelled && loom.packing == 0 && loom.recipe(id) != null ? limit : 0;
         }
         if (slot == 2)
             return !"stone_anvil".equals(name) && heat.duration(stack) > 0 ? limit : 0;
         if (slots.count(slots.output) > 0) return 0;
         if (slots instanceof ManualInventory) {
             ManualInventory<S> manual = (ManualInventory<S>) slots;
-            if (manual.progress > 0) return 0;
+            if (manual.cancelled || manual.progress > 0) return 0;
             ManualRecipe recipe = manual.select(name, id, limit);
             return recipe == null ? 0 : recipe.required;
         }

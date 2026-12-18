@@ -128,7 +128,7 @@ These defaults are generated from the reference recipes at build time. Full flui
 - Insert one Clay Ball or Refractory Clay in the Brick Mold. Use twice, then collect the unfired brick with an empty hand. With clay still held, pressing must leave the remaining stack intact.
 - Insert one, two or three Refractory Clay in the Pottery Wheel for an unfired tuyere, casting mold or crucible. Use an empty hand six, eight or eight times respectively. Changing the input count resets work. Sneak with an empty hand to withdraw it.
 - Insert four Wheat in the Quern and crank it twelve times for four Flour. Use a supplied Quern for this check while copper forging is pending.
-- Insert one Bone in the Mortar and Pestle. Use the center twice at least four ticks apart, then the outer top surface 32 times to make three Bone Meal. Held-input networking and moving station parts are pending.
+- Insert one Bone in the Mortar and Pestle. Use the center twice at least four ticks apart, then the outer top surface 32 times to make three Bone Meal. Check that releasing use stops work. Live packet verification and moving station parts are pending.
 - Fire an unfired clay bucket, then transfer water to and from an open barrel. Forge 1.12.2 uses the furnace registry and lacks vanilla smokers and campfires.
 
 ### Textile checks

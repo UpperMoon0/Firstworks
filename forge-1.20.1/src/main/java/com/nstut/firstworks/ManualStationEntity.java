@@ -23,6 +23,9 @@ public final class ManualStationEntity extends BlockEntity {
         @Override ManualRecipe select(String station, String item, int count) {
             return ProcessRecipe.select(level, station, item, count);
         }
+        @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
+            return ScriptHooks.fire(ManualStationEntity.this, action, start, id, input, result, catalyst);
+        }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {

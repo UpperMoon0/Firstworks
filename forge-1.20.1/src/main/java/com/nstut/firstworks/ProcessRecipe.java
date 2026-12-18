@@ -41,6 +41,7 @@ final class ProcessRecipe implements Recipe<Container> {
     private ProcessRecipe(ResourceLocation id, String kind, JsonObject data) {
         this.id = id;
         spec = new ProcessSpec(kind, data);
+        spec.identify(id.toString());
         if (spec.barrel == null || !spec.barrel.brewsTannin) {
             ItemStack output = result();
             if (output.isEmpty() || output.getCount() > output.getMaxStackSize())

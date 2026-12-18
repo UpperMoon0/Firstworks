@@ -16,6 +16,9 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
             return LegacyProcesses.active.select(station, item, 64);
         }
         @Override boolean catalyst(String item) { return LegacyProcesses.active.catalyst(item); }
+        @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
+            return ScriptHooks.fire(HeatStationEntity.this, action, start, id, input, result, catalyst);
+        }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {

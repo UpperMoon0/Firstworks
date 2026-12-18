@@ -601,6 +601,18 @@ public final class BarrelGameTests {
         slots.tick(true);
         helper.assertTrue(slots.output.getItem() == Items.GRAVEL && slots.output.getCount() == 3
                 && slots.process.water == 875 && slots.input.isEmpty(), "datapack recipe did not control processing");
+        if (Boolean.getBoolean("firstworks.testScripts")) {
+            var data = barrel.getPersistentData();
+            helper.assertTrue(data.getBoolean("FirstworksScriptStarted")
+                    && data.getBoolean("FirstworksScriptCompleted"), "missing script callbacks");
+            slots.output = ItemStack.EMPTY;
+            slots.input = new ItemStack(Items.SAND, 2);
+            slots.tick(true);
+            slots.tick(true);
+            helper.assertTrue(data.getBoolean("FirstworksScriptCancelled"), "missing cancellation callback");
+            helper.assertTrue(slots.cancelled && slots.output.isEmpty() && slots.input.getCount() == 2
+                    && slots.process.water == 875, "script cancellation consumed ingredients");
+        }
         helper.succeed();
     }
 

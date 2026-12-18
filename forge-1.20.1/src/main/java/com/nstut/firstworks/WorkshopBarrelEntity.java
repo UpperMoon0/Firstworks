@@ -25,6 +25,9 @@ public final class WorkshopBarrelEntity extends BlockEntity {
             return WorkshopItems.INSTANCE.fleece(WorkshopCraft.CLEAN, amount, WorkshopItems.INSTANCE.color(stack));
         }
         @Override BarrelRule find(String item) { return ProcessRecipe.find(level, item); }
+        @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
+            return ScriptHooks.fire(WorkshopBarrelEntity.this, action, start, id, input, result, catalyst);
+        }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {
@@ -82,6 +85,7 @@ public final class WorkshopBarrelEntity extends BlockEntity {
         } else if (!net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player,
                 net.minecraft.world.InteractionHand.MAIN_HAND, new BarrelFluids(this, null))
                 && !slots.insert(held, player.isCreative())) return;
+        slots.cancelled = false;
         slots.process.progress = 0;
         setChanged();
     }
