@@ -12,7 +12,7 @@ The mod has no hard dependency on Create or other tech mods. Its recipes, tags, 
 
 Use Minecraft **1.21.1**, Java **21**, NeoForge **21.1.238 or later for 1.21.1** and **Patchouli 1.21.1-93 or later** on both client and server. Put the matching Firstworks and Patchouli jars in each instance’s `mods` folder. Jade, JEI and KubeJS are optional. Craft the Field Guide with a Book and Plant Fibre.
 
-Testing another version? Use a fresh world and the [experimental recipe list and test steps](docs/MULTIVERSION.md#testing-the-experimental-ports). The experimental jars omit most registrations. Opening a full Firstworks save with one can lose blocks and items.
+Testing another version? Use a fresh world and the [experimental recipe list and test steps](docs/MULTIVERSION.md#testing-the-experimental-ports). Gameplay and save compatibility are still under test. Opening a full Firstworks save with one can lose blocks and items.
 
 ## Modpack & Datapack Developers
 

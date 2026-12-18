@@ -29,6 +29,7 @@ minecraft {
             if (project.hasProperty("testViewer")) {
                 workingDirectory project.file('build/viewer-run')
                 property 'firstworks.testViewer', 'true'
+                if (project.hasProperty("testScripts")) property 'firstworks.testScripts', 'true'
                 mods { firstworks { source sourceSets.main; source sourceSets.test } }
             } else workingDirectory project.file('run')
         }
@@ -49,6 +50,9 @@ if (project.hasProperty("testViewer")) {
     dependencies {
         testCompileOnly files('.gradle/firstworks-api/jei.jar')
         runtimeOnly fg.deobf("local:jei:pinned")
+        if (project.hasProperty("testScripts")) {
+            runtimeOnly fg.deobf("local:kubejs:pinned")
+        }
     }
 }
 
@@ -81,6 +85,17 @@ tasks.withType(JavaExec).matching { it.name in ["runClient", "runServer"] }.conf
         classpath = files(runtimeSide, devMod) + classpath.filter {
             !sourceSets.main.output.files.contains(it) && !it.name.startsWith("byte-buddy") &&
                     !it.name.startsWith("mockito-") && !it.name.matches("asm(-[a-z]+)?-6[.].*")
+        }
+    }
+}
+
+if (project.hasProperty("testViewer") && project.hasProperty("testScripts")) {
+    tasks.matching { it.name == "runClient" }.configureEach {
+        doFirst {
+            copy {
+                from "src/viewer/firstworks-smoke.js"
+                into "build/viewer-run/kubejs"
+            }
         }
     }
 }

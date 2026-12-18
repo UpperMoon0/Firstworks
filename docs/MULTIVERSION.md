@@ -78,9 +78,9 @@ Test the first furnace from a fresh world. Fire molded clay bricks on a campfire
 For charcoal, surround four connected logs with dirt except for one face. Use a fire starter on the exposed log. Seal the opening within 1,200 ticks, then wait 6,000 ticks. Check for three charcoal, or one after an early shell breach.
 
 
-Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. Client validation, additional settings, integration support and reload testing remain open. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. The [validation record](validation/PR50.md) lists tested integrations and limitations. Physical input, rendering, world restarts, multiplayer and live reload still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
-All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. Many have no survival source. The following table lists a selection of early crafting recipes.
+All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. See the survival routes below, including craftable wood substitutes where the tree is absent. The following table lists a selection of early crafting recipes.
 
 | Recipe ID | Inputs | Output |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ All five ports share the [material IDs](../scripts/port.py) under the `firstwork
 | `bone_knife_from_crude_cordage`, `flint_knife_from_crude_cordage` | Bone or Flint above Crude Cordage above Stick | 1 matching Knife |
 | `primitive_tongs` | Sticks at top left and right, Twine in the center below | 1 Primitive Tongs |
 
-Break short grass or ferns for one fibre, tall grass or large ferns for two. The default chance is 30%. Bone and flint knives guarantee the drop and take one point of damage. The ports use fixed defaults. Tools have native combat and repair behavior. The three newer ports also include copper knives. Configurable drops and hot-item protection are pending. The fire starter uses vanilla ignition behavior with four uses.
+Break short grass or ferns for one fibre, tall grass or large ferns for two. The default chance is 30%. Bone and flint knives guarantee the drop and take one point of damage. Adjust plantFibreHandChance in [firstworks.properties](firstworks.properties). Tools have native combat and repair behavior. All five ports include copper knives and hot-item pickup protection. The fire starter uses vanilla ignition behavior with four uses.
 
 Hand spinning is a separate item interaction. The generator reads [spin_twine.json](../src/main/resources/data/firstworks/recipe/spin_twine.json) during the build. Reloading a world cannot change those compiled values.
 
@@ -121,15 +121,15 @@ Strip oak or other supported logs with an axe. The 1.12.2 port adds stripped log
 
 Baskets have nine slots and comparator output. Test them with an item in the final slot before breaking or reloading the world.
 
-These defaults are generated from the reference recipes at build time. Full fluid handling, automation and reloadable recipes are pending.
+These defaults come from the reference recipes. Forge 1.16.5 and later load processing recipes through the native recipe manager. Forge 1.12.2 reads indexed JSON at startup. See [automation and cooking](#port-automation-and-cooking) for sided transfers.
 
 ### Manual station checks
 
 - Insert one Clay Ball or Refractory Clay in the Brick Mold. Use twice, then collect the unfired brick with an empty hand. With clay still held, pressing must leave the remaining stack intact.
 - Insert one, two or three Refractory Clay in the Pottery Wheel for an unfired tuyere, casting mold or crucible. Use an empty hand six, eight or eight times respectively. Changing the input count resets work. Sneak with an empty hand to withdraw it.
-- Insert four Wheat in the Quern and crank it twelve times for four Flour. Use a supplied Quern for this check while copper forging is pending.
+- Insert four Wheat in the Quern and crank it twelve times for four Flour.
 - Insert one Bone in the Mortar and Pestle. Use the center twice at least four ticks apart, then the outer top surface 32 times to make three Bone Meal. Check that releasing use stops work. Live packet verification and moving station parts are pending.
-- Fire an unfired clay bucket, then transfer water to and from an open barrel. Forge 1.12.2 uses the furnace registry and lacks vanilla smokers and campfires.
+- Fire an unfired clay bucket, then transfer water to and from an open barrel. Forge 1.12.2 uses the furnace registry and Firstworks campfire and smoker blocks.
 
 ### Textile checks
 
@@ -139,7 +139,7 @@ Shear a grown sheep with a primitive knife for one Raw Fleece at eight durabilit
 
 Insert String or Twine, at least four of one type. Start with an empty hand on the shuttle. Repeatedly use the horizontal track toward the far end, then reverse after packing. Each crossing requires at least eight movement samples and six packing ticks. After four crossings, take one Cloth with an empty hand. Sneak with an empty hand to retrieve unused input. Try unloading and reloading during a crossing. The saved fractional position should persist even on 1.12.2, which uses four visual positions instead of nine.
 
-The ports use vanilla block interactions. The 1.21.1 continuous input and assisted mode, animated fabric, client feedback and automation remain open. The GameTest invokes the guide handler directly and does not validate physical aiming.
+The ports send held-use updates to the server and expose loom inventory automation. Assisted mode, animated fabric and physical aiming need verification. The GameTest invokes the guide handler directly.
 
 ### Manual spindle checks
 
@@ -171,9 +171,8 @@ was inspected per version. No vanilla source is bundled.
 - Run the [manual spindle checks](#manual-spindle-checks) on each port, including the 1.12.2 final-use case.
 - Port the remaining survival inputs, blocks and block entities, fluids, automation,
   thermal processing, tools, networking, rendering, configuration, guide and integrations.
-  Many materials currently require commands. Existing worlds are unsafe to migrate.
-- Add per-version gameplay tests and qualify CI and publishing separately. Jar
-  checks cover packaging only. The root GameTests exercise 1.21.1 alone.
+  Keep existing worlds separate until migration has been tested.
+- Expand gameplay tests and qualify CI and publishing separately. The three newer ports run native GameTests. Forge 1.12.2 and 1.16.5 use an integrated survival world for barrel interactions.
 
 ### Port automation and cooking
 
@@ -209,4 +208,4 @@ On 1.16.5 and later, use `data/<namespace>/firstworks/animal_materials/<name>.js
 
 Set defaultMaxHeatCelsius and the comma-separated itemMaxHeatCelsius overrides in firstworks.properties. The last matching entry wins. On older versions, a Firstworks copper ingot uses the vanilla copper entry unless explicitly overridden. A forged product inherits its source metal's maximum. The default cooling time is 3,600 ticks from maximum to ambient.
 
-Dropped workpieces use profiles from `data/<namespace>/firstworks/cooling_profiles/<name>.json`, or `config/firstworks/cooling_profiles/<name>.json` on 1.12.2. Set medium to air, firstworks:snow, firstworks:ice or a fluid tag. The 1.12.2 adapter recognizes minecraft:water directly and lacks arbitrary fluid tags. Multiplier accepts 0.01 through 100 and endpoint accepts 20 through 5,000 degrees Celsius. Higher priority wins, followed by ascending resource ID. Lava always falls back to air. Inventory transitions and treatment recipes still need work.
+Dropped workpieces use profiles from `data/<namespace>/firstworks/cooling_profiles/<name>.json`, or `config/firstworks/cooling_profiles/<name>.json` on 1.12.2. Set medium to air, firstworks:snow, firstworks:ice or a fluid tag. The 1.12.2 adapter recognizes minecraft:water directly and lacks arbitrary fluid tags. Multiplier accepts 0.01 through 100 and endpoint accepts 20 through 5,000 degrees Celsius. Higher priority wins, followed by ascending resource ID. Lava always falls back to air. Carried heat uses the air profile and checkpoints temperature before player dimension changes. Live portal transfers and custom treatment recipes remain open.
