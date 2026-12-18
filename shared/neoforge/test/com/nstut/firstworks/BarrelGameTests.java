@@ -24,6 +24,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void functions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, registry -> {
+            registry.register(id("tool_materials"), BarrelGameTests::tools);
             registry.register(id("retting"), BarrelGameTests::retting);
             registry.register(id("barrel_variants"), BarrelGameTests::variants);
         });
@@ -32,7 +33,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"retting", "barrel_variants"}) {
+        for (String name : new String[]{"retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -76,5 +77,27 @@ public final class BarrelGameTests {
             helper.assertTrue(barrel.slots.output.isEmpty(), "failed to collect");
             helper.succeed();
         });
+    }
+
+    private static void tools(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String material : new String[]{"bone", "flint", "copper"}) {
+            int durability = material.equals("bone") ? 250 : material.equals("flint") ? 150 : 220;
+            ItemStack repair = new ItemStack(material.equals("bone") ? Items.BONE :
+                    material.equals("flint") ? Items.FLINT : Items.COPPER_INGOT);
+            for (String tool : new String[]{"knife", "hoe", "axe", "sword", "pickaxe", "shovel"}) {
+                if (material.equals("copper") && !tool.equals("knife")) continue;
+                String name = material + "_" + tool;
+                var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(id(name)));
+                helper.assertTrue(stack.getMaxDamage() == durability, name + " durability");
+                helper.assertTrue(stack.isValidRepairItem(repair), name + " repair");
+                helper.assertTrue(!stack.isValidRepairItem(new ItemStack(Items.STICK)), name + " invalid repair");
+                String binding = material.equals("copper") ? "hafting_compound" : "crude_cordage";
+                for (String recipe : new String[]{name, name + "_from_" + binding}) {
+                    helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(recipe))).isPresent(), recipe);
+                }
+            }
+        }
+        helper.succeed();
     }
 }

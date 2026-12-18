@@ -27,8 +27,8 @@ import net.minecraft.util.ResourceLocation;
 public final class Firstworks {
     private static final Item PLANT = new Item();
     // Legacy ItemStack breaks at damage > maxDamage.
-    private static final Item BONE = new Item().setMaxStackSize(1).setMaxDamage(249);
-    private static final Item FLINT = new Item().setMaxStackSize(1).setMaxDamage(149);
+    private static final Item BONE = PrimitiveTools.knife(PrimitiveTools.BONE, -2F);
+    private static final Item FLINT = PrimitiveTools.knife(PrimitiveTools.FLINT, -1.8F);
     private static final Item FIBRE = new Item();
     private static final Item TWINE = new Item();
     private static final Item SPINDLE = new HandSpindle(() -> FIBRE, () -> TWINE);
@@ -46,6 +46,8 @@ public final class Firstworks {
             event.getRegistry().register(item.setTranslationKey("firstworks." + id)
                     .setRegistryName("firstworks", id));
         }
+        PrimitiveTools.register((id, item) -> registerTool(event, id, item), "bone", PrimitiveTools.BONE);
+        PrimitiveTools.register((id, item) -> registerTool(event, id, item), "flint", PrimitiveTools.FLINT);
         registerTool(event, "fire_starter", new ItemFlintAndSteel().setMaxDamage(3));
         registerTool(event, "bone_knife", BONE);
         registerTool(event, "flint_knife", FLINT);

@@ -7,7 +7,7 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
-from port import MATERIALS, RECIPES, TOOLS, woods_for
+from port import MATERIALS, RECIPES, TOOLS, TIERED, copper_tools, woods_for
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "neoforge-1.21.1"
@@ -42,9 +42,9 @@ def check_jar(path, target, release, version):
                 if value not in meta or "${" in meta:
                     raise ValueError(f"Invalid metadata for {target}: expected {value}")
         assets = "assets/firstworks"
-        for name in [*MATERIALS, *TOOLS, "hand_spindle"]:
+        for name in [*MATERIALS, *TOOLS, *copper_tools(target), "hand_spindle"]:
             json.loads(jar.read(f"{assets}/models/item/{name}.json"))
-            if name in MATERIALS or name in TOOLS:
+            if name != "hand_spindle":
                 sprite = "primitive_tongs_wood" if name == "primitive_tongs" else name
                 jar.getinfo(f"{assets}/textures/item/{sprite}.png")
             if modern:
@@ -67,9 +67,9 @@ def check_jar(path, target, release, version):
                 json.loads(jar.read(resource))
             if modern:
                 jar.getinfo(f"{assets}/items/{name}.json")
-        for name in (*RECIPES, "rope_from_twine", "hand_spindle_from_crude_cordage",
-                     "fire_starter_from_crude_cordage", "flint_knife_from_crude_cordage",
-                     "bone_knife_from_crude_cordage"):
+        copper = ("copper_knife", "copper_knife_from_hafting_compound") if copper_tools(target) else ()
+        secondary = [name + "_from_crude_cordage" for name in ("hand_spindle", "fire_starter", *TIERED)]
+        for name in (*RECIPES, *secondary, *copper, "rope_from_twine"):
             recipe = json.loads(jar.read(f"{directory}/{name}.json"))
             output = recipe["result"]["id" if modern else "item"]
             if output != "firstworks:" + name.split("_from_")[0]:

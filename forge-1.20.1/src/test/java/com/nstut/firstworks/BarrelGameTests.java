@@ -56,4 +56,27 @@ public final class BarrelGameTests {
             helper.succeed();
         });
     }
+
+    @GameTest(template = "empty")
+    public static void tools(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String material : new String[]{"bone", "flint", "copper"}) {
+            int durability = material.equals("bone") ? 250 : material.equals("flint") ? 150 : 220;
+            ItemStack repair = new ItemStack(material.equals("bone") ? Items.BONE :
+                    material.equals("flint") ? Items.FLINT : Items.COPPER_INGOT);
+            for (String tool : new String[]{"knife", "hoe", "axe", "sword", "pickaxe", "shovel"}) {
+                if (material.equals("copper") && !tool.equals("knife")) continue;
+                String name = material + "_" + tool;
+                var stack = new ItemStack(BuiltInRegistries.ITEM.get(id(name)));
+                helper.assertTrue(stack.getMaxDamage() == durability, name + " durability");
+                helper.assertTrue(stack.getItem().isValidRepairItem(stack, repair), name + " repair");
+                helper.assertTrue(!stack.getItem().isValidRepairItem(stack, new ItemStack(Items.STICK)), name + " invalid repair");
+                String binding = material.equals("copper") ? "hafting_compound" : "crude_cordage";
+                for (String recipe : new String[]{name, name + "_from_" + binding}) {
+                    helper.assertTrue(recipes.byKey(id(recipe)).isPresent(), recipe);
+                }
+            }
+        }
+        helper.succeed();
+    }
 }

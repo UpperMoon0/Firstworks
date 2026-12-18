@@ -21,8 +21,11 @@ public final class Firstworks {
     public Firstworks() {
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, "firstworks");
         Supplier<Item> plant = items.register("plant_fibre", () -> new Item(new Item.Properties()));
-        Supplier<Item> flint = items.register("flint_knife", () -> new Item(new Item.Properties().durability(150)));
-        Supplier<Item> bone = items.register("bone_knife", () -> new Item(new Item.Properties().durability(250)));
+        PrimitiveTier.BONE.register(items, "bone");
+        PrimitiveTier.FLINT.register(items, "flint");
+        Supplier<Item> flint = items.register("flint_knife", () -> PrimitiveTier.FLINT.knife(-1.8F));
+        Supplier<Item> bone = items.register("bone_knife", () -> PrimitiveTier.BONE.knife(-2.0F));
+        Supplier<Item> copper = items.register("copper_knife", () -> PrimitiveTier.COPPER.knife(-1.8F));
         items.register("primitive_tongs", () -> new Item(new Item.Properties().durability(64)));
         items.register("fire_starter", () -> new FlintAndSteelItem(new Item.Properties().durability(4)));
         Supplier<Item> fibre = items.register("retted_fibre", () -> new Item(new Item.Properties()));
@@ -47,7 +50,7 @@ public final class Firstworks {
             else if (block == Blocks.GRASS || block == Blocks.FERN) amount = 1;
             else return;
             ItemStack held = event.getPlayer().getMainHandItem();
-            boolean knife = held.getItem() == bone.get() || held.getItem() == flint.get();
+            boolean knife = held.getItem() == bone.get() || held.getItem() == flint.get() || held.getItem() == copper.get();
             if (!FibreHarvest.succeeds(knife, level.getRandom()::nextDouble)) return;
             Block.popResource(level, event.getPos(), new ItemStack(plant.get(), amount));
             if (knife) held.hurtAndBreak(1, event.getPlayer(), p -> p.broadcastBreakEvent(net.minecraft.world.InteractionHand.MAIN_HAND));

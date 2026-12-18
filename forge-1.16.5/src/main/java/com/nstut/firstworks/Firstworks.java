@@ -21,8 +21,10 @@ public final class Firstworks {
     public Firstworks() {
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, "firstworks");
         Supplier<Item> plant = items.register("plant_fibre", () -> new Item(new Item.Properties()));
-        Supplier<Item> flint = items.register("flint_knife", () -> new Item(new Item.Properties().durability(150)));
-        Supplier<Item> bone = items.register("bone_knife", () -> new Item(new Item.Properties().durability(250)));
+        PrimitiveTier.BONE.register(items, "bone");
+        PrimitiveTier.FLINT.register(items, "flint");
+        Supplier<Item> flint = items.register("flint_knife", () -> PrimitiveTier.FLINT.knife(-1.8F));
+        Supplier<Item> bone = items.register("bone_knife", () -> PrimitiveTier.BONE.knife(-2.0F));
         items.register("primitive_tongs", () -> new Item(new Item.Properties().durability(64)));
         items.register("fire_starter", () -> new FlintAndSteelItem(new Item.Properties().durability(4)));
         Supplier<Item> fibre = items.register("retted_fibre", () -> new Item(new Item.Properties()));

@@ -26,14 +26,19 @@ class PortTest(unittest.TestCase):
             path = "assets/firstworks/recipes" if target == "forge-1.12.2" else (
                 "data/firstworks/recipe" if modern else "data/firstworks/recipes")
             recipes = {p.stem: port.read(p) for p in (root / path).glob("*.json")}
-            self.assertEqual(len(recipes), 14 + len(port.woods_for(target)), target)
-            for name in ("fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
+            metal = () if target in ("forge-1.12.2", "forge-1.16.5") else ("copper_knife",)
+            tools = [m + "_" + kind for m in ("bone", "flint")
+                     for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
+            self.assertEqual(len(recipes), 34 + 2 * len(metal) + len(port.woods_for(target)), target)
+            for name in (*tools, *metal, "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
                 variants = [("", "firstworks:rope")]
                 if name == "rope":
                     variants = [("", "minecraft:string"), ("_from_twine", "firstworks:twine")]
-                elif name in ("fire_starter", "bone_knife", "flint_knife", "hand_spindle"):
+                elif name == "copper_knife":
+                    variants.append(("_from_hafting_compound", "firstworks:hafting_compound"))
+                elif name in (*tools, "fire_starter", "bone_knife", "flint_knife", "hand_spindle"):
                     variants.append(("_from_crude_cordage", "firstworks:crude_cordage"))
                 for suffix, binding in variants:
                     with self.subTest(target=target, recipe=name + suffix):

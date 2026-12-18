@@ -13,7 +13,9 @@ copper_fasteners charcoal_powder raw_ochre ground_ochre flour dough resin
 hafting_compound grog refractory_clay unfired_refractory_brick refractory_brick
 heavy_leather cast_copper_billet annealed_copper_billet crushed_eggshells lime plaster
 """.split()
-TOOLS = ("fire_starter", "bone_knife", "flint_knife", "primitive_tongs")
+TIERED = tuple(f"{material}_{tool}" for material in ("bone", "flint")
+               for tool in ("axe", "hoe", "pickaxe", "shovel", "sword", "knife"))
+TOOLS = ("fire_starter", "primitive_tongs", *TIERED)
 RECIPES = (*TOOLS, "crude_cordage", "hafting_compound", "refractory_clay", "rope", "hand_spindle")
 
 
@@ -28,6 +30,25 @@ def write(path, text):
 
 def emit(path, obj):
     write(path, json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
+
+
+def copper_tools(target):
+    return () if target.endswith(("1.12.2", "1.16.5")) else ("copper_knife",)
+
+
+def tool_tags(resources, target, modern):
+    tags = "tags/item" if modern else "tags/items"
+    for name in ("axes", "hoes", "pickaxes", "shovels", "swords"):
+        source = RESOURCES / f"data/minecraft/tags/item/{name}.json"
+        emit(resources / "data/minecraft" / tags / source.name, read(source))
+    knives = read(RESOURCES / "data/firstworks/tags/item/primitive_knives.json")
+    if not copper_tools(target):
+        knives["values"].remove("firstworks:copper_knife")
+    emit(resources / "data/firstworks" / tags / "primitive_knives.json", knives)
+    if modern:
+        for name, item in (("bone", "bone"), ("flint", "flint"), ("copper", "copper_ingot")):
+            emit(resources / f"data/firstworks/tags/item/repair_{name}.json",
+                 {"values": ["minecraft:" + item]})
 
 
 def woods_for(target):
@@ -114,6 +135,8 @@ def generate(target, out):
     assets = resources / "assets/firstworks"
     lang = read(ASSETS / "lang/en_us.json")
     names = {}
+    if not legacy:
+        tool_tags(resources, target, modern)
     spin = read(RESOURCES / "data/firstworks/recipe/spin_twine.json")
     if spin["ingredient"] != {"item": "firstworks:retted_fibre"} or spin["result"]["id"] != "firstworks:twine":
         raise ValueError("Update the hand spindle adapter for this spinning recipe")
@@ -134,7 +157,7 @@ final class Materials {{
 }}
 """)
     (assets / "textures/item").mkdir(parents=True, exist_ok=True)
-    for item in [*MATERIALS, *TOOLS, "hand_spindle"]:
+    for item in [*MATERIALS, *TOOLS, *copper_tools(target), "hand_spindle"]:
         key = f"item.firstworks.{item}"
         names[key] = lang[key]
         model = f"models/item/{item}.json"
@@ -166,15 +189,16 @@ final class Materials {{
     else:
         emit(assets / "lang/en_us.json", names)
 
-    for name in RECIPES:
+    for name in (*RECIPES, *copper_tools(target)):
         source = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
         shaped = source["type"] == "minecraft:crafting_shaped"
         if not shaped and source["type"] != "minecraft:crafting_shapeless":
             raise ValueError(name)
         tag, variants = {
+            "copper_knife": ("firstworks:strong_bindings", ("firstworks:rope", "firstworks:hafting_compound")),
             "rope": ("c:strings", ("minecraft:string", "firstworks:twine")),
             **{tool: ("firstworks:primitive_bindings", ("firstworks:rope", "firstworks:crude_cordage"))
-               for tool in ("hand_spindle", "fire_starter", "bone_knife", "flint_knife")},
+               for tool in ("hand_spindle", "fire_starter", *TIERED)},
         }.get(name, (None, (None,)))
         for index, replacement in enumerate(variants):
             def ingredient(entry):
