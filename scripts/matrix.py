@@ -22,7 +22,8 @@ TARGETS = {
 }
 
 
-def check_jar(path, target, release):
+def check_jar(path, target, release, version):
+    expected = version if target == BASE else version + "-experimental"
     loader, mc = target.split("-")
     old = mc == "1.12.2"
     modern = mc.startswith("26.")
@@ -32,12 +33,12 @@ def check_jar(path, target, release):
             raise ValueError(f"Wrong Java release in {path}")
         if old:
             meta = json.loads(jar.read("mcmod.info"))[0]
-            if meta["modid"] != "firstworks" or meta["mcversion"] != mc:
+            if (meta["modid"], meta["mcversion"], meta["version"]) != ("firstworks", mc, expected):
                 raise ValueError(meta)
         else:
             file = "mods.toml" if loader == "forge" else "neoforge.mods.toml"
             meta = jar.read("META-INF/" + file).decode()
-            for value in ('modId="firstworks"', f'modId="{loader}"', f'versionRange="[{mc}]"'):
+            for value in (f'version="{expected}"', 'modId="firstworks"', f'modId="{loader}"', f'versionRange="[{mc}]"'):
                 if value not in meta or "${" in meta:
                     raise ValueError(f"Invalid metadata for {target}: expected {value}")
         assets = "assets/firstworks"
@@ -72,12 +73,31 @@ def check_jar(path, target, release):
                     raise ValueError(ingredient)
 
 
+def missing_resources(path, target):
+    """Compare packaged IDs only. Gameplay still needs version-specific runtime tests."""
+    directory = "assets/firstworks/recipes" if target == "forge-1.12.2" else (
+        "data/firstworks/recipe" if target.startswith("neoforge") else "data/firstworks/recipes")
+    folders = {"data/firstworks/recipe": directory,
+               "assets/firstworks/blockstates": "assets/firstworks/blockstates"}
+    with ZipFile(path) as jar:
+        names = set(jar.namelist())
+        for source, destination in folders.items():
+            root = ROOT / "src/main/resources" / source
+            for file in sorted(root.rglob("*.json")):
+                name = file.relative_to(root).as_posix()
+                if f"{destination}/{name}" not in names:
+                    yield f"{source}/{name}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=["all", *TARGETS])
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--verify-only", action="store_true")
+    parser.add_argument("--require-resources", action="store_true",
+                        help="Fail on missing 1.21.1 recipe or blockstate IDs across selected builds")
     args = parser.parse_args()
+    missing = {}
     version = next(line.split("=", 1)[1] for line in (ROOT / "gradle.properties").read_text().splitlines()
                    if line.startswith("mod_version="))
     for target in TARGETS if args.target == "all" else [args.target]:
@@ -93,8 +113,15 @@ def main():
             subprocess.run([*cmd, f"-Ppython={sys.executable}", "build"], cwd=cwd, env=env, check=True)
         artifact = f"firstworks-{version}" if target == BASE else f"firstworks-{target}-{version}-experimental"
         path = cwd / "build/libs" / (artifact + ".jar")
-        check_jar(path, target, release)
+        check_jar(path, target, release, version)
         print(f"Verified {path.relative_to(ROOT)}", flush=True)
+        if args.require_resources:
+            gaps = list(missing_resources(path, target))
+            if gaps:
+                missing[target] = gaps
+    if missing:
+        print(json.dumps(missing, indent=2), file=sys.stderr)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

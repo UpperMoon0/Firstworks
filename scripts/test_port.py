@@ -1,0 +1,97 @@
+"""Test all generated port recipes and assets against the 1.21.1 source data."""
+import tempfile
+import unittest
+from zipfile import ZipFile
+from pathlib import Path
+
+import matrix
+import port
+
+
+class PortTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.targets = {}
+        for target in matrix.TARGETS:
+            if target == matrix.BASE:
+                continue
+            folder = Path(self.temp.name) / target
+            port.generate("firstworks-" + target, folder)
+            self.targets[target] = folder / "resources"
+
+    def test_recipes(self):
+        for target, root in self.targets.items():
+            modern = target.startswith("neoforge-26.")
+            path = "assets/firstworks/recipes" if target == "forge-1.12.2" else (
+                "data/firstworks/recipe" if modern else "data/firstworks/recipes")
+            recipes = {p.stem: port.read(p) for p in (root / path).glob("*.json")}
+            self.assertEqual(len(recipes), 14, target)
+            for name in ("fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
+                         "hand_spindle", "crude_cordage", "hafting_compound", "rope", "refractory_clay"):
+                source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
+                variants = [("", "firstworks:rope")]
+                if name == "rope":
+                    variants = [("", "minecraft:string"), ("_from_twine", "firstworks:twine")]
+                elif name in ("fire_starter", "bone_knife", "flint_knife", "hand_spindle"):
+                    variants.append(("_from_crude_cordage", "firstworks:crude_cordage"))
+                for suffix, binding in variants:
+                    with self.subTest(target=target, recipe=name + suffix):
+                        actual = recipes[name + suffix]
+                        self.assertEqual(actual["type"], source["type"])
+                        result = source["result"].copy()
+                        if not modern:
+                            result["item"] = result.pop("id")
+                        self.assertEqual(actual["result"], result)
+                        if "pattern" in source:
+                            self.assertEqual(actual["pattern"], source["pattern"])
+                            self.assertEqual(set(actual["key"]), set(source["key"]))
+                            pairs = [(v, actual["key"][k]) for k, v in source["key"].items()]
+                        else:
+                            pairs = zip(source["ingredients"], actual["ingredients"], strict=True)
+                        for reference, value in pairs:
+                            item = reference.get("item", binding)
+                            self.assertEqual(value, item if modern else {"item": item})
+
+    def test_tools_have_localized_models_and_textures(self):
+        for target, root in self.targets.items():
+            assets = root / "assets/firstworks"
+            legacy = target == "forge-1.12.2"
+            lang = (dict(line.split("=", 1) for line in (assets / "lang/en_us.lang").read_text(
+                encoding="utf8").splitlines()) if legacy else port.read(assets / "lang/en_us.json"))
+            for tool in ("bone_knife", "flint_knife", "fire_starter", "primitive_tongs"):
+                with self.subTest(target=target, tool=tool):
+                    key = "item.firstworks." + tool
+                    self.assertEqual(lang[key + (".name" if legacy else "")],
+                                     port.read(port.ASSETS / "lang/en_us.json")[key])
+                    model = port.read(assets / f"models/item/{tool}.json")
+                    for texture in model["textures"].values():
+                        if texture.startswith("firstworks:"):
+                            self.assertTrue((assets / ("textures/" + texture.split(":")[1] + ".png")).is_file())
+                    if tool == "primitive_tongs":
+                        self.assertEqual(model["textures"]["binding"], "minecraft:blocks/wool_colored_brown"
+                                         if legacy else "minecraft:block/brown_wool")
+
+
+class ResourceAuditTest(unittest.TestCase):
+    def test_loader_paths_and_missing_files(self):
+        for target in matrix.TARGETS:
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as out:
+                path = Path(out) / "partial.jar"
+                directory = {
+                    "forge-1.12.2": "assets/firstworks/recipes",
+                    "forge-1.16.5": "data/firstworks/recipes",
+                    "forge-1.20.1": "data/firstworks/recipes",
+                }.get(target, "data/firstworks/recipe")
+                with ZipFile(path, "w") as jar:
+                    jar.writestr(directory + "/rope.json", "{}")
+                    jar.writestr("assets/firstworks/blockstates/barrel.json", "{}")
+                gaps = set(matrix.missing_resources(path, target))
+                self.assertNotIn("data/firstworks/recipe/rope.json", gaps)
+                self.assertNotIn("assets/firstworks/blockstates/barrel.json", gaps)
+                self.assertIn("data/firstworks/recipe/ret_plant_fibre.json", gaps)
+                self.assertIn("assets/firstworks/blockstates/kiln.json", gaps)
+
+
+if __name__ == "__main__":
+    unittest.main()

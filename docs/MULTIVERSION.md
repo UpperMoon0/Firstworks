@@ -2,6 +2,8 @@
 
 Choose the exact loader and Minecraft pair below. Forge covers the three versions below 1.21.1. NeoForge covers 1.21.1 and both 26.x releases. There are no Fabric targets.
 
+See [the 0.0.19 audit](validation/PR50.md) for source references, dependency checks and release blockers.
+
 ## Building from a checkout
 
 Use Python 3.10+ and point `JAVA8_HOME`, `JAVA17_HOME`, `JAVA21_HOME` and `JAVA25_HOME`
@@ -14,7 +16,7 @@ matching variable is unset, the wrapper uses `JAVA_HOME` or Java on `PATH`.
 | forge-1.16.5 | forge-1.16.5 | 8.8 | 17 | 8 | Forge 36.2.42 |
 | forge-1.20.1 | forge-1.20.1 | 8.8 | 17 | 17 | Forge 47.4.0 |
 | neoforge-1.21.1 | repository root | 9.2.1 | 21 | 21 | NeoForge 21.1.238 |
-| neoforge-26.1.2 | neoforge-26.1.2 | 9.5.1 | 25 | 25 | NeoForge 26.1.2.76 |
+| neoforge-26.1.2 | neoforge-26.1.2 | 9.5.1 | 25 | 25 | NeoForge 26.1.2.110 |
 | neoforge-26.2 | neoforge-26.2 | 9.5.1 | 25 | 25 | NeoForge 26.2.0.93 |
 
 Use the **Build JDK** for Gradle. The Game Java column gives the target Java version. Forge 1.16.5 uses JDK 17 with `--release 8`. The full mod also requires Patchouli 1.21.1-93+ at runtime. Its Gradle build resolves the development dependency.
@@ -36,14 +38,14 @@ for the affected invocation.
 
 ### Outputs and checks
 
-| Build | Jar path for 0.0.18 |
+| Build | Jar path for 0.0.19 |
 | --- | --- |
-| Full | `build/libs/firstworks-0.0.18.jar` |
-| Experimental | `<target>/build/libs/firstworks-<target>-0.0.18-experimental.jar` |
+| Full | `build/libs/firstworks-0.0.19.jar` |
+| Experimental | `<target>/build/libs/firstworks-<target>-0.0.19-experimental.jar` |
 
 Substitute the complete target name from the table, such as `neoforge-26.2`. The version comes from [gradle.properties](../gradle.properties). The [matrix runner](../scripts/matrix.py) runs each selected wrapper’s `build` task, then reads the jar. `--verify-only` reads existing jars without compiling or running tests. It can pass on stale files. Rebuild after editing code or resources.
 
-The runner checks the entry class Java version, selected metadata, item models and material textures. It checks the root spinning resource, the port spindle class and seven port recipes, and 26.x item model references. It does not launch Minecraft, fully decode recipes or compare every metadata field. See the [verification record](validation/PR49.md) for the separate version checks.
+The runner checks the entry class Java version, selected metadata, item models and material textures. It checks the root spinning resource, the port spindle class and 14 port recipes, and 26.x item model references. It does not launch Minecraft, fully decode recipes or compare every metadata field. See the [verification record](validation/PR49.md) for the separate version checks.
 
 To run just the Forge regressions, enter `forge-1.12.2`, set `JAVA_HOME` to JDK 8 and run `sh gradlew test -Ppython=python --tests com.nstut.firstworks.HandSpindleTest`. On Windows use `.\gradlew.bat` in place of `sh gradlew`. The matrix-specific JDK environment variables apply only through the Python runner.
 
@@ -57,11 +59,11 @@ keep incompatible Gradle plugins in isolated builds. Firstworks retains its
 root. Only that build has the full mod. New builds read the root version and add
 an experimental suffix. No release jobs have been added.
 
-The five ports register 31 materials and a hand spindle. The two 26.x builds
+The five ports register 31 materials, a hand spindle, bone and flint knives, a fire starter and primitive tongs. The two 26.x builds
 share Java under `shared/neoforge`. Forge has separate adapters for MCP, the
 1.16.5 Forge packages and the 1.20.1 API. The shared Gradle script runs
 `scripts/port.py` to generate a Java material list, spin counts and duration,
-English names, models, textures and seven shapeless recipes under `build/generated/port/`.
+English names, models, textures and 14 crafting recipes under `build/generated/port/`.
 Edit the source resources or the allowlist in the script, never the generated files.
 Spinning uses the default recipe at build time. Rope accepts three vanilla strings
 or three twine, without mixed stacks or third-party tags. The spindle accepts rope
@@ -71,7 +73,7 @@ or crude cordage. Its model is static.
 
 Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The ports omit the guide, stations, config, integrations, custom recipe types and progression changes. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
-All five ports share the [31 material IDs](../scripts/port.py) under the `firstworks` namespace. Many have no survival source. The seven crafting recipes are shapeless. Use the following IDs with the same namespace.
+All five ports share the [31 material IDs](../scripts/port.py) under the `firstworks` namespace. Many have no survival source. Nine recipes are shapeless and five are shaped. Use the following IDs with the same namespace.
 
 | Recipe ID | Inputs | Output |
 | --- | --- | --- |
@@ -82,6 +84,13 @@ All five ports share the [31 material IDs](../scripts/port.py) under the `firstw
 | `hand_spindle_from_crude_cordage` | Stick, Flint, Crude Cordage | 1 Hand Spindle |
 | `hafting_compound` | Resin, Charcoal Powder, Twine | 2 Hafting Compound |
 | `refractory_clay` | 2 Clay Balls, Grog | 2 Refractory Clay |
+| `fire_starter` | Flint, Plant Fibre, Rope | 1 Fire Starter |
+| `fire_starter_from_crude_cordage` | Flint, Plant Fibre, Crude Cordage | 1 Fire Starter |
+| `bone_knife`, `flint_knife` | Bone or Flint above Rope above Stick | 1 matching Knife |
+| `bone_knife_from_crude_cordage`, `flint_knife_from_crude_cordage` | Bone or Flint above Crude Cordage above Stick | 1 matching Knife |
+| `primitive_tongs` | Sticks at top left and right, Twine in the center below | 1 Primitive Tongs |
+
+Break short grass or ferns for one fibre, tall grass or large ferns for two. The default chance is 30%. Bone and flint knives guarantee the drop and take one point of damage. The ports use fixed defaults. Combat, repair, knife tags, configurable drops and hot-item protection are still pending. The fire starter uses vanilla ignition behavior with four uses.
 
 Hand spinning is a separate item interaction. The generator reads [spin_twine.json](../src/main/resources/data/firstworks/recipe/spin_twine.json) during the build. Reloading a world cannot change those compiled values.
 

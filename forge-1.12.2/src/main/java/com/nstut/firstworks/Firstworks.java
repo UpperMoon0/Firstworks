@@ -1,6 +1,8 @@
 package com.nstut.firstworks;
 
 import net.minecraft.item.Item;
+import net.minecraft.world.IBlockAccess;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.item.ItemFlintAndSteel;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.block.BlockTallGrass;
@@ -59,25 +61,27 @@ public final class Firstworks {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void harvest(BlockEvent.BreakEvent event) {
         if (event.isCanceled() || event.getWorld().isRemote || event.getPlayer().isCreative()) return;
-        IBlockState state = event.getState();
-        int amount;
-        if (state.getBlock() == Blocks.TALLGRASS) {
-            if (state.getValue(BlockTallGrass.TYPE)
-                    == BlockTallGrass.EnumType.DEAD_BUSH) return;
-            amount = 1;
-        } else if (state.getBlock() == Blocks.DOUBLE_PLANT) {
-            BlockDoublePlant.EnumPlantType type = state.getActualState(event.getWorld(),
-                    event.getPos()).getValue(BlockDoublePlant.VARIANT);
-            if (type != BlockDoublePlant.EnumPlantType.GRASS
-                    && type != BlockDoublePlant.EnumPlantType.FERN) return;
-            amount = 2;
-        } else return;
+        int amount = fibreCount(event.getState(), event.getWorld(), event.getPos());
+        if (amount == 0) return;
         ItemStack held = event.getPlayer().getHeldItemMainhand();
         boolean knife = held.getItem() == BONE || held.getItem() == FLINT;
         if (!FibreHarvest.succeeds(knife, event.getWorld().rand::nextDouble)) return;
         Block.spawnAsEntity(event.getWorld(), event.getPos(),
                 new ItemStack(PLANT, amount));
         if (knife) held.damageItem(1, event.getPlayer());
+    }
+
+    static int fibreCount(IBlockState state, IBlockAccess world, BlockPos pos) {
+        if (state.getBlock() == Blocks.TALLGRASS) {
+            if (state.getValue(BlockTallGrass.TYPE)
+                    == BlockTallGrass.EnumType.DEAD_BUSH) return 0;
+            return 1;
+        } else if (state.getBlock() == Blocks.DOUBLE_PLANT) {
+            BlockDoublePlant.EnumPlantType type = state.getActualState(world, pos).getValue(BlockDoublePlant.VARIANT);
+            if (type != BlockDoublePlant.EnumPlantType.GRASS
+                    && type != BlockDoublePlant.EnumPlantType.FERN) return 0;
+            return 2;
+        } else return 0;
     }
 
     @Mod.EventBusSubscriber(modid = "firstworks", value = Side.CLIENT)
