@@ -524,4 +524,23 @@ public final class BarrelGameTests {
         helper.assertItemEntityCountIs(Items.CHARCOAL, pile, 2, 4);
         helper.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void animals(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var cowType = EntityType.COW;
+        var cow = helper.spawn(cowType, new BlockPos(1, 1, 1));
+        var drops = new java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity>();
+        drops.add(new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(Items.LEATHER, 2)));
+        var event = new net.minecraftforge.event.entity.living.LivingDropsEvent(
+                cow, cow.damageSources().generic(), drops, 0, false);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        helper.assertTrue(drops.size() == 2, "cow loot count");
+        var hide = drops.get(0).getItem();
+        helper.assertTrue(hide.getItem() == BuiltInRegistries.ITEM.get(id("raw_hide")) && hide.getCount() == 2,
+                "cow leather stack replacement");
+        var bones = drops.get(1).getItem();
+        helper.assertTrue(bones.getItem() == Items.BONE && bones.getCount() >= 1 && bones.getCount() <= 2, "cow bones");
+        helper.succeed();
+    }
 }

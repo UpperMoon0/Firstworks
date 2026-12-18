@@ -379,9 +379,16 @@ def generate_cooking(target, out, recipes):
                 item = "firstworks:dough"
             elif tag.startswith("firstworks:lime_sources/"):
                 values = read(RESOURCES / ("data/firstworks/tags/item/" + tag.split(":")[1] + ".json"))["values"]
-                if not values or legacy or (target.endswith("1.16.5") and "minecraft:calcite" in values):
+                if legacy or (target.endswith("1.16.5") and "minecraft:calcite" in values):
                     continue
-                item, = values
+                folder = out / "resources/data/firstworks" / ("tags/item" if modern else "tags/items")
+                emit(folder / (tag.split(":")[1] + ".json"), {"values": values})
+                if not values and "neoforge:conditions" not in source:
+                    raise ValueError("Empty lime source needs a tag condition")
+                if not modern and "neoforge:conditions" in source:
+                    source.pop("neoforge:conditions")
+                    source["conditions"] = [{"type": "forge:not", "value": {"type": "forge:tag_empty", "tag": tag}}]
+                item = "#" + tag
             else:
                 raise ValueError(tag)
         else:
@@ -390,7 +397,7 @@ def generate_cooking(target, out, recipes):
         if legacy:
             furnace.append(f'        smelt("{item}", "{result["id"]}", {result.get("count", 1)}, {source["experience"]}F);')
             continue
-        source["ingredient"] = item if modern else {"item": item}
+        source["ingredient"] = item if modern else ({"tag": item[1:]} if item.startswith("#") else {"item": item})
         if not modern:
             result["item"] = result.pop("id")
         source.pop("category", None)
@@ -415,6 +422,29 @@ final class FurnaceRecipes {{
     }}
 }}
 """)
+
+
+def generate_animals(target, out, resources, legacy, modern):
+    # Registry names from the pinned per-version EntityList, EntityType and EntityTypeIds.
+    absent = set()
+    if not modern:
+        absent.add("armadillo")
+    if legacy or target.endswith("1.16.5"):
+        absent.update("axolotl camel frog goat sniffer tadpole".split())
+    if legacy:
+        absent.update("cat cod dolphin fox hoglin panda pufferfish salmon strider trader_llama tropical_fish turtle".split())
+    fields = []
+    for path in sorted((RESOURCES / "data/firstworks/tags/entity_type").glob("*.json")):
+        tag = read(path)
+        tag["values"] = [v for v in tag["values"] if v.split(":")[1] not in absent]
+        if legacy:
+            ids = ", ".join(map(json.dumps, tag["values"]))
+            fields.append(f"    static final java.util.List<String> {path.stem.upper()} = java.util.Arrays.asList({ids});")
+        else:
+            emit(resources / "data/firstworks/tags" / ("entity_type" if modern else "entity_types") / path.name, tag)
+    if legacy:
+        write(out / "java/com/nstut/firstworks/Animals.java", "package com.nstut.firstworks;\n\nfinal class Animals {\n"
+              + "\n".join(fields) + "\n}\n")
 
 
 def generate_mounds(target, assets, resources, names, lang, legacy, modern):
@@ -629,6 +659,7 @@ final class Materials {{
                  "result": {"item": "minecraft:planks", "data": index, "count": 4}})
     if not native_copper(target):
         generate_copper(assets, resources, names, legacy)
+    generate_animals(target, out, resources, legacy, modern)
     generate_mounds(target, assets, resources, names, lang, legacy, modern)
     generate_barrels(target, out, names, lang, recipes)
     generate_cooking(target, out, recipes)

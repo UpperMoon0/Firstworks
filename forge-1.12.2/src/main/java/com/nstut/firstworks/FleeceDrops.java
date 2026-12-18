@@ -38,6 +38,7 @@ public final class FleeceDrops {
 
     @SubscribeEvent
     public static void death(LivingDropsEvent event) {
+        AnimalDrops.apply(event);
         if (!(event.getEntityLiving() instanceof EntitySheep)) return;
         EntitySheep sheep = (EntitySheep) event.getEntityLiving();
         event.getDrops().forEach(drop -> {

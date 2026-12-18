@@ -90,7 +90,7 @@ class PortTest(unittest.TestCase):
             metal = ("copper_knife",)
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
-            cooking = 0 if target == "forge-1.12.2" else 23 if target == "forge-1.16.5" else 25
+            cooking = 0 if target == "forge-1.12.2" else 25 if target == "forge-1.16.5" else 27
             self.assertEqual(len(recipes), (66 if target == "forge-1.12.2" else 65) + 2 * len(metal) + 2 * len(port.woods_for(target)) + cooking, target)
             for name in (*tools, *metal, "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "refractory_clay"):
@@ -146,6 +146,13 @@ class PortTest(unittest.TestCase):
                     self.assertEqual(recipe["result"].get("count", 1), source["result"].get("count", 1))
                     for field in ("type", "experience", "cookingtime"):
                         self.assertEqual(recipe[field], source[field])
+            for prefix in ("campfire", "smelt"):
+                recipe = port.read(folder / f"{prefix}_lime_from_small_shell.json")
+                tag = "firstworks:lime_sources/small_shell"
+                self.assertEqual(recipe["ingredient"], "#" + tag if modern else {"tag": tag})
+                conditions = recipe["neoforge:conditions" if modern else "conditions"]
+                self.assertEqual(conditions[0]["value"]["tag"], tag)
+                self.assertEqual(conditions[0]["value"]["type"], ("neoforge" if modern else "forge") + ":tag_empty")
             self.assertEqual((folder / "smelt_lime.json").exists(), target != "forge-1.16.5")
 
     def test_barrels_and_native_wood_variants(self):

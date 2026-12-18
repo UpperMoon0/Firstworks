@@ -30,6 +30,7 @@ public final class BarrelGameTests {
             registry.register(id("casting"), BarrelGameTests::casting);
             registry.register(id("ochre"), BarrelGameTests::ochre);
             registry.register(id("charcoal"), BarrelGameTests::charcoal);
+            registry.register(id("animals"), BarrelGameTests::animals);
             registry.register(id("resin"), BarrelGameTests::resin);
             registry.register(id("tannin"), BarrelGameTests::tannin);
             registry.register(id("scrape"), BarrelGameTests::scrape);
@@ -47,7 +48,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -544,6 +545,26 @@ public final class BarrelGameTests {
                 && player.getMainHandItem().getCount() == 1, "pile capacity");
         level.destroyBlock(helper.absolutePos(pile), true, player);
         helper.assertItemEntityCountIs(Items.CHARCOAL, pile, 2, 4);
+        helper.succeed();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void animals(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var cowType = (EntityType<net.minecraft.world.entity.animal.cow.Cow>)
+                BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:cow"));
+        var cow = helper.spawn(cowType, new BlockPos(1, 1, 1));
+        var drops = new java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity>();
+        drops.add(new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(Items.LEATHER, 2)));
+        var event = new net.neoforged.neoforge.event.entity.living.LivingDropsEvent(
+                cow, cow.damageSources().generic(), drops, false);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        helper.assertTrue(drops.size() == 2, "cow loot count");
+        var hide = drops.get(0).getItem();
+        helper.assertTrue(hide.getItem() == BuiltInRegistries.ITEM.getValue(id("raw_hide")) && hide.getCount() == 2,
+                "cow leather stack replacement");
+        var bones = drops.get(1).getItem();
+        helper.assertTrue(bones.getItem() == Items.BONE && bones.getCount() >= 1 && bones.getCount() <= 2, "cow bones");
         helper.succeed();
     }
 }
