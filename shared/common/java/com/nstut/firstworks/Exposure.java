@@ -8,11 +8,11 @@ final class Exposure {
 
     static double multiplier(boolean quenched, double biomeTemperature) {
         if (quenched) return 10;
-        if (!Double.isFinite(biomeTemperature)) return 1;
+        if (!PortSettings.active.enableAmbientCooling || !Double.isFinite(biomeTemperature)) return 1;
         return Math.max(.5, Math.min(2, 1.5 - biomeTemperature));
     }
 
-    static double cool(double degrees, double multiplier) {
-        return Math.max(20, degrees - 1080.0 / 3600 * multiplier);
+    static double cool(double degrees, double multiplier, int maximum) {
+        return Math.max(20, degrees - (maximum - 20.0) / 3600 * multiplier);
     }
 }

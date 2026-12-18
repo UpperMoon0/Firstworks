@@ -24,11 +24,14 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     abstract void drop(S stack);
     abstract double heat(S stack, long now);
     abstract void heat(S stack, double temperature, long now);
+    abstract int maximum(S stack);
+    abstract void copyHeat(S source, S target, long now);
     abstract int worked(S stack);
     abstract void worked(S stack, int steps);
 
-    static double cooled(double initial, long start, long now) {
-        return ThermalModel.cool(Math.min(1100, initial), now - start, 1080.0 / 3600);
+    static double cooled(double initial, long start, long now, int maximum) {
+        if (!Double.isFinite(initial)) return ThermalModel.AMBIENT;
+        return ThermalModel.cool(Math.min(maximum, initial), now - start, (maximum - ThermalModel.AMBIENT) / 3600.0);
     }
 
     ManualRecipe recipe(String station, String item) {
@@ -95,8 +98,11 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         boolean burning = burn > 0;
         if (burning && --burn == 0) ignite();
         if (station == Station.KILN && burning && count(input) > 0) {
-            double rise = 1080.0 / (PortSettings.active.kilnHeatingTicks * count(input)) + (heat(input, now) > 20 ? 0.3 : 0);
-            heat(input, ThermalModel.approach(heat(input, now), 1100, rise), now);
+            int maximum = PortSettings.active.maximum(id(input));
+            double range = maximum - ThermalModel.AMBIENT;
+            double rise = range / (PortSettings.active.kilnHeatingTicks * (double) count(input));
+            if (heat(input, now) > ThermalModel.AMBIENT) rise += range / 3600;
+            heat(input, ThermalModel.approach(heat(input, now), maximum, rise), now);
         }
         if (station != Station.CRUCIBLE_FURNACE) return;
         if (boost > 0) --boost;
@@ -140,7 +146,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         lastStrike = now;
         if (++step == actions.length) {
             output = create(recipe.result, recipe.yieldCount);
-            heat(output, heat(input, now), now);
+            copyHeat(input, output, now);
             event("workshopProcessing", false, recipe.recipeId, input, output, empty);
             input = empty;
         } else worked(input, step);
@@ -168,8 +174,12 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
 
     int light(Station station, long now) {
         if (station == Station.CRUCIBLE_FURNACE) return 0;
-        double hot = Math.max(heat(input, now), heat(output, now));
-        return Math.max(burn > 0 ? 8 : 0, (int) Math.round((hot - 20) / 90));
+        return Math.max(burn > 0 ? 8 : 0, Math.max(glow(input, now), glow(output, now)));
+    }
+
+    private int glow(S stack, long now) {
+        if (count(stack) == 0) return 0;
+        return (int) Math.round(12 * (heat(stack, now) - 20) / (maximum(stack) - 20));
     }
 
     static String action(String facing, double x, double y, double z) {

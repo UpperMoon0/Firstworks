@@ -7,7 +7,7 @@ import static com.nstut.firstworks.HeatInventory.Station.*;
 public class HeatInventoryTest {
     static final class Stack {
         String item;
-        int count, steps;
+        int count, steps, maximum;
         double degrees;
         long time;
 
@@ -24,7 +24,7 @@ public class HeatInventoryTest {
         Stack copy(Stack stack, int size) {
             Stack copy = create(stack.item, size);
             copy.steps = stack.steps;
-            heat(copy, stack.degrees, stack.time);
+            copyHeat(stack, copy, stack.time);
             return copy;
         }
         boolean same(Stack a, Stack b) { return a.item.equals(b.item); }
@@ -33,8 +33,18 @@ public class HeatInventoryTest {
         int duration(Stack stack) { return "coal".equals(stack.item) ? 1600 : 0; }
         Stack remainder(Stack stack) { return create("", 0); }
         void drop(Stack stack) { fail("unexpected spill"); }
-        double heat(Stack stack, long now) { return cooled(stack.degrees, stack.time, now); }
-        void heat(Stack stack, double value, long now) { stack.degrees = value; stack.time = now; }
+        double heat(Stack stack, long now) { return cooled(stack.degrees, stack.time, now, maximum(stack)); }
+        int maximum(Stack stack) { return stack.maximum == 0 ? PortSettings.active.maximum(stack.item) : stack.maximum; }
+        void heat(Stack stack, double value, long now) {
+            stack.maximum = PortSettings.active.maximum(stack.item);
+            stack.degrees = Math.min(stack.maximum, value);
+            stack.time = now;
+        }
+        void copyHeat(Stack source, Stack target, long now) {
+            target.maximum = maximum(source);
+            target.degrees = heat(source, now);
+            target.time = now;
+        }
         int worked(Stack stack) { return stack.steps; }
         void worked(Stack stack, int steps) { stack.steps = steps; }
     };

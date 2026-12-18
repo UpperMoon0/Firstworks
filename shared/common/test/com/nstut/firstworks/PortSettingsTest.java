@@ -29,6 +29,18 @@ public class PortSettingsTest {
         assertFalse(settings.changeVanilla("furnace"));
     }
 
+    @Test public void overridesAffectBothMaximumAndCoolingRate() {
+        Properties p = new Properties();
+        PortSettings defaults = new PortSettings(p);
+        assertEquals(1250, defaults.maximum("minecraft:iron_ingot"));
+        assertEquals(1100, defaults.maximum(HeatData.INGOT));
+        p.setProperty("itemMaxHeatCelsius", "test:metal=100,test:metal=2000");
+        PortSettings custom = new PortSettings(p);
+        assertEquals(1000, custom.maximum("minecraft:iron_ingot"));
+        assertEquals(1010, HeatInventory.cooled(2500, 0, 1800, custom.maximum("test:metal")), .001);
+        assertEquals(20, HeatInventory.cooled(Double.NaN, 0, 0, 1000), 0);
+    }
+
     @Test public void invalidValuesCannotDisableSafeguards() {
         for (String entry : new String[]{"rainFillAmount=0", "charcoalMinLogs=65", "charcoalMaxLogs=257",
                 "rainFillsBarrels=maybe", "stationCoolingRate=NaN", "plantFibreHandChance=Infinity",

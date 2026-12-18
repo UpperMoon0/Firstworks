@@ -23,6 +23,11 @@ final class RecipeProgression {
                     .entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
                     .forEach(entry -> profiles.read(entry.getKey().toString(), entry.getValue()::openAsReader));
             AnimalProfiles.active = profiles;
+            CoolingProfiles cooling = new CoolingProfiles();
+            resources.listResources(CoolingProfiles.PATH, id -> id.getPath().endsWith(".json"))
+                    .entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
+                    .forEach(entry -> cooling.read(entry.getKey().toString(), entry.getValue()::openAsReader));
+            CoolingProfiles.active = cooling;
             List<Recipe<?>> result = new ArrayList<>();
             for (Recipe<?> recipe : manager.getRecipes()) {
                 ResourceLocation id = recipe.getId();

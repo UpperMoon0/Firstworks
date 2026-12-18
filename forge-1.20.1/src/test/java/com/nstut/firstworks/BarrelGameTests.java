@@ -694,7 +694,8 @@ public final class BarrelGameTests {
                     at.getX() + .5, at.getY() + (solid ? 1 : .4), at.getZ() + .5, stack);
             DroppedHeat.observe(drop);
             DroppedHeat.observe(drop);
-            helper.assertTrue(Math.abs(HotItems.heat(drop.getItem(), now) - 497) < .001, "cooling mismatch " + medium);
+            double expected = medium == net.minecraft.world.level.block.Blocks.WATER ? 495.5 : 497;
+            helper.assertTrue(Math.abs(HotItems.heat(drop.getItem(), now) - expected) < .001, "cooling mismatch " + medium);
             HotItems.heat(drop.getItem(), 21, now - 1);
             DroppedHeat.observe(drop);
             helper.assertTrue(!HotItems.hasHeat(drop.getItem()), "expired heat retained " + medium);

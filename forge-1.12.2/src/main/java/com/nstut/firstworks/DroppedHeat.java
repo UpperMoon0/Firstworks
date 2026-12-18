@@ -42,29 +42,35 @@ public final class DroppedHeat {
         double previous = HotItems.heat(item.getItem(), now - 1);
         BlockPos pos = new BlockPos(item.posX, item.posY, item.posZ);
         if (!level.isBlockLoaded(pos)) return true;
-        double multiplier = Exposure.multiplier(quenched(item, level, pos), level.getBiome(pos).getDefaultTemperature());
-        double value = Exposure.cool(previous, multiplier);
+        double value = medium(item, level, pos).cool(previous, level.getBiome(pos).getDefaultTemperature(), HotItems.maximum(item.getItem()));
         net.minecraft.item.ItemStack updated = item.getItem().copy();
         if (value <= 20) HotItems.clear(updated);
-        else HotItems.heat(updated, value, now);
+        else HotItems.heat(updated, value, now, HotItems.maximum(item.getItem()));
         item.setItem(updated);
         return value > 20;
     }
 
-    private static boolean quenched(EntityItem item, World level, BlockPos pos) {
+    private static CoolingProfiles.Profile medium(EntityItem item, World level, BlockPos pos) {
         IBlockState state = level.getBlockState(pos);
         Block block = state.getBlock();
         double y = item.posY - pos.getY();
+        CoolingProfiles profiles = CoolingProfiles.active;
         if ((block == Blocks.WATER || block == Blocks.FLOWING_WATER)
-                && y < 1 - BlockLiquid.getLiquidHeightPercent(state.getValue(BlockLiquid.LEVEL))) return true;
+                && y < 1 - BlockLiquid.getLiquidHeightPercent(state.getValue(BlockLiquid.LEVEL))) return profiles.medium(CoolingProfiles.WATER);
+        if (block == Blocks.LAVA || block == Blocks.FLOWING_LAVA) return profiles.medium(CoolingProfiles.AIR);
         if (block == Blocks.CAULDRON) {
-            return Exposure.submerged(item.posX - pos.getX(), y, item.posZ - pos.getZ(),
-                    item.getEntityBoundingBox().maxY - pos.getY(), state.getValue(BlockCauldron.LEVEL));
+            if (Exposure.submerged(item.posX - pos.getX(), y, item.posZ - pos.getZ(),
+                    item.getEntityBoundingBox().maxY - pos.getY(), state.getValue(BlockCauldron.LEVEL)))
+                return profiles.medium(CoolingProfiles.WATER);
+            return profiles.medium(CoolingProfiles.AIR);
         }
-        if (block == Blocks.SNOW_LAYER && y <= state.getValue(BlockSnow.LAYERS) / 8.0) return true;
-        if (y >= .0001) return false;
+        if (block == Blocks.SNOW_LAYER && y <= state.getValue(BlockSnow.LAYERS) / 8.0) return profiles.medium(CoolingProfiles.SNOW);
+        if (y >= .0001) return profiles.medium(CoolingProfiles.AIR);
         Block support = level.getBlockState(pos.down()).getBlock();
-        return support == Blocks.ICE || support == Blocks.PACKED_ICE || support == Blocks.FROSTED_ICE
-                || support == Blocks.SNOW || support == Blocks.SNOW_LAYER;
+        if (support == Blocks.ICE || support == Blocks.PACKED_ICE || support == Blocks.FROSTED_ICE)
+            return profiles.medium(CoolingProfiles.ICE);
+        if (support == Blocks.SNOW || support == Blocks.SNOW_LAYER)
+            return profiles.medium(CoolingProfiles.SNOW);
+        return profiles.medium(CoolingProfiles.AIR);
     }
 }

@@ -39,6 +39,11 @@ final class PortSettings {
     final int bellowsDecayTicks;
     final int bellowsCooldownTicks;
     final int bellowsFoodCost;
+    private static final String MAXIMA = "minecraft:copper_ingot=1100,firstworks:cast_copper_billet=1100,"
+            + "firstworks:annealed_copper_billet=1100,minecraft:iron_ingot=1250,minecraft:gold_ingot=1000";
+    private final java.util.Map<String, Integer> itemMaxima = new java.util.HashMap<>();
+    private final int defaultMaximum;
+    final boolean enableAmbientCooling;
     final boolean requireHeatProtection;
     final int hotHandlingThresholdCelsius;
 
@@ -83,9 +88,28 @@ final class PortSettings {
         bellowsDecayTicks = integer(p, "bellowsDecayTicks", 300, 1, 1200);
         bellowsCooldownTicks = integer(p, "bellowsCooldownTicks", 20, 1, 1200);
         bellowsFoodCost = integer(p, "bellowsFoodCost", 1, 1, 20);
+        defaultMaximum = integer(p, "defaultMaxHeatCelsius", 1000, 21, 5000);
+        String entries = p.getProperty("itemMaxHeatCelsius", MAXIMA).trim();
+        if (!entries.isEmpty()) {
+            for (String entry : entries.split(",", -1)) {
+                String[] pair = entry.split("=", -1);
+                if (pair.length != 2 || !pair[0].trim().matches("([a-z0-9_.-]+:)?[a-z0-9_./-]+"))
+                    throw new IllegalArgumentException(entry);
+                int limit = Integer.parseInt(pair[1].trim());
+                if (limit < 21 || limit > 5000) throw new IllegalArgumentException(entry);
+                itemMaxima.put(pair[0].trim(), limit);
+            }
+        }
+        enableAmbientCooling = flag(p, "enableAmbientCooling", true);
         requireHeatProtection = flag(p, "requireHeatProtection", true);
         hotHandlingThresholdCelsius = integer(p, "hotHandlingThresholdCelsius", 500, 21, 5000);
         if (charcoalMinLogs > charcoalMaxLogs) throw new IllegalArgumentException("charcoalMinLogs > charcoalMaxLogs");
+    }
+
+    int maximum(String item) {
+        // Legacy copper ingots use a Firstworks registry ID.
+        if (item.equals("firstworks:copper_ingot") && !itemMaxima.containsKey(item)) item = "minecraft:copper_ingot";
+        return itemMaxima.getOrDefault(item, defaultMaximum);
     }
 
     // Only called for vanilla recipe IDs in the generated replacement and removal tables.

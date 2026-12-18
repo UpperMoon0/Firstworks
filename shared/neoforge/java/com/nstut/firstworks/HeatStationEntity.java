@@ -45,6 +45,10 @@ public final class HeatStationEntity extends BlockEntity {
         int duration(ItemStack stack) { return stack.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING, level.fuelValues()); }
         ItemStack remainder(ItemStack stack) { return stack.getItem().getCraftingRemainder() == null ? ItemStack.EMPTY : stack.getItem().getCraftingRemainder().create(); }
         void drop(ItemStack stack) { Block.popResource(level, worldPosition, stack); }
+        int maximum(ItemStack stack) { return HotItems.maximum(stack); }
+        void copyHeat(ItemStack source, ItemStack target, long now) {
+            HotItems.heat(target, heat(source, now), now, maximum(source));
+        }
         double heat(ItemStack stack, long now) { return HotItems.heat(stack, now); }
         void heat(ItemStack stack, double value, long now) { HotItems.heat(stack, value, now); }
         int worked(ItemStack stack) {

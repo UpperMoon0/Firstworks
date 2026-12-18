@@ -23,6 +23,11 @@ final class RecipeProgression {
                     .forEach(id -> profiles.read(id.toString(), () -> new java.io.InputStreamReader(
                             resources.getResource(id).getInputStream(), java.nio.charset.StandardCharsets.UTF_8)));
             AnimalProfiles.active = profiles;
+            CoolingProfiles cooling = new CoolingProfiles();
+            resources.listResources(CoolingProfiles.PATH, path -> path.endsWith(".json")).stream().sorted()
+                    .forEach(id -> cooling.read(id.toString(), () -> new java.io.InputStreamReader(
+                            resources.getResource(id).getInputStream(), java.nio.charset.StandardCharsets.UTF_8)));
+            CoolingProfiles.active = cooling;
             List<IRecipe<?>> result = new ArrayList<>();
             for (IRecipe<?> recipe : manager.getRecipes()) {
                 ResourceLocation id = recipe.getId();

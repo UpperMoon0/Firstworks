@@ -199,8 +199,14 @@ Pack makers can add compatible planks and slabs to the Forge 1.16.5 item tags `f
 
 Copy [firstworks.properties](firstworks.properties) into the instance config directory and restart. Use matching files on server and client. The ports read this file once on startup. The reference 1.21.1 mod retains its own config format. A malformed value rejects the file as a whole and logs a warning. Defaults remain active.
 
-The 30 options cover animal leather and bones, tool bindings, textile, masonry, grain and copper progression, barrel rainfall, charcoal mound size and yield, fibre gathering, quern work, furnace temperature and rates, bellows, kiln timing and hot handling. The tool master switch governs both tier switches. Lowering the maximum mound size limits new charges and preserves active charges. The assisted heat ceiling cannot fall below the base temperature.
+The 33 options cover animal leather and bones, tool bindings, textile, masonry, grain and copper progression, barrel rainfall, charcoal mound size and yield, fibre gathering, quern work, furnace temperature and rates, bellows, kiln timing and hot handling. The tool master switch governs both tier switches. Lowering the maximum mound size limits new charges and preserves active charges. The assisted heat ceiling cannot fall below the base temperature.
 
 ### Animal material overrides
 
 On 1.16.5 and later, use `data/<namespace>/firstworks/animal_materials/<name>.json` in a data pack. Forge 1.12.2 reads `config/firstworks/animal_materials/<name>.json` at startup. The [test profile](../shared/neoforge/testResources/data/firstworks/firstworks/animal_materials/pig.json) shows both ranges. Either range can be omitted to keep the default tag behavior. Set min and max to zero and looting_bonus to zero to suppress that material from the profile. An omitted looting_bonus defaults to one. Config switches and exclusion tags take precedence. Forge 1.12.2 uses its generated entity lists and matches the Firstworks hide directly.
+
+### Cooling on the five ports
+
+Set defaultMaxHeatCelsius and the comma-separated itemMaxHeatCelsius overrides in firstworks.properties. The last matching entry wins. On older versions, a Firstworks copper ingot uses the vanilla copper entry unless explicitly overridden. A forged product inherits its source metal's maximum. The default cooling time is 3,600 ticks from maximum to ambient.
+
+Dropped workpieces use profiles from `data/<namespace>/firstworks/cooling_profiles/<name>.json`, or `config/firstworks/cooling_profiles/<name>.json` on 1.12.2. Set medium to air, firstworks:snow, firstworks:ice or a fluid tag. The 1.12.2 adapter recognizes minecraft:water directly and lacks arbitrary fluid tags. Multiplier accepts 0.01 through 100 and endpoint accepts 20 through 5,000 degrees Celsius. Higher priority wins, followed by ascending resource ID. Lava always falls back to air. Inventory transitions and treatment recipes still need work.

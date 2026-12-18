@@ -22,18 +22,31 @@ final class HotItems {
     static void clear(ItemStack stack) {
         stack.getTag().remove("FirstworksCelsius");
         stack.getTag().remove("FirstworksHeated");
+        stack.getTag().remove("FirstworksMaximum");
         if (stack.getTag().isEmpty()) stack.setTag(null);
+    }
+
+    static int maximum(ItemStack stack) {
+        int saved = hasHeat(stack) ? stack.getTag().getInt("FirstworksMaximum") : 0;
+        return saved > 20 && saved <= 5000 ? saved : PortSettings.active.maximum(WorkshopItems.INSTANCE.id(stack));
     }
 
     static double heat(ItemStack stack, long now) {
         if (stack.isEmpty()) return 20;
         CompoundNBT tag = stack.getTag();
-        return tag == null ? 20 : HeatInventory.cooled(tag.getDouble("FirstworksCelsius"), tag.getLong("FirstworksHeated"), now);
+        return tag == null ? 20 : HeatInventory.cooled(tag.getDouble("FirstworksCelsius"), tag.getLong("FirstworksHeated"), now, maximum(stack));
     }
     static void heat(ItemStack stack, double value, long now) {
+        heat(stack, value, now, PortSettings.active.maximum(WorkshopItems.INSTANCE.id(stack)));
+    }
+
+    static void heat(ItemStack stack, double value, long now, int maximum) {
+        if (stack.isEmpty() || !Double.isFinite(value)) return;
+        double actual = Math.max(20, Math.min(maximum, value));
         CompoundNBT tag = stack.getOrCreateTag();
-        tag.putDouble("FirstworksCelsius", value);
+        tag.putDouble("FirstworksCelsius", actual);
         tag.putLong("FirstworksHeated", now);
+        tag.putInt("FirstworksMaximum", maximum);
     }
 
     private static boolean tongs(ItemStack stack) {

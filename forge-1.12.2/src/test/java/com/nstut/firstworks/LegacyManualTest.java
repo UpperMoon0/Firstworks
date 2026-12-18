@@ -37,7 +37,7 @@ public class LegacyManualTest {
         restored.readFromNBT(original.writeToNBT(new NBTTagCompound()));
         assertEquals("sample", restored.slots.input.getDisplayName());
         assertEquals(2, restored.slots.worked(restored.slots.input));
-        assertEquals(570, restored.slots.heat(restored.slots.input, 200), 0.001);
+        assertEquals(600 - (1250 - 20) * 100 / 3600.0, restored.slots.heat(restored.slots.input, 200), 0.001);
         assertEquals(20000, restored.slots.burn);
         assertSame(Items.BUCKET, restored.slots.fuel.getItem());
         assertSame(Items.BRICK, restored.slots.mold.getItem());

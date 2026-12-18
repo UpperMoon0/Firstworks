@@ -16,7 +16,7 @@ public class ExposureTest {
         assertEquals(2, Exposure.multiplier(false, -1), 0);
         assertEquals(.5, Exposure.multiplier(false, 2), 0);
         assertEquals(1, Exposure.multiplier(false, Double.NaN), 0);
-        assertEquals(497, Exposure.cool(500, Exposure.multiplier(true, -1)), 0);
-        assertEquals(20, Exposure.cool(21, 10), 0);
+        assertEquals(497, Exposure.cool(500, Exposure.multiplier(true, -1), 1100), 0);
+        assertEquals(20, Exposure.cool(21, 10, 1100), 0);
     }
 }

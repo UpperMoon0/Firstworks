@@ -28,18 +28,31 @@ final class HotItems {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
             tag.remove("FirstworksCelsius");
             tag.remove("FirstworksHeated");
+            tag.remove("FirstworksMaximum");
         });
+    }
+
+    static int maximum(ItemStack stack) {
+        int saved = hasHeat(stack) ? stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getIntOr("FirstworksMaximum", 0) : 0;
+        return saved > 20 && saved <= 5000 ? saved : PortSettings.active.maximum(WorkshopItems.INSTANCE.id(stack));
     }
 
     static double heat(ItemStack stack, long now) {
         if (stack.isEmpty()) return 20;
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return tag == null ? 20 : HeatInventory.cooled(tag.getDoubleOr("FirstworksCelsius", 20), tag.getLongOr("FirstworksHeated", now), now);
+        return tag == null ? 20 : HeatInventory.cooled(tag.getDoubleOr("FirstworksCelsius", 20), tag.getLongOr("FirstworksHeated", now), now, maximum(stack));
     }
     static void heat(ItemStack stack, double value, long now) {
+        heat(stack, value, now, PortSettings.active.maximum(WorkshopItems.INSTANCE.id(stack)));
+    }
+
+    static void heat(ItemStack stack, double value, long now, int maximum) {
+        if (stack.isEmpty() || !Double.isFinite(value)) return;
+        double actual = Math.max(20, Math.min(maximum, value));
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
-            tag.putDouble("FirstworksCelsius", value);
+            tag.putDouble("FirstworksCelsius", actual);
             tag.putLong("FirstworksHeated", now);
+            tag.putInt("FirstworksMaximum", maximum);
         });
     }
 

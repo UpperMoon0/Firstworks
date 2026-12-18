@@ -42,6 +42,15 @@ public final class Firstworks {
                 profiles.read(file.getName(), () -> java.nio.file.Files.newBufferedReader(file.toPath()));
         }
         AnimalProfiles.active = profiles;
+        CoolingProfiles cooling = new CoolingProfiles();
+        java.io.File coolingDirectory = new java.io.File(event.getModConfigurationDirectory(), CoolingProfiles.PATH);
+        java.io.File[] coolingFiles = coolingDirectory.listFiles(file -> file.isFile() && file.getName().endsWith(".json"));
+        if (coolingFiles != null) {
+            java.util.Arrays.sort(coolingFiles);
+            for (java.io.File file : coolingFiles)
+                cooling.read(file.getName(), () -> java.nio.file.Files.newBufferedReader(file.toPath()));
+        }
+        CoolingProfiles.active = cooling;
         ScriptHooks.enabled = net.minecraftforge.fml.common.Loader.isModLoaded("kubejs");
         HeldWork.register();
         LegacyProcesses.active = new LegacyProcesses(new java.io.File(event.getModConfigurationDirectory(), "firstworks/processing"));

@@ -35,6 +35,10 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
         int duration(ItemStack stack) { return net.minecraft.tileentity.TileEntityFurnace.getItemBurnTime(stack); }
         ItemStack remainder(ItemStack stack) { return stack.getItem().getContainerItem(stack); }
         void drop(ItemStack stack) { net.minecraft.block.Block.spawnAsEntity(world, pos, stack); }
+        int maximum(ItemStack stack) { return HotItems.maximum(stack); }
+        void copyHeat(ItemStack source, ItemStack target, long now) {
+            HotItems.heat(target, heat(source, now), now, maximum(source));
+        }
         double heat(ItemStack stack, long now) { return HotItems.heat(stack, now); }
         void heat(ItemStack stack, double value, long now) { HotItems.heat(stack, value, now); }
         int worked(ItemStack stack) {

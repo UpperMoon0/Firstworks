@@ -16,9 +16,7 @@ final class AnimalProfiles {
     static volatile AnimalProfiles active = new AnimalProfiles();
     private final Map<String, Profile> profiles = new HashMap<>();
 
-    interface Source { Reader open() throws IOException; }
-
-    void read(String name, Source source) {
+    void read(String name, ProfileSource source) {
         try (Reader reader = source.open()) {
             JsonObject json = GSON.fromJson(reader, JsonObject.class);
             String id = json.get("entity").getAsString();
