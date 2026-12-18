@@ -47,6 +47,13 @@ public final class ViewerSmoke {
             if (!survival.isDone()) return;
             survival.join();
             try {
+                net.minecraft.item.ItemStack ingot = WorkshopItems.INSTANCE.create(HeatData.INGOT);
+                HotItems.heat(ingot, 560, client.world.getTotalWorldTime(), 1100, 3600);
+                boolean readable = ingot.getTooltip(client.player, net.minecraft.client.util.ITooltipFlag.TooltipFlags.NORMAL)
+                        .stream().map(entry -> entry)
+                        .anyMatch(text -> text.contains("560") && text.contains("Workable") && text.contains("~10s"));
+                if (!readable) throw new AssertionError("Missing translated heat window");
+                System.out.println("FIRSTWORKS_HEAT_TOOLTIP_PASS");
                 java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"), "PASS".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);

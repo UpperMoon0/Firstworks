@@ -39,4 +39,32 @@ public final class HeldWorkClient {
         if (current != null) ClientPacketDistributor.sendToServer(new HeldWork(current, true, PortSettings.active.loomInputAssistance));
         previous = current;
     }
+
+    @SubscribeEvent public static void tooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
+        if (event.getEntity() == null) return;
+        net.minecraft.world.item.ItemStack stack = event.getItemStack();
+        net.minecraft.world.level.Level level = event.getEntity().level();
+        if (stack.isEmpty() || level == null) return;
+        String id = WorkshopItems.INSTANCE.id(stack);
+        ManualRecipe forge = null;
+        boolean heatable = stack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                net.minecraft.resources.Identifier.parse("firstworks:heatable_items")));
+        for (Object entry : ClientProcesses.recipes) {
+            if (!(entry instanceof ProcessRecipe)) continue;
+            ProcessRecipe recipe = (ProcessRecipe) entry;
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate == null || candidate.heatTicks <= 0 || !recipe.accepts(id)) continue;
+            heatable = true;
+            if (candidate.preferredTo(forge)) forge = candidate;
+        }
+        if (!heatable && !HotItems.hasHeat(stack)) return;
+        double degrees = HotItems.heat(stack, level.getGameTime());
+        HeatReadout reading = HotItems.readout(stack, forge, degrees);
+        String text = net.minecraft.client.resources.language.I18n.get("heat.firstworks.tooltip", PortSettings.active.heatTemperatureUnit.format(degrees),
+                net.minecraft.client.resources.language.I18n.get("heat.firstworks.status." + reading.state));
+        if (reading.seconds >= 0) text += net.minecraft.client.resources.language.I18n.get("heat.firstworks.window", reading.seconds);
+        net.minecraft.ChatFormatting color = "workable".equals(reading.state) ? net.minecraft.ChatFormatting.GOLD
+                : degrees > 20 ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.GRAY;
+        event.getToolTip().add(net.minecraft.network.chat.Component.literal(text).withStyle(color));
+    }
 }

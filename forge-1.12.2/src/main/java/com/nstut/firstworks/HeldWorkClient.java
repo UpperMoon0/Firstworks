@@ -39,4 +39,23 @@ public final class HeldWorkClient {
         if (current != null) HeldWork.CHANNEL.sendToServer(new HeldWork(current, true, PortSettings.active.loomInputAssistance));
         previous = current;
     }
+
+    @SubscribeEvent public static void tooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+        if (event.getEntityPlayer() == null) return;
+        net.minecraft.item.ItemStack stack = event.getItemStack();
+        net.minecraft.world.World level = event.getEntityPlayer().world;
+        if (stack.isEmpty() || level == null) return;
+        String id = WorkshopItems.INSTANCE.id(stack);
+        ManualRecipe forge = LegacyProcesses.active.select("stone_anvil", id, stack.getCount());
+        boolean heatable = LegacyProcesses.active.capacity(id) > 0;
+        if (!heatable && !HotItems.hasHeat(stack)) return;
+        double degrees = HotItems.heat(stack, level.getTotalWorldTime());
+        HeatReadout reading = HotItems.readout(stack, forge, degrees);
+        String text = net.minecraft.client.resources.I18n.format("heat.firstworks.tooltip", PortSettings.active.heatTemperatureUnit.format(degrees),
+                net.minecraft.client.resources.I18n.format("heat.firstworks.status." + reading.state));
+        if (reading.seconds >= 0) text += net.minecraft.client.resources.I18n.format("heat.firstworks.window", reading.seconds);
+        net.minecraft.util.text.TextFormatting color = "workable".equals(reading.state) ? net.minecraft.util.text.TextFormatting.GOLD
+                : degrees > 20 ? net.minecraft.util.text.TextFormatting.RED : net.minecraft.util.text.TextFormatting.GRAY;
+        event.getToolTip().add(color + text);
+    }
 }

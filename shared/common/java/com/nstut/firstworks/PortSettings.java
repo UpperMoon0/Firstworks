@@ -11,6 +11,7 @@ import java.util.Properties;
 final class PortSettings {
     static volatile PortSettings active = new PortSettings(new Properties());
 
+    final HeatReadout.Unit heatTemperatureUnit;
     final boolean loomInputAssistance;
     final boolean replaceAnimalLeatherDrops;
     final boolean addAnimalBoneDrops;
@@ -61,6 +62,7 @@ final class PortSettings {
     }
 
     PortSettings(Properties p) {
+        heatTemperatureUnit = HeatReadout.Unit.valueOf(p.getProperty("heatTemperatureUnit", "CELSIUS").trim());
         loomInputAssistance = flag(p, "loomInputAssistance", false);
         replaceAnimalLeatherDrops = flag(p, "replaceAnimalLeatherDrops", true);
         addAnimalBoneDrops = flag(p, "addAnimalBoneDrops", true);

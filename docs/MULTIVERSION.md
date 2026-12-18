@@ -209,3 +209,7 @@ On 1.16.5 and later, use `data/<namespace>/firstworks/animal_materials/<name>.js
 Set defaultMaxHeatCelsius and the comma-separated itemMaxHeatCelsius overrides in firstworks.properties. The last matching entry wins. On older versions, a Firstworks copper ingot uses the vanilla copper entry unless explicitly overridden. A forged product inherits its source metal's maximum. The default cooling time is 3,600 ticks from maximum to ambient.
 
 Dropped workpieces use profiles from `data/<namespace>/firstworks/cooling_profiles/<name>.json`, or `config/firstworks/cooling_profiles/<name>.json` on 1.12.2. Set medium to air, firstworks:snow, firstworks:ice or a fluid tag. The 1.12.2 adapter recognizes minecraft:water directly and lacks arbitrary fluid tags. Multiplier accepts 0.01 through 100 and endpoint accepts 20 through 5,000 degrees Celsius. Higher priority wins, followed by ascending resource ID. Lava always falls back to air. Carried heat uses the air profile and checkpoints temperature before player dimension changes. Live portal transfers and custom treatment recipes remain open.
+
+### Heat display
+
+Set `heatTemperatureUnit` in the client’s firstworks.properties to CELSIUS, FAHRENHEIT or KELVIN. Temperatures round down to one tenth of a degree Celsius before conversion. Workable items show the approximate number of seconds before cooling below their recipe threshold. If the active cooling endpoint keeps the metal workable, the countdown is omitted.

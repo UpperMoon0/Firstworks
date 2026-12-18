@@ -42,6 +42,15 @@ public final class HotItems {
         return saved > 20 && saved <= 5000 ? saved : PortSettings.active.maximum(WorkshopItems.INSTANCE.id(stack));
     }
 
+    static HeatReadout readout(ItemStack stack, ManualRecipe forge, double degrees) {
+        NBTTagCompound tag = stack.getTagCompound();
+        double multiplier = tag == null ? 1 : tag.getDouble("FirstworksRate");
+        double endpoint = tag == null ? 20 : tag.getDouble("FirstworksEndpoint");
+        if (multiplier <= 0 || !Double.isFinite(multiplier) || multiplier > 200) multiplier = 1;
+        double rate = hasHeat(stack) ? (maximum(stack) - 20.0) / capacity(stack) * multiplier : 0;
+        return new HeatReadout(WorkshopItems.INSTANCE.id(stack), forge, degrees, rate, Math.max(20, endpoint));
+    }
+
     static double heat(ItemStack stack, long now) {
         if (stack.isEmpty()) return 20;
         NBTTagCompound tag = stack.getTagCompound();

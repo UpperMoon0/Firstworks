@@ -33,6 +33,13 @@ public final class ViewerSmoke {
         if (++ticks > 3600) throw new IllegalStateException("JEI world check timed out");
         if (verified && client.player != null && client.player.tickCount > 40) {
             try {
+                net.minecraft.world.item.ItemStack ingot = WorkshopItems.INSTANCE.create(HeatData.INGOT);
+                HotItems.heat(ingot, 560, client.level.getGameTime(), 1100, 3600);
+                boolean readable = ingot.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(client.level), client.player, net.minecraft.world.item.TooltipFlag.NORMAL)
+                        .stream().map(entry -> entry.getString())
+                        .anyMatch(text -> text.contains("560") && text.contains("Workable") && text.contains("~10s"));
+                if (!readable) throw new AssertionError("Missing translated heat window");
+                System.out.println("FIRSTWORKS_HEAT_TOOLTIP_PASS");
                 java.nio.file.Files.writeString(java.nio.file.Path.of("viewer.result"), "PASS");
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
