@@ -10,6 +10,28 @@ final class BarrelProcess {
 
     int freeSpace() { return CAPACITY - water - tannin - brewed; }
 
+    int amount(boolean output) { return output ? brewed : water + tannin; }
+
+    int transfer(boolean output, boolean solution, boolean insert, int requested, boolean execute) {
+        if (requested <= 0) return 0;
+        int amount;
+        if (insert) {
+            if (output || (solution ? water : tannin) > 0) return 0;
+            amount = Math.min(requested, freeSpace());
+        } else {
+            if (solution != (output || tannin > 0)) return 0;
+            amount = Math.min(requested, amount(output));
+        }
+        if (execute && amount > 0) {
+            int delta = insert ? amount : -amount;
+            if (output) brewed += delta;
+            else if (solution) tannin += delta;
+            else water += delta;
+            progress = 0;
+        }
+        return amount;
+    }
+
     void restoreTannin(int input, int output) {
         tannin = water > 0 ? 0 : Math.max(0, Math.min(input, CAPACITY));
         brewed = Math.max(0, Math.min(output, CAPACITY - water - tannin));

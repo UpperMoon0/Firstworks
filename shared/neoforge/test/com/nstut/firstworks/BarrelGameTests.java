@@ -41,6 +41,7 @@ public final class BarrelGameTests {
             registry.register(id("manual_stations"), BarrelGameTests::stations);
             registry.register(id("tool_materials"), BarrelGameTests::tools);
             registry.register(id("clay_bucket"), BarrelGameTests::clayBucket);
+            registry.register(id("automation"), BarrelGameTests::automation);
             registry.register(id("quench"), BarrelGameTests::quench);
             registry.register(id("hot_pickup"), BarrelGameTests::hotPickup);
             registry.register(id("spindle"), BarrelGameTests::spindle);
@@ -53,7 +54,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -701,5 +702,60 @@ public final class BarrelGameTests {
             helper.assertTrue(!HotItems.hasHeat(drop.getItem()), "expired heat retained " + medium);
         }
         helper.succeed();
+    }
+
+    private static void automation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("barrel")));
+        var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+        var process = barrel.slots.process;
+        if (Boolean.getBoolean("firstworks.testBuckets")) {
+            optionalBuckets(helper, pos, barrel);
+            process.restore(0, 0);
+        }
+        process.restoreTannin(0, 1000);
+        process.progress = 47;
+        var capability = net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK;
+        var at = helper.absolutePos(pos);
+        var level = helper.getLevel();
+        var top = level.getCapability(capability, at, net.minecraft.core.Direction.UP);
+        var bottom = level.getCapability(capability, at, net.minecraft.core.Direction.DOWN);
+        var side = level.getCapability(capability, at, net.minecraft.core.Direction.WEST);
+        var water = net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.WATER);
+        var tannin = net.neoforged.neoforge.transfer.fluid.FluidResource.of(Tannin.source.get());
+        helper.assertTrue(top.size() == 1 && bottom.size() == 1 && side.size() == 2, "wrong exposed tanks");
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(top.insert(0, water, 4000, tx) == 3000, "capacity");
+            helper.assertTrue(bottom.insert(0, water, 1, tx) == 0, "output accepted fluid");
+            helper.assertTrue(bottom.extract(0, tannin, 1000, tx) == 1000, "missing output");
+        }
+        helper.assertTrue(process.progress == 47 && process.water == 0 && process.brewed == 1000, "rollback failed");
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(side.insert(0, water, 4000, tx) == 3000, "side insert");
+            tx.commit();
+        }
+        level.setBlockAndUpdate(at, level.getBlockState(at).setValue(WorkshopBarrel.SEALED, true));
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(side.extract(0, water, 1, tx) == 0 && bottom.extract(0, tannin, 1, tx) == 0, "sealed drain");
+            tx.commit();
+        }
+        helper.assertTrue(process.water == 3000 && process.brewed == 1000 && process.progress == 0, "lost fluid");
+        helper.succeed();
+    }
+
+    private static void optionalBuckets(GameTestHelper helper, BlockPos pos, WorkshopBarrelEntity barrel) {
+        for (String name : new String[]{"woodenbucket:wooden_bucket", "ceramicbucket:ceramic_bucket"}) {
+            var bucket = BuiltInRegistries.ITEM.getValue(Identifier.parse(name));
+            helper.assertTrue(bucket != null && bucket != Items.AIR, "required integration fixture missing " + name);
+            var player = helper.makeMockPlayer(GameType.SURVIVAL);
+            barrel.slots.process.restore(1000, 0);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(bucket));
+            helper.useBlock(pos, player);
+            helper.assertTrue(barrel.slots.process.water == 0, "could not fill " + name);
+            helper.assertTrue(player.getMainHandItem().getItem() == bucket, "lost filled " + name);
+            helper.useBlock(pos, player);
+            helper.assertTrue(barrel.slots.process.water == 1000, "could not empty " + name);
+            helper.assertTrue(player.getInventory().countItem(bucket) == 1, "bucket count changed " + name);
+        }
     }
 }

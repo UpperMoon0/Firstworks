@@ -31,6 +31,21 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickable 
         void consume(ItemStack stack, int amount) { stack.shrink(amount); }
     };
 
+    @Override public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> cap, net.minecraft.util.EnumFacing side) {
+        return cap == net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY
+                || super.hasCapability(cap, side);
+    }
+
+    @Override public <T> T getCapability(net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.util.EnumFacing side) {
+        if (cap == net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY)
+            return net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(new BarrelFluids(this, side));
+        return super.getCapability(cap, side);
+    }
+
+    boolean locked() {
+        return world == null || isInvalid() || world.getBlockState(pos).getValue(WorkshopBarrel.SEALED);
+    }
+
     void interact(EntityPlayer player, ItemStack held, boolean sealed, Consumer<Boolean> lid) {
         Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(world, stack);
         if (sealed) {
@@ -46,7 +61,9 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickable 
         } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET
                 || held.getItem() instanceof ClayBucket || Tannin.isBucket(held)) {
             if (!slots.transferBucket(held, player.isCreative(), give)) return;
-        } else if (!slots.insert(held, player.isCreative())) return;
+        } else if (!net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player,
+                net.minecraft.util.EnumHand.MAIN_HAND, new BarrelFluids(this, null))
+                && !slots.insert(held, player.isCreative())) return;
         slots.process.progress = 0;
         markDirty();
     }

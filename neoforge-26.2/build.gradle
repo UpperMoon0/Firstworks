@@ -11,7 +11,9 @@ neoForge {
         server { server() }
         gameTestServer {
             type = 'gameTestServer'
-            gameDirectory = layout.buildDirectory.dir('gametest-run').get().asFile
+            def buckets = project.hasProperty("testBuckets")
+            gameDirectory = layout.buildDirectory.dir(buckets ? 'bucket-run' : 'gametest-run').get().asFile
+            if (buckets) systemProperty "firstworks.testBuckets", "true"
         }
     }
     mods {

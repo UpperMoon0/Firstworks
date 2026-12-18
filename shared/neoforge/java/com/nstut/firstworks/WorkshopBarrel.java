@@ -44,6 +44,7 @@ final class WorkshopBarrel extends BaseEntityBlock {
         });
         blocks.register(bus);
         types.register(bus);
+        bus.addListener(BarrelFluids::register);
     }
 
     WorkshopBarrel(Properties props) {

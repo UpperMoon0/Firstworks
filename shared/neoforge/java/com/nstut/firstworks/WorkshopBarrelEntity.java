@@ -38,6 +38,13 @@ public final class WorkshopBarrelEntity extends BlockEntity {
         void consume(ItemStack stack, int amount) { stack.shrink(amount); }
     };
 
+    final BarrelFluids.Journal fluidJournal = new BarrelFluids.Journal(this);
+    final BarrelFluids combined = new BarrelFluids(this, null);
+
+    boolean locked() {
+        return level == null || isRemoved() || getBlockState().getValue(WorkshopBarrel.SEALED);
+    }
+
     void interact(Player player, ItemStack held, boolean sealed, Consumer<Boolean> lid) {
         Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
         if (sealed) {
@@ -53,7 +60,9 @@ public final class WorkshopBarrelEntity extends BlockEntity {
         } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET
                 || held.getItem() instanceof ClayBucket || Tannin.isBucket(held)) {
             if (!slots.transferBucket(held, player.hasInfiniteMaterials(), give)) return;
-        } else if (!slots.insert(held, player.hasInfiniteMaterials())) return;
+        } else if (!net.neoforged.neoforge.transfer.fluid.FluidUtil.interactWithFluidHandler(player,
+                net.minecraft.world.InteractionHand.MAIN_HAND, worldPosition, combined)
+                && !slots.insert(held, player.hasInfiniteMaterials())) return;
         slots.process.progress = 0;
         setChanged();
     }

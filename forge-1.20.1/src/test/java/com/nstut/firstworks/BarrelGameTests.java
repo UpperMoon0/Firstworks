@@ -671,4 +671,51 @@ public final class BarrelGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void automation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("barrel")));
+        var barrel = (WorkshopBarrelEntity) helper.getBlockEntity(pos);
+        var process = barrel.slots.process;
+        if (Boolean.getBoolean("firstworks.testBuckets")) {
+            optionalBuckets(helper, pos, barrel);
+            process.restore(0, 0);
+        }
+        process.restoreTannin(0, 1000);
+        process.progress = 47;
+        var capability = net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER;
+        var top = barrel.getCapability(capability, net.minecraft.core.Direction.UP).orElseThrow(AssertionError::new);
+        var bottom = barrel.getCapability(capability, net.minecraft.core.Direction.DOWN).orElseThrow(AssertionError::new);
+        var side = barrel.getCapability(capability, net.minecraft.core.Direction.WEST).orElseThrow(AssertionError::new);
+        var water = new net.minecraftforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 4000);
+        var simulate = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
+        var execute = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        helper.assertTrue(top.getTanks() == 1 && bottom.getTanks() == 1 && side.getTanks() == 2, "wrong tanks");
+        helper.assertTrue(top.fill(water, simulate) == 3000 && bottom.fill(water, execute) == 0, "wrong capacity");
+        helper.assertTrue(bottom.drain(1000, simulate).getFluid() == Tannin.source.get(), "missing output");
+        helper.assertTrue(process.progress == 47 && process.water == 0 && process.brewed == 1000, "simulation changed tanks");
+        helper.assertTrue(side.fill(water, execute) == 3000, "side insert");
+        var at = helper.absolutePos(pos);
+        helper.getLevel().setBlockAndUpdate(at, barrel.getBlockState().setValue(WorkshopBarrel.SEALED, true));
+        helper.assertTrue(side.drain(1, execute).isEmpty() && bottom.drain(1, execute).isEmpty(), "sealed drain");
+        helper.assertTrue(process.water == 3000 && process.brewed == 1000 && process.progress == 0, "lost fluid");
+        helper.succeed();
+    }
+
+    private static void optionalBuckets(GameTestHelper helper, BlockPos pos, WorkshopBarrelEntity barrel) {
+        for (String name : new String[]{"woodenbucket:wooden_bucket", "ceramicbucket:ceramic_bucket"}) {
+            var bucket = BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(name));
+            helper.assertTrue(bucket != null && bucket != Items.AIR, "required integration fixture missing " + name);
+            var player = helper.makeMockSurvivalPlayer();
+            barrel.slots.process.restore(1000, 0);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(bucket));
+            helper.useBlock(pos, player);
+            helper.assertTrue(barrel.slots.process.water == 0, "could not fill " + name);
+            helper.assertTrue(player.getMainHandItem().getItem() == bucket, "lost filled " + name);
+            helper.useBlock(pos, player);
+            helper.assertTrue(barrel.slots.process.water == 1000, "could not empty " + name);
+            helper.assertTrue(player.getInventory().countItem(bucket) == 1, "bucket count changed " + name);
+        }
+    }
 }

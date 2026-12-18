@@ -16,6 +16,7 @@ minecraft {
         server {}
         gameTestServer {
             workingDirectory project.file("build/gametest-run")
+            if (project.hasProperty("testBuckets")) property 'firstworks.testBuckets', 'true'
             property 'forge.enabledGameTestNamespaces', 'firstworks'
             mods { firstworks { source sourceSets.test } }
         }
@@ -30,5 +31,14 @@ processTestResources {
     from('../src/test/resources/data/firstworks/structure') {
         include 'empty.nbt'
         into 'data/firstworks/structures'
+    }
+}
+
+if (project.hasProperty("testBuckets")) {
+    repositories { flatDir { dirs layout.buildDirectory.dir("bucket-libs") } }
+    dependencies {
+        runtimeOnly fg.deobf("local:bucketlib:1.20.1-2.3.8.0")
+        runtimeOnly fg.deobf("local:woodenbucket:1.20.1-2.1.2.0")
+        runtimeOnly fg.deobf("local:ceramicbucket:1.20.1-4.1.1.0")
     }
 }

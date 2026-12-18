@@ -1,5 +1,9 @@
 package com.nstut.firstworks;
 
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraft.util.Direction;
+
 import java.util.function.Consumer;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
@@ -36,6 +40,24 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickableT
         void consume(ItemStack stack, int amount) { stack.shrink(amount); }
     };
 
+    boolean locked() {
+        return level == null || isRemoved() || getBlockState().getValue(WorkshopBarrel.SEALED);
+    }
+
+    private final java.util.Map<Direction, LazyOptional<BarrelFluids>> fluids = new java.util.HashMap<>();
+
+    @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+        if (cap == net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY && !isRemoved())
+            return fluids.computeIfAbsent(side, face -> LazyOptional.of(() -> new BarrelFluids(this, face))).cast();
+        return super.getCapability(cap, side);
+    }
+
+    @Override public void invalidateCaps() {
+        super.invalidateCaps();
+        fluids.values().forEach(LazyOptional::invalidate);
+        fluids.clear();
+    }
+
     void interact(PlayerEntity player, ItemStack held, boolean sealed, Consumer<Boolean> lid) {
         Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(level, stack);
         if (sealed) {
@@ -51,7 +73,9 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickableT
         } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET
                 || held.getItem() instanceof ClayBucket || Tannin.isBucket(held)) {
             if (!slots.transferBucket(held, player.isCreative(), give)) return;
-        } else if (!slots.insert(held, player.isCreative())) return;
+        } else if (!net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player,
+                net.minecraft.util.Hand.MAIN_HAND, new BarrelFluids(this, null))
+                && !slots.insert(held, player.isCreative())) return;
         slots.process.progress = 0;
         setChanged();
     }
