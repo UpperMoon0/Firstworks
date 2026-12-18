@@ -1,24 +1,55 @@
 package com.nstut.firstworks;
 
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.FlintAndSteelItem;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.function.Supplier;
+
 @Mod("firstworks")
 public final class Firstworks {
     public Firstworks() {
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, "firstworks");
-        java.util.function.Supplier<Item> fibre = items.register("retted_fibre", () -> new Item(new Item.Properties()));
-        java.util.function.Supplier<Item> twine = items.register("twine", () -> new Item(new Item.Properties()));
+        Supplier<Item> plant = items.register("plant_fibre", () -> new Item(new Item.Properties()));
+        Supplier<Item> flint = items.register("flint_knife", () -> new Item(new Item.Properties().durability(150)));
+        Supplier<Item> bone = items.register("bone_knife", () -> new Item(new Item.Properties().durability(250)));
+        items.register("primitive_tongs", () -> new Item(new Item.Properties().durability(64)));
+        items.register("fire_starter", () -> new FlintAndSteelItem(new Item.Properties().durability(4)));
+        Supplier<Item> fibre = items.register("retted_fibre", () -> new Item(new Item.Properties()));
+        Supplier<Item> twine = items.register("twine", () -> new Item(new Item.Properties()));
         items.register("hand_spindle", () -> new HandSpindle(fibre, twine));
         for (String id : Materials.IDS) {
-            if (id.equals("retted_fibre") || id.equals("twine")) {
+            if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
             }
             items.register(id, () -> new Item(new Item.Properties()));
         }
         items.register(FMLJavaModLoadingContext.get().getModEventBus());
+
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent event) -> {
+            if (event.isCanceled() || !(event.getWorld() instanceof ServerWorld)
+                    || event.getPlayer().isCreative()) return;
+            ServerWorld level = (ServerWorld) event.getWorld();
+            Block block = event.getState().getBlock();
+            int amount;
+            if (block == Blocks.TALL_GRASS || block == Blocks.LARGE_FERN) amount = 2;
+            else if (block == Blocks.GRASS || block == Blocks.FERN) amount = 1;
+            else return;
+            ItemStack held = event.getPlayer().getMainHandItem();
+            boolean knife = held.getItem() == bone.get() || held.getItem() == flint.get();
+            if (!FibreHarvest.succeeds(knife, level.getRandom()::nextDouble)) return;
+            Block.popResource(level, event.getPos(), new ItemStack(plant.get(), amount));
+            if (knife) held.hurtAndBreak(1, event.getPlayer(), p -> p.broadcastBreakEvent(net.minecraft.util.Hand.MAIN_HAND));
+        });
     }
 }

@@ -7,7 +7,7 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
-from port import MATERIALS, RECIPES
+from port import MATERIALS, RECIPES, TOOLS
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "neoforge-1.21.1"
@@ -41,10 +41,11 @@ def check_jar(path, target, release):
                 if value not in meta or "${" in meta:
                     raise ValueError(f"Invalid metadata for {target}: expected {value}")
         assets = "assets/firstworks"
-        for name in [*MATERIALS, "hand_spindle"]:
+        for name in [*MATERIALS, *TOOLS, "hand_spindle"]:
             json.loads(jar.read(f"{assets}/models/item/{name}.json"))
-            if name in MATERIALS:
-                jar.getinfo(f"{assets}/textures/item/{name}.png")
+            if name in MATERIALS or name in TOOLS:
+                sprite = "primitive_tongs_wood" if name == "primitive_tongs" else name
+                jar.getinfo(f"{assets}/textures/item/{sprite}.png")
             if modern:
                 item = json.loads(jar.read(f"{assets}/items/{name}.json"))
                 if item["model"]["model"] != f"firstworks:item/{name}":
@@ -55,12 +56,15 @@ def check_jar(path, target, release):
         jar.getinfo("com/nstut/firstworks/HandSpindle.class")
         directory = "assets/firstworks/recipes" if old else (
             "data/firstworks/recipe" if modern else "data/firstworks/recipes")
-        for name in (*RECIPES, "rope_from_twine", "hand_spindle_from_crude_cordage"):
+        for name in (*RECIPES, "rope_from_twine", "hand_spindle_from_crude_cordage",
+                     "fire_starter_from_crude_cordage", "flint_knife_from_crude_cordage",
+                     "bone_knife_from_crude_cordage"):
             recipe = json.loads(jar.read(f"{directory}/{name}.json"))
             output = recipe["result"]["id" if modern else "item"]
             if output != "firstworks:" + name.split("_from_")[0]:
                 raise ValueError(output)
-            for ingredient in recipe["ingredients"]:
+            inputs = recipe["key"].values() if "pattern" in recipe else recipe["ingredients"]
+            for ingredient in inputs:
                 item = ingredient if modern else ingredient["item"]
                 if not isinstance(item, str) or (
                     item.startswith("firstworks:") and item.split(":")[1] not in MATERIALS

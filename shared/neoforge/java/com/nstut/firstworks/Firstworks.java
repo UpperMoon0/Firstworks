@@ -1,23 +1,54 @@
 package com.nstut.firstworks;
 
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.FlintAndSteelItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Supplier;
 
 @Mod("firstworks")
 public final class Firstworks {
     public Firstworks(IEventBus bus) {
         DeferredRegister.Items items = DeferredRegister.createItems("firstworks");
-        java.util.function.Supplier<Item> fibre = items.registerSimpleItem("retted_fibre");
-        java.util.function.Supplier<Item> twine = items.registerSimpleItem("twine");
+        Supplier<Item> plant = items.registerItem("plant_fibre", props -> new Item(props));
+        Supplier<Item> flint = items.registerItem("flint_knife", props -> new Item(props.durability(150)));
+        Supplier<Item> bone = items.registerItem("bone_knife", props -> new Item(props.durability(250)));
+        items.registerItem("primitive_tongs", props -> new Item(props.durability(64)));
+        items.registerItem("fire_starter", props -> new FlintAndSteelItem(props.durability(4)));
+        Supplier<Item> fibre = items.registerSimpleItem("retted_fibre");
+        Supplier<Item> twine = items.registerSimpleItem("twine");
         items.registerItem("hand_spindle", props -> new HandSpindle(props, fibre, twine));
         for (String id : Materials.IDS) {
-            if (id.equals("retted_fibre") || id.equals("twine")) {
+            if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
             }
             items.registerSimpleItem(id);
         }
         items.register(bus);
+
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BreakBlockEvent event) -> {
+            if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel)
+                    || event.getPlayer().hasInfiniteMaterials()) return;
+            ServerLevel level = (ServerLevel) event.getLevel();
+            Block block = event.getState().getBlock();
+            int amount;
+            if (block == Blocks.TALL_GRASS || block == Blocks.LARGE_FERN) amount = 2;
+            else if (block == Blocks.SHORT_GRASS || block == Blocks.FERN) amount = 1;
+            else return;
+            ItemStack held = event.getPlayer().getMainHandItem();
+            boolean knife = held.getItem() == bone.get() || held.getItem() == flint.get();
+            if (!FibreHarvest.succeeds(knife, level.getRandom()::nextDouble)) return;
+            Block.popResource(level, event.getPos(), new ItemStack(plant.get(), amount));
+            if (knife) held.hurtAndBreak(1, event.getPlayer(), net.minecraft.world.InteractionHand.MAIN_HAND);
+        });
     }
 }

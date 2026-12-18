@@ -13,7 +13,8 @@ copper_fasteners charcoal_powder raw_ochre ground_ochre flour dough resin
 hafting_compound grog refractory_clay unfired_refractory_brick refractory_brick
 heavy_leather cast_copper_billet annealed_copper_billet crushed_eggshells lime plaster
 """.split()
-RECIPES = ("crude_cordage", "hafting_compound", "refractory_clay", "rope", "hand_spindle")
+TOOLS = ("fire_starter", "bone_knife", "flint_knife", "primitive_tongs")
+RECIPES = (*TOOLS, "crude_cordage", "hafting_compound", "refractory_clay", "rope", "hand_spindle")
 
 
 def read(path):
@@ -39,6 +40,7 @@ def generate(target, out):
     spin = read(RESOURCES / "data/firstworks/recipe/spin_twine.json")
     if spin["ingredient"] != {"item": "firstworks:retted_fibre"} or spin["result"]["id"] != "firstworks:twine":
         raise ValueError("Update the hand spindle adapter for this spinning recipe")
+    tool_ids = ", ".join(map(json.dumps, TOOLS))
     ids = ",\n        ".join(map(json.dumps, MATERIALS))
     write(out / "java/com/nstut/firstworks/Materials.java", f"""package com.nstut.firstworks;
 
@@ -46,13 +48,16 @@ final class Materials {{
     static final int SPIN_TICKS = {spin["duration"]};
     static final int FIBRE_COUNT = {spin["input_count"]};
     static final int TWINE_COUNT = {spin["result"]["count"]};
+    static final String[] MODEL_IDS = {{
+        {ids}, {tool_ids}
+    }};
     static final String[] IDS = {{
         {ids}
     }};
 }}
 """)
     (assets / "textures/item").mkdir(parents=True, exist_ok=True)
-    for item in [*MATERIALS, "hand_spindle"]:
+    for item in [*MATERIALS, *TOOLS, "hand_spindle"]:
         key = f"item.firstworks.{item}"
         names[key] = lang[key]
         model = f"models/item/{item}.json"
@@ -64,9 +69,12 @@ final class Materials {{
                     "thread": "minecraft:blocks/wool_colored_white", "particle": "minecraft:blocks/log_oak"
                 }
         else:
-            texture = f"textures/item/{item}.png"
+            sprite = "primitive_tongs_wood" if item == "primitive_tongs" else item
+            texture = f"textures/item/{sprite}.png"
             shutil.copyfile(ASSETS / texture, assets / texture)
             data = read(ASSETS / model)
+            if legacy and item == "primitive_tongs":
+                data["textures"]["binding"] = "minecraft:blocks/wool_colored_brown"
         emit(assets / model, data)
         if modern:
             emit(assets / f"items/{item}.json", {
@@ -82,26 +90,32 @@ final class Materials {{
         "recipe" if modern else "recipes")
     for name in RECIPES:
         source = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
-        if source["type"] != "minecraft:crafting_shapeless":
+        shaped = source["type"] == "minecraft:crafting_shaped"
+        if not shaped and source["type"] != "minecraft:crafting_shapeless":
             raise ValueError(name)
-        # Expand the two supported tags to fixed alternatives on the ports.
         tag, variants = {
             "rope": ("c:strings", ("minecraft:string", "firstworks:twine")),
-            "hand_spindle": ("firstworks:primitive_bindings", ("firstworks:rope", "firstworks:crude_cordage")),
+            **{tool: ("firstworks:primitive_bindings", ("firstworks:rope", "firstworks:crude_cordage"))
+               for tool in ("hand_spindle", "fire_starter", "bone_knife", "flint_knife")},
         }.get(name, (None, (None,)))
         for index, replacement in enumerate(variants):
-            inputs = [replacement if entry == {"tag": tag} else entry["item"]
-                      for entry in source["ingredients"]]
-            if None in inputs:
-                raise ValueError(f"Unsupported tag in {name}")
+            def ingredient(entry):
+                item = replacement if entry == {"tag": tag} else entry["item"]
+                if not item:
+                    raise ValueError(f"Unsupported tag in {name}")
+                return item if modern else {"item": item}
+
             result = source["result"].copy()
             if not modern:
-                inputs = [{"item": item} for item in inputs]
                 result["item"] = result.pop("id")
+            recipe = {"type": source["type"], "result": result}
+            if shaped:
+                recipe["pattern"] = source["pattern"]
+                recipe["key"] = {key: ingredient(value) for key, value in source["key"].items()}
+            else:
+                recipe["ingredients"] = list(map(ingredient, source["ingredients"]))
             suffix = "_from_" + replacement.split(":")[1] if index else ""
-            emit(recipes / f"{name}{suffix}.json", {
-                "type": source["type"], "ingredients": inputs, "result": result
-            })
+            emit(recipes / f"{name}{suffix}.json", recipe)
 
 
 if __name__ == "__main__":

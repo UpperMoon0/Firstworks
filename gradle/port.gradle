@@ -21,3 +21,7 @@ processResources {
     inputs.property 'version', project.version
     filesMatching(['mcmod.info', 'META-INF/*mods.toml']) { expand version: project.version }
 }
+
+sourceSets.main.java.srcDir '../shared/common/java'
+sourceSets.test.java.srcDir '../shared/common/test'
+dependencies { testImplementation 'junit:junit:4.13.2' }

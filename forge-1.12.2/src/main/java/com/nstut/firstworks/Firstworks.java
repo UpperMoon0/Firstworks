@@ -1,6 +1,15 @@
 package com.nstut.firstworks;
 
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemFlintAndSteel;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.BlockTallGrass;
+import net.minecraft.block.BlockDoublePlant;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.block.Block;
+import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -14,6 +23,10 @@ import net.minecraft.util.ResourceLocation;
 @Mod(modid = "firstworks", name = "Firstworks", acceptedMinecraftVersions = "[1.12.2]", useMetadata = true)
 @Mod.EventBusSubscriber(modid = "firstworks")
 public final class Firstworks {
+    private static final Item PLANT = new Item();
+    // Legacy ItemStack breaks at damage > maxDamage.
+    private static final Item BONE = new Item().setMaxStackSize(1).setMaxDamage(249);
+    private static final Item FLINT = new Item().setMaxStackSize(1).setMaxDamage(149);
     private static final Item FIBRE = new Item();
     private static final Item TWINE = new Item();
     private static final Item SPINDLE = new HandSpindle(() -> FIBRE, () -> TWINE);
@@ -21,12 +34,50 @@ public final class Firstworks {
     @SubscribeEvent
     public static void register(RegistryEvent.Register<Item> event) {
         for (String id : Materials.IDS) {
-            Item item = id.equals("retted_fibre") ? FIBRE : id.equals("twine") ? TWINE : new Item();
+            Item item;
+            switch (id) {
+                case "plant_fibre": item = PLANT; break;
+                case "retted_fibre": item = FIBRE; break;
+                case "twine": item = TWINE; break;
+                default: item = new Item();
+            }
             event.getRegistry().register(item.setTranslationKey("firstworks." + id)
                     .setRegistryName("firstworks", id));
         }
+        registerTool(event, "fire_starter", new ItemFlintAndSteel().setMaxDamage(3));
+        registerTool(event, "bone_knife", BONE);
+        registerTool(event, "flint_knife", FLINT);
+        registerTool(event, "primitive_tongs", new Item().setMaxStackSize(1).setMaxDamage(63));
         event.getRegistry().register(SPINDLE.setTranslationKey("firstworks.hand_spindle")
                 .setRegistryName("firstworks", "hand_spindle"));
+    }
+
+    private static void registerTool(RegistryEvent.Register<Item> event, String id, Item item) {
+        event.getRegistry().register(item.setTranslationKey("firstworks." + id).setRegistryName("firstworks", id));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void harvest(BlockEvent.BreakEvent event) {
+        if (event.isCanceled() || event.getWorld().isRemote || event.getPlayer().isCreative()) return;
+        IBlockState state = event.getState();
+        int amount;
+        if (state.getBlock() == Blocks.TALLGRASS) {
+            if (state.getValue(BlockTallGrass.TYPE)
+                    == BlockTallGrass.EnumType.DEAD_BUSH) return;
+            amount = 1;
+        } else if (state.getBlock() == Blocks.DOUBLE_PLANT) {
+            BlockDoublePlant.EnumPlantType type = state.getActualState(event.getWorld(),
+                    event.getPos()).getValue(BlockDoublePlant.VARIANT);
+            if (type != BlockDoublePlant.EnumPlantType.GRASS
+                    && type != BlockDoublePlant.EnumPlantType.FERN) return;
+            amount = 2;
+        } else return;
+        ItemStack held = event.getPlayer().getHeldItemMainhand();
+        boolean knife = held.getItem() == BONE || held.getItem() == FLINT;
+        if (!FibreHarvest.succeeds(knife, event.getWorld().rand::nextDouble)) return;
+        Block.spawnAsEntity(event.getWorld(), event.getPos(),
+                new ItemStack(PLANT, amount));
+        if (knife) held.damageItem(1, event.getPlayer());
     }
 
     @Mod.EventBusSubscriber(modid = "firstworks", value = Side.CLIENT)
@@ -35,7 +86,7 @@ public final class Firstworks {
         public static void models(ModelRegistryEvent event) {
             ModelLoader.setCustomModelResourceLocation(SPINDLE, 0,
                     new ModelResourceLocation(SPINDLE.getRegistryName(), "inventory"));
-            for (String id : Materials.IDS) {
+            for (String id : Materials.MODEL_IDS) {
                 ResourceLocation key = new ResourceLocation("firstworks", id);
                 ModelLoader.setCustomModelResourceLocation(ForgeRegistries.ITEMS.getValue(key), 0,
                         new ModelResourceLocation(key, "inventory"));
