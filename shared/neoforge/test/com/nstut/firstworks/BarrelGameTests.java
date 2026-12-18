@@ -714,6 +714,9 @@ public final class BarrelGameTests {
             process.restore(0, 0);
         }
         process.restoreTannin(0, 1000);
+        var plant = BuiltInRegistries.ITEM.getValue(id("plant_fibre"));
+        var retted = BuiltInRegistries.ITEM.getValue(id("retted_fibre"));
+        barrel.slots.output = new ItemStack(retted, 4);
         process.progress = 47;
         var capability = net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK;
         var at = helper.absolutePos(pos);
@@ -721,24 +724,36 @@ public final class BarrelGameTests {
         var top = level.getCapability(capability, at, net.minecraft.core.Direction.UP);
         var bottom = level.getCapability(capability, at, net.minecraft.core.Direction.DOWN);
         var side = level.getCapability(capability, at, net.minecraft.core.Direction.WEST);
+        var items = net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK;
+        var in = level.getCapability(items, at, net.minecraft.core.Direction.UP);
+        var out = level.getCapability(items, at, net.minecraft.core.Direction.DOWN);
+        var raw = net.neoforged.neoforge.transfer.item.ItemResource.of(plant);
+        var product = net.neoforged.neoforge.transfer.item.ItemResource.of(retted);
         var water = net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.WATER);
         var tannin = net.neoforged.neoforge.transfer.fluid.FluidResource.of(Tannin.source.get());
         helper.assertTrue(top.size() == 1 && bottom.size() == 1 && side.size() == 2, "wrong exposed tanks");
         try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(in.insert(0, raw, 4, tx) == 4 && in.insert(1, raw, 1, tx) == 0, "input routing");
+            helper.assertTrue(out.extract(0, raw, 1, tx) == 0 && out.insert(0, raw, 1, tx) == 0, "bottom routing");
+            helper.assertTrue(in.extract(1, product, 1, tx) == 0 && out.extract(1, product, 2, tx) == 2, "output routing");
             helper.assertTrue(top.insert(0, water, 4000, tx) == 3000, "capacity");
             helper.assertTrue(bottom.insert(0, water, 1, tx) == 0, "output accepted fluid");
             helper.assertTrue(bottom.extract(0, tannin, 1000, tx) == 1000, "missing output");
         }
+        helper.assertTrue(barrel.slots.input.isEmpty() && barrel.slots.output.getCount() == 4, "item rollback");
         helper.assertTrue(process.progress == 47 && process.water == 0 && process.brewed == 1000, "rollback failed");
         try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(in.insert(0, raw, 4, tx) == 4 && out.extract(1, product, 2, tx) == 2, "item transfer");
             helper.assertTrue(side.insert(0, water, 4000, tx) == 3000, "side insert");
             tx.commit();
         }
         level.setBlockAndUpdate(at, level.getBlockState(at).setValue(WorkshopBarrel.SEALED, true));
         try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(in.insert(0, raw, 1, tx) == 0 && out.extract(1, product, 1, tx) == 0, "sealed item transfer");
             helper.assertTrue(side.extract(0, water, 1, tx) == 0 && bottom.extract(0, tannin, 1, tx) == 0, "sealed drain");
             tx.commit();
         }
+        helper.assertTrue(barrel.slots.input.getCount() == 4 && barrel.slots.output.getCount() == 2, "lost items");
         helper.assertTrue(process.water == 3000 && process.brewed == 1000 && process.progress == 0, "lost fluid");
         helper.succeed();
     }
@@ -756,6 +771,7 @@ public final class BarrelGameTests {
             helper.useBlock(pos, player);
             helper.assertTrue(barrel.slots.process.water == 1000, "could not empty " + name);
             helper.assertTrue(player.getInventory().countItem(bucket) == 1, "bucket count changed " + name);
+            System.out.println("Verified Firstworks barrel round trip with " + name);
         }
     }
 }

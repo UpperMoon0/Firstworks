@@ -683,7 +683,17 @@ public final class BarrelGameTests {
             process.restore(0, 0);
         }
         process.restoreTannin(0, 1000);
+        var plant = BuiltInRegistries.ITEM.get(id("plant_fibre"));
+        var retted = BuiltInRegistries.ITEM.get(id("retted_fibre"));
+        barrel.slots.output = new ItemStack(retted, 4);
         process.progress = 47;
+        var items = net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER;
+        var in = barrel.getCapability(items, net.minecraft.core.Direction.UP).orElseThrow(AssertionError::new);
+        var out = barrel.getCapability(items, net.minecraft.core.Direction.DOWN).orElseThrow(AssertionError::new);
+        var raw = new ItemStack(plant, 4);
+        helper.assertTrue(in.insertItem(0, raw, true).isEmpty() && barrel.slots.input.isEmpty(), "item simulation");
+        helper.assertTrue(!in.insertItem(1, raw, false).isEmpty() && !out.insertItem(0, raw, false).isEmpty(), "input routing");
+        helper.assertTrue(in.extractItem(1, 1, false).isEmpty() && out.extractItem(1, 2, true).getCount() == 2, "output routing");
         var capability = net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER;
         var top = barrel.getCapability(capability, net.minecraft.core.Direction.UP).orElseThrow(AssertionError::new);
         var bottom = barrel.getCapability(capability, net.minecraft.core.Direction.DOWN).orElseThrow(AssertionError::new);
@@ -695,10 +705,14 @@ public final class BarrelGameTests {
         helper.assertTrue(top.fill(water, simulate) == 3000 && bottom.fill(water, execute) == 0, "wrong capacity");
         helper.assertTrue(bottom.drain(1000, simulate).getFluid() == Tannin.source.get(), "missing output");
         helper.assertTrue(process.progress == 47 && process.water == 0 && process.brewed == 1000, "simulation changed tanks");
+        helper.assertTrue(in.insertItem(0, raw, false).isEmpty() && raw.getCount() == 4, "insert or caller mutation");
+        helper.assertTrue(out.extractItem(0, 1, false).isEmpty() && out.extractItem(1, 2, false).getCount() == 2, "extraction");
         helper.assertTrue(side.fill(water, execute) == 3000, "side insert");
         var at = helper.absolutePos(pos);
         helper.getLevel().setBlockAndUpdate(at, barrel.getBlockState().setValue(WorkshopBarrel.SEALED, true));
+        helper.assertTrue(!in.insertItem(0, raw, false).isEmpty() && out.extractItem(1, 1, false).isEmpty(), "sealed item transfer");
         helper.assertTrue(side.drain(1, execute).isEmpty() && bottom.drain(1, execute).isEmpty(), "sealed drain");
+        helper.assertTrue(barrel.slots.input.getCount() == 4 && barrel.slots.output.getCount() == 2, "lost items");
         helper.assertTrue(process.water == 3000 && process.brewed == 1000 && process.progress == 0, "lost fluid");
         helper.succeed();
     }
@@ -716,6 +730,7 @@ public final class BarrelGameTests {
             helper.useBlock(pos, player);
             helper.assertTrue(barrel.slots.process.water == 1000, "could not empty " + name);
             helper.assertTrue(player.getInventory().countItem(bucket) == 1, "bucket count changed " + name);
+            System.out.println("Verified Firstworks barrel round trip with " + name);
         }
     }
 }

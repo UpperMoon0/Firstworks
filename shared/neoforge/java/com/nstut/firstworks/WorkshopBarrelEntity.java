@@ -38,7 +38,7 @@ public final class WorkshopBarrelEntity extends BlockEntity {
         void consume(ItemStack stack, int amount) { stack.shrink(amount); }
     };
 
-    final BarrelFluids.Journal fluidJournal = new BarrelFluids.Journal(this);
+    final BarrelFluids.Journal journal = new BarrelFluids.Journal(this);
     final BarrelFluids combined = new BarrelFluids(this, null);
 
     boolean locked() {

@@ -46,9 +46,13 @@ public final class WorkshopBarrelEntity extends BlockEntity {
 
     private final java.util.Map<Direction, LazyOptional<BarrelFluids>> fluids = new java.util.HashMap<>();
 
+    private final java.util.Map<Direction, LazyOptional<BarrelItems>> items = new java.util.HashMap<>();
+
     @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER && !isRemoved())
             return fluids.computeIfAbsent(side, face -> LazyOptional.of(() -> new BarrelFluids(this, face))).cast();
+        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && !isRemoved())
+            return items.computeIfAbsent(side, face -> LazyOptional.of(() -> new BarrelItems(this, face))).cast();
         return super.getCapability(cap, side);
     }
 
@@ -56,6 +60,8 @@ public final class WorkshopBarrelEntity extends BlockEntity {
         super.invalidateCaps();
         fluids.values().forEach(LazyOptional::invalidate);
         fluids.clear();
+        items.values().forEach(LazyOptional::invalidate);
+        items.clear();
     }
 
     void interact(Player player, ItemStack held, boolean sealed, Consumer<Boolean> lid) {

@@ -10,13 +10,21 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
 
     BarrelRule find(String item) { return BarrelRule.find(item); }
 
+    int accept(S stack, int requested, boolean simulate) {
+        if (requested <= 0 || count(stack) == 0 || find(id(stack)) == null) return 0;
+        if (count(input) > 0 && !same(input, stack)) return 0;
+        int amount = Math.min(requested, Math.min(limit(stack), 64) - count(input));
+        if (amount <= 0) return 0;
+        if (!simulate) {
+            input = copy(stack, count(input) + amount);
+            process.progress = 0;
+        }
+        return amount;
+    }
+
     boolean insert(S held, boolean creative) {
-        if (count(held) == 0 || find(id(held)) == null) return false;
-        if (count(input) > 0 && !same(input, held)) return false;
-        if (count(input) >= limit(held)) return false;
-        input = copy(held, count(input) + 1);
+        if (accept(held, 1, false) == 0) return false;
         if (!creative) consume(held, 1);
-        process.progress = 0;
         return true;
     }
 
