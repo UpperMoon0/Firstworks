@@ -31,6 +31,11 @@ public final class Firstworks {
     static final Item WATER_CLAY_BUCKET = new ClayBucket(true).setContainerItem(CLAY_BUCKET);
 
     @Mod.EventHandler
+    public void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent event) {
+        LegacyProcesses.active = new LegacyProcesses(new java.io.File(event.getModConfigurationDirectory(), "firstworks/processing"));
+    }
+
+    @Mod.EventHandler
     public void init(net.minecraftforge.fml.common.event.FMLInitializationEvent event) {
         PrimitiveTools.COPPER.setRepairItem(new net.minecraft.item.ItemStack(COPPER_INGOT));
         net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new CopperOre.Generator(), 0);
@@ -39,6 +44,7 @@ public final class Firstworks {
         net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList().entrySet().removeIf(entry ->
                 entry.getKey().getItem() == net.minecraft.init.Items.CLAY_BALL
                         && entry.getValue().getItem() == net.minecraft.init.Items.BRICK);
+        LegacyProcesses.active.validateOutputs();
         FurnaceRecipes.register();
     }
 

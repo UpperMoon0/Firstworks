@@ -133,10 +133,16 @@ def missing_resources(path, target):
                "assets/firstworks/blockstates": "assets/firstworks/blockstates"}
     with ZipFile(path) as jar:
         names = set(jar.namelist())
+        # 1.12.2 reserves recipes/ for crafting. Check the index used by LegacyProcesses.
+        index = "assets/firstworks/processing/index.json"
+        processes = set(json.loads(jar.read(index))) if target == "forge-1.12.2" and index in names else set()
         for source, destination in folders.items():
             root = ROOT / "src/main/resources" / source
             for file in sorted(root.rglob("*.json")):
                 name = file.relative_to(root).as_posix()
+                if (source == "data/firstworks/recipe" and file.stem in processes
+                        and f"assets/firstworks/processing/{name}" in names):
+                    continue
                 if f"{destination}/{name}" not in names:
                     yield f"{source}/{name}"
 

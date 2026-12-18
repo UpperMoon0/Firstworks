@@ -15,6 +15,7 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickable 
         ItemStack wash(ItemStack stack, int amount) {
             return WorkshopItems.INSTANCE.fleece(WorkshopCraft.CLEAN, amount, WorkshopItems.INSTANCE.color(stack));
         }
+        @Override BarrelRule find(String item) { return LegacyProcesses.active.barrel(item); }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {

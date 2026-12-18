@@ -12,6 +12,10 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public final class HeatStationEntity extends TileEntity implements ITickable {
     final HeatInventory<ItemStack> slots = new HeatInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override ManualRecipe recipe(String station, String item) {
+            return LegacyProcesses.active.select(station, item, 64);
+        }
+        @Override boolean catalyst(String item) { return LegacyProcesses.active.catalyst(item); }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {
