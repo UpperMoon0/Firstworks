@@ -1,6 +1,7 @@
 package com.nstut.firstworks;
 
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.FlintAndSteelItem;
 import net.minecraft.world.level.block.Block;
@@ -43,6 +44,10 @@ public final class Firstworks {
             }
             items.register(id, () -> new Item(new Item.Properties()));
         }
+        DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
+        Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.CALCITE)));
+        items.register("plaster_block", () -> new BlockItem(plaster.get(), new Item.Properties()));
+        blocks.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorkshopBarrel.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         ManualStation.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         WeavingLoom.register(FMLJavaModLoadingContext.get().getModEventBus(), items);

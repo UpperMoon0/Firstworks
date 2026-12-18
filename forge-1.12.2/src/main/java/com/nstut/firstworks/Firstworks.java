@@ -1,6 +1,8 @@
 package com.nstut.firstworks;
 
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.block.material.Material;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.item.ItemFlintAndSteel;
@@ -41,8 +43,18 @@ public final class Firstworks {
     private static final Item TWINE = new Item();
     private static final Item SPINDLE = new HandSpindle(() -> FIBRE, () -> TWINE);
 
+    private static final Block PLASTER = new Block(Material.ROCK).setHardness(.75F).setResistance(1.25F)
+            .setTranslationKey("firstworks.plaster_block").setRegistryName("firstworks", "plaster_block");
+
+    @SubscribeEvent
+    public static void blocks(RegistryEvent.Register<Block> event) {
+        PLASTER.setHarvestLevel("pickaxe", 0);
+        event.getRegistry().register(PLASTER);
+    }
+
     @SubscribeEvent
     public static void register(RegistryEvent.Register<Item> event) {
+        event.getRegistry().register(new ItemBlock(PLASTER).setRegistryName(PLASTER.getRegistryName()));
         for (String id : Materials.IDS) {
             Item item;
             switch (id) {
@@ -105,6 +117,7 @@ public final class Firstworks {
             registerModels(BarrelData.BLOCKS);
             registerModels(ManualData.BLOCKS);
             registerModels(LoomData.BLOCKS);
+            registerModels(new String[]{"plaster_block"});
             registerModels(Materials.MODEL_IDS);
         }
 

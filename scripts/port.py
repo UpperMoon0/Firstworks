@@ -16,7 +16,7 @@ heavy_leather cast_copper_billet annealed_copper_billet crushed_eggshells lime p
 CERAMICS = ("unfired_crucible", "crucible", "unfired_tuyere", "tuyere", "unfired_casting_mold", "casting_mold")
 BUCKETS = ("clay_bucket", "water_clay_bucket")
 STATIONS = ("brick_mold", "pottery_wheel", "mortar_and_pestle", "quern")
-EXTRA_CRAFTS = (*STATIONS, "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
+EXTRA_CRAFTS = (*STATIONS, "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
                 "dough_from_water_bucket", "dough_from_clay_water")
 TIERED = tuple(f"{material}_{tool}" for material in ("bone", "flint")
                for tool in ("axe", "hoe", "pickaxe", "shovel", "sword", "knife"))
@@ -131,6 +131,39 @@ final class BarrelData {{
     }};
 }}
 """)
+
+
+def generate_masonry(target, out, names, lang):
+    legacy = target.endswith("1.12.2")
+    modern = "neoforge-26." in target
+    assets = out / "resources/assets/firstworks"
+    names[("tile." if legacy else "block.") + "firstworks.plaster_block"] = lang["block.firstworks.plaster_block"]
+    for folder in ("models/item", "models/block", "blockstates"):
+        path = f"{folder}/plaster_block.json"
+        model = read(ASSETS / path)
+        if legacy and folder == "blockstates":
+            model["variants"]["normal"] = model["variants"].pop("")
+        emit(assets / path, model)
+    texture = "textures/block/plaster_block.png"
+    (assets / texture).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ASSETS / texture, assets / texture)
+    if modern:
+        emit(assets / "items/plaster_block.json", {
+            "model": {"type": "minecraft:model", "model": "firstworks:item/plaster_block"}})
+    if not legacy:
+        loot = read(RESOURCES / "data/firstworks/loot_table/blocks/plaster_block.json")
+        emit(out / "resources/data/firstworks" / ("loot_table" if modern else "loot_tables")
+             / "blocks/plaster_block.json", loot)
+    if not legacy and not target.endswith("1.16.5"):
+        available = set(STATIONS) | {"plaster_block"}
+        for wood in woods_for(target):
+            for base in ("barrel", "loom"):
+                available.add(base if wood == "oak" else wood + "_" + base)
+        for tool in ("pickaxe", "axe"):
+            tag = read(RESOURCES / f"data/minecraft/tags/block/mineable/{tool}.json")
+            tag["values"] = [v for v in tag["values"] if v.split(":")[1] in available]
+            emit(out / "resources/data/minecraft/tags" / ("block" if modern else "blocks")
+                 / f"mineable/{tool}.json", tag)
 
 
 def generate_looms(target, out, names, lang, recipes):
@@ -403,6 +436,7 @@ final class Materials {{
     generate_cooking(target, out, recipes)
     generate_stations(target, out, names, lang)
     generate_looms(target, out, names, lang, recipes)
+    generate_masonry(target, out, names, lang)
     if legacy:
         write(assets / "lang/en_us.lang", "".join(f"{k}.name={v}\n" for k, v in names.items()))
     else:

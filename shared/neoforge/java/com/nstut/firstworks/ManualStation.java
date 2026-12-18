@@ -18,7 +18,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,7 +41,8 @@ final class ManualStation extends BaseEntityBlock {
         DeferredRegister<BlockEntityType<?>> types = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, "firstworks");
         List<Supplier<? extends Block>> variants = new ArrayList<>();
         for (String name : ManualData.BLOCKS) {
-            Supplier<? extends Block> block = blocks.registerBlock(name, ManualStation::new);
+            Supplier<? extends Block> block = blocks.registerBlock(name, ManualStation::new,
+                    () -> Properties.ofFullCopy(material(name)));
             variants.add(block);
             items.registerSimpleBlockItem(name, block);
         }
@@ -53,8 +54,13 @@ final class ManualStation extends BaseEntityBlock {
         types.register(bus);
     }
 
+    private static Block material(String name) {
+        if (name.equals("brick_mold")) return Blocks.OAK_PLANKS;
+        return name.equals("pottery_wheel") ? Blocks.SMOOTH_STONE : Blocks.STONE;
+    }
+
     ManualStation(Properties props) {
-        super(props.strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+        super(props.noOcclusion());
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 

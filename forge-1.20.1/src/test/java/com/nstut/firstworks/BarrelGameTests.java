@@ -108,6 +108,14 @@ public final class BarrelGameTests {
     public static void stations(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
         var recipes = helper.getLevel().getServer().getRecipeManager();
+        var plaster = BuiltInRegistries.BLOCK.get(id("plaster_block"));
+        helper.assertTrue(plaster.asItem() != Items.AIR, "missing plaster block");
+        helper.setBlock(pos, plaster);
+        helper.assertTrue(helper.getBlockState(pos).is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE),
+                "plaster mining tag");
+        for (String recipe : new String[]{"plaster_block", "plaster_from_block"}) {
+            helper.assertTrue(recipes.byKey(id(recipe)).isPresent(), recipe);
+        }
         for (String name : ManualData.BLOCKS) {
             helper.assertTrue(recipes.byKey(id(name)).isPresent(), name);
             var block = BuiltInRegistries.BLOCK.get(id(name));

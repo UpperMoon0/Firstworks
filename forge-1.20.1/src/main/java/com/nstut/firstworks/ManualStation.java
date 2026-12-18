@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,7 +40,7 @@ final class ManualStation extends BaseEntityBlock {
         DeferredRegister<BlockEntityType<?>> types = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, "firstworks");
         List<Supplier<? extends Block>> variants = new ArrayList<>();
         for (String name : ManualData.BLOCKS) {
-            Supplier<? extends Block> block = blocks.register(name, () -> new ManualStation(Properties.of()));
+            Supplier<? extends Block> block = blocks.register(name, () -> new ManualStation(Properties.copy(material(name))));
             variants.add(block);
             items.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
         }
@@ -52,8 +52,13 @@ final class ManualStation extends BaseEntityBlock {
         types.register(bus);
     }
 
+    private static Block material(String name) {
+        if (name.equals("brick_mold")) return Blocks.OAK_PLANKS;
+        return name.equals("pottery_wheel") ? Blocks.SMOOTH_STONE : Blocks.STONE;
+    }
+
     ManualStation(Properties props) {
-        super(props.strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+        super(props.noOcclusion());
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 

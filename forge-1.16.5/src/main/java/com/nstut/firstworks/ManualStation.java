@@ -7,8 +7,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ContainerBlock;
-import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
+import net.minecraft.block.Blocks;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.BlockItemUseContext;
@@ -41,7 +40,7 @@ final class ManualStation extends ContainerBlock {
         DeferredRegister<TileEntityType<?>> types = DeferredRegister.create(ForgeRegistries.TILE_ENTITIES, "firstworks");
         List<Supplier<? extends Block>> variants = new ArrayList<>();
         for (String name : ManualData.BLOCKS) {
-            Supplier<? extends Block> block = blocks.register(name, () -> new ManualStation(Properties.of(Material.WOOD)));
+            Supplier<? extends Block> block = blocks.register(name, () -> new ManualStation(Properties.copy(material(name))));
             variants.add(block);
             items.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
         }
@@ -53,8 +52,13 @@ final class ManualStation extends ContainerBlock {
         types.register(bus);
     }
 
+    private static Block material(String name) {
+        if (name.equals("brick_mold")) return Blocks.OAK_PLANKS;
+        return name.equals("pottery_wheel") ? Blocks.SMOOTH_STONE : Blocks.STONE;
+    }
+
     ManualStation(Properties props) {
-        super(props.strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+        super(props.noOcclusion());
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 

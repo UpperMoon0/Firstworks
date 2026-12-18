@@ -31,9 +31,12 @@ public final class ManualStation extends BlockContainer {
     static final PropertyDirection FACING = BlockHorizontal.FACING;
 
     private ManualStation(String name) {
-        super(Material.WOOD);
-        setHardness(2.5F);
-        setSoundType(SoundType.WOOD);
+        super(name.equals("brick_mold") ? Material.WOOD : Material.ROCK);
+        boolean wooden = name.equals("brick_mold");
+        setHardness(wooden ? 2F : 1.5F);
+        setResistance(wooden ? 5F : 10F);
+        if (!wooden) setHarvestLevel("pickaxe", 0);
+        setSoundType(wooden ? SoundType.WOOD : SoundType.STONE);
         setRegistryName("firstworks", name);
         setTranslationKey("firstworks." + name);
         setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));

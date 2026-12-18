@@ -42,6 +42,10 @@ public final class Firstworks {
             }
             items.registerSimpleItem(id);
         }
+        DeferredRegister.Blocks blocks = DeferredRegister.createBlocks("firstworks");
+        items.registerSimpleBlockItem("plaster_block", blocks.registerSimpleBlock("plaster_block",
+                () -> Block.Properties.ofFullCopy(Blocks.CALCITE)));
+        blocks.register(bus);
         WorkshopBarrel.register(bus, items);
         ManualStation.register(bus, items);
         WeavingLoom.register(bus, items);

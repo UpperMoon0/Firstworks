@@ -59,7 +59,7 @@ keep incompatible Gradle plugins in isolated builds. Firstworks retains its
 root. Only that build has the full mod. New builds read the root version and add
 an experimental suffix. No release jobs have been added.
 
-The five ports register materials, ceramics, water barrels, four manual stations, a spindle, bone and flint tools, a fire starter and primitive tongs. The two 26.x builds
+The five ports register materials, ceramics, water barrels, looms, plaster blocks, four manual stations, a spindle, bone and flint tools, a fire starter and primitive tongs. The two 26.x builds
 share Java under `shared/neoforge`. Forge has separate adapters for MCP, the
 1.16.5 Forge packages and the 1.20.1 API. The shared Gradle script runs
 `scripts/port.py` to generate a Java material list, spin counts and duration,
@@ -116,6 +116,12 @@ These defaults are generated from the reference recipes at build time. Full flui
 - Insert four Wheat in the Quern and crank it twelve times for four Flour. Use a supplied Quern for this check while copper forging is pending.
 - Insert one Bone in the Mortar and Pestle. Use the center twice at least four ticks apart, then the outer top surface 32 times to make three Bone Meal. Held-input networking and moving station parts are pending.
 - Fire an unfired clay bucket, then transfer water to and from an open barrel. Forge 1.12.2 uses the furnace registry and lacks vanilla smokers and campfires.
+
+### Loom checks
+
+Insert String or Twine, at least four of one type. Start with an empty hand on the shuttle. Repeatedly use the horizontal track toward the far end, then reverse after packing. Each crossing requires at least eight movement samples and six packing ticks. After four crossings, take one Cloth with an empty hand. Sneak with an empty hand to retrieve unused input. Try unloading and reloading during a crossing. The saved fractional position should persist even on 1.12.2, which uses four visual positions instead of nine.
+
+The ports use vanilla block interactions. The 1.21.1 continuous input and assisted mode, animated fabric, client feedback and automation remain open. The GameTest invokes the guide handler directly and does not validate physical aiming.
 
 ### Manual spindle checks
 
