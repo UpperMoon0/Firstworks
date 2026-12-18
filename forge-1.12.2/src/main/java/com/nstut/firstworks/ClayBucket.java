@@ -15,15 +15,20 @@ final class ClayBucket extends ItemBucket {
     private final boolean filled;
 
     ClayBucket(boolean filled) {
-        super(filled ? Blocks.FLOWING_WATER : Blocks.AIR);
-        this.filled = filled;
+        this(filled ? Blocks.FLOWING_WATER : Blocks.AIR);
+    }
+
+    ClayBucket(net.minecraft.block.Block block) {
+        super(block);
+        this.filled = block != Blocks.AIR;
     }
 
     @Override public ActionResult<ItemStack> onItemRightClick(World level, EntityPlayer player, EnumHand hand) {
         if (!filled) {
             RayTraceResult hit = rayTrace(level, player, true);
             if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK
-                    || level.getBlockState(hit.getBlockPos()).getBlock() != Blocks.WATER) {
+                    || (level.getBlockState(hit.getBlockPos()).getBlock() != Blocks.WATER
+                    && level.getBlockState(hit.getBlockPos()).getBlock() != Tannin.block)) {
                 return new ActionResult<>(EnumActionResult.FAIL, player.getHeldItem(hand));
             }
         }

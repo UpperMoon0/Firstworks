@@ -41,6 +41,25 @@ class PortTest(unittest.TestCase):
                     grip = port.read(assets / f"models/{frame}.json")["elements"][-1]
                     self.assertAlmostEqual((grip["from"][0] + grip["to"][0]) / 32, .3 + .4 * n / (steps - 1))
 
+    def test_tannin_and_legacy_stripped_logs(self):
+        for target, root in self.targets.items():
+            assets = root / "assets/firstworks"
+            for name in ("tannin_solution_bucket", "tannin_clay_bucket", "tree_bark"):
+                model = port.read(assets / f"models/item/{name}.json")
+                for texture in model["textures"].values():
+                    if texture.startswith("firstworks:"):
+                        self.assertTrue((assets / f"textures/{texture.split(':')[1]}.png").is_file())
+            if target.startswith("neoforge"):
+                model = port.read(assets / "items/tannin_solution_bucket.json")["model"]
+                self.assertEqual(model["tints"][1]["value"], 0x6B3F22)
+            if target == "forge-1.12.2":
+                for n, wood in enumerate(port.woods_for(target)):
+                    name = f"stripped_{wood}_log"
+                    states = port.read(assets / f"blockstates/{name}.json")["variants"]
+                    self.assertEqual(set(states), {"axis=x", "axis=y", "axis=z"})
+                    result = port.read(assets / f"recipes/{name}_to_planks.json")["result"]
+                    self.assertEqual(result, {"item": "minecraft:planks", "data": n, "count": 4})
+
     def test_recipes(self):
         for target, root in self.targets.items():
             modern = target.startswith("neoforge-26.")
@@ -51,7 +70,7 @@ class PortTest(unittest.TestCase):
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
             cooking = 0 if target == "forge-1.12.2" else 23 if target == "forge-1.16.5" else 25
-            self.assertEqual(len(recipes), (49 if target == "forge-1.12.2" else 54) + 2 * len(metal) + 2 * len(port.woods_for(target)) + cooking, target)
+            self.assertEqual(len(recipes), (55 if target == "forge-1.12.2" else 54) + 2 * len(metal) + 2 * len(port.woods_for(target)) + cooking, target)
             for name in (*tools, *metal, "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")

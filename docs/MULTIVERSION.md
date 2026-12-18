@@ -94,7 +94,7 @@ Break short grass or ferns for one fibre, tall grass or large ferns for two. The
 
 Hand spinning is a separate item interaction. The generator reads [spin_twine.json](../src/main/resources/data/firstworks/recipe/spin_twine.json) during the build. Reloading a world cannot change those compiled values.
 
-### Water barrels
+### Barrels and hides
 
 Craft the barrel with four matching planks in the middle of each edge, matching slabs in the corners and the middle empty. Six overworld woods are available on Forge 1.12.2. Forge 1.16.5 adds crimson and warped. The three newer ports also support bamboo, cherry and mangrove.
 
@@ -108,6 +108,11 @@ Use water buckets or rain to fill the open barrel up to 4,000 mB. Insert one ing
 | 1 Raw Hide |
 | 1 Raw Fleece | 250 mB | 600 | 1 Clean Wool of the same color |
 | 1 Raw Hide | 250 mB | 2,400 | 1 Soaked Hide |
+| 4 matching Tree Bark | 1,000 mB | 6,000 | 1,000 mB Tannin Solution |
+
+Strip oak or other supported logs with an axe. The 1.12.2 port adds stripped logs because vanilla has no stripping interaction. Scrape a Soaked Hide with a primitive knife in the crafting grid. Empty the brewed tannin into a metal or clay bucket, then pour it into a barrel with an empty input tank. Each Scraped Hide uses 250 mB of tannin. Two Leather use 500 mB to make one Heavy Leather. Both recipes take 12,000 sealed ticks. A plain water bottle adds 250 mB of water and returns glass. The output tank drains first and shares the 4,000 mB limit with the input.
+
+Baskets have nine slots and comparator output. Test them with an item in the final slot before breaking or reloading the world.
 
 These defaults are generated from the reference recipes at build time. Full fluid handling, automation and reloadable recipes are pending.
 

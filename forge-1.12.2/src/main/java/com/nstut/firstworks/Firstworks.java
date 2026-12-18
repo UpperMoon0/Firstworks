@@ -114,9 +114,13 @@ public final class Firstworks {
         public static void models(ModelRegistryEvent event) {
             ModelLoader.setCustomModelResourceLocation(SPINDLE, 0,
                     new ModelResourceLocation(SPINDLE.getRegistryName(), "inventory"));
+            ModelLoader.setCustomStateMapper(Tannin.block,
+                    new net.minecraft.client.renderer.block.statemap.StateMap.Builder()
+                            .ignore(net.minecraftforge.fluids.BlockFluidBase.LEVEL).build());
             registerModels(BarrelData.BLOCKS);
             registerModels(ManualData.BLOCKS);
             registerModels(LoomData.BLOCKS);
+            for (String wood : Materials.WOODS) registerModels(new String[]{"stripped_" + wood + "_log"});
             registerModels(new String[]{"basket"});
             registerModels(new String[]{"plaster_block"});
             registerModels(Materials.MODEL_IDS);

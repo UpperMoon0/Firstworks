@@ -46,7 +46,9 @@ def check_jar(path, target, release, version):
             json.loads(jar.read(f"{assets}/models/item/{name}.json"))
             if name not in (*CERAMICS, "hand_spindle"):
                 sprite = "primitive_tongs_wood" if name == "primitive_tongs" else name
-                if name == "water_clay_bucket":
+                if name == "tree_bark":
+                    sprite = "tree_bark_mask"
+                if name in ("water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket"):
                     sprite = "clay_bucket_fluid_mask"
                 jar.getinfo(f"{assets}/textures/item/{sprite}.png")
             if modern:
@@ -63,7 +65,7 @@ def check_jar(path, target, release, version):
                     "ManualStation", "ManualStationEntity", "ManualInventory", "ManualData",
                     "WeavingLoom", "WeavingLoomEntity", "LoomData", "LoomInventory",
                     "WorkshopRecipe", "WorkshopItems", "WorkshopCraft", "FleeceDrops", "WorkshopColors",
-                    "BasketBlock", "BasketEntity"):
+                    "BasketBlock", "BasketEntity", "Tannin"):
             jar.getinfo(f"com/nstut/firstworks/{cls}.class")
         for station in (*STATIONS, "plaster_block", "basket"):
             for path in ("blockstates", "models/item", "models/block"):

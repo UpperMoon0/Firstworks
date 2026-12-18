@@ -117,4 +117,58 @@ public class BarrelInventoryTest {
         assertEquals(1, slots.input.size);
         assertEquals(0, slots.process.water);
     }
+
+    @Test public void brewedTanninDrainsBeforeWaterAndMustBeReturnedAsInput() {
+        assertTrue(slots.process.fill(4000));
+        Stack bark = new Stack("firstworks:tree_bark", 8, 1);
+        while (bark.size > 0) assertTrue(slots.insert(bark, false));
+        for (int i = 0; i < 5999; i++) slots.tick(true);
+        assertEquals(0, slots.process.brewed);
+        slots.tick(true);
+        assertEquals(2000, slots.process.brewed);
+        assertEquals(2000, slots.process.water);
+        assertEquals(0, slots.process.freeSpace());
+        assertFalse(slots.process.fill(1));
+        Stack hides = slots.create("firstworks:scraped_hide", 4);
+        while (hides.size > 0) assertTrue(slots.insert(hides, false));
+        slots.tick(true);
+        assertEquals(0, slots.process.progress);
+        assertTrue(slots.transferBucket(slots.create("firstworks:clay_bucket", 1), false, returned::add));
+        assertEquals("firstworks:tannin_clay_bucket", returned.get(0).item);
+        assertFalse(slots.transferBucket(returned.get(0), false, returned::add));
+        assertEquals(1, returned.get(0).size);
+        Stack buckets = slots.create("minecraft:bucket", 3);
+        for (int i = 0; i < 3; i++) assertTrue(slots.transferBucket(buckets, false, returned::add));
+        assertEquals("firstworks:tannin_solution_bucket", returned.get(1).item);
+        assertEquals("minecraft:water_bucket", returned.get(2).item);
+        assertTrue(slots.transferBucket(returned.get(0), false, returned::add));
+        assertEquals("firstworks:clay_bucket", returned.get(4).item);
+        assertFalse(slots.process.rain());
+        for (int i = 0; i < 11999; i++) slots.tick(true);
+        assertEquals(0, slots.output.size);
+        slots.tick(true);
+        assertEquals("firstworks:tannin_soaked_hide", slots.output.item);
+        assertEquals(4, slots.output.size);
+        assertEquals(0, slots.process.tannin);
+        assertEquals(4000, slots.process.freeSpace());
+    }
+
+    @Test public void heavyLeatherUsesTwoLeatherAndHalfABucket() {
+        assertTrue(slots.process.fillTannin(1000));
+        Stack leather = slots.create("minecraft:leather", 5);
+        while (leather.size > 0) assertTrue(slots.insert(leather, false));
+        for (int i = 0; i < 12000; i++) slots.tick(true);
+        assertEquals(1, slots.input.size);
+        assertEquals(2, slots.output.size);
+        assertEquals("firstworks:heavy_leather", slots.output.item);
+        assertEquals(0, slots.process.tannin);
+    }
+
+    @Test public void restoreClampsCombinedVolumeAndRejectsMixedInputs() {
+        slots.process.restore(1500, 0);
+        slots.process.restoreTannin(4000, Integer.MAX_VALUE);
+        assertEquals(0, slots.process.tannin);
+        assertEquals(2500, slots.process.brewed);
+        assertEquals(0, slots.process.freeSpace());
+    }
 }

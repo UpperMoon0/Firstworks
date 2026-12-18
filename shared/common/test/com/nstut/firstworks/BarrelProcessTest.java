@@ -4,7 +4,7 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class BarrelProcessTest {
-    private final WaterRecipe fibre = WaterRecipe.find("firstworks:plant_fibre");
+    private final BarrelRule fibre = BarrelRule.find("firstworks:plant_fibre");
     private final BarrelProcess barrel = new BarrelProcess();
 
     @Test public void fourFibreRequireExactly1200SealedTicks() {
@@ -56,16 +56,16 @@ public class BarrelProcessTest {
     }
 
     @Test public void mortarAndHidesUseReferenceQuantities() {
-        assertNull(WaterRecipe.find("minecraft:dirt"));
-        WaterRecipe sand = WaterRecipe.find("minecraft:sand");
+        assertNull(BarrelRule.find("minecraft:dirt"));
+        BarrelRule sand = BarrelRule.find("minecraft:sand");
         assertEquals(16, sand.batches(64, 4000, 64));
         assertEquals(4, sand.yield);
         assertEquals("firstworks:mortar", sand.result);
-        WaterRecipe rot = WaterRecipe.find("minecraft:rotten_flesh");
+        BarrelRule rot = BarrelRule.find("minecraft:rotten_flesh");
         assertEquals(6000, rot.ticks);
         assertEquals(1, rot.batches(8, 1000, 64));
         assertEquals(0, rot.batches(7, 1000, 64));
-        WaterRecipe soak = WaterRecipe.find(rot.result);
+        BarrelRule soak = BarrelRule.find(rot.result);
         assertEquals("firstworks:soaked_hide", soak.result);
         assertEquals(2400, soak.ticks);
         assertEquals(4, soak.batches(4, 1000, 64));

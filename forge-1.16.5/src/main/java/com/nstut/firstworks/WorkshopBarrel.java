@@ -67,6 +67,7 @@ final class WorkshopBarrel extends ContainerBlock {
         if (!state.getValue(SEALED) && hand == Hand.MAIN_HAND && player.getMainHandItem().isEmpty()
                 && (player.getOffhandItem().getItem() == Items.WATER_BUCKET
                 || player.getOffhandItem().getItem() == Items.BUCKET
+                || Tannin.isBucket(player.getOffhandItem())
                 || WorkshopItems.INSTANCE.waterBottle(player.getOffhandItem())
                 || player.getOffhandItem().getItem() instanceof ClayBucket)) return ActionResultType.PASS;
         if (!level.isClientSide()) {

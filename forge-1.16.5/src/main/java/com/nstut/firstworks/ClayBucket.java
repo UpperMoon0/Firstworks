@@ -15,18 +15,25 @@ final class ClayBucket extends BucketItem {
     private final boolean filled;
 
     ClayBucket(boolean filled, Properties props) {
-        super(filled ? Fluids.WATER : Fluids.EMPTY, props.stacksTo(1));
-        this.filled = filled;
+        this(filled ? Fluids.WATER : Fluids.EMPTY, props);
+    }
+
+    ClayBucket(net.minecraft.fluid.Fluid fluid, Properties props) {
+        super(fluid, props.stacksTo(1));
+        this.filled = fluid != Fluids.EMPTY;
     }
 
     @Override public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         if (!filled) {
             net.minecraft.util.math.BlockRayTraceResult hit = getPlayerPOVHitResult(level, player, RayTraceContext.FluidMode.SOURCE_ONLY);
-            if (hit.getType() != RayTraceResult.Type.BLOCK || !Fluids.WATER.isSame(level.getFluidState(hit.getBlockPos()).getType())) {
+            if (hit.getType() != RayTraceResult.Type.BLOCK || (!Fluids.WATER.isSame(level.getFluidState(hit.getBlockPos()).getType())
+                    && !Tannin.source.get().isSame(level.getFluidState(hit.getBlockPos()).getType()))) {
                 return ActionResult.fail(player.getItemInHand(hand));
             }
         }
         ActionResult<ItemStack> result = super.use(level, player, hand);
+        if (!filled && result.getObject().getItem() == Tannin.bucket.get())
+            return new ActionResult<>(result.getResult(), new ItemStack(Tannin.clay.get()));
         if (result.getObject().getItem() != (filled ? Items.BUCKET : Items.WATER_BUCKET)) return result;
         return new ActionResult<>(result.getResult(),
                 new ItemStack(filled ? Firstworks.CLAY_BUCKET.get() : Firstworks.WATER_CLAY_BUCKET.get()));

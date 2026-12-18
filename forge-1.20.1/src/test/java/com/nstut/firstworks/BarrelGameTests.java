@@ -296,4 +296,49 @@ public final class BarrelGameTests {
         helper.assertTrue(barrel.slots.process.water == 250 && water.isEmpty(), "water bottle transfer");
         helper.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void tannin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var player = helper.makeMockSurvivalPlayer();
+        var items = WorkshopItems.INSTANCE;
+        helper.setBlock(pos, net.minecraft.world.level.block.Blocks.OAK_LOG);
+        var actual = helper.absolutePos(pos);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(actual),
+                net.minecraft.core.Direction.NORTH, actual, false);
+        var axe = items.create("firstworks:flint_axe");
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
+        axe.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(helper.getBlockState(pos).getBlock() == net.minecraft.world.level.block.Blocks.STRIPPED_OAK_LOG,
+                "axe did not strip oak");
+        helper.runAfterDelay(2, () -> {
+            var itemType = EntityType.ITEM;
+            var drops = helper.getEntities(itemType, pos, 2);
+            helper.assertTrue(drops.size() == 1, "expected one bark stack, got " + drops.size());
+            var bark = drops.get(0).getItem().copy();
+            helper.assertTrue(items.id(bark).equals("firstworks:tree_bark") && bark.getCount() >= 1
+                    && bark.getCount() <= 3, "wrong bark drop");
+            drops.get(0).discard();
+            helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("barrel")));
+            var barrel = (WorkshopBarrelEntity) helper.getBlockEntity(pos);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+            helper.useBlock(pos, player);
+            bark.setCount(4);
+            player.setItemInHand(InteractionHand.MAIN_HAND, bark);
+            for (int i = 0; i < 4; i++) helper.useBlock(pos, player);
+            helper.useBlock(pos, player);
+            helper.assertTrue(helper.getBlockState(pos).getValue(WorkshopBarrel.SEALED), "open brewing barrel");
+            for (int i = 0; i < 6000; i++) barrel.slots.tick(true);
+            helper.assertTrue(barrel.slots.process.brewed == 1000 && barrel.slots.process.water == 0, "brewing");
+            helper.useBlock(pos, player);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Firstworks.CLAY_BUCKET.get()));
+            helper.useBlock(pos, player);
+            helper.assertTrue(barrel.slots.process.brewed == 0, "could not drain tannin");
+            helper.assertTrue(player.getInventory().contains(new ItemStack(Tannin.clay.get())), "clay tannin bucket");
+            helper.assertTrue(Tannin.source.get().getBucket() == Tannin.bucket.get(), "native fluid bucket");
+            helper.assertTrue(Tannin.source.get().defaultFluidState().createLegacyBlock().getFluidState().isSource(),
+                    "source block");
+            helper.succeed();
+        });
+    }
 }

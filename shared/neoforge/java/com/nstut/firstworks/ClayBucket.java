@@ -15,20 +15,27 @@ final class ClayBucket extends BucketItem {
     private final boolean filled;
 
     ClayBucket(boolean filled, Properties props) {
-        super(filled ? Fluids.WATER : Fluids.EMPTY, props.stacksTo(1));
-        this.filled = filled;
+        this(filled ? Fluids.WATER : Fluids.EMPTY, props);
+    }
+
+    ClayBucket(net.minecraft.world.level.material.Fluid fluid, Properties props) {
+        super(fluid, props.stacksTo(1));
+        this.filled = fluid != Fluids.EMPTY;
     }
 
     @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!filled) {
             var hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
-            if (hit.getType() != HitResult.Type.BLOCK || !Fluids.WATER.isSame(level.getFluidState(hit.getBlockPos()).getType())) {
+            if (hit.getType() != HitResult.Type.BLOCK || (!Fluids.WATER.isSame(level.getFluidState(hit.getBlockPos()).getType())
+                    && !Tannin.source.get().isSame(level.getFluidState(hit.getBlockPos()).getType()))) {
                 return InteractionResult.FAIL;
             }
         }
         InteractionResult result = super.use(level, player, hand);
-        if (!(result instanceof InteractionResult.Success success) || success.heldItemTransformedTo() == null
-                || success.heldItemTransformedTo().getItem() != (filled ? Items.BUCKET : Items.WATER_BUCKET)) return result;
+        if (!(result instanceof InteractionResult.Success success) || success.heldItemTransformedTo() == null) return result;
+        if (!filled && success.heldItemTransformedTo().getItem() == Tannin.bucket.get())
+            return success.heldItemTransformedTo(new ItemStack(Tannin.clay.get()));
+        if (success.heldItemTransformedTo().getItem() != (filled ? Items.BUCKET : Items.WATER_BUCKET)) return result;
         return success.heldItemTransformedTo(
                 new ItemStack(filled ? Firstworks.CLAY_BUCKET.get() : Firstworks.WATER_CLAY_BUCKET.get()));
     }

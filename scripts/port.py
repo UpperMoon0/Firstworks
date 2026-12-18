@@ -7,14 +7,14 @@ from pathlib import Path
 RESOURCES = Path(__file__).resolve().parents[1] / "src/main/resources"
 ASSETS = RESOURCES / "assets/firstworks"
 MATERIALS = """
-raw_fleece clean_wool raw_hide soaked_hide scraped_hide tannin_soaked_hide plant_fibre crude_cordage
+tree_bark raw_fleece clean_wool raw_hide soaked_hide scraped_hide tannin_soaked_hide plant_fibre crude_cordage
 unfired_clay_bucket unfired_clay_brick mortar retted_fibre twine rope cloth
 copper_fasteners charcoal_powder raw_ochre ground_ochre flour dough resin
 hafting_compound grog refractory_clay unfired_refractory_brick refractory_brick
 heavy_leather cast_copper_billet annealed_copper_billet crushed_eggshells lime plaster
 """.split()
 CERAMICS = ("unfired_crucible", "crucible", "unfired_tuyere", "tuyere", "unfired_casting_mold", "casting_mold")
-BUCKETS = ("clay_bucket", "water_clay_bucket")
+BUCKETS = ("clay_bucket", "water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket")
 STATIONS = ("brick_mold", "pottery_wheel", "mortar_and_pestle", "quern")
 EXTRA_CRAFTS = (*STATIONS, "basket", "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
                 "dough_from_water_bucket", "dough_from_clay_water")
@@ -107,26 +107,36 @@ def generate_barrels(target, out, names, lang, recipes):
             emit(data / ("loot_table" if modern else "loot_tables") / f"blocks/{name}.json", loot)
 
     rules = []
-    for recipe in ("ret_plant_fibre", "mix_mortar", "recover_raw_hide", "soak_raw_hide", "wash_raw_fleece"):
+    for recipe in ("ret_plant_fibre", "mix_mortar", "recover_raw_hide", "soak_raw_hide", "wash_raw_fleece",
+                   "brew_tannin_solution", "tan_scraped_hide", "heavy_leather"):
         spec = read(RESOURCES / f"data/firstworks/recipe/{recipe}.json")
-        if (spec["type"] != "firstworks:barrel_processing" or spec["fluid"] != "minecraft:water"
-                or not spec["sealed"] or "output_fluid" in spec):
+        brews = "output_fluid" in spec
+        tannin = spec["fluid"] == "firstworks:tannin_solution"
+        if (spec["type"] != "firstworks:barrel_processing" or (not tannin and spec["fluid"] != "minecraft:water")
+                or not spec["sealed"]):
             raise ValueError(f"Unsupported barrel rule {recipe}")
         ingredient = spec["ingredient"]
-        if ingredient == {"tag": "firstworks:raw_hides"}:
-            item, = read(RESOURCES / "data/firstworks/tags/item/raw_hides.json")["values"]
+        if "tag" in ingredient:
+            ns, tag = ingredient["tag"].split(":")
+            item, = read(RESOURCES / f"data/{ns}/tags/item/{tag}.json")["values"]
         else:
             item = ingredient["item"]
-        result = spec["result"]
-        rules.append(f'new WaterRecipe("{item}", {spec.get("input_count", 1)}, {spec["fluid_amount"]}, '
-                     f'"{result["id"]}", {result.get("count", 1)}, {spec["duration"]})')
+        if brews:
+            if (spec["output_fluid"] != "firstworks:tannin_solution" or tannin or "result" in spec
+                    or spec["output_fluid_amount"] != spec["fluid_amount"]):
+                raise ValueError(f"Unsupported brewing rule {recipe}")
+            result, amount = spec["output_fluid"], spec["output_fluid_amount"]
+        else:
+            result, amount = spec["result"]["id"], spec["result"].get("count", 1)
+        rules.append(f'new BarrelRule("{item}", {spec.get("input_count", 1)}, {spec["fluid_amount"]}, '
+                     f'{str(tannin).lower()}, "{result}", {amount}, {spec["duration"]}, {str(brews).lower()})')
     ids = ", ".join(map(json.dumps, blocks))
     entries = ",\n        ".join(rules)
     write(out / "java/com/nstut/firstworks/BarrelData.java", f"""package com.nstut.firstworks;
 
 final class BarrelData {{
     static final String[] BLOCKS = {{{ids}}};
-    static final WaterRecipe[] RECIPES = {{
+    static final BarrelRule[] RECIPES = {{
         {entries}
     }};
 }}
@@ -389,6 +399,7 @@ def generate(target, out):
     write(out / "java/com/nstut/firstworks/Materials.java", f"""package com.nstut.firstworks;
 
 final class Materials {{
+    static final String[] WOODS = {{{", ".join(map(json.dumps, woods_for(target)))}}};
     static final int SPIN_TICKS = {spin["duration"]};
     static final int FIBRE_COUNT = {spin["input_count"]};
     static final int TWINE_COUNT = {spin["result"]["count"]};
@@ -419,11 +430,20 @@ final class Materials {{
                          "black_terracotta": "hardened_clay_stained_black", "brown_terracotta": "hardened_clay_stained_brown"}
                 data["textures"] = {key: "minecraft:blocks/" + tiles[value.split("/")[1]]
                                     for key, value in data["textures"].items()}
-        elif item == "water_clay_bucket":
+        elif item == "tree_bark":
+            for layer in ("mask", "shade"):
+                name = f"textures/item/tree_bark_{layer}.png"
+                shutil.copyfile(ASSETS / name, assets / name)
+            data = {"parent": "minecraft:item/generated", "textures": {
+                "layer0": "firstworks:item/tree_bark_mask", "layer1": "firstworks:item/tree_bark_shade"}}
+        elif item in ("water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket"):
             mask = "textures/item/clay_bucket_fluid_mask.png"
             shutil.copyfile(ASSETS / mask, assets / mask)
+            base = "firstworks:item/clay_bucket"
+            if item == "tannin_solution_bucket":
+                base = "minecraft:items/bucket_empty" if legacy else "minecraft:item/bucket"
             data = {"parent": "minecraft:item/generated", "textures": {
-                "layer0": "firstworks:item/clay_bucket", "layer1": "firstworks:item/clay_bucket_fluid_mask"}}
+                "layer0": base, "layer1": "firstworks:item/clay_bucket_fluid_mask"}}
         else:
             sprite = "primitive_tongs_wood" if item == "primitive_tongs" else item
             texture = f"textures/item/{sprite}.png"
@@ -436,17 +456,40 @@ final class Materials {{
             client_model = {"type": "minecraft:model", "model": f"firstworks:item/{item}"}
             if item in ("raw_fleece", "clean_wool"):
                 client_model["tints"] = [{"type": "firstworks:fleece"}]
-            elif item == "water_clay_bucket":
+            elif item in ("water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket"):
+                color = 0x3F76E4 if item == "water_clay_bucket" else 0x6B3F22
                 client_model["tints"] = [{"type": "minecraft:constant", "value": rgb}
-                                         for rgb in (0xFFFFFF, 0x3F76E4)]
+                                         for rgb in (0xFFFFFF, color)]
             emit(assets / f"items/{item}.json", {"model": client_model})
 
+    names["fluid.firstworks.tannin_solution"] = lang["fluid.firstworks.tannin_solution"]
+    if legacy:
+        emit(assets / "blockstates/tannin_solution.json", {
+            "forge_marker": 1, "defaults": {"model": "forge:fluid", "custom": {"fluid": "tannin_solution"}},
+            "variants": {"normal": [{}]}})
+    else:
+        emit(assets / "blockstates/tannin_solution.json",
+             {"variants": {"": {"model": "minecraft:block/water"}}})
     recipes = assets / "recipes" if legacy else resources / "data/firstworks" / (
         "recipe" if modern else "recipes")
     if not legacy:
         emit(recipes / "dough_from_water_bottle.json", {"type": "firstworks:bottled_water_dough"})
         for name in ("wool_block", "fleece_dyeing", "textile_bed", "scraped_hide"):
             emit(recipes / f"{name}.json", read(RESOURCES / f"data/firstworks/recipe/{name}.json"))
+    if legacy:
+        for index, wood in enumerate(woods_for(target)):
+            block = f"stripped_{wood}_log"
+            names[f"tile.firstworks.{block}"] = "Stripped " + wood.replace("_", " ").title() + " Log"
+            emit(assets / f"blockstates/{block}.json", {"variants": {
+                "axis=y": {"model": f"firstworks:{block}"},
+                "axis=x": {"model": f"firstworks:{block}", "x": 90, "y": 90},
+                "axis=z": {"model": f"firstworks:{block}", "x": 90}}})
+            emit(assets / f"models/block/{block}.json", {"parent": "minecraft:block/cube_column",
+                 "textures": {"end": f"minecraft:blocks/log_{wood}_top", "side": f"minecraft:blocks/planks_{wood}"}})
+            emit(assets / f"models/item/{block}.json", {"parent": f"firstworks:block/{block}"})
+            emit(recipes / f"{block}_to_planks.json", {"type": "minecraft:crafting_shapeless",
+                 "ingredients": [{"item": f"firstworks:{block}"}],
+                 "result": {"item": "minecraft:planks", "data": index, "count": 4}})
     generate_barrels(target, out, names, lang, recipes)
     generate_cooking(target, out, recipes)
     generate_stations(target, out, names, lang)

@@ -43,7 +43,7 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickable 
                 give.accept(new ItemStack(Items.GLASS_BOTTLE));
             }
         } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET
-                || held.getItem() instanceof ClayBucket) {
+                || held.getItem() instanceof ClayBucket || Tannin.isBucket(held)) {
             if (!slots.transferBucket(held, player.isCreative(), give)) return;
         } else if (!slots.insert(held, player.isCreative())) return;
         slots.process.progress = 0;
@@ -62,6 +62,8 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickable 
     @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setInteger("Water", slots.process.water);
+        tag.setInteger("Tannin", slots.process.tannin);
+        tag.setInteger("Brewed", slots.process.brewed);
         tag.setInteger("Progress", slots.process.progress);
         tag.setTag("Ingredient", slots.input.writeToNBT(new NBTTagCompound()));
         tag.setTag("Output", slots.output.writeToNBT(new NBTTagCompound()));
@@ -71,6 +73,7 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickable 
     @Override public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         slots.process.restore(tag.getInteger("Water"), tag.getInteger("Progress"));
+        slots.process.restoreTannin(tag.getInteger("Tannin"), tag.getInteger("Brewed"));
         slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));
         slots.output = new ItemStack(tag.getCompoundTag("Output"));
     }

@@ -4,19 +4,45 @@ package com.nstut.firstworks;
 final class BarrelProcess {
     static final int CAPACITY = 4000;
     int water;
+    int tannin;
+    int brewed;
     int progress;
+
+    int freeSpace() { return CAPACITY - water - tannin - brewed; }
+
+    void restoreTannin(int input, int output) {
+        tannin = water > 0 ? 0 : Math.max(0, Math.min(input, CAPACITY));
+        brewed = Math.max(0, Math.min(output, CAPACITY - water - tannin));
+    }
+
+    boolean fillTannin(int amount) {
+        if (amount <= 0 || water > 0 || amount > freeSpace()) return false;
+        tannin += amount;
+        progress = 0;
+        return true;
+    }
+
+    boolean drainTannin(int amount) {
+        if (amount <= 0 || (brewed > 0 ? brewed : tannin) < amount) return false;
+        if (brewed > 0) brewed -= amount;
+        else tannin -= amount;
+        progress = 0;
+        return true;
+    }
+
 
     void restore(int savedWater, int savedProgress) {
         water = Math.max(0, Math.min(CAPACITY, savedWater));
+        tannin = brewed = 0;
         progress = Math.max(0, savedProgress);
     }
 
     boolean rain() {
-        return progress == 0 && fill(Math.min(100, CAPACITY - water));
+        return progress == 0 && fill(Math.min(100, freeSpace()));
     }
 
     boolean fill(int amount) {
-        if (amount <= 0 || amount > CAPACITY - water) return false;
+        if (amount <= 0 || tannin > 0 || amount > freeSpace()) return false;
         water += amount;
         progress = 0;
         return true;
@@ -30,15 +56,20 @@ final class BarrelProcess {
     }
 
     /** Returns the number of batches committed on this tick. Blocked output pauses all work. */
-    int tick(boolean sealed, WaterRecipe rule, int items, int freeOutput) {
-        int batches = sealed && rule != null ? rule.batches(items, water, freeOutput) : 0;
+    int tick(boolean sealed, BarrelRule rule, int items, int freeOutput) {
+        int batches = sealed && rule != null ? rule.batches(items, rule.needsTannin ? tannin : water,
+                rule.brewsTannin ? CAPACITY - brewed : freeOutput) : 0;
         if (batches <= 0) {
             progress = 0;
             return 0;
         }
         if (progress >= rule.ticks) progress = 0;
         if (++progress < rule.ticks) return 0;
-        drain(batches * rule.water);
+        if (rule.needsTannin) {
+            tannin -= batches * rule.fluidCost;
+            progress = 0;
+        } else drain(batches * rule.fluidCost);
+        if (rule.brewsTannin) brewed += batches * rule.yield;
         return batches;
     }
 }

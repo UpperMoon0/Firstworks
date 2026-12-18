@@ -44,6 +44,18 @@ public class LegacyBarrelTest {
         assertEquals(0, done.slots.process.progress);
     }
 
+    @Test public void tanninOutputAndInputSurviveReloadWithoutCoalescing() {
+        WorkshopBarrelEntity barrel = new WorkshopBarrelEntity();
+        barrel.slots.process.restoreTannin(750, 2000);
+        WorkshopBarrelEntity restored = reload(barrel);
+        assertEquals(750, restored.slots.process.tannin);
+        assertEquals(2000, restored.slots.process.brewed);
+        assertEquals(1250, restored.slots.process.freeSpace());
+        assertTrue(restored.slots.process.drainTannin(1000));
+        assertEquals(750, restored.slots.process.tannin);
+        assertEquals(1000, restored.slots.process.brewed);
+    }
+
     private static WorkshopBarrelEntity reload(WorkshopBarrelEntity entity) {
         WorkshopBarrelEntity restored = new WorkshopBarrelEntity();
         restored.readFromNBT(entity.writeToNBT(new NBTTagCompound()));

@@ -50,7 +50,7 @@ public final class WorkshopBarrelEntity extends BlockEntity {
                 give.accept(new ItemStack(Items.GLASS_BOTTLE));
             }
         } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET
-                || held.getItem() instanceof ClayBucket) {
+                || held.getItem() instanceof ClayBucket || Tannin.isBucket(held)) {
             if (!slots.transferBucket(held, player.hasInfiniteMaterials(), give)) return;
         } else if (!slots.insert(held, player.hasInfiniteMaterials())) return;
         slots.process.progress = 0;
@@ -60,6 +60,8 @@ public final class WorkshopBarrelEntity extends BlockEntity {
     @Override protected void saveAdditional(ValueOutput tag) {
         super.saveAdditional(tag);
         tag.putInt("Water", slots.process.water);
+        tag.putInt("Tannin", slots.process.tannin);
+        tag.putInt("Brewed", slots.process.brewed);
         tag.putInt("Progress", slots.process.progress);
         tag.store("Ingredient", ItemStack.OPTIONAL_CODEC, slots.input);
         tag.store("Output", ItemStack.OPTIONAL_CODEC, slots.output);
@@ -68,6 +70,7 @@ public final class WorkshopBarrelEntity extends BlockEntity {
     @Override protected void loadAdditional(ValueInput tag) {
         super.loadAdditional(tag);
         slots.process.restore(tag.getIntOr("Water", 0), tag.getIntOr("Progress", 0));
+        slots.process.restoreTannin(tag.getIntOr("Tannin", 0), tag.getIntOr("Brewed", 0));
         slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.output = tag.read("Output", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
     }

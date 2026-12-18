@@ -16,5 +16,7 @@ public final class WorkshopColors {
         }, items.fleece(WorkshopCraft.RAW, 1, 0).getItem(), items.fleece(WorkshopCraft.CLEAN, 1, 0).getItem());
         event.getItemColors().registerItemColorHandler((stack, layer) -> layer == 1 ? 0xFF3F76E4 : -1,
                 Firstworks.WATER_CLAY_BUCKET);
+        event.getItemColors().registerItemColorHandler((stack, layer) -> layer == 1 ? 0xFF6B3F22 : -1,
+                Tannin.clay, Tannin.bucket);
     }
 }
