@@ -1,0 +1,52 @@
+package com.nstut.firstworks;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.ScreenEvent;
+
+@Mod.EventBusSubscriber(modid = "firstworks", value = Dist.CLIENT)
+public final class ViewerSmoke {
+    private static TitleScreen title;
+    private static boolean started;
+    private static int ticks;
+    static volatile boolean verified;
+
+    @SubscribeEvent public static void opening(ScreenEvent.Opening event) {
+        if (!Boolean.getBoolean("firstworks.testViewer")) return;
+        if (event.getNewScreen() instanceof net.minecraft.client.gui.screens.DisconnectedScreen) Minecraft.getInstance().stop();
+        if (event.getNewScreen() != null) System.out.println("Firstworks viewer screen " + event.getNewScreen().getClass().getName());
+        if (event.getNewScreen() instanceof TitleScreen menu) title = menu;
+    }
+
+    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (!Boolean.getBoolean("firstworks.testViewer")) return;
+        Minecraft client = Minecraft.getInstance();
+        if (++ticks > 3600) throw new IllegalStateException("JEI world check timed out");
+        if (verified && client.player != null && client.player.tickCount > 40) {
+            try {
+                java.nio.file.Files.writeString(java.nio.file.Path.of("viewer.result"), "PASS");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            System.out.println("FIRSTWORKS_VIEWER_PASS");
+            client.stop();
+        } else if (!started && title != null && ticks > 120) {
+            started = true;
+            var settings = new LevelSettings("Firstworks JEI test", GameType.CREATIVE,
+                    false, net.minecraft.world.Difficulty.NORMAL, true, new net.minecraft.world.level.GameRules(),
+                    WorldDataConfiguration.DEFAULT);
+            client.createWorldOpenFlows().createFreshLevel("Firstworks-" + System.currentTimeMillis(), settings,
+                    new WorldOptions(101L, false, false), WorldPresets::createNormalWorldDimensions);
+        }
+    }
+}

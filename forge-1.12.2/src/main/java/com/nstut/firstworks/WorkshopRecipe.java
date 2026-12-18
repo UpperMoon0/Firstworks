@@ -1,6 +1,8 @@
 package com.nstut.firstworks;
 
 import net.minecraft.util.NonNullList;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.item.crafting.ShapedRecipes;
 
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
@@ -24,11 +26,33 @@ public final class WorkshopRecipe extends IForgeRegistryEntry.Impl<IRecipe> impl
                 registry.remove(new net.minecraft.util.ResourceLocation("firstworks", "progression/" + name));
                 continue;
             }
-            if (registry.containsKey(new net.minecraft.util.ResourceLocation("firstworks", "progression/" + name)))
-                registry.remove(new net.minecraft.util.ResourceLocation("minecraft", name));
+            ResourceLocation generated = new ResourceLocation("firstworks", "progression/" + name);
+            ResourceLocation vanilla = new ResourceLocation("minecraft", name);
+            IRecipe recipe = registry.getValue(generated);
+            if (!(recipe instanceof ShapedRecipes)) continue;
+            ShapedRecipes shaped = (ShapedRecipes) recipe;
+            registry.remove(generated);
+            if (registry.containsKey(vanilla)) {
+                registry.remove(vanilla);
+                registry.register(new ShapedRecipes(shaped.getGroup(), shaped.getRecipeWidth(), shaped.getRecipeHeight(),
+                        shaped.getIngredients(), shaped.getRecipeOutput().copy()).setRegistryName(vanilla));
+            }
         }
-        for (String name : Progression.REMOVE)
-            if (settings.changeVanilla(name)) registry.remove(new net.minecraft.util.ResourceLocation("minecraft", name));
+        // Vanilla advancement rewards resolve recipe IDs even when a route is disabled.
+        for (String name : Progression.REMOVE) {
+            ResourceLocation id = new ResourceLocation("minecraft", name);
+            if (!settings.changeVanilla(name) || !registry.containsKey(id)) continue;
+            registry.remove(id);
+            registry.register(new DisabledRoute().setRegistryName(id));
+        }
+    }
+
+    static final class DisabledRoute extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
+        @Override public boolean matches(InventoryCrafting grid, World world) { return false; }
+        @Override public boolean canFit(int width, int height) { return false; }
+        @Override public ItemStack getRecipeOutput() { return ItemStack.EMPTY; }
+        @Override public ItemStack getCraftingResult(InventoryCrafting grid) { return ItemStack.EMPTY; }
+        @Override public boolean isDynamic() { return true; }
     }
 
     public static final class Factory implements net.minecraftforge.common.crafting.IRecipeFactory {

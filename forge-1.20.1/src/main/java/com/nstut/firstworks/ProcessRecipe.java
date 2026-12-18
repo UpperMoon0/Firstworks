@@ -21,7 +21,7 @@ final class ProcessRecipe implements Recipe<Container> {
     private static final Map<String, Supplier<RecipeType<ProcessRecipe>>> TYPES = new HashMap<>();
     private static final Map<String, Supplier<RecipeSerializer<ProcessRecipe>>> SERIALIZERS = new HashMap<>();
     private static final Gson GSON = new Gson();
-    private final ProcessSpec spec;
+    final ProcessSpec spec;
     private final ResourceLocation id;
 
     static void register(IEventBus bus) {
@@ -53,7 +53,7 @@ final class ProcessRecipe implements Recipe<Container> {
         return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(item)), count);
     }
 
-    private boolean accepts(String item) {
+    boolean accepts(String item) {
         if (!spec.tag) return spec.ingredient.equals(item);
         return stack(item, 1).is(TagKey.create(Registries.ITEM, new ResourceLocation(spec.ingredient)));
     }

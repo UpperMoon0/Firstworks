@@ -66,7 +66,11 @@ final class LegacyProcesses {
         }
     }
 
-    private boolean matches(ProcessSpec spec, String item) {
+    java.util.Collection<ProcessSpec> displays() {
+        return java.util.Collections.unmodifiableCollection(entries.values());
+    }
+
+    boolean matches(ProcessSpec spec, String item) {
         if (!spec.tag) return spec.ingredient.equals(item);
         switch (spec.ingredient) {
             case "c:strings": return item.equals("minecraft:string") || item.equals("firstworks:twine");

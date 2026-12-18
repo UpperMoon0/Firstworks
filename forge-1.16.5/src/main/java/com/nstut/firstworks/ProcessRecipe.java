@@ -20,7 +20,7 @@ final class ProcessRecipe implements IRecipe<IInventory> {
     private static final Map<String, Supplier<IRecipeType<ProcessRecipe>>> TYPES = new HashMap<>();
     private static final Map<String, Supplier<IRecipeSerializer<ProcessRecipe>>> SERIALIZERS = new HashMap<>();
     private static final Gson GSON = new Gson();
-    private final ProcessSpec spec;
+    final ProcessSpec spec;
     private final ResourceLocation id;
 
     static void register(IEventBus bus) {
@@ -49,7 +49,7 @@ final class ProcessRecipe implements IRecipe<IInventory> {
         return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(item)), count);
     }
 
-    private boolean accepts(String item) {
+    boolean accepts(String item) {
         if (!spec.tag) return spec.ingredient.equals(item);
         net.minecraft.tags.ITag<net.minecraft.item.Item> tag = ItemTags.getAllTags().getTag(new ResourceLocation(spec.ingredient));
         return tag != null && tag.contains(stack(item, 1).getItem());

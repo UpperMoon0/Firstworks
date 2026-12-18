@@ -278,5 +278,20 @@
     "url": "https://cdn.modrinth.com/data/iHLDc0eo/versions/DKhR2dA5/better-advanced-tooltips-2601.1.0-build.11.jar",
     "sha256": "f47aa29dae8f2c0b2616b28590153bae19fa3b56833704e0fef595cd0f4e8374",
     "entry": "dev/latvian/mods/betteradvancedtooltips/BATIcons.class"
+  },
+  {
+    "minecraft": "26.1.2",
+    "project": "mezz_config",
+    "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/GJPDIxfv/mezz_config-26.1.2-neoforge-0.7.5-standalone.jar",
+    "sha256": "d325e184a67380c52c30499145717ba03063078298eb4f5925d27faf3815f2ea",
+    "nested": "META-INF/jarjar/mezz_config-26.1.2-neoforge-0.7.5.jar",
+    "entry": "net/mezzdev/config/minecraft/MinecraftConfigEnvironment.class"
+  },
+  {
+    "minecraft": "1.20.1",
+    "project": "mezz_config",
+    "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/dZht77ga/mezz_config-1.20.1-forge-0.7.5.jar",
+    "sha256": "fdeb0dee7e6d1da3041de64a65f0856aaeaf66e50dce277b7cc10f258753349c",
+    "entry": "net/mezzdev/config/minecraft/MinecraftConfigEnvironment.class"
   }
 ]

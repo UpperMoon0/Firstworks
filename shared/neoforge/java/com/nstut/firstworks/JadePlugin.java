@@ -8,12 +8,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 @WailaPlugin
-public final class JadePlugin implements IWailaPlugin, IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+public final class JadePlugin implements IWailaPlugin, IBlockComponentProvider {
     @Override public void register(IWailaCommonRegistration registration) {
-        registration.registerBlockDataProvider(this, WorkshopBarrelEntity.class);
-        registration.registerBlockDataProvider(this, ManualStationEntity.class);
-        registration.registerBlockDataProvider(this, WeavingLoomEntity.class);
-        registration.registerBlockDataProvider(this, HeatStationEntity.class);
+        ServerData provider = new ServerData();
+        registration.registerBlockDataProvider(provider, WorkshopBarrelEntity.class);
+        registration.registerBlockDataProvider(provider, ManualStationEntity.class);
+        registration.registerBlockDataProvider(provider, WeavingLoomEntity.class);
+        registration.registerBlockDataProvider(provider, HeatStationEntity.class);
     }
 
     @Override public void registerClient(IWailaClientRegistration registration) {
@@ -27,8 +28,12 @@ public final class JadePlugin implements IWailaPlugin, IBlockComponentProvider, 
         return Identifier.parse("firstworks:station_progress");
     }
 
-    @Override public void appendServerData(CompoundTag tag, BlockAccessor accessor) {
-        collect(tag, accessor.getBlockEntity());
+    private static final class ServerData implements IServerDataProvider<BlockAccessor> {
+        @Override public Identifier getUid() { return Identifier.parse("firstworks:station_data"); }
+
+        @Override public void appendServerData(CompoundTag tag, BlockAccessor accessor) {
+            collect(tag, accessor.getBlockEntity());
+        }
     }
 
     @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {

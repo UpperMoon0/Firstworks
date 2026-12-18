@@ -86,6 +86,8 @@ def check_jar(path, target, release, version):
             if len(states) != (16 if old else 36):
                 raise ValueError(f"Incomplete loom states for {loom}")
             for model in {v["model"].split(":")[1] for v in states.values()}:
+                if old:
+                    model = "block/" + model
                 parent = json.loads(jar.read(f"{assets}/models/{model}.json"))["parent"].split(":")[1]
                 jar.getinfo(f"{assets}/models/{parent}.json")
             name = "barrel" if wood == "oak" else wood + "_barrel"

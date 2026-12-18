@@ -1,0 +1,127 @@
+package com.nstut.firstworks;
+
+import java.util.ArrayList;
+import java.util.List;
+import mezz.jei.api.IModPlugin;
+import net.minecraft.client.Minecraft;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
+import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.gui.IRecipeLayout;
+import mezz.jei.api.ingredients.IIngredients;
+import net.minecraft.item.ItemStack;
+import mezz.jei.api.constants.VanillaTypes;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
+
+@JeiPlugin
+public final class FirstworksJei implements IModPlugin {
+    private final List<Category> categories = new ArrayList<>();
+    @Override public ResourceLocation getPluginUid() { return new ResourceLocation("firstworks", "workshops"); }
+
+    @Override public void registerCategories(IRecipeCategoryRegistration registration) {
+        categories.clear();
+        for (String station : ProcessDisplay.STATIONS) {
+            Category category = new Category(station, registration.getJeiHelpers().getGuiHelper());
+            categories.add(category);
+            registration.addRecipeCategories(category);
+        }
+    }
+
+    private static ItemStack stack(String id, int count) {
+        if (id == null) return ItemStack.EMPTY;
+        ItemStack stack = WorkshopItems.INSTANCE.create(id);
+        if (!stack.isEmpty()) stack.setCount(count);
+        return stack;
+    }
+
+    private static List<Row> displays() {
+        List<Row> rows = new ArrayList<>();
+        if (Minecraft.getInstance().level == null) return rows;
+        for (net.minecraft.item.crafting.IRecipe<?> entry : Minecraft.getInstance().level.getRecipeManager().getRecipes()) {
+            if (!(entry instanceof ProcessRecipe)) continue;
+            ProcessRecipe recipe = (ProcessRecipe) entry;
+            ProcessSpec spec = recipe.spec;
+            if (spec.tag) {
+                for (net.minecraft.item.Item item : ForgeRegistries.ITEMS) {
+                    String name = ForgeRegistries.ITEMS.getKey(item).toString();
+                    if (recipe.accepts(name)) rows.add(new Row(new ProcessDisplay(spec, name)));
+                }
+            } else rows.add(new Row(new ProcessDisplay(spec, spec.ingredient)));
+        }
+        rows.removeIf(row -> row.input.isEmpty() || row.output.isEmpty());
+        return rows;
+    }
+
+    @Override public void registerRecipes(IRecipeRegistration registration) {
+        List<Row> rows = displays();
+        for (Category category : categories) {
+            List<Row> matches = new ArrayList<>();
+            for (Row row : rows) if (category.station.equals(row.data.station)) matches.add(row);
+            registration.addRecipes(matches, category.getUid());
+        }
+    }
+
+    @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        for (Category category : categories)
+            for (String block : ProcessDisplay.catalysts(category.station))
+                registration.addRecipeCatalyst(stack("firstworks:" + block, 1), category.getUid());
+    }
+
+    static final class Row {
+        final ProcessDisplay data;
+        final ItemStack input, extra, output;
+
+        Row(ProcessDisplay data) {
+            this.data = data;
+            input = stack(data.input, data.count);
+            extra = stack(data.extra, 1);
+            output = stack(data.output, data.yieldCount);
+        }
+
+        void getIngredients(IIngredients ingredients) {
+            List<ItemStack> inputs = new ArrayList<>();
+            inputs.add(input);
+            if (!extra.isEmpty()) inputs.add(extra);
+            ingredients.setInputs(VanillaTypes.ITEM, inputs);
+            ingredients.setOutput(VanillaTypes.ITEM, output);
+        }
+    }
+
+    static final class Category implements IRecipeCategory<Row> {
+        final String station;
+        final ItemStack block;
+        final IDrawable icon;
+        final IDrawable background;
+
+        Category(String station, IGuiHelper gui) {
+            this.station = station;
+            block = stack("firstworks:" + station, 1);
+            icon = gui.createDrawableIngredient(block);
+            background = gui.createBlankDrawable(164, 56);
+        }
+
+        @Override public ResourceLocation getUid() { return new ResourceLocation("firstworks", station); }
+        @Override public String getTitle() { return block.getHoverName().getString(); }
+        @Override public IDrawable getBackground() { return background; }
+        @Override public IDrawable getIcon() { return icon; }
+        @Override public Class<? extends Row> getRecipeClass() { return Row.class; }
+        @Override public void setIngredients(Row row, IIngredients ingredients) { row.getIngredients(ingredients); }
+        @Override public void draw(Row row, com.mojang.blaze3d.matrix.MatrixStack matrix, double x, double y) {
+            Minecraft.getInstance().font.draw(matrix, "->", 80, 8, 0x404040);
+            Minecraft.getInstance().font.draw(matrix, row.data.detail, 3, 29, 0x404040);
+            Minecraft.getInstance().font.draw(matrix, row.data.instruction, 3, 42, 0x404040);
+        }
+
+        @Override public void setRecipe(IRecipeLayout layout, Row row, IIngredients ingredients) {
+            layout.getItemStacks().init(0, true, 8, 3);
+            if (!row.extra.isEmpty()) layout.getItemStacks().init(1, true, 40, 3);
+            layout.getItemStacks().init(2, false, 132, 3);
+            layout.getItemStacks().set(ingredients);
+        }
+    }
+}

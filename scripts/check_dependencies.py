@@ -14,6 +14,9 @@ def verify(row, data):
     if hashlib.sha256(data).hexdigest() != row["sha256"]:
         raise ValueError(f"Checksum mismatch for {row['url']}")
     version = row["minecraft"]
+    if "nested" in row:
+        with ZipFile(io.BytesIO(data)) as outer:
+            data = outer.read(row["nested"])
     with ZipFile(io.BytesIO(data)) as jar:
         jar.getinfo(row["entry"])
         if version == "1.12.2":

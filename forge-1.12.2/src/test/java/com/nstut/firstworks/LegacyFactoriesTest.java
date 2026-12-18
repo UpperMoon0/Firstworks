@@ -20,6 +20,16 @@ public class LegacyFactoriesTest {
         }
     }
 
+    @Test public void disabledVanillaIdsCannotProduceItemsOrAppearInRecipeBook() {
+        Bootstrap.register();
+        WorkshopRecipe.DisabledRoute recipe = new WorkshopRecipe.DisabledRoute();
+        assertFalse(recipe.canFit(3, 3));
+        assertFalse(recipe.matches(null, null));
+        assertTrue(recipe.getRecipeOutput().isEmpty());
+        assertTrue(recipe.getCraftingResult(null).isEmpty());
+        assertTrue(recipe.isDynamic());
+    }
+
     @Test public void forgeParsesEverySpecialCraftUsingPackagedFactories() throws Exception {
         Bootstrap.register();
         JsonObject factories = read("_factories").getAsJsonObject("recipes");

@@ -1,0 +1,47 @@
+package com.nstut.firstworks;
+
+/** Convert the active processing recipe to one browser entry per matching item. */
+final class ProcessDisplay {
+    static final String[] STATIONS = {"barrel", "loom", "hand_spindle", "brick_mold", "mortar_and_pestle",
+            "quern", "pottery_wheel", "stone_anvil", "crucible_furnace"};
+    final String station, input, output, extra, detail, instruction;
+    final int count, yieldCount;
+
+    static String[] catalysts(String station) {
+        if (station.equals("barrel")) return BarrelData.BLOCKS;
+        if (station.equals("loom")) return LoomData.BLOCKS;
+        return new String[]{station};
+    }
+
+    ProcessDisplay(ProcessSpec spec, String item) {
+        input = item;
+        BarrelRule barrel = spec.barrel;
+        if (barrel != null) {
+            station = "barrel";
+            count = barrel.count;
+            extra = barrel.needsTannin ? "firstworks:tannin_solution_bucket" : "minecraft:water_bucket";
+            output = barrel.brewsTannin ? "firstworks:tannin_solution_bucket" : barrel.result;
+            yieldCount = barrel.brewsTannin ? 1 : barrel.yield;
+            detail = barrel.fluidCost + " mB / " + barrel.ticks + " ticks";
+            instruction = barrel.brewsTannin ? barrel.yield + " mB tannin" : "Seal the barrel";
+            return;
+        }
+        ManualRecipe recipe = spec.manual;
+        station = recipe.station;
+        count = recipe.required;
+        output = recipe.result;
+        yieldCount = recipe.yieldCount;
+        extra = recipe.catalyst;
+        if (recipe.actions != null) {
+            detail = recipe.minimum + " \u00b0C minimum";
+            instruction = String.join(" > ", recipe.actions);
+        } else if (station.equals("mortar_and_pestle")) {
+            detail = "Crush x" + recipe.crushes;
+            instruction = "Grind x" + recipe.work;
+        } else {
+            detail = recipe.work + (station.equals("hand_spindle") || station.equals("crucible_furnace")
+                    ? " ticks" : station.equals("loom") ? " strokes" : " work");
+            instruction = recipe.minimum > 0 ? recipe.minimum + " \u00b0C minimum" : "";
+        }
+    }
+}

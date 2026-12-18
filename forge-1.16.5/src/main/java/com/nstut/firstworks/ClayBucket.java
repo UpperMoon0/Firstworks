@@ -15,12 +15,13 @@ final class ClayBucket extends BucketItem {
     private final boolean filled;
 
     ClayBucket(boolean filled, Properties props) {
-        this(filled ? Fluids.WATER : Fluids.EMPTY, props);
+        super(() -> filled ? Fluids.WATER : Fluids.EMPTY, props.stacksTo(1));
+        this.filled = filled;
     }
 
-    ClayBucket(net.minecraft.fluid.Fluid fluid, Properties props) {
+    ClayBucket(java.util.function.Supplier<? extends net.minecraft.fluid.Fluid> fluid, Properties props) {
         super(fluid, props.stacksTo(1));
-        this.filled = fluid != Fluids.EMPTY;
+        this.filled = true;
     }
 
     @Override public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {

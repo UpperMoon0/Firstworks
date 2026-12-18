@@ -28,7 +28,7 @@ class PortTest(unittest.TestCase):
             legacy = target.endswith("1.12.2")
             plaster = port.read(assets / "blockstates/plaster_block.json")
             self.assertEqual(plaster["variants"]["normal" if legacy else ""]["model"],
-                             "firstworks:block/plaster_block")
+                             "firstworks:plaster_block" if legacy else "firstworks:block/plaster_block")
             steps = 4 if legacy else 9
             for wood in port.woods_for(target):
                 name = "loom" if wood == "oak" else wood + "_loom"
@@ -37,6 +37,8 @@ class PortTest(unittest.TestCase):
                 for n in range(steps):
                     key = f"facing=north,shuttle={n}"
                     model = variants[key]["model"].split(":")[1]
+                    if legacy:
+                        model = "block/" + model
                     frame = port.read(assets / f"models/{model}.json")["parent"].split(":")[1]
                     grip = port.read(assets / f"models/{frame}.json")["elements"][-1]
                     self.assertAlmostEqual((grip["from"][0] + grip["to"][0]) / 32, .3 + .4 * n / (steps - 1))
@@ -288,12 +290,42 @@ class PortTest(unittest.TestCase):
                     self.assertEqual({part["when"]["sealed"] for part in state["multipart"]}, {"true", "false"})
                     for part in state["multipart"]:
                         model = part["apply"]["model"].split(":")[1]
+                        if legacy:
+                            model = "block/" + model
                         parent = port.read(assets / f"models/{model}.json")["parent"].split(":")[1]
                         self.assertTrue((assets / f"models/{parent}.json").exists())
                     if not legacy:
                         folder = "loot_table" if modern else "loot_tables"
                         loot = port.read(root / f"data/firstworks/{folder}/blocks/{name}.json")
                         self.assertEqual(loot["pools"][0]["entries"][0]["name"], "firstworks:" + name)
+
+    def test_legacy_model_paths_and_variant_metadata(self):
+        assets = self.targets["forge-1.12.2"] / "assets/firstworks"
+        for path in (assets / "blockstates").glob("*.json"):
+            self.assertNotIn("firstworks:block/", path.read_text(encoding="utf8"))
+        for path in (assets / "models").rglob("*.json"):
+            self.assertNotRegex(path.read_text(encoding="utf8"), "minecraft:blocks/(log|planks)_dark_oak")
+        for name in ("mortar_and_pestle", "quern", "plaster"):
+            recipe = port.read(assets / f"recipes/{name}.json")
+            inputs = recipe["key"].values() if "key" in recipe else recipe["ingredients"]
+            variants = [entry for entry in inputs if isinstance(entry, dict)
+                        and entry.get("item") in ("minecraft:sand", "minecraft:stone")]
+            self.assertTrue(variants, name)
+            self.assertTrue(all(entry["data"] == 0 for entry in variants))
+
+    def test_station_models_use_existing_particles_and_consistent_atlases(self):
+        for target, root in self.targets.items():
+            assets = root / "assets/firstworks"
+            mortar = port.read(assets / "models/item/mortar_and_pestle.json")["textures"]
+            self.assertEqual(mortar["particle"], mortar["stone"] if target == "forge-1.12.2" else "#stone")
+            self.assertIn("stone", mortar)
+            if target != "forge-1.12.2":
+                for stage in range(1, 4):
+                    scar = port.read(assets / f"models/block/resin_scar_{stage}.json")
+                    self.assertEqual(scar["textures"]["resin"], "minecraft:block/honey_block_side")
+            if target.startswith("neoforge-26"):
+                tongs = port.read(assets / "models/item/primitive_tongs.json")["textures"]
+                self.assertTrue(all(":block/" in tongs[key] for key in ("wood", "binding")))
 
     def test_tools_have_localized_models_and_textures(self):
         for target, root in self.targets.items():

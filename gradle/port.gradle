@@ -68,3 +68,24 @@ if (project.hasProperty("testJade") && project.name.contains("neoforge")) {
         }
     }
 }
+
+if (project.hasProperty("testViewer")) {
+    if (project.name.contains("neoforge")) sourceSets.test.java.srcDir '../shared/neoforge/viewer'
+    tasks.matching { it.name == "runClient" }.configureEach {
+        dependsOn "prepareFirstworksApis"
+        doFirst {
+            file("build/viewer-run").mkdirs()
+            if (project.name.contains("neoforge")) copy {
+                from ".gradle/firstworks-api"
+                include "jei.jar", "jade.jar", "mezz_config.jar"
+                into "build/viewer-run/mods"
+            }
+            file("build/viewer-run/viewer.result").text = "PENDING"
+            file("build/viewer-run/options.txt").text = "onboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nmaxFps:30\nsoundCategory_master:0.0\n"
+        }
+        doLast {
+            if (file("build/viewer-run/viewer.result").text != "PASS")
+                throw new GradleException("Client stopped before verifying the JEI categories in a world")
+        }
+    }
+}

@@ -21,7 +21,7 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
     private static final Map<String, Supplier<RecipeType<ProcessRecipe>>> TYPES = new HashMap<>();
     private static final Map<String, Supplier<RecipeSerializer<ProcessRecipe>>> SERIALIZERS = new HashMap<>();
     private static final Gson GSON = new Gson();
-    private final ProcessSpec spec;
+    final ProcessSpec spec;
 
     static void register(IEventBus bus) {
         DeferredRegister<RecipeSerializer<?>> serializers =
@@ -36,7 +36,12 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
                             (ProcessRecipe recipe) -> recipe.spec.data.toString()).cast())));
         }
         types.register(bus);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ProcessRecipe::sync);
         serializers.register(bus);
+    }
+
+    private static void sync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
+        for (Supplier<RecipeType<ProcessRecipe>> type : TYPES.values()) event.sendRecipes(type.get());
     }
 
     private ProcessRecipe(String kind, JsonObject data) {
@@ -54,7 +59,7 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
         return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(item)), count);
     }
 
-    private boolean accepts(String item) {
+    boolean accepts(String item) {
         if (!spec.tag) return spec.ingredient.equals(item);
         return stack(item, 1).is(TagKey.create(Registries.ITEM, Identifier.parse(spec.ingredient)));
     }

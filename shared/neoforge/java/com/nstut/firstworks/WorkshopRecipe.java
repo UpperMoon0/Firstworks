@@ -23,8 +23,10 @@ final class WorkshopRecipe extends CustomRecipe {
         DeferredRegister<RecipeSerializer<?>> serializers =
                 DeferredRegister.create(Registries.RECIPE_SERIALIZER, "firstworks");
         for (WorkshopCraft kind : WorkshopCraft.values()) {
+            // StreamCodec.unit checks equality with its constant when syncing a data pack.
+            WorkshopRecipe recipe = new WorkshopRecipe(kind);
             TYPES.put(kind, serializers.register(kind.id, () -> new RecipeSerializer<>(
-                    MapCodec.unit(() -> new WorkshopRecipe(kind)), StreamCodec.unit(new WorkshopRecipe(kind)))));
+                    MapCodec.unit(recipe), StreamCodec.unit(recipe))));
         }
         serializers.register(bus);
     }

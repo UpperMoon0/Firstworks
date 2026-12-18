@@ -12,7 +12,15 @@ minecraft {
             workingDirectory project.file('run')
             mods { firstworks { source sourceSets.main } }
         }
-        client {}
+        client {
+            if (project.hasProperty("testViewer")) {
+                workingDirectory project.file("build/viewer-run")
+                property "firstworks.testViewer", "true"
+                property "mixin.env.remapRefMap", "true"
+                property "mixin.env.refMapRemappingFile", project.file("build/createSrgToMcp/output.srg").absolutePath
+                mods { firstworks { source sourceSets.test } }
+            }
+        }
         server {}
         gameTestServer {
             if (project.hasProperty("testSettings")) property 'firstworks.testSettings', 'true'
@@ -71,10 +79,22 @@ if (project.hasProperty("testScripts")) {
     }
 }
 
-if (project.hasProperty("testJade")) {
+if (project.hasProperty("testJade") || project.hasProperty("testViewer")) {
     repositories { flatDir { dirs file(".gradle/firstworks-api") } }
     dependencies { runtimeOnly fg.deobf("local:jade:pinned") }
     tasks.matching { it.name == "runGameTestServer" }.configureEach {
+        dependsOn "prepareFirstworksApis", "createSrgToMcp"
+    }
+}
+
+if (project.hasProperty("testViewer")) {
+    sourceSets.test.java.srcDir 'src/viewer/java'
+    dependencies {
+        testCompileOnly files('.gradle/firstworks-api/jei.jar')
+        runtimeOnly fg.deobf("local:jei:pinned")
+        runtimeOnly fg.deobf("local:mezz_config:pinned")
+    }
+    tasks.matching { it.name == "runClient" }.configureEach {
         dependsOn "prepareFirstworksApis", "createSrgToMcp"
     }
 }

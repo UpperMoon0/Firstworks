@@ -265,8 +265,9 @@ def generate_simple_blocks(target, out, names, lang):
     for file in ("blockstates/resin_scar.json", "models/block/resin_scar.json",
                  *(f"models/block/resin_scar_{n}.json" for n in range(1, 4))):
         model = read(ASSETS / file)
-        if legacy and "resin" in model.get("textures", {}):
-            model["textures"]["resin"] = "minecraft:blocks/hardened_clay_stained_orange"
+        if "resin" in model.get("textures", {}):
+            model["textures"]["resin"] = ("minecraft:blocks/hardened_clay_stained_orange" if legacy
+                                          else "minecraft:block/honey_block_side")
         emit(assets / file, model)
     for file in (ASSETS / "textures/block/standing_torch").glob("*"):
         path = file.relative_to(ASSETS)
@@ -396,6 +397,8 @@ def generate_stations(target, out, names, lang):
         emit(assets / f"blockstates/{station}.json", state)
         for kind in ("item", "block"):
             model = read(ASSETS / f"models/{kind}/{station}.json")
+            if station == "mortar_and_pestle" and kind == "item":
+                model["textures"]["particle"] = model["textures"]["stone"] if legacy else "#stone"
             # Use complete models until the loader has a renderer for the rotating parts.
             if station == "bellows":
                 model = (read(ASSETS / "models/block/bellows_inventory.json") if kind == "block"
@@ -876,8 +879,15 @@ final class Materials {{
             texture = f"textures/item/{sprite}.png"
             shutil.copyfile(ASSETS / texture, assets / texture)
             data = read(ASSETS / model)
+            if modern and item == "primitive_tongs":
+                # Modern item model faces must use a single atlas with the wool binding.
+                wood = assets / "textures/block/primitive_tongs_wood.png"
+                wood.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ASSETS / texture, wood)
+                data["textures"]["wood"] = "firstworks:block/primitive_tongs_wood"
             if legacy and item == "primitive_tongs":
                 data["textures"]["binding"] = "minecraft:blocks/wool_colored_brown"
+                data["textures"]["particle"] = data["textures"]["wood"]
         emit(assets / model, data)
         if modern:
             client_model = {"type": "minecraft:model", "model": f"firstworks:item/{item}"}
@@ -937,6 +947,8 @@ final class Materials {{
         write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith('container.') else '.name'}={v}\n" for k, v in names.items()))
     else:
         names.update({k: v for k, v in lang.items() if k.startswith("jade.firstworks.")})
+        names["config.jade.plugin_firstworks.station_progress"] = "Station progress"
+        names["config.jade.plugin_firstworks.station_data"] = "Station data"
         emit(assets / "lang/en_us.json", names)
 
     for name in (*RECIPES, *EXTRA_CRAFTS, "copper_knife"):
@@ -962,7 +974,7 @@ final class Materials {{
                         return "#" + key
                     if not legacy:
                         return {"tag": "forge:" + ("stone" if key == "c:stones" else "cobblestone")}
-                    return {"item": "minecraft:stone" if key == "c:stones" else "minecraft:cobblestone"}
+                    return {"item": "minecraft:stone", "data": 0} if key == "c:stones" else {"item": "minecraft:cobblestone"}
                 if key in ("minecraft:planks", "minecraft:wooden_slabs", "minecraft:logs",
                            "minecraft:stone_crafting_materials"):
                     if legacy:
@@ -978,6 +990,8 @@ final class Materials {{
                     item = "firstworks:copper_ingot"
                 if not item:
                     raise ValueError(f"Unsupported tag in {name}")
+                if legacy and item in ("minecraft:stone", "minecraft:sand"):
+                    return {"item": item, "data": 0}
                 return item if modern else {"item": item}
 
             result = source["result"].copy()
@@ -995,6 +1009,16 @@ final class Materials {{
                 recipe["ingredients"] = list(map(ingredient, source["ingredients"]))
             suffix = "_from_" + replacement.split(":")[1] if index else ""
             emit(recipes / f"{name}{suffix}.json", recipe)
+
+    if legacy:
+        # The 1.12 variant loader prepends block/ to model paths itself.
+        for path in (assets / "blockstates").glob("*.json"):
+            write(path, path.read_text(encoding="utf8").replace('"firstworks:block/', '"firstworks:'))
+        for path in (assets / "models").rglob("*.json"):
+            model = path.read_text(encoding="utf8")
+            if "minecraft:blocks/" in model and "dark_oak" in model:
+                write(path, model.replace("minecraft:blocks/log_dark_oak", "minecraft:blocks/log_big_oak")
+                      .replace("minecraft:blocks/planks_dark_oak", "minecraft:blocks/planks_big_oak"))
 
     guide.generate(target, RESOURCES, assets, resources, recipes, legacy, modern)
 

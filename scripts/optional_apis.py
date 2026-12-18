@@ -16,7 +16,7 @@ def stage(target, cache=None, offline=False):
     folder = ROOT / target / ".gradle/firstworks-api"
     folder.mkdir(parents=True, exist_ok=True)
     for row in rows:
-        if row["minecraft"] != version or row["project"] not in {"kubejs", "rhino", "architectury", "better-advanced-tooltips", "jade"}:
+        if row["minecraft"] != version or row["project"] not in {"kubejs", "rhino", "architectury", "better-advanced-tooltips", "jade", "jei", "mezz_config"}:
             continue
         file = folder / (row["project"] + ".jar")
         def valid(data):
@@ -34,7 +34,7 @@ def stage(target, cache=None, offline=False):
         if not valid(data):
             raise ValueError(f"Checksum mismatch for {row['url']}")
         with ZipFile(io.BytesIO(data)) as jar:
-            jar.getinfo(row["entry"])
+            jar.getinfo(row.get("nested", row["entry"]))
         file.write_bytes(data)
 
 

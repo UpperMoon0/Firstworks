@@ -12,7 +12,13 @@ minecraft {
             workingDirectory project.file('run')
             mods { firstworks { source sourceSets.main } }
         }
-        client {}
+        client {
+            if (project.hasProperty("testViewer")) {
+                workingDirectory project.file('build/viewer-run')
+                property 'firstworks.testViewer', 'true'
+                mods { firstworks { source sourceSets.test } }
+            }
+        }
         server {}
     }
 }
@@ -20,3 +26,13 @@ dependencies { minecraft 'net.minecraftforge:forge:1.16.5-36.2.42' }
 jar.finalizedBy 'reobfJar'
 
 apply from: '../gradle/port.gradle'
+
+if (project.hasProperty("testViewer")) {
+    sourceSets.test.java.srcDir 'src/viewer/java'
+    repositories { flatDir { dirs file(".gradle/firstworks-api") } }
+    dependencies {
+        testCompileOnly files('.gradle/firstworks-api/jei.jar')
+        runtimeOnly fg.deobf("local:jei:pinned")
+        runtimeOnly fg.deobf("local:jade:pinned")
+    }
+}
