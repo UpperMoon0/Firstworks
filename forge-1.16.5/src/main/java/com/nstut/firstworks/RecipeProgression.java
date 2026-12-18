@@ -18,6 +18,11 @@ final class RecipeProgression {
     private static void onReload(AddReloadListenerEvent event) {
         RecipeManager manager = event.getDataPackRegistries().getRecipeManager();
         event.addListener((IResourceManagerReloadListener) resources -> {
+            AnimalProfiles profiles = new AnimalProfiles();
+            resources.listResources(AnimalProfiles.PATH, path -> path.endsWith(".json")).stream().sorted()
+                    .forEach(id -> profiles.read(id.toString(), () -> new java.io.InputStreamReader(
+                            resources.getResource(id).getInputStream(), java.nio.charset.StandardCharsets.UTF_8)));
+            AnimalProfiles.active = profiles;
             List<IRecipe<?>> result = new ArrayList<>();
             for (IRecipe<?> recipe : manager.getRecipes()) {
                 ResourceLocation id = recipe.getId();

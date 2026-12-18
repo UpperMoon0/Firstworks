@@ -541,6 +541,16 @@ public final class BarrelGameTests {
                 "cow leather stack replacement");
         var bones = drops.get(1).getItem();
         helper.assertTrue(bones.getItem() == Items.BONE && bones.getCount() >= 1 && bones.getCount() <= 2, "cow bones");
+        var pig = (net.minecraft.world.entity.LivingEntity) helper.spawn(EntityType.PIG, new BlockPos(2, 1, 1));
+        drops.clear();
+        drops.add(new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(Items.LEATHER)));
+        drops.add(new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, hide.copy()));
+        event = new net.minecraftforge.event.entity.living.LivingDropsEvent(
+                pig, pig.damageSources().generic(), drops, 0, false);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        helper.assertTrue(drops.size() == 2 && drops.get(0).getItem().getItem() == hide.getItem()
+                && drops.get(0).getItem().getCount() == 4 && drops.get(1).getItem().getItem() == Items.BONE
+                && drops.get(1).getItem().getCount() == 6, "profile must replace leather and existing hides");
         helper.succeed();
     }
 

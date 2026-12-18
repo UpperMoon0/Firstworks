@@ -8,6 +8,18 @@ import net.neoforged.neoforge.event.ModifyRecipeJsonsEvent;
 final class RecipeProgression {
     static void register() {
         NeoForge.EVENT_BUS.addListener(RecipeProgression::rewrite);
+        NeoForge.EVENT_BUS.addListener(RecipeProgression::profiles);
+    }
+
+    private static void profiles(net.neoforged.neoforge.event.AddServerReloadListenersEvent event) {
+        event.addListener(Identifier.parse("firstworks:animal_materials"),
+                (net.minecraft.server.packs.resources.ResourceManagerReloadListener) resources -> {
+                    AnimalProfiles profiles = new AnimalProfiles();
+                    resources.listResources(AnimalProfiles.PATH, id -> id.getPath().endsWith(".json"))
+                            .entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
+                            .forEach(entry -> profiles.read(entry.getKey().toString(), entry.getValue()::openAsReader));
+                    AnimalProfiles.active = profiles;
+                });
     }
 
     private static void rewrite(ModifyRecipeJsonsEvent event) {

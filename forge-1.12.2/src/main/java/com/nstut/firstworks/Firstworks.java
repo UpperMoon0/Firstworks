@@ -33,6 +33,15 @@ public final class Firstworks {
     @Mod.EventHandler
     public void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent event) {
         PortSettings.load(event.getModConfigurationDirectory().toPath());
+        AnimalProfiles profiles = new AnimalProfiles();
+        java.io.File directory = new java.io.File(event.getModConfigurationDirectory(), AnimalProfiles.PATH);
+        java.io.File[] files = directory.listFiles(file -> file.isFile() && file.getName().endsWith(".json"));
+        if (files != null) {
+            java.util.Arrays.sort(files);
+            for (java.io.File file : files)
+                profiles.read(file.getName(), () -> java.nio.file.Files.newBufferedReader(file.toPath()));
+        }
+        AnimalProfiles.active = profiles;
         ScriptHooks.enabled = net.minecraftforge.fml.common.Loader.isModLoaded("kubejs");
         HeldWork.register();
         LegacyProcesses.active = new LegacyProcesses(new java.io.File(event.getModConfigurationDirectory(), "firstworks/processing"));
