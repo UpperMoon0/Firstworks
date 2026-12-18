@@ -18,6 +18,9 @@ public final class WeavingLoomEntity extends BlockEntity {
     }
 
     final LoomInventory<ItemStack> slots = new LoomInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override ManualRecipe recipe(String item) {
+            return level == null ? super.recipe(item) : ProcessRecipe.select(level, "loom", item, 64);
+        }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {

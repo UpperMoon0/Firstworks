@@ -16,8 +16,13 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
         this.empty = empty;
     }
 
+    ManualRecipe recipe(String item) {
+        if (!item.equals("minecraft:string") && !item.equals("firstworks:twine")) return null;
+        return new ManualRecipe("loom", item, LoomData.COST, LoomData.RESULT, LoomData.YIELD, 0, LoomData.PASSES);
+    }
+
     private boolean valid(S stack) {
-        return count(stack) > 0 && ("minecraft:string".equals(id(stack)) || "firstworks:twine".equals(id(stack)));
+        return count(stack) > 0 && recipe(id(stack)) != null;
     }
 
     boolean insert(S stack, boolean creative) {
@@ -43,9 +48,10 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
     }
 
     private boolean ready() {
-        if (!valid(input) || count(input) < LoomData.COST) return false;
-        return count(output) == 0 || (same(output, create(LoomData.RESULT, 1))
-                && count(output) + LoomData.YIELD <= limit(output));
+        ManualRecipe recipe = count(input) > 0 ? recipe(id(input)) : null;
+        if (recipe == null || count(input) < recipe.required) return false;
+        return count(output) == 0 || (same(output, create(recipe.result, 1))
+                && count(output) + recipe.yieldCount <= limit(output));
     }
 
     // Coordinates are obtained from a server ray hit in the loom's local frame.
@@ -70,10 +76,11 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
 
     boolean tick() {
         if (packing == 0) return false;
-        if (--packing == 0 && ready() && ++passes == LoomData.PASSES) {
-            consume(input, LoomData.COST);
+        if (--packing == 0 && ready() && ++passes >= recipe(id(input)).work) {
+            ManualRecipe recipe = recipe(id(input));
+            consume(input, recipe.required);
             if (count(input) == 0) input = empty;
-            output = create(LoomData.RESULT, count(output) + LoomData.YIELD);
+            output = create(recipe.result, count(output) + recipe.yieldCount);
             restore(0, 0, 0, false);
         }
         return true;
@@ -82,7 +89,7 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
     void restore(int completed, int remaining, float position, boolean active) {
         operator = null;
         lastSample = Long.MIN_VALUE;
-        started = active && ready() && completed >= 0 && completed < LoomData.PASSES && Float.isFinite(position);
+        started = active && ready() && completed >= 0 && completed < recipe(id(input)).work && Float.isFinite(position);
         passes = started ? completed : 0;
         shuttle = started ? Math.max(0, Math.min(1, position)) : 0;
         packing = started && shuttle == (passes % 2 == 0 ? 1 : 0) ? Math.max(0, Math.min(6, remaining)) : 0;

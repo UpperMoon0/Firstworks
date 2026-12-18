@@ -28,6 +28,7 @@ configurations {
     testRuntimeClasspath.extendsFrom runtimeClasspath
 }
 sourceSets.test.java.srcDir '../shared/neoforge/test'
+sourceSets.test.resources.srcDir '../shared/neoforge/testResources'
 processTestResources {
     from('../src/test/resources') { include 'data/firstworks/structure/empty.nbt' }
 }

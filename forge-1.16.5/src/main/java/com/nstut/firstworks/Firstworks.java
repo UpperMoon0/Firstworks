@@ -36,9 +36,9 @@ public final class Firstworks {
         items.register("primitive_tongs", () -> new Item(new Item.Properties().durability(64)));
         items.register("stone_hammer", () -> new Item(new Item.Properties().durability(192)));
         items.register("fire_starter", () -> new FlintAndSteelItem(new Item.Properties().durability(4)));
-        Supplier<Item> fibre = items.register("retted_fibre", () -> new Item(new Item.Properties()));
-        Supplier<Item> twine = items.register("twine", () -> new Item(new Item.Properties()));
-        items.register("hand_spindle", () -> new HandSpindle(fibre, twine));
+        items.register("retted_fibre", () -> new Item(new Item.Properties()));
+        items.register("twine", () -> new Item(new Item.Properties()));
+        items.register("hand_spindle", () -> new HandSpindle());
         for (String id : Materials.IDS) {
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
@@ -67,6 +67,7 @@ public final class Firstworks {
         Ochre.register(FMLJavaModLoadingContext.get().getModEventBus());
         BarkHarvest.register();
         WorkshopRecipe.register(FMLJavaModLoadingContext.get().getModEventBus());
+        ProcessRecipe.register(FMLJavaModLoadingContext.get().getModEventBus());
         items.register(FMLJavaModLoadingContext.get().getModEventBus());
 
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent event) -> {

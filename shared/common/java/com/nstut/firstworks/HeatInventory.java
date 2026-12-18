@@ -30,14 +30,33 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         return ThermalModel.cool(Math.min(1100, initial), now - start, 1080.0 / 3600);
     }
 
+    ManualRecipe recipe(String station, String item) {
+        // Defaults for pre-datapack Minecraft and standalone tests.
+        ManualRecipe recipe;
+        if (station.equals("crucible_furnace") && item.equals(HeatData.RAW)) {
+            recipe = new ManualRecipe(station, item, HeatData.BATCH, "firstworks:cast_copper_billet", 1, 0, HeatData.WORK);
+            recipe.catalyst = "firstworks:casting_mold";
+            recipe.minimum = HeatData.MINIMUM;
+        } else if (station.equals("stone_anvil") && (item.equals(HeatData.INGOT) || item.equals("firstworks:annealed_copper_billet"))) {
+            boolean billet = !item.equals(HeatData.INGOT);
+            recipe = new ManualRecipe(station, item, 1, billet ? HeatData.INGOT : "firstworks:copper_fasteners",
+                    billet ? 1 : HeatData.FASTENERS, 0, 1);
+            recipe.actions = billet ? HeatData.INGOT_ACTIONS : HeatData.FASTENER_ACTIONS;
+            recipe.minimum = 500;
+        } else return null;
+        return recipe;
+    }
+
+    boolean catalyst(String item) { return item.equals("firstworks:casting_mold"); }
+
     boolean insert(Station station, S held, boolean creative) {
         if (count(held) == 0) return false;
         String key = id(held);
         boolean cast = station == Station.CRUCIBLE_FURNACE;
-        boolean forgeable = key.equals("firstworks:annealed_copper_billet") || key.equals(HeatData.INGOT);
-        if (cast && key.equals("firstworks:casting_mold") && count(mold) == 0) {
+        boolean forgeable = recipe("stone_anvil", key) != null;
+        if (cast && catalyst(key) && count(mold) == 0) {
             mold = copy(held, 1);
-        } else if (cast && key.equals(HeatData.RAW) && fits(input, held)) {
+        } else if (cast && recipe("crucible_furnace", key) != null && fits(input, held)) {
             input = copy(held, count(input) + 1);
         } else if (!cast && count(input) == 0 && (forgeable
                 || station == Station.KILN && key.equals("firstworks:cast_copper_billet"))) {
@@ -83,27 +102,28 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         double ceiling = ThermalModel.boostedCeiling(800, 1150, boost, 300);
         temperature = burning ? ThermalModel.approach(temperature, ceiling, 1)
                 : ThermalModel.cool(Math.min(temperature, ceiling), 1, 0.25);
-        if (count(input) < HeatData.BATCH || count(mold) != 1 || count(output) != 0
-                || !HeatData.RAW.equals(id(input)) || !"firstworks:casting_mold".equals(id(mold))) {
+        ManualRecipe recipe = count(input) == 0 ? null : recipe("crucible_furnace", id(input));
+        if (recipe == null || count(input) < recipe.required || count(mold) != 1 || count(output) != 0
+                || !recipe.catalyst.equals(id(mold))) {
             progress = 0;
-        } else if (burning && temperature >= HeatData.MINIMUM && ++progress >= HeatData.WORK) {
-            consume(input, HeatData.BATCH);
-            output = create("firstworks:cast_copper_billet", 1);
+        } else if (burning && temperature >= recipe.minimum && ++progress >= recipe.work) {
+            consume(input, recipe.required);
+            output = create(recipe.result, recipe.yieldCount);
             heat(output, temperature, now);
             progress = 0;
         }
     }
 
     boolean strike(String action, long now) {
-        if (lastStrike == now || count(output) > 0 || count(input) != 1 || heat(input, now) < 500) return false;
-        boolean billet = "firstworks:annealed_copper_billet".equals(id(input));
-        if (!billet && !HeatData.INGOT.equals(id(input))) return false;
-        String[] actions = billet ? HeatData.INGOT_ACTIONS : HeatData.FASTENER_ACTIONS;
+        if (lastStrike == now || count(output) > 0 || count(input) != 1) return false;
+        ManualRecipe recipe = recipe("stone_anvil", id(input));
+        if (recipe == null || heat(input, now) < recipe.minimum) return false;
+        String[] actions = recipe.actions;
         int step = worked(input);
         if (step < 0 || step >= actions.length || !actions[step].equals(action)) return false;
         lastStrike = now;
         if (++step == actions.length) {
-            output = billet ? create(HeatData.INGOT, 1) : create("firstworks:copper_fasteners", HeatData.FASTENERS);
+            output = create(recipe.result, recipe.yieldCount);
             heat(output, heat(input, now), now);
             input = empty;
         } else worked(input, step);

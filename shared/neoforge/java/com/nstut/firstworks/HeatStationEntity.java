@@ -22,6 +22,10 @@ public final class HeatStationEntity extends BlockEntity {
     }
 
     final HeatInventory<ItemStack> slots = new HeatInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override ManualRecipe recipe(String station, String item) {
+            return ProcessRecipe.select(level, station, item, 64);
+        }
+        @Override boolean catalyst(String item) { return ProcessRecipe.catalyst(level, item); }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {

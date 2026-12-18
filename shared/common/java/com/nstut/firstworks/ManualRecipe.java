@@ -1,6 +1,9 @@
 package com.nstut.firstworks;
 
 final class ManualRecipe {
+    String catalyst;
+    int minimum;
+    String[] actions;
     final String station, ingredient, result;
     final int required, yieldCount, crushes, work;
 

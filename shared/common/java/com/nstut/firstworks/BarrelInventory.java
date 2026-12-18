@@ -8,8 +8,10 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
 
     BarrelInventory(S empty) { super(empty); }
 
+    BarrelRule find(String item) { return BarrelRule.find(item); }
+
     boolean insert(S held, boolean creative) {
-        if (count(held) == 0 || BarrelRule.find(id(held)) == null) return false;
+        if (count(held) == 0 || find(id(held)) == null) return false;
         if (count(input) > 0 && !same(input, held)) return false;
         if (count(input) >= limit(held)) return false;
         input = copy(held, count(input) + 1);
@@ -58,7 +60,7 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
             process.progress = 0;
             return changed;
         }
-        BarrelRule rule = BarrelRule.find(id(input));
+        BarrelRule rule = find(id(input));
         if (rule == null) return false;
         int previous = process.progress;
         int batches = process.tick(true, rule, count(input), rule.brewsTannin ? 0 : limit(create(rule.result, 1)));

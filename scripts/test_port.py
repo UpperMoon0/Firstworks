@@ -153,7 +153,7 @@ class PortTest(unittest.TestCase):
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
             cooking = 0 if target == "forge-1.12.2" else 25 if target == "forge-1.16.5" else 27
-            self.assertEqual(len(recipes), (68 if target == "forge-1.12.2" else 66) + 2 * len(metal) + 2 * len(port.woods_for(target)) + cooking, target)
+            self.assertEqual(len(recipes), (68 if target == "forge-1.12.2" else 92) + 2 * len(metal) + 2 * len(port.woods_for(target)) + cooking, target)
             for name in (*tools, *metal, "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")

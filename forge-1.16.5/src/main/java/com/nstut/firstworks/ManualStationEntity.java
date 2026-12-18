@@ -15,6 +15,9 @@ public final class ManualStationEntity extends TileEntity {
     }
 
     final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override ManualRecipe select(String station, String item, int count) {
+            return ProcessRecipe.select(level, station, item, count);
+        }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {

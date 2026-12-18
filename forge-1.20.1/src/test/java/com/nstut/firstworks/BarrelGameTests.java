@@ -586,4 +586,41 @@ public final class BarrelGameTests {
             helper.assertTrue(output.getItem() == BuiltInRegistries.ITEM.get(new ResourceLocation(result)), result);
         }
     }
+
+    @GameTest(template = "empty")
+    public static void datapack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("barrel")));
+        var barrel = (WorkshopBarrelEntity) helper.getBlockEntity(pos);
+        var slots = barrel.slots;
+        ItemStack input = new ItemStack(Items.DIRT, 2);
+        helper.assertTrue(slots.insert(input, false) && slots.insert(input, false), "test recipe was ignored");
+        helper.assertTrue(input.isEmpty() && slots.process.fill(1000), "failed to load test ingredients");
+        slots.tick(true);
+        helper.assertTrue(slots.output.isEmpty(), "test recipe finished early");
+        slots.tick(true);
+        helper.assertTrue(slots.output.getItem() == Items.GRAVEL && slots.output.getCount() == 3
+                && slots.process.water == 875 && slots.input.isEmpty(), "datapack recipe did not control processing");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void spindle(GameTestHelper helper) {
+        var player = helper.makeMockSurvivalPlayer();
+        var tool = BuiltInRegistries.ITEM.get(id("hand_spindle"));
+        var fibre = BuiltInRegistries.ITEM.get(id("retted_fibre"));
+        var twine = BuiltInRegistries.ITEM.get(id("twine"));
+        var stack = new ItemStack(tool);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(fibre, 2));
+        tool.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.isUsingItem(), "spindle refused valid input");
+        int remaining = tool.getUseDuration(stack);
+        for (int i = 0; i < 31; i++) tool.onUseTick(helper.getLevel(), player, stack, remaining--);
+        helper.assertTrue(player.getOffhandItem().getCount() == 2 && stack.getDamageValue() == 0, "spun early");
+        tool.onUseTick(helper.getLevel(), player, stack, remaining);
+        helper.assertTrue(player.getOffhandItem().isEmpty() && player.getInventory().countItem(twine) == 2
+                && stack.getDamageValue() == 1 && !player.isUsingItem(), "spinning cost or output mismatch");
+        helper.succeed();
+    }
 }

@@ -692,6 +692,26 @@ def generate(target, out):
     names = {}
     if not legacy:
         tool_tags(resources, target, modern)
+        recipes = resources / "data/firstworks" / ("recipe" if modern else "recipes")
+        for path in sorted((RESOURCES / "data/firstworks/recipe").glob("*.json")):
+            spec = read(path)
+            if spec["type"] in ("firstworks:barrel_processing", "firstworks:mortar_grinding",
+                                "firstworks:brick_molding", "firstworks:quern_grinding", "firstworks:spinning",
+                                "firstworks:workshop_processing", "firstworks:loom_weaving"):
+                if target.endswith("1.16.5"):
+                    for entry in (spec["ingredient"], spec.get("result", {})):
+                        for field in ("id", "item"):
+                            if entry.get(field) in ("minecraft:raw_copper", "minecraft:copper_ingot"):
+                                entry[field] = entry[field].replace("minecraft:", "firstworks:")
+                emit(recipes / path.name, spec)
+                if spec["ingredient"] == {"tag": "c:strings"}:
+                    tags = resources / "data/c" / ("tags/item" if modern else "tags/items")
+                    emit(tags / "strings.json", {"replace": False, "values": ["minecraft:string", "firstworks:twine"]})
+                    continue
+                if "tag" in spec["ingredient"]:
+                    name = spec["ingredient"]["tag"].split(":")[1] + ".json"
+                    tags = resources / "data/firstworks" / ("tags/item" if modern else "tags/items")
+                    emit(tags / name, read(RESOURCES / "data/firstworks/tags/item" / name))
     generate_progression(target, out, resources, modern)
     spin = read(RESOURCES / "data/firstworks/recipe/spin_twine.json")
     if spin["ingredient"] != {"item": "firstworks:retted_fibre"} or spin["result"]["id"] != "firstworks:twine":

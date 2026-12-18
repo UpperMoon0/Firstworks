@@ -20,6 +20,7 @@ public final class WorkshopBarrelEntity extends BlockEntity {
         ItemStack wash(ItemStack stack, int amount) {
             return WorkshopItems.INSTANCE.fleece(WorkshopCraft.CLEAN, amount, WorkshopItems.INSTANCE.color(stack));
         }
+        @Override BarrelRule find(String item) { return ProcessRecipe.find(level, item); }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {

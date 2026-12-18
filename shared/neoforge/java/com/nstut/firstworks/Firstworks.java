@@ -34,9 +34,9 @@ public final class Firstworks {
         items.registerItem("primitive_tongs", props -> new Item(props.durability(64)));
         items.registerItem("stone_hammer", props -> new Item(props.durability(192)));
         items.registerItem("fire_starter", props -> new FlintAndSteelItem(props.durability(4)));
-        Supplier<Item> fibre = items.registerSimpleItem("retted_fibre");
-        Supplier<Item> twine = items.registerSimpleItem("twine");
-        items.registerItem("hand_spindle", props -> new HandSpindle(props, fibre, twine));
+        items.registerSimpleItem("retted_fibre");
+        items.registerSimpleItem("twine");
+        items.registerItem("hand_spindle", props -> new HandSpindle(props));
         for (String id : Materials.IDS) {
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
@@ -60,6 +60,7 @@ public final class Firstworks {
         Ochre.register();
         BarkHarvest.register();
         WorkshopRecipe.register(bus);
+        ProcessRecipe.register(bus);
         items.register(bus);
 
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BreakBlockEvent event) -> {

@@ -1,0 +1,129 @@
+package com.nstut.firstworks;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import java.util.*;
+import java.util.function.Supplier;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.*;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+import net.minecraftforge.registries.ForgeRegistryEntry;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+
+final class ProcessRecipe implements IRecipe<IInventory> {
+    private static final Map<String, Supplier<IRecipeType<ProcessRecipe>>> TYPES = new HashMap<>();
+    private static final Map<String, Supplier<IRecipeSerializer<ProcessRecipe>>> SERIALIZERS = new HashMap<>();
+    private static final Gson GSON = new Gson();
+    private final ProcessSpec spec;
+    private final ResourceLocation id;
+
+    static void register(IEventBus bus) {
+        DeferredRegister<IRecipeSerializer<?>> serializers =
+                DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, "firstworks");
+        for (String kind : ProcessSpec.TYPES) {
+            IRecipeType<ProcessRecipe> type = IRecipeType.register("firstworks:" + kind);
+            TYPES.put(kind, () -> type);
+            SERIALIZERS.put(kind, serializers.register(kind, () -> new Serializer(kind)));
+        }
+        serializers.register(bus);
+    }
+
+    private ProcessRecipe(ResourceLocation id, String kind, JsonObject data) {
+        this.id = id;
+        spec = new ProcessSpec(kind, data);
+        if (spec.barrel == null || !spec.barrel.brewsTannin) {
+            ItemStack output = result();
+            if (output.isEmpty() || output.getCount() > output.getMaxStackSize())
+                throw new com.google.gson.JsonParseException("Invalid processing result " + data);
+        }
+    }
+
+    static ItemStack stack(String item, int count) {
+        return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(item)), count);
+    }
+
+    private boolean accepts(String item) {
+        if (!spec.tag) return spec.ingredient.equals(item);
+        net.minecraft.tags.ITag<net.minecraft.item.Item> tag = ItemTags.getAllTags().getTag(new ResourceLocation(spec.ingredient));
+        return tag != null && tag.contains(stack(item, 1).getItem());
+    }
+
+    private ItemStack result() {
+        if (spec.barrel != null)
+            return spec.barrel.brewsTannin ? ItemStack.EMPTY : stack(spec.barrel.result, spec.barrel.yield);
+        return stack(spec.manual.result, spec.manual.yieldCount);
+    }
+
+    // Server resources own a new recipe manager after reload. Never retain the old world.
+    private static final Map<RecipeManager, List<ProcessRecipe>> CACHE = new WeakHashMap<>();
+
+    private static synchronized List<ProcessRecipe> recipes(World level) {
+        if (level == null || level.getServer() == null) return Collections.emptyList();
+        return CACHE.computeIfAbsent(level.getServer().getRecipeManager(), manager -> {
+            Map<String, ProcessRecipe> sorted = new TreeMap<>();
+            for (IRecipe<?> recipe : manager.getRecipes())
+                if (recipe instanceof ProcessRecipe) sorted.put(recipe.getId().toString(), (ProcessRecipe) recipe);
+            return new ArrayList<>(sorted.values());
+        });
+    }
+
+    static boolean catalyst(World level, String item) {
+        for (ProcessRecipe recipe : recipes(level))
+            if (item.equals(recipe.spec.catalyst)) return true;
+        return false;
+    }
+
+    static ManualRecipe spin(World level, ItemStack input) {
+        if (input.isEmpty()) return null;
+        return select(level, "hand_spindle", ForgeRegistries.ITEMS.getKey(input.getItem()).toString(), input.getCount());
+    }
+
+    static BarrelRule find(World level, String item) {
+        for (ProcessRecipe recipe : recipes(level))
+            if (recipe.spec.barrel != null && recipe.accepts(item)) return recipe.spec.barrel;
+        return null;
+    }
+
+    static ManualRecipe select(World level, String station, String item, int available) {
+        ManualRecipe best = null;
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate != null && candidate.station.equals(station) && candidate.required <= available
+                    && (best == null || candidate.required > best.required) && recipe.accepts(item)) best = candidate;
+        }
+        return best;
+    }
+
+    @Override public IRecipeSerializer<ProcessRecipe> getSerializer() { return SERIALIZERS.get(spec.kind).get(); }
+    @Override public IRecipeType<ProcessRecipe> getType() { return TYPES.get(spec.kind).get(); }
+    @Override public boolean isSpecial() { return true; }
+    @Override public boolean matches(IInventory input, World level) {
+        if (input.getContainerSize() == 0 || input.getItem(0).isEmpty()) return false;
+        return accepts(ForgeRegistries.ITEMS.getKey(input.getItem(0).getItem()).toString())
+                && input.getItem(0).getCount() >= (spec.barrel != null ? spec.barrel.count : spec.manual.required);
+    }
+    @Override public ResourceLocation getId() { return id; }
+    @Override public ItemStack assemble(IInventory input) { return result(); }
+    @Override public ItemStack getResultItem() { return result(); }
+    @Override public boolean canCraftInDimensions(int width, int height) { return false; }
+
+    private static final class Serializer extends ForgeRegistryEntry<IRecipeSerializer<?>> implements IRecipeSerializer<ProcessRecipe> {
+        private final String kind;
+        Serializer(String kind) { this.kind = kind; }
+        @Override public ProcessRecipe fromJson(ResourceLocation id, JsonObject data) {
+            return new ProcessRecipe(id, kind, data);
+        }
+        @Override public ProcessRecipe fromNetwork(ResourceLocation id, PacketBuffer buffer) {
+            return fromJson(id, GSON.fromJson(buffer.readUtf(), JsonObject.class));
+        }
+        @Override public void toNetwork(PacketBuffer buffer, ProcessRecipe recipe) {
+            buffer.writeUtf(recipe.spec.data.toString());
+        }
+    }
+}

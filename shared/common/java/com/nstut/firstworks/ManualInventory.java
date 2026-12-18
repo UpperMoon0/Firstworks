@@ -13,6 +13,10 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
         this.empty = empty;
     }
 
+    ManualRecipe select(String station, String item, int count) {
+        return ManualRecipe.select(station, item, count);
+    }
+
     enum Action { NONE, CRUSH, GRIND }
 
     static Action action(boolean top, double x, double z) {
@@ -38,10 +42,10 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
             give.accept(taken);
             return true;
         }
-        ManualRecipe recipe = count(input) == 0 ? null : ManualRecipe.select(station, id(input), count(input));
+        ManualRecipe recipe = count(input) == 0 ? null : select(station, id(input), count(input));
         if (!bare && !(station.equals("brick_mold") && recipe != null)) {
             if (count(input) > 0 && !same(input, held)) return false;
-            ManualRecipe largest = ManualRecipe.select(station, id(held), limit(held));
+            ManualRecipe largest = select(station, id(held), limit(held));
             if (largest == null || count(input) >= largest.required) return false;
             input = copy(held, count(input) + 1);
             if (!creative) consume(held, 1);

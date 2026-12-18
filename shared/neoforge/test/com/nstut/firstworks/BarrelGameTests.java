@@ -41,6 +41,8 @@ public final class BarrelGameTests {
             registry.register(id("manual_stations"), BarrelGameTests::stations);
             registry.register(id("tool_materials"), BarrelGameTests::tools);
             registry.register(id("clay_bucket"), BarrelGameTests::clayBucket);
+            registry.register(id("spindle"), BarrelGameTests::spindle);
+            registry.register(id("datapack"), BarrelGameTests::datapack);
             registry.register(id("retting"), BarrelGameTests::retting);
             registry.register(id("barrel_variants"), BarrelGameTests::variants);
         });
@@ -49,7 +51,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -616,5 +618,40 @@ public final class BarrelGameTests {
             var output = match.orElseThrow().value().assemble(grid);
             helper.assertTrue(output.getItem() == BuiltInRegistries.ITEM.getValue(Identifier.parse(result)), result);
         }
+    }
+
+    private static void datapack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("barrel")));
+        var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+        var slots = barrel.slots;
+        ItemStack input = new ItemStack(Items.DIRT, 2);
+        helper.assertTrue(slots.insert(input, false) && slots.insert(input, false), "test recipe was ignored");
+        helper.assertTrue(input.isEmpty() && slots.process.fill(1000), "failed to load test ingredients");
+        slots.tick(true);
+        helper.assertTrue(slots.output.isEmpty(), "test recipe finished early");
+        slots.tick(true);
+        helper.assertTrue(slots.output.getItem() == Items.GRAVEL && slots.output.getCount() == 3
+                && slots.process.water == 875 && slots.input.isEmpty(), "datapack recipe did not control processing");
+        helper.succeed();
+    }
+
+    private static void spindle(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var tool = BuiltInRegistries.ITEM.getValue(id("hand_spindle"));
+        var fibre = BuiltInRegistries.ITEM.getValue(id("retted_fibre"));
+        var twine = BuiltInRegistries.ITEM.getValue(id("twine"));
+        var stack = new ItemStack(tool);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(fibre, 2));
+        tool.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.isUsingItem(), "spindle refused valid input");
+        int remaining = tool.getUseDuration(stack, player);
+        for (int i = 0; i < 31; i++) tool.onUseTick(helper.getLevel(), player, stack, remaining--);
+        helper.assertTrue(player.getOffhandItem().getCount() == 2 && stack.getDamageValue() == 0, "spun early");
+        tool.onUseTick(helper.getLevel(), player, stack, remaining);
+        helper.assertTrue(player.getOffhandItem().isEmpty() && player.getInventory().countItem(twine) == 2
+                && stack.getDamageValue() == 1 && !player.isUsingItem(), "spinning cost or output mismatch");
+        helper.succeed();
     }
 }

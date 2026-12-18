@@ -9,26 +9,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
-import java.util.function.Supplier;
-
 final class HandSpindle extends Item {
-    private final Supplier<Item> fibre;
-    private final Supplier<Item> twine;
-
-    HandSpindle(Supplier<Item> fibre, Supplier<Item> twine) {
+    HandSpindle() {
         super(new Properties().durability(128));
-        this.fibre = fibre;
-        this.twine = twine;
-    }
-
-    private boolean canSpin(ItemStack input) {
-        return input.getItem() == fibre.get() && input.getCount() >= Materials.FIBRE_COUNT;
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (hand != InteractionHand.MAIN_HAND || !canSpin(player.getOffhandItem())) {
+        if (hand != InteractionHand.MAIN_HAND || player.getOffhandItem().isEmpty()
+                || (!level.isClientSide() && ProcessRecipe.spin(level, player.getOffhandItem()) == null)) {
             return InteractionResultHolder.fail(stack);
         }
         player.startUsingItem(hand);
@@ -37,7 +27,7 @@ final class HandSpindle extends Item {
 
     @Override
     public int getUseDuration(ItemStack stack) {
-        return Materials.SPIN_TICKS;
+        return 10000001;
     }
 
     @Override
@@ -46,19 +36,22 @@ final class HandSpindle extends Item {
     }
 
     @Override
-    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
         if (!level.isClientSide() && entity instanceof Player) {
             Player player = (Player) entity;
             ItemStack input = player.getOffhandItem();
-            if (canSpin(input)) {
+            ManualRecipe recipe = ProcessRecipe.spin(level, input);
+            if (recipe == null) {
+                player.stopUsingItem();
+            } else if (getUseDuration(stack) - remaining + 1 >= recipe.work) {
                 if (!player.isCreative()) {
-                    input.shrink(Materials.FIBRE_COUNT);
+                    input.shrink(recipe.required);
                     stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
                 }
-                ItemStack output = new ItemStack(twine.get(), Materials.TWINE_COUNT);
+                ItemStack output = ProcessRecipe.stack(recipe.result, recipe.yieldCount);
                 player.getInventory().placeItemBackInInventory(output);
+                player.stopUsingItem();
             }
         }
-        return stack;
     }
 }
