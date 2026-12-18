@@ -20,8 +20,8 @@ EXTRA_CRAFTS = (*STATIONS, "basket", "plaster_block", "plaster_from_block", "mor
                 "dough_from_water_bucket", "dough_from_clay_water")
 TIERED = tuple(f"{material}_{tool}" for material in ("bone", "flint")
                for tool in ("axe", "hoe", "pickaxe", "shovel", "sword", "knife"))
-TOOLS = ("fire_starter", "primitive_tongs", *TIERED)
-RECIPES = (*TOOLS, "crude_cordage", "hafting_compound", "refractory_clay", "rope", "hand_spindle")
+TOOLS = ("resin_tap", "fire_starter", "primitive_tongs", *TIERED)
+RECIPES = (*TOOLS, "standing_torch", "crude_cordage", "hafting_compound", "refractory_clay", "rope", "hand_spindle")
 
 
 def read(path):
@@ -148,7 +148,7 @@ def generate_simple_blocks(target, out, names, lang):
     modern = "neoforge-26." in target
     assets = out / "resources/assets/firstworks"
     names["container.firstworks.basket"] = lang["container.firstworks.basket"]
-    for name in ("plaster_block", "basket"):
+    for name in ("plaster_block", "basket", "standing_torch"):
         names[("tile." if legacy else "block.") + "firstworks." + name] = lang["block.firstworks." + name]
         for folder in ("models/item", "models/block", "blockstates"):
             path = f"{folder}/{name}.json"
@@ -168,11 +168,27 @@ def generate_simple_blocks(target, out, names, lang):
             loot.pop("random_sequence", None)
             emit(out / "resources/data/firstworks" / ("loot_table" if modern else "loot_tables")
                  / f"blocks/{name}.json", loot)
+    names[("tile." if legacy else "block.") + "firstworks.resin_scar"] = "Resin Scar"
+    for file in ("blockstates/resin_scar.json", "models/block/resin_scar.json",
+                 *(f"models/block/resin_scar_{n}.json" for n in range(1, 4))):
+        model = read(ASSETS / file)
+        if legacy and "resin" in model.get("textures", {}):
+            model["textures"]["resin"] = "minecraft:blocks/hardened_clay_stained_orange"
+        emit(assets / file, model)
+    for file in (ASSETS / "textures/block/standing_torch").glob("*"):
+        path = file.relative_to(ASSETS)
+        (assets / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, assets / path)
+    path = "textures/block/resin_scar_overlay.png"
+    shutil.copyfile(ASSETS / path, assets / path)
+    if not legacy:
+        path = "data/firstworks/tags/block/resin_trees.json"
+        emit(out / "resources" / (path if modern else path.replace("/block/", "/blocks/")), read(RESOURCES / path))
     texture = "textures/block/plaster_block.png"
     (assets / texture).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ASSETS / texture, assets / texture)
     if not legacy and not target.endswith("1.16.5"):
-        available = set(STATIONS) | {"plaster_block", "basket"}
+        available = set(STATIONS) | {"plaster_block", "basket", "standing_torch"}
         for wood in woods_for(target):
             for base in ("barrel", "loom"):
                 available.add(base if wood == "oak" else wood + "_" + base)
@@ -512,7 +528,7 @@ final class Materials {{
             "basket": ("c:strings", ("minecraft:string", "firstworks:twine")),
             "rope": ("c:strings", ("minecraft:string", "firstworks:twine")),
             **{tool: ("firstworks:primitive_bindings", ("firstworks:rope", "firstworks:crude_cordage"))
-               for tool in ("hand_spindle", "fire_starter", *TIERED)},
+               for tool in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)},
         }.get(name, (None, (None,)))
         for index, replacement in enumerate(variants):
             def ingredient(entry):

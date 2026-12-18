@@ -341,4 +341,52 @@ public final class BarrelGameTests {
             helper.succeed();
         });
     }
+
+    @GameTest(template = "empty")
+    public static void resin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var level = helper.getLevel();
+        var player = helper.makeMockSurvivalPlayer();
+        var tap = WorkshopItems.INSTANCE.create("firstworks:resin_tap");
+        player.setItemInHand(InteractionHand.MAIN_HAND, tap);
+        helper.setBlock(pos, net.minecraft.world.level.block.Blocks.SPRUCE_LOG);
+        var actual = helper.absolutePos(pos);
+        var south = net.minecraft.core.Direction.SOUTH;
+        var scar = actual.relative(south);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(actual),
+                south, actual, false);
+        Runnable use = () -> net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
+                        player, InteractionHand.MAIN_HAND, actual, hit));
+        use.run();
+        helper.assertTrue(tap.getDamageValue() == 0, "bare log accepted");
+        var persistent = net.minecraft.world.level.block.state.properties.BlockStateProperties.PERSISTENT;
+        var leaves = net.minecraft.world.level.block.Blocks.SPRUCE_LEAVES.defaultBlockState();
+        helper.setBlock(pos.above(), leaves.setValue(persistent, true));
+        use.run();
+        helper.assertTrue(tap.getDamageValue() == 0, "persistent leaves accepted");
+        helper.setBlock(pos.above(), leaves.setValue(persistent, false));
+        use.run();
+        var state = level.getBlockState(scar);
+        helper.assertTrue(state.getBlock() instanceof ResinScar && tap.getDamageValue() == 1, "living tree rejected");
+        helper.assertTrue(state.getValue(ResinScar.FACING) == south.getOpposite(), "scar support");
+        level.setBlock(scar, state.setValue(ResinScar.AGE, 3), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.assertTrue(helper.absolutePos(pos.south()).equals(scar), "unexpected test rotation");
+        helper.useBlock(pos.south(), player);
+        helper.assertTrue(level.getBlockState(scar).getValue(ResinScar.AGE) == 0, "resin did not reset");
+        helper.destroyBlock(pos);
+        helper.assertTrue(level.getBlockState(scar).isAir(), "unsupported scar");
+        helper.setBlock(pos, net.minecraft.world.level.block.Blocks.STONE);
+        helper.setBlock(pos.above(), BuiltInRegistries.BLOCK.get(id("standing_torch")));
+        var torch = helper.getBlockState(pos.above());
+        var top = actual.above();
+        var y = net.minecraft.core.Direction.Axis.Y;
+        helper.assertTrue(torch.getLightEmission(level, top) == 14, "standing torch light");
+        helper.assertTrue(torch.getShape(level, top).max(y) == 1.625, "torch outline");
+        helper.assertTrue(torch.getCollisionShape(level, top).max(y) == 1.0, "torch collision");
+        helper.destroyBlock(pos);
+        helper.assertTrue(level.getBlockState(top).isAir(), "unsupported torch");
+        helper.succeed();
+    }
 }

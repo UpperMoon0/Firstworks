@@ -65,9 +65,10 @@ def check_jar(path, target, release, version):
                     "ManualStation", "ManualStationEntity", "ManualInventory", "ManualData",
                     "WeavingLoom", "WeavingLoomEntity", "LoomData", "LoomInventory",
                     "WorkshopRecipe", "WorkshopItems", "WorkshopCraft", "FleeceDrops", "WorkshopColors",
-                    "BasketBlock", "BasketEntity", "Tannin"):
+                    "BasketBlock", "BasketEntity", "Tannin", "BarkHarvest",
+                    "ResinScar", "StandingTorch", "ResinSupport"):
             jar.getinfo(f"com/nstut/firstworks/{cls}.class")
-        for station in (*STATIONS, "plaster_block", "basket"):
+        for station in (*STATIONS, "plaster_block", "basket", "standing_torch"):
             for path in ("blockstates", "models/item", "models/block"):
                 json.loads(jar.read(f"{assets}/{path}/{station}.json"))
         for wood in woods_for(target):
@@ -95,7 +96,7 @@ def check_jar(path, target, release, version):
             jar.getinfo(f"{directory}/fire_clay_bucket.json")
             jar.getinfo(f"{directory}/fire_clay_bucket_from_smelting.json")
         copper = ("copper_knife", "copper_knife_from_hafting_compound") if copper_tools(target) else ()
-        secondary = [name + "_from_crude_cordage" for name in ("hand_spindle", "fire_starter", *TIERED)]
+        secondary = [name + "_from_crude_cordage" for name in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)]
         for name in (*RECIPES, *secondary, *copper, "rope_from_twine"):
             recipe = json.loads(jar.read(f"{directory}/{name}.json"))
             output = recipe["result"]["id" if modern else "item"]

@@ -43,6 +43,8 @@ public final class Firstworks {
     private static final Item TWINE = new Item();
     private static final Item SPINDLE = new HandSpindle(() -> FIBRE, () -> TWINE);
 
+    static final ResinScar SCAR = new ResinScar();
+    private static final StandingTorch TORCH = new StandingTorch();
     private static final Block PLASTER = new Block(Material.ROCK).setHardness(.75F).setResistance(1.25F)
             .setTranslationKey("firstworks.plaster_block").setRegistryName("firstworks", "plaster_block");
 
@@ -50,10 +52,14 @@ public final class Firstworks {
     public static void blocks(RegistryEvent.Register<Block> event) {
         PLASTER.setHarvestLevel("pickaxe", 0);
         event.getRegistry().register(PLASTER);
+        event.getRegistry().register(SCAR);
+        event.getRegistry().register(TORCH);
     }
 
     @SubscribeEvent
     public static void register(RegistryEvent.Register<Item> event) {
+        registerTool(event, "resin_tap", ResinScar.TAP);
+        event.getRegistry().register(new ItemBlock(TORCH).setRegistryName(TORCH.getRegistryName()));
         event.getRegistry().register(new ItemBlock(PLASTER).setRegistryName(PLASTER.getRegistryName()));
         for (String id : Materials.IDS) {
             Item item;
@@ -122,7 +128,7 @@ public final class Firstworks {
             registerModels(LoomData.BLOCKS);
             for (String wood : Materials.WOODS) registerModels(new String[]{"stripped_" + wood + "_log"});
             registerModels(new String[]{"basket"});
-            registerModels(new String[]{"plaster_block"});
+            registerModels(new String[]{"plaster_block", "standing_torch"});
             registerModels(Materials.MODEL_IDS);
         }
 
