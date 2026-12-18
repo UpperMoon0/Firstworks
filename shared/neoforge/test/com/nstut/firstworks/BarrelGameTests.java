@@ -26,6 +26,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void functions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, registry -> {
+            registry.register(id("windows"), BarrelGameTests::windows);
             registry.register(id("heating"), BarrelGameTests::heating);
             registry.register(id("casting"), BarrelGameTests::casting);
             registry.register(id("ochre"), BarrelGameTests::ochre);
@@ -56,7 +57,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "held_work", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "windows", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "held_work", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -421,6 +422,24 @@ public final class BarrelGameTests {
         helper.assertTrue(torch.getCollisionShape(level, top).max(y) == 1.0, "torch collision");
         helper.destroyBlock(pos);
         helper.assertTrue(level.getBlockState(top).isAir(), "unsupported torch");
+        helper.succeed();
+    }
+
+    private static void windows(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("kiln")));
+        var kiln = helper.getBlockEntity(pos, HeatStationEntity.class);
+        ItemStack gold = new ItemStack(Items.GOLD_INGOT);
+        helper.assertTrue(kiln.slots.capacity(gold) == 240, "longest matching window");
+        helper.assertTrue(kiln.slots.capacity(new ItemStack(Items.BRICK)) == 0, "cold-only kiln input");
+        kiln.slots.heat(gold, 500, 10);
+        ItemStack result = new ItemStack(Items.GOLD_NUGGET);
+        kiln.slots.copyHeat(gold.copy(), result, 10);
+        helper.assertTrue(HotItems.capacity(result) == 240, "lost forged heat window");
+        helper.assertTrue(HotItems.heat(result, 250) == 20, "forged stack did not cool");
+        helper.assertTrue(kiln.slots.insert(HeatInventory.Station.STONE_ANVIL, new ItemStack(Items.BRICK), false)
+                && kiln.slots.strike("draw", 10), "cold forging blocked");
+        helper.assertTrue(!HotItems.hasHeat(kiln.slots.output), "cold forge output carries heat");
         helper.succeed();
     }
 

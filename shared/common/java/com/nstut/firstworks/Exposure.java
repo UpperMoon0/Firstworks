@@ -13,6 +13,10 @@ final class Exposure {
     }
 
     static double cool(double degrees, double multiplier, int maximum) {
-        return Math.max(20, degrees - (maximum - 20.0) / 3600 * multiplier);
+        return cool(degrees, multiplier, maximum, 3600);
+    }
+
+    static double cool(double degrees, double multiplier, int maximum, int capacity) {
+        return Math.max(20, degrees - (maximum - 20.0) / HeatInventory.validCapacity(capacity) * multiplier);
     }
 }

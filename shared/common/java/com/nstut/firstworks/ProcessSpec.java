@@ -71,9 +71,9 @@ final class ProcessSpec {
                         throw new JsonParseException("Casting requires one reusable mold");
                 } else if (station.equals("stone_anvil")) {
                     JsonObject forge = data.getAsJsonObject("forge");
-                    minimum = ticks(forge, "minimum_temperature");
+                    minimum = bounded(forge, "minimum_temperature", 500, 0, 5000);
                     JsonArray sequence = forge.getAsJsonArray("actions");
-                    if (cost != 1 || sequence.size() == 0 || sequence.size() > 64 || ticks(forge, "heat_ticks") != 3600)
+                    if (cost != 1 || sequence.size() == 0 || sequence.size() > 64)
                         throw new JsonParseException("Invalid anvil recipe");
                     actions = new String[sequence.size()];
                     for (int i = 0; i < sequence.size(); ++i) {
@@ -98,6 +98,7 @@ final class ProcessSpec {
         manual.catalyst = catalyst;
         manual.minimum = minimum;
         manual.actions = actions;
+        if (actions != null) manual.heatTicks = bounded(data.getAsJsonObject("forge"), "heat_ticks", 3600, 0, 72000);
     }
 
     void identify(String id) {
@@ -117,8 +118,12 @@ final class ProcessSpec {
     }
 
     private static int number(JsonObject object, String key, int fallback, int max) {
+        return bounded(object, key, fallback, 1, max);
+    }
+
+    private static int bounded(JsonObject object, String key, int fallback, int min, int max) {
         int value = object.has(key) ? object.get(key).getAsBigDecimal().intValueExact() : fallback;
-        if (value < 1 || value > max) throw new JsonParseException("Out of range " + key);
+        if (value < min || value > max) throw new JsonParseException("Out of range " + key);
         return value;
     }
 }

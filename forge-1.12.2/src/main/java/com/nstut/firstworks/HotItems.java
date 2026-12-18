@@ -25,7 +25,13 @@ public final class HotItems {
         stack.getTagCompound().removeTag("FirstworksCelsius");
         stack.getTagCompound().removeTag("FirstworksHeated");
         stack.getTagCompound().removeTag("FirstworksMaximum");
+        stack.getTagCompound().removeTag("FirstworksCapacity");
         if (stack.getTagCompound().isEmpty()) stack.setTagCompound(null);
+    }
+
+    static int capacity(ItemStack stack) {
+        int saved = hasHeat(stack) ? stack.getTagCompound().getInteger("FirstworksCapacity") : 0;
+        return HeatInventory.validCapacity(saved);
     }
 
     static int maximum(ItemStack stack) {
@@ -36,13 +42,17 @@ public final class HotItems {
     static double heat(ItemStack stack, long now) {
         if (stack.isEmpty()) return 20;
         NBTTagCompound tag = stack.getTagCompound();
-        return tag == null ? 20 : HeatInventory.cooled(tag.getDouble("FirstworksCelsius"), tag.getLong("FirstworksHeated"), now, maximum(stack));
+        return tag == null ? 20 : HeatInventory.cooled(tag.getDouble("FirstworksCelsius"), tag.getLong("FirstworksHeated"), now, maximum(stack), capacity(stack));
     }
     static void heat(ItemStack stack, double value, long now) {
         heat(stack, value, now, PortSettings.active.maximum(WorkshopItems.INSTANCE.id(stack)));
     }
 
     static void heat(ItemStack stack, double value, long now, int maximum) {
+        heat(stack, value, now, maximum, capacity(stack));
+    }
+
+    static void heat(ItemStack stack, double value, long now, int maximum, int capacity) {
         if (stack.isEmpty() || !Double.isFinite(value)) return;
         double actual = Math.max(20, Math.min(maximum, value));
         if (!stack.hasTagCompound()) stack.setTagCompound(new NBTTagCompound());
@@ -50,6 +60,7 @@ public final class HotItems {
         tag.setDouble("FirstworksCelsius", actual);
         tag.setLong("FirstworksHeated", now);
         tag.setInteger("FirstworksMaximum", maximum);
+        tag.setInteger("FirstworksCapacity", capacity);
     }
 
     private static boolean tongs(ItemStack stack) {

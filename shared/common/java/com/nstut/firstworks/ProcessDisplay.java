@@ -33,7 +33,7 @@ final class ProcessDisplay {
         yieldCount = recipe.yieldCount;
         extra = recipe.catalyst;
         if (recipe.actions != null) {
-            detail = recipe.minimum + " \u00b0C minimum";
+            detail = recipe.heatTicks == 0 ? "Cold forging" : recipe.minimum + " \u00b0C minimum";
             instruction = String.join(" > ", recipe.actions);
         } else if (station.equals("mortar_and_pestle")) {
             detail = "Crush x" + recipe.crushes;

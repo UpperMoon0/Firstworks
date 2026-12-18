@@ -38,8 +38,12 @@ final class CoolingProfiles {
         }
 
         double cool(double previous, double biome, int maximum) {
+            return cool(previous, biome, maximum, 3600);
+        }
+
+        double cool(double previous, double biome, int maximum, int capacity) {
             double rate = multiplier * (medium.equals(AIR) ? Exposure.multiplier(false, biome) : 1);
-            return Math.min(previous, Math.max(endpoint, Exposure.cool(previous, rate, maximum)));
+            return Math.min(previous, Math.max(endpoint, Exposure.cool(previous, rate, maximum, capacity)));
         }
     }
 

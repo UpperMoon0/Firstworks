@@ -42,7 +42,7 @@ public final class DroppedHeat {
         double previous = HotItems.heat(item.getItem(), now - 1);
         BlockPos pos = new BlockPos(item.posX, item.posY, item.posZ);
         if (!level.isBlockLoaded(pos)) return true;
-        double value = medium(item, level, pos).cool(previous, level.getBiome(pos).getDefaultTemperature(), HotItems.maximum(item.getItem()));
+        double value = medium(item, level, pos).cool(previous, level.getBiome(pos).getDefaultTemperature(), HotItems.maximum(item.getItem()), HotItems.capacity(item.getItem()));
         net.minecraft.item.ItemStack updated = item.getItem().copy();
         if (value <= 20) HotItems.clear(updated);
         else HotItems.heat(updated, value, now, HotItems.maximum(item.getItem()));

@@ -790,6 +790,11 @@ def generate(target, out):
     names = {}
     if not legacy:
         tool_tags(resources, target, modern)
+        heatable = read(RESOURCES / "data/firstworks/tags/item/heatable_items.json")
+        if not native_copper(target):
+            heatable["values"] = ["firstworks:copper_ingot" if item == "minecraft:copper_ingot" else item
+                                  for item in heatable["values"]]
+        emit(resources / "data/firstworks" / ("tags/item" if modern else "tags/items") / "heatable_items.json", heatable)
         emit(resources / "data/firstworks" / ("tags/item" if modern else "tags/items") / "heat_protection.json",
              read(RESOURCES / "data/firstworks/tags/item/heat_protection.json"))
     index = []

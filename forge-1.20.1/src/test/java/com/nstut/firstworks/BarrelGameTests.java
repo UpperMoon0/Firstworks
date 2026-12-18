@@ -391,6 +391,25 @@ public final class BarrelGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 750)
+    public static void windows(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("kiln")));
+        var kiln = (HeatStationEntity) helper.getBlockEntity(pos);
+        ItemStack gold = new ItemStack(Items.GOLD_INGOT);
+        helper.assertTrue(kiln.slots.capacity(gold) == 240, "longest matching window");
+        helper.assertTrue(kiln.slots.capacity(new ItemStack(Items.BRICK)) == 0, "cold-only kiln input");
+        kiln.slots.heat(gold, 500, 10);
+        ItemStack result = new ItemStack(Items.GOLD_NUGGET);
+        kiln.slots.copyHeat(gold.copy(), result, 10);
+        helper.assertTrue(HotItems.capacity(result) == 240, "lost forged heat window");
+        helper.assertTrue(HotItems.heat(result, 250) == 20, "forged stack did not cool");
+        helper.assertTrue(kiln.slots.insert(HeatInventory.Station.STONE_ANVIL, new ItemStack(Items.BRICK), false)
+                && kiln.slots.strike("draw", 10), "cold forging blocked");
+        helper.assertTrue(!HotItems.hasHeat(kiln.slots.output), "cold forge output carries heat");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 750)
     public static void heating(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
         helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("kiln")));

@@ -4,6 +4,7 @@ final class ManualRecipe {
     String recipeId;
     String catalyst;
     int minimum;
+    int heatTicks;
     String[] actions;
     final String station, ingredient, result;
     final int required, yieldCount, crushes, work;

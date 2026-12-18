@@ -55,7 +55,7 @@ final class StationSlots<S> {
         if (slot == 1) return "crucible_furnace".equals(name) && heat.catalyst(id) ? 1 : 0;
         if ("crucible_furnace".equals(name)) return heat.recipe(name, id) != null ? limit : 0;
         if (heat.worked(stack) != 0 && slots.count(stack) != 1) return 0;
-        if ("kiln".equals(name) && "firstworks:cast_copper_billet".equals(id)) return 1;
+        if ("kiln".equals(name)) return heat.capacity(stack) > 0 ? 1 : 0;
         return heat.recipe("stone_anvil", id) != null ? 1 : 0;
     }
 

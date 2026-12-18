@@ -30,8 +30,21 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     abstract void worked(S stack, int steps);
 
     static double cooled(double initial, long start, long now, int maximum) {
+        return cooled(initial, start, now, maximum, 3600);
+    }
+
+    static double cooled(double initial, long start, long now, int maximum, int capacity) {
         if (!Double.isFinite(initial)) return ThermalModel.AMBIENT;
-        return ThermalModel.cool(Math.min(maximum, initial), now - start, (maximum - ThermalModel.AMBIENT) / 3600.0);
+        return ThermalModel.cool(Math.min(maximum, initial), now - start, (maximum - ThermalModel.AMBIENT) / validCapacity(capacity));
+    }
+
+    static int validCapacity(int ticks) {
+        return ticks > 0 && ticks <= 72000 ? ticks : 3600;
+    }
+
+    int capacity(S stack) {
+        ManualRecipe recipe = recipe("stone_anvil", id(stack));
+        return recipe == null ? ("firstworks:cast_copper_billet".equals(id(stack)) ? 3600 : 0) : recipe.heatTicks;
     }
 
     ManualRecipe recipe(String station, String item) {
@@ -47,6 +60,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
                     billet ? 1 : HeatData.FASTENERS, 0, 1);
             recipe.actions = billet ? HeatData.INGOT_ACTIONS : HeatData.FASTENER_ACTIONS;
             recipe.minimum = 500;
+            recipe.heatTicks = 3600;
         } else return null;
         return recipe;
     }
@@ -57,13 +71,12 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         if (count(held) == 0) return false;
         String key = id(held);
         boolean cast = station == Station.CRUCIBLE_FURNACE;
-        boolean forgeable = recipe("stone_anvil", key) != null;
         if (cast && catalyst(key) && count(mold) == 0) {
             mold = copy(held, 1);
         } else if (cast && recipe("crucible_furnace", key) != null && fits(input, held)) {
             input = copy(held, count(input) + 1);
-        } else if (!cast && count(input) == 0 && (forgeable
-                || station == Station.KILN && key.equals("firstworks:cast_copper_billet"))) {
+        } else if (!cast && count(input) == 0 && (station == Station.KILN
+                ? capacity(held) > 0 : recipe("stone_anvil", key) != null)) {
             if (worked(held) != 0 && count(held) != 1) return false;
             input = copy(held, 1);
         } else if (station != Station.STONE_ANVIL && duration(held) > 0 && fits(fuel, held)) {
@@ -98,10 +111,12 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         boolean burning = burn > 0;
         if (burning && --burn == 0) ignite();
         if (station == Station.KILN && burning && count(input) > 0) {
+            int window = capacity(input);
+            if (window <= 0) return;
             int maximum = PortSettings.active.maximum(id(input));
             double range = maximum - ThermalModel.AMBIENT;
             double rise = range / (PortSettings.active.kilnHeatingTicks * (double) count(input));
-            if (heat(input, now) > ThermalModel.AMBIENT) rise += range / 3600;
+            if (heat(input, now) > ThermalModel.AMBIENT) rise += range / window;
             heat(input, ThermalModel.approach(heat(input, now), maximum, rise), now);
         }
         if (station != Station.CRUCIBLE_FURNACE) return;
@@ -133,7 +148,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     boolean strike(String action, long now) {
         if (lastStrike == now || count(output) > 0 || count(input) != 1) return false;
         ManualRecipe recipe = recipe("stone_anvil", id(input));
-        if (recipe == null || heat(input, now) < recipe.minimum) return false;
+        if (recipe == null || (recipe.heatTicks > 0 && heat(input, now) < recipe.minimum)) return false;
         String[] actions = recipe.actions;
         int step = worked(input);
         if (step < 0 || step >= actions.length || !actions[step].equals(action)) return false;

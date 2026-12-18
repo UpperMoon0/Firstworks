@@ -92,6 +92,17 @@ final class LegacyProcesses {
         return false;
     }
 
+    int capacity(String item) {
+        int longest = 0;
+        for (ProcessSpec spec : entries.values()) {
+            if (spec.manual != null && spec.manual.heatTicks > longest && matches(spec, item))
+                longest = spec.manual.heatTicks;
+        }
+        if (longest > 0) return longest;
+        return item.equals(HeatData.INGOT) || item.equals("firstworks:cast_copper_billet")
+                || item.equals("firstworks:annealed_copper_billet") ? 3600 : 0;
+    }
+
     ManualRecipe select(String station, String item, int count) {
         ManualRecipe best = null;
         for (ProcessSpec spec : entries.values()) {

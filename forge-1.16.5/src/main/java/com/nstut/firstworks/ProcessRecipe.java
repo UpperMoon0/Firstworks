@@ -91,6 +91,18 @@ final class ProcessRecipe implements IRecipe<IInventory> {
         return null;
     }
 
+    static int capacity(World level, String item) {
+        int longest = 0;
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate != null && candidate.heatTicks > longest && recipe.accepts(item))
+                longest = candidate.heatTicks;
+        }
+        if (longest > 0) return longest;
+        net.minecraft.tags.ITag<net.minecraft.item.Item> tag = ItemTags.getAllTags().getTag(new ResourceLocation("firstworks:heatable_items"));
+        return tag != null && tag.contains(stack(item, 1).getItem()) ? 3600 : 0;
+    }
+
     static ManualRecipe select(World level, String station, String item, int available) {
         ManualRecipe best = null;
         for (ProcessRecipe recipe : recipes(level)) {

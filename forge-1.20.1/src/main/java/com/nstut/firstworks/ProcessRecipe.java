@@ -94,6 +94,17 @@ final class ProcessRecipe implements Recipe<Container> {
         return null;
     }
 
+    static int capacity(Level level, String item) {
+        int longest = 0;
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate != null && candidate.heatTicks > longest && recipe.accepts(item))
+                longest = candidate.heatTicks;
+        }
+        if (longest > 0) return longest;
+        return stack(item, 1).is(TagKey.create(Registries.ITEM, new ResourceLocation("firstworks:heatable_items"))) ? 3600 : 0;
+    }
+
     static ManualRecipe select(Level level, String station, String item, int available) {
         ManualRecipe best = null;
         for (ProcessRecipe recipe : recipes(level)) {

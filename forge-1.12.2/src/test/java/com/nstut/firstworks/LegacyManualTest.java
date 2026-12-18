@@ -26,7 +26,9 @@ public class LegacyManualTest {
         original.slots.input = new ItemStack(Items.IRON_INGOT);
         original.slots.input.setStackDisplayName("sample");
         original.slots.worked(original.slots.input, 2);
-        original.slots.heat(original.slots.input, 600, 100);
+        // Vanilla iron is not heatable by default. Seed an already heated stack from a pack.
+        assertEquals(0, original.slots.capacity(original.slots.input));
+        HotItems.heat(original.slots.input, 600, 100, 1250, 3600);
         original.slots.fuel = new ItemStack(Items.LAVA_BUCKET);
         assertTrue(original.slots.ignite());
         original.slots.mold = new ItemStack(Items.BRICK);

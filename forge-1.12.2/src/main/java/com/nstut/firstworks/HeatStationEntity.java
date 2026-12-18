@@ -37,10 +37,15 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
         void drop(ItemStack stack) { net.minecraft.block.Block.spawnAsEntity(world, pos, stack); }
         int maximum(ItemStack stack) { return HotItems.maximum(stack); }
         void copyHeat(ItemStack source, ItemStack target, long now) {
-            HotItems.heat(target, heat(source, now), now, maximum(source));
+            if (heat(source, now) > 20)
+                HotItems.heat(target, heat(source, now), now, maximum(source), HotItems.capacity(source));
         }
         double heat(ItemStack stack, long now) { return HotItems.heat(stack, now); }
-        void heat(ItemStack stack, double value, long now) { HotItems.heat(stack, value, now); }
+        int capacity(ItemStack stack) { return LegacyProcesses.active.capacity(id(stack)); }
+        void heat(ItemStack stack, double value, long now) {
+            int window = capacity(stack);
+            if (window > 0) HotItems.heat(stack, value, now, PortSettings.active.maximum(id(stack)), window);
+        }
         int worked(ItemStack stack) {
             NBTTagCompound tag = stack.getTagCompound();
             return tag == null ? 0 : tag.getInteger("FirstworksWorked");
