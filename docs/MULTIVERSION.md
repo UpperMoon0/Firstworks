@@ -139,7 +139,7 @@ Shear a grown sheep with a primitive knife for one Raw Fleece at eight durabilit
 
 Insert String or Twine, at least four of one type. Start with an empty hand on the shuttle. Repeatedly use the horizontal track toward the far end, then reverse after packing. Each crossing requires at least eight movement samples and six packing ticks. After four crossings, take one Cloth with an empty hand. Sneak with an empty hand to retrieve unused input. Try unloading and reloading during a crossing. The saved fractional position should persist even on 1.12.2, which uses four visual positions instead of nine.
 
-The ports send held-use updates to the server and expose loom inventory automation. Assisted mode, animated fabric and physical aiming need verification. The GameTest invokes the guide handler directly.
+The ports send held-use updates to the server and expose loom inventory automation. Set loomInputAssistance=true in the client’s firstworks.properties to move automatically toward the opposite end after gripping. The client sends its preference with held input. The server still checks reach, aim, permission, ownership and timing. Animated fabric and physical aiming need verification. The GameTest invokes the guide handler directly.
 
 ### Manual spindle checks
 

@@ -11,6 +11,7 @@ import java.util.Properties;
 final class PortSettings {
     static volatile PortSettings active = new PortSettings(new Properties());
 
+    final boolean loomInputAssistance;
     final boolean replaceAnimalLeatherDrops;
     final boolean addAnimalBoneDrops;
     final boolean bindVanillaToolRecipes;
@@ -60,6 +61,7 @@ final class PortSettings {
     }
 
     PortSettings(Properties p) {
+        loomInputAssistance = flag(p, "loomInputAssistance", false);
         replaceAnimalLeatherDrops = flag(p, "replaceAnimalLeatherDrops", true);
         addAnimalBoneDrops = flag(p, "addAnimalBoneDrops", true);
         bindVanillaToolRecipes = flag(p, "bindVanillaToolRecipes", true);

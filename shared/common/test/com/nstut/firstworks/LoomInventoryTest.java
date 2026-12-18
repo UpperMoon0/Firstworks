@@ -33,6 +33,31 @@ public class LoomInventoryTest {
     private final UUID player = UUID.randomUUID();
     private final UUID other = UUID.randomUUID();
 
+    @Test public void assistanceMaintainsGripAndAlternatesWithoutBypassingTimeOrOwnership() {
+        java.util.Properties values = new java.util.Properties();
+        assertFalse(new PortSettings(values).loomInputAssistance);
+        values.setProperty("loomInputAssistance", "true");
+        assertTrue(new PortSettings(values).loomInputAssistance);
+        assertTrue(slots.insert(new Stack("firstworks:twine", 4, 0), false));
+        assertFalse(slots.guide(player, 0, .9, .55, .28, true));
+        long time = 1;
+        for (int pass = 0; pass < 4; pass++) {
+            for (int i = 0; i < 8; i++) {
+                assertEquals(0, slots.packing);
+                assertTrue(slots.guide(player, time, .3, .55, .28, true));
+                assertFalse(slots.guide(player, time++, .3, .55, .28, true));
+                assertFalse(slots.guide(other, time, .3, .55, .28, true));
+            }
+            assertEquals(6, slots.packing);
+            for (int i = 0; i < 6; ++i) {
+                assertFalse(slots.guide(player, time++, .3, .55, .28, true));
+                slots.tick();
+            }
+        }
+        assertEquals(1, slots.output.size);
+        assertEquals(0, slots.input.size);
+    }
+
     @Test public void fourFullPassesAndPackingConsumeExactlyOneBatch() {
         Stack twine = new Stack("firstworks:twine", 6, 7);
         assertTrue(slots.insert(twine, false));

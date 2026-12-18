@@ -70,7 +70,7 @@ public final class WeavingLoom extends BlockContainer {
         if (!world.isRemote) {
             WeavingLoomEntity loom = (WeavingLoomEntity) world.getTileEntity(pos);
             if (!loom.transfer(player, player.getHeldItem(hand)) && player.isAllowEdit() && player.isEntityAlive() && !player.isSpectator() && hand == EnumHand.MAIN_HAND) {
-                sample(world, pos, state, player, loom);
+                sample(world, pos, state, player, loom, false);
             } else {
                 updateShuttle(world, pos, state, loom);
             }
@@ -97,7 +97,7 @@ public final class WeavingLoom extends BlockContainer {
                 ? new AxisAlignedBB(.27, 0, 0, .73, 1, 1) : new AxisAlignedBB(0, 0, .27, 1, 1, .73);
     }
 
-    static void sample(World world, BlockPos pos, IBlockState state, EntityPlayer player, WeavingLoomEntity loom) {
+    static void sample(World world, BlockPos pos, IBlockState state, EntityPlayer player, WeavingLoomEntity loom, boolean assisted) {
         RayTraceResult ray = player.rayTrace(player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue(), 1);
         if (ray == null || ray.typeOfHit != RayTraceResult.Type.BLOCK || !pos.equals(ray.getBlockPos())) return;
         double x = ray.hitVec.x - pos.getX();
@@ -108,7 +108,7 @@ public final class WeavingLoom extends BlockContainer {
                 : facing == EnumFacing.SOUTH ? 1 - x : x;
         double depth = facing == EnumFacing.EAST ? 1 - x : facing == EnumFacing.WEST ? x
                 : facing == EnumFacing.SOUTH ? 1 - z : z;
-        loom.guide(player, world.getTotalWorldTime(), across, y, depth);
+        loom.guide(player, world.getTotalWorldTime(), across, y, depth, assisted);
         updateShuttle(world, pos, state, loom);
     }
 

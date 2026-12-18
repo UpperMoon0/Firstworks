@@ -14,23 +14,28 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 final class HeldWork {
     static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation("firstworks", "held_work"), () -> "1", "1"::equals, "1"::equals);
+            new ResourceLocation("firstworks", "held_work"), () -> "2", "2"::equals, "2"::equals);
     private final BlockPos pos;
-    private final boolean held;
+    private final boolean held, assisted;
 
-    HeldWork(BlockPos pos, boolean held) { this.pos = pos; this.held = held; }
+    HeldWork(BlockPos pos, boolean held) { this(pos, held, false); }
+    HeldWork(BlockPos pos, boolean held, boolean assisted) {
+        this.pos = pos;
+        this.held = held;
+        this.assisted = assisted;
+    }
 
     static void register() {
         CHANNEL.registerMessage(0, HeldWork.class,
-                (sample, buf) -> { buf.writeBlockPos(sample.pos); buf.writeBoolean(sample.held); },
-                buf -> new HeldWork(buf.readBlockPos(), buf.readBoolean()), (sample, supplier) -> {
+                (sample, buf) -> { buf.writeBlockPos(sample.pos); buf.writeBoolean(sample.held); buf.writeBoolean(sample.assisted); },
+                buf -> new HeldWork(buf.readBlockPos(), buf.readBoolean(), buf.readBoolean()), (sample, supplier) -> {
                     net.minecraftforge.network.NetworkEvent.Context context = supplier.get();
                     context.enqueueWork(() -> sample.apply(context.getSender()));
                     context.setPacketHandled(true);
                 }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
-    // The client supplies only its target and button state. Recompute aim and reach on the server.
+    // The client supplies the target, button state and assistance preference. Recompute aim and reach on the server.
     void apply(Player player) {
         if (player == null || !player.isAlive() || player.isSpectator()) return;
         Level level = player.level();
@@ -43,7 +48,7 @@ final class HeldWork {
         }
         if (!held || !player.mayBuild() || player.isShiftKeyDown() || !player.getMainHandItem().isEmpty()) return;
         if (station instanceof WeavingLoomEntity) {
-            WeavingLoom.sample(level, pos, level.getBlockState(pos), player, (WeavingLoomEntity) station);
+            WeavingLoom.sample(level, pos, level.getBlockState(pos), player, (WeavingLoomEntity) station, assisted);
         } else if (station instanceof ManualStationEntity) {
             ManualStationEntity mortar = (ManualStationEntity) station;
             if (mortar.slots.input.isEmpty() || !mortar.slots.output.isEmpty()

@@ -57,6 +57,10 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
 
     // Coordinates are obtained from a server ray hit in the loom's local frame.
     boolean guide(UUID player, long now, double x, double y, double z) {
+        return guide(player, now, x, y, z, false);
+    }
+
+    boolean guide(UUID player, long now, double x, double y, double z, boolean assisted) {
         if (!ready() || lastSample == now || !Double.isFinite(x + y + z)
                 || x < 0 || x > 1 || y < .1 || y > 1 || z < 0 || z > .4) return false;
         if (operator != null && !operator.equals(player) && now - lastSample > 5) operator = null;
@@ -76,7 +80,7 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
             }
         }
         started = true;
-        float target = (float) ((x - .3) / .4);
+        float target = assisted ? (passes % 2 == 0 ? 1 : 0) : (float) ((x - .3) / .4);
         if (target < .05F) target = 0;
         if (target > .95F) target = 1;
         shuttle += Math.max(-.125F, Math.min(.125F, target - shuttle));

@@ -75,7 +75,7 @@ final class WeavingLoom extends ContainerBlock {
         if (!level.isClientSide()) {
             WeavingLoomEntity loom = (WeavingLoomEntity) level.getBlockEntity(pos);
             if (!loom.transfer(player, player.getItemInHand(hand)) && player.mayBuild() && player.isAlive() && !player.isSpectator() && hand == Hand.MAIN_HAND) {
-                sample(level, pos, state, player, loom);
+                sample(level, pos, state, player, loom, false);
             } else {
                 updateShuttle(level, pos, state, loom);
             }
@@ -136,7 +136,7 @@ final class WeavingLoom extends ContainerBlock {
         return FRAMES[turns(state)];
     }
 
-    static void sample(World level, BlockPos pos, BlockState state, PlayerEntity player, WeavingLoomEntity loom) {
+    static void sample(World level, BlockPos pos, BlockState state, PlayerEntity player, WeavingLoomEntity loom, boolean assisted) {
         RayTraceResult ray = player.pick(player.getAttributeValue(net.minecraftforge.common.ForgeMod.REACH_DISTANCE.get()), 1, false);
         if (ray.getType() != RayTraceResult.Type.BLOCK || !pos.equals(((BlockRayTraceResult) ray).getBlockPos()))
             return;
@@ -148,7 +148,7 @@ final class WeavingLoom extends ContainerBlock {
                 : facing == Direction.SOUTH ? 1 - x : x;
         double depth = facing == Direction.EAST ? 1 - x : facing == Direction.WEST ? x
                 : facing == Direction.SOUTH ? 1 - z : z;
-        loom.guide(player, level.getGameTime(), across, y, depth);
+        loom.guide(player, level.getGameTime(), across, y, depth, assisted);
         updateShuttle(level, pos, state, loom);
     }
 

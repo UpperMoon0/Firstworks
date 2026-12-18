@@ -44,7 +44,11 @@ public final class WeavingLoomEntity extends TileEntity implements net.minecraft
     }
 
     void guide(EntityPlayer player, long time, double across, double height, double depth) {
-        if (slots.guide(player.getUniqueID(), time, across, height, depth)) markDirty();
+        guide(player, time, across, height, depth, false);
+    }
+
+    void guide(EntityPlayer player, long time, double across, double height, double depth, boolean assisted) {
+        if (slots.guide(player.getUniqueID(), time, across, height, depth, assisted)) markDirty();
     }
 
     @Override public void update() {

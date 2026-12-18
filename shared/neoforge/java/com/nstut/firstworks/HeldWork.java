@@ -12,19 +12,20 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-record HeldWork(BlockPos pos, boolean held) implements CustomPacketPayload {
+record HeldWork(BlockPos pos, boolean held, boolean assisted) implements CustomPacketPayload {
+    HeldWork(BlockPos pos, boolean held) { this(pos, held, false); }
     static final Type<HeldWork> TYPE = new Type<>(Identifier.parse("firstworks:held_work"));
     static final StreamCodec<RegistryFriendlyByteBuf, HeldWork> CODEC = StreamCodec.of(
-            (buf, sample) -> { buf.writeBlockPos(sample.pos); buf.writeBoolean(sample.held); },
-            buf -> new HeldWork(buf.readBlockPos(), buf.readBoolean()));
+            (buf, sample) -> { buf.writeBlockPos(sample.pos); buf.writeBoolean(sample.held); buf.writeBoolean(sample.assisted); },
+            buf -> new HeldWork(buf.readBlockPos(), buf.readBoolean(), buf.readBoolean()));
 
     @Override public Type<HeldWork> type() { return TYPE; }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(TYPE, CODEC, (sample, context) -> sample.apply(context.player()));
+        event.registrar("2").playToServer(TYPE, CODEC, (sample, context) -> sample.apply(context.player()));
     }
 
-    // The client supplies only its target and button state. Recompute aim and reach on the server.
+    // The client supplies the target, button state and assistance preference. Recompute aim and reach on the server.
     void apply(Player player) {
         if (player == null || !player.isAlive() || player.isSpectator()) return;
         Level level = player.level();
@@ -37,7 +38,7 @@ record HeldWork(BlockPos pos, boolean held) implements CustomPacketPayload {
         }
         if (!held || !player.mayBuild() || player.isShiftKeyDown() || !player.getMainHandItem().isEmpty()) return;
         if (station instanceof WeavingLoomEntity) {
-            WeavingLoom.sample(level, pos, level.getBlockState(pos), player, (WeavingLoomEntity) station);
+            WeavingLoom.sample(level, pos, level.getBlockState(pos), player, (WeavingLoomEntity) station, assisted);
         } else if (station instanceof ManualStationEntity) {
             ManualStationEntity mortar = (ManualStationEntity) station;
             if (mortar.slots.input.isEmpty() || !mortar.slots.output.isEmpty()

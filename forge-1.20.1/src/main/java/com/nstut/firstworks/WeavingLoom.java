@@ -77,7 +77,7 @@ final class WeavingLoom extends BaseEntityBlock {
         if (!level.isClientSide()) {
             WeavingLoomEntity loom = (WeavingLoomEntity) level.getBlockEntity(pos);
             if (!loom.transfer(player, player.getItemInHand(hand)) && player.mayBuild() && player.isAlive() && !player.isSpectator() && hand == InteractionHand.MAIN_HAND) {
-                sample(level, pos, state, player, loom);
+                sample(level, pos, state, player, loom, false);
             } else {
                 updateShuttle(level, pos, state, loom);
             }
@@ -145,7 +145,7 @@ final class WeavingLoom extends BaseEntityBlock {
         return FRAMES[turns(state)];
     }
 
-    static void sample(Level level, BlockPos pos, BlockState state, Player player, WeavingLoomEntity loom) {
+    static void sample(Level level, BlockPos pos, BlockState state, Player player, WeavingLoomEntity loom, boolean assisted) {
         HitResult ray = player.pick(player.getBlockReach(), 1, false);
         if (ray.getType() != HitResult.Type.BLOCK || !pos.equals(((BlockHitResult) ray).getBlockPos()))
             return;
@@ -157,7 +157,7 @@ final class WeavingLoom extends BaseEntityBlock {
                 : facing == Direction.SOUTH ? 1 - x : x;
         double depth = facing == Direction.EAST ? 1 - x : facing == Direction.WEST ? x
                 : facing == Direction.SOUTH ? 1 - z : z;
-        loom.guide(player, level.getGameTime(), across, y, depth);
+        loom.guide(player, level.getGameTime(), across, y, depth, assisted);
         updateShuttle(level, pos, state, loom);
     }
 

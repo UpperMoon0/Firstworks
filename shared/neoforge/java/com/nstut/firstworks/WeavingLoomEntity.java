@@ -52,7 +52,11 @@ public final class WeavingLoomEntity extends BlockEntity {
     }
 
     void guide(Player player, long time, double across, double height, double depth) {
-        if (slots.guide(player.getUUID(), time, across, height, depth)) setChanged();
+        guide(player, time, across, height, depth, false);
+    }
+
+    void guide(Player player, long time, double across, double height, double depth, boolean assisted) {
+        if (slots.guide(player.getUUID(), time, across, height, depth, assisted)) setChanged();
     }
 
     @Override protected void saveAdditional(ValueOutput tag) {

@@ -31,7 +31,7 @@ public final class HeldWorkClient {
                 current = pos;
         }
         if (previous != null && !previous.equals(current)) HeldWork.CHANNEL.sendToServer(new HeldWork(previous, false));
-        if (current != null) HeldWork.CHANNEL.sendToServer(new HeldWork(current, true));
+        if (current != null) HeldWork.CHANNEL.sendToServer(new HeldWork(current, true, PortSettings.active.loomInputAssistance));
         previous = current;
     }
 }

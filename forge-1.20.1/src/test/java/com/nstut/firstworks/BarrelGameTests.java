@@ -870,6 +870,16 @@ public final class BarrelGameTests {
         sample.apply(player);
         sample.apply(player);
         helper.assertTrue(mortar.slots.progress == 3, "held sample should earn one tick");
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id(LoomData.BLOCKS[0])));
+        var loom = (WeavingLoomEntity) helper.getLevel().getBlockEntity(at);
+        loom.slots.input = new ItemStack(Items.STRING, 4);
+        player.setXRot(0);
+        player.setYRot(0);
+        player.setPos(at.getX() + .3, at.getY() + .55 - player.getEyeHeight(), at.getZ() + .01);
+        new HeldWork(at, true, true).apply(player);
+        helper.assertTrue(loom.slots.shuttle == .125F, "assisted grip did not advance one step");
+        new HeldWork(at, true, true).apply(player);
+        helper.assertTrue(loom.slots.shuttle == .125F, "assistance bypassed tick limit");
         helper.succeed();
     }
 }
