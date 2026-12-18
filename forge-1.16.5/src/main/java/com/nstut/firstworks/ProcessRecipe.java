@@ -108,7 +108,7 @@ final class ProcessRecipe implements IRecipe<IInventory> {
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe candidate = recipe.spec.manual;
             if (candidate != null && candidate.station.equals(station) && candidate.required <= available
-                    && (best == null || candidate.required > best.required) && recipe.accepts(item)) best = candidate;
+                    && candidate.preferredTo(best) && recipe.accepts(item)) best = candidate;
         }
         return best;
     }

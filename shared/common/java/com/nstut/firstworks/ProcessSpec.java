@@ -97,6 +97,8 @@ final class ProcessSpec {
         manual = new ManualRecipe(station, ingredient, cost, result, amount, crushes, work);
         manual.catalyst = catalyst;
         manual.minimum = minimum;
+        if (kind.equals("quern_grinding") || kind.equals("workshop_processing"))
+            manual.priority = bounded(data, "priority", 0, Integer.MIN_VALUE, Integer.MAX_VALUE);
         manual.actions = actions;
         if (actions != null) manual.heatTicks = bounded(data.getAsJsonObject("forge"), "heat_ticks", 3600, 0, 72000);
     }

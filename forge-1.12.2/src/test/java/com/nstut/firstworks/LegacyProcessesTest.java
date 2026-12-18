@@ -19,6 +19,18 @@ public class LegacyProcessesTest {
         assertEquals(32, recipes.select("hand_spindle", "firstworks:retted_fibre", 2).work);
     }
 
+    @Test public void priorityMatchesQuernAndWorkshopReferenceFixtures() throws Exception {
+        java.nio.file.Path root = java.nio.file.Paths.get("../src/test/resources/data/firstworks/recipe");
+        for (String name : new String[]{"quern_priority_low", "quern_priority_tie_a", "quern_priority_tie_z",
+                "workshop_priority_low", "workshop_priority_high"}) {
+            String file = "gametest_" + name + ".json";
+            Files.copy(root.resolve(file), config.getRoot().toPath().resolve(file));
+        }
+        LegacyProcesses recipes = new LegacyProcesses(config.getRoot());
+        assertEquals("minecraft:emerald", recipes.select("quern", "minecraft:quartz", 1).result);
+        assertEquals("minecraft:diamond", recipes.select("pottery_wheel", "minecraft:gold_nugget", 1).result);
+    }
+
     @Test public void serverOverridesCanReplaceAndDisableDefaults() throws Exception {
         Files.write(config.newFile("ret_plant_fibre.json").toPath(), "{'disabled':true}".getBytes(StandardCharsets.UTF_8));
         String recipe = "{'type':'firstworks:brick_molding','ingredient':{'item':'minecraft:clay_ball'},"

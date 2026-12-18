@@ -108,7 +108,7 @@ final class LegacyProcesses {
         for (ProcessSpec spec : entries.values()) {
             ManualRecipe recipe = spec.manual;
             if (recipe != null && recipe.station.equals(station) && count >= recipe.required
-                    && (best == null || recipe.required > best.required) && matches(spec, item)) best = recipe;
+                    && recipe.preferredTo(best) && matches(spec, item)) best = recipe;
         }
         return best;
     }

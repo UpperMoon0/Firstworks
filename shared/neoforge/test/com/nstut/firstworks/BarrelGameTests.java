@@ -27,6 +27,7 @@ public final class BarrelGameTests {
     public static void functions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, registry -> {
             registry.register(id("carried"), BarrelGameTests::carried);
+            registry.register(id("priority"), BarrelGameTests::priority);
             registry.register(id("windows"), BarrelGameTests::windows);
             registry.register(id("heating"), BarrelGameTests::heating);
             registry.register(id("casting"), BarrelGameTests::casting);
@@ -58,7 +59,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "carried", "windows", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "held_work", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "priority", "carried", "windows", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "held_work", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -423,6 +424,15 @@ public final class BarrelGameTests {
         helper.assertTrue(torch.getCollisionShape(level, top).max(y) == 1.0, "torch collision");
         helper.destroyBlock(pos);
         helper.assertTrue(level.getBlockState(top).isAir(), "unsupported torch");
+        helper.succeed();
+    }
+
+    private static void priority(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var wheel = ProcessRecipe.select(level, "pottery_wheel", "minecraft:gold_nugget", 1);
+        helper.assertTrue(wheel != null && "minecraft:diamond".equals(wheel.result), "workshop priority");
+        var quern = ProcessRecipe.select(level, "quern", "minecraft:quartz", 1);
+        helper.assertTrue(quern != null && "minecraft:emerald".equals(quern.result), "quern priority tie");
         helper.succeed();
     }
 

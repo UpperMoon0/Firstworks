@@ -3,7 +3,7 @@ package com.nstut.firstworks;
 final class ManualRecipe {
     String recipeId;
     String catalyst;
-    int minimum;
+    int minimum, priority;
     int heatTicks;
     String[] actions;
     final String station, ingredient, result;
@@ -17,6 +17,16 @@ final class ManualRecipe {
         this.yieldCount = yieldCount;
         this.crushes = crushes;
         this.work = work;
+    }
+
+    boolean preferredTo(ManualRecipe other) {
+        if (other == null) return true;
+        if (priority != other.priority) return priority > other.priority;
+        // The reference quern takes max(priority, id), while workshops order IDs ascending.
+        if (station.equals("quern")) return recipeId.compareTo(other.recipeId) > 0;
+        if (required != other.required) return required > other.required;
+        if ((catalyst != null) != (other.catalyst != null)) return catalyst != null;
+        return recipeId.compareTo(other.recipeId) < 0;
     }
 
     static ManualRecipe select(String station, String item, int available) {

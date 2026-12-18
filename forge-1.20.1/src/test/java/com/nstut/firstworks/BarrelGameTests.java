@@ -391,6 +391,16 @@ public final class BarrelGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 750)
+    public static void priority(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var wheel = ProcessRecipe.select(level, "pottery_wheel", "minecraft:gold_nugget", 1);
+        helper.assertTrue(wheel != null && "minecraft:diamond".equals(wheel.result), "workshop priority");
+        var quern = ProcessRecipe.select(level, "quern", "minecraft:quartz", 1);
+        helper.assertTrue(quern != null && "minecraft:emerald".equals(quern.result), "quern priority tie");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 750)
     public static void windows(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
         helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("kiln")));
