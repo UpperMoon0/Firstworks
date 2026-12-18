@@ -3,4 +3,5 @@
 - Work in progress for Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 26.1.2 and 26.2. Add plant fibre gathering, bone and flint knives for harvesting, fire starters and the primitive tongs recipe.
 - Add water barrels, tiered tools, clay water buckets, cooking, brick molds, pottery wheels, mortars and querns. Processing uses default recipes compiled at build time.
 - Add looms, fleece, baskets, leather processing, tannin buckets, resin tapping, standing torches, copper casting, kilns, bellows and anvil work. Supply copper ore on the two versions without vanilla copper.
+- Add charcoal mounds, ochre, animal drops, recipe progression, field guides and a campfire on Forge 1.12.2.
 - Release is blocked until the five ports match NeoForge 1.21.1 gameplay and pass their own integration and release checks.

@@ -1,6 +1,7 @@
 """Project the portable materials and crafting recipes into a target build."""
 import json
 import shutil
+import guide
 import sys
 from pathlib import Path
 
@@ -864,6 +865,8 @@ final class Materials {{
                 recipe["ingredients"] = list(map(ingredient, source["ingredients"]))
             suffix = "_from_" + replacement.split(":")[1] if index else ""
             emit(recipes / f"{name}{suffix}.json", recipe)
+
+    guide.generate(target, RESOURCES, assets, resources, recipes, legacy, modern)
 
 
 if __name__ == "__main__":

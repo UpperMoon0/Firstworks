@@ -1,6 +1,6 @@
 # Firstworks
 
-**Version status** — This guide describes the full NeoForge 1.21.1 mod. Experimental builds for Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 26.1.2 and 26.2 in the 0.0.19 draft include materials, fibre gathering, tiered tools, hand spinning, water barrels, ceramics, cooking, looms, baskets, leather processing, resin tapping, copper casting and forging. See the [build matrix and port checklist](docs/MULTIVERSION.md) before testing them.
+**Version status** — This guide describes the full NeoForge 1.21.1 mod. Experimental builds for Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 26.1.2 and 26.2 in the 0.0.19 draft include materials, fibre gathering, tiered tools, hand spinning, water barrels, ceramics, cooking, looms, baskets, leather processing, resin tapping, charcoal, copper casting, forging, progression recipes and field guides. See the [build matrix and port checklist](docs/MULTIVERSION.md) before testing them.
 
 Firstworks is a standalone Minecraft mod about primitive, in-world processing. Barrels, hand-operated textile tools, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Crucible Furnaces, Querns, and Charcoal Mounds turn early-game materials into tangible workshop projects without machine menus or instant conversions.
 

@@ -73,7 +73,12 @@ or crude cordage. Its model is static.
 
 ## Testing the experimental ports
 
-Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The ports omit the guide, most stations, config, integrations, custom recipe types and progression changes. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+Test the first furnace from a fresh world. Fire molded clay bricks on a campfire, grind brick into grog and fire refractory parts. Stoke the crucible furnace with an adjacent bellows pointing into it. Cast three raw copper with a reusable mold and collect hot output with offhand tongs. Anneal the billet on a campfire, heat it in the kiln and use a stone hammer on the anvil. Flatten at the center, draw on the surrounding face, bend on the horn and flatten again. Repeat the first three actions on an ingot to make eight fasteners. Put one in the center of the furnace recipe.
+
+For charcoal, surround four connected logs with dirt except for one face. Use a fire starter on the exposed log. Seal the opening within 1,200 ticks, then wait 6,000 ticks. Check for three charcoal, or one after an early shell breach.
+
+
+Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. Client validation, configuration, integration support and reloadable processing recipes remain open. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
 All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. Many have no survival source. The following table lists a selection of early crafting recipes.
 

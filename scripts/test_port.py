@@ -81,6 +81,47 @@ class PortTest(unittest.TestCase):
                 self.assertEqual(raw["name"], "firstworks:raw_copper")
                 self.assertEqual(raw["functions"][0]["count"], {"type": "minecraft:uniform", "min": 2, "max": 5})
 
+    def test_guide_layout_and_references(self):
+        for target, root in self.targets.items():
+            with self.subTest(target=target):
+                legacy = target == "forge-1.12.2"
+                modern = target.startswith("neoforge")
+                assets = root / "assets/firstworks"
+                data = root / "data/firstworks"
+                recipes = assets / "recipes" if legacy else data / ("recipe" if modern else "recipes")
+                recipe = port.read(recipes / "field_guide.json")
+                if target.endswith("26.2"):
+                    self.assertEqual(recipe["result"]["id"], "minecraft:written_book")
+                    pages = recipe["result"]["components"]["minecraft:written_book_content"]["pages"]
+                    self.assertGreaterEqual(len(pages), 298)
+                    entries = []
+                    for page in pages:
+                        for button in page["extra"]:
+                            target_page = button["click_event"]["page"]
+                            self.assertTrue(1 <= target_page <= len(pages))
+                            if target_page > 1:
+                                entries.append(target_page)
+                    self.assertEqual(len(set(entries)), 36)
+                    continue
+                folder = "patchouli_books/field_guide"
+                book = port.read((assets if legacy else data) / folder / "book.json")
+                self.assertEqual(book["name"], "Firstworks Field Guide")
+                directory = (data if target.endswith("1.16.5") else assets) / folder / "en_us"
+                entries = list(directory.glob("entries/**/*.json"))
+                self.assertEqual(len(entries), 36)
+                self.assertEqual(recipe["result"]["id" if modern else "item"], "patchouli:guide_book")
+                self.assertEqual(recipe["result"]["components" if modern else "nbt"]["patchouli:book"],
+                                 "firstworks:field_guide")
+                for path in entries:
+                    entry = port.read(path)
+                    category = entry["category"].split(":")[-1]
+                    self.assertTrue((directory / f"categories/{category}.json").is_file())
+                    for page in entry["pages"]:
+                        self.assertEqual(page["type"].startswith("patchouli:"), not legacy)
+                        if "recipe" in page:
+                            name = page["recipe"].split(":")[-1]
+                            self.assertTrue((recipes / f"{name}.json").is_file(), name)
+
     def test_progression(self):
         for target, root in self.targets.items():
             package = root.parent / "java/com/nstut/firstworks"
@@ -112,7 +153,7 @@ class PortTest(unittest.TestCase):
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
             cooking = 0 if target == "forge-1.12.2" else 25 if target == "forge-1.16.5" else 27
-            self.assertEqual(len(recipes), (67 if target == "forge-1.12.2" else 65) + 2 * len(metal) + 2 * len(port.woods_for(target)) + cooking, target)
+            self.assertEqual(len(recipes), (68 if target == "forge-1.12.2" else 66) + 2 * len(metal) + 2 * len(port.woods_for(target)) + cooking, target)
             for name in (*tools, *metal, "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")

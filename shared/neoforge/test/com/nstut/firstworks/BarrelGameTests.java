@@ -577,6 +577,15 @@ public final class BarrelGameTests {
         }
         helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id("smelt_lime_from_small_shell"))).isEmpty(),
                 "empty shell tag must not register a recipe");
+        if (net.minecraft.SharedConstants.getCurrentVersion().name().equals("26.2")) {
+            var bookGrid = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(
+                    new ItemStack(Items.BOOK), WorkshopItems.INSTANCE.create("firstworks:plant_fibre")));
+            var book = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                    bookGrid, helper.getLevel()).orElseThrow().value().assemble(bookGrid);
+            var content = book.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
+            helper.assertTrue(book.getItem() == Items.WRITTEN_BOOK && content != null && content.pages().size() >= 298,
+                    "field guide content");
+        }
         String rock = "minecraft:cobblestone";
         String stick = "minecraft:stick";
         String air = "minecraft:air";
