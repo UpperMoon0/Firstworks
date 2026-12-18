@@ -43,6 +43,7 @@ public final class Firstworks {
             items.register(id, () -> new Item(new Item.Properties()));
         }
         WorkshopBarrel.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
+        ManualStation.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         items.register(FMLJavaModLoadingContext.get().getModEventBus());
 
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent event) -> {

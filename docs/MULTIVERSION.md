@@ -59,11 +59,11 @@ keep incompatible Gradle plugins in isolated builds. Firstworks retains its
 root. Only that build has the full mod. New builds read the root version and add
 an experimental suffix. No release jobs have been added.
 
-The five ports register 31 materials, a hand spindle, bone and flint knives, a fire starter and primitive tongs. The two 26.x builds
+The five ports register materials, ceramics, water barrels, four manual stations, a spindle, bone and flint tools, a fire starter and primitive tongs. The two 26.x builds
 share Java under `shared/neoforge`. Forge has separate adapters for MCP, the
 1.16.5 Forge packages and the 1.20.1 API. The shared Gradle script runs
 `scripts/port.py` to generate a Java material list, spin counts and duration,
-English names, models, textures and 14 crafting recipes under `build/generated/port/`.
+English names, models, textures and native recipes under `build/generated/port/`.
 Edit the source resources or the allowlist in the script, never the generated files.
 Spinning uses the default recipe at build time. Rope accepts three vanilla strings
 or three twine, without mixed stacks or third-party tags. The spindle accepts rope
@@ -73,7 +73,7 @@ or crude cordage. Its model is static.
 
 Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The ports omit the guide, most stations, config, integrations, custom recipe types and progression changes. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
-All five ports share the [31 material IDs](../scripts/port.py) under the `firstworks` namespace. Many have no survival source. Nine recipes are shapeless and five are shaped. Use the following IDs with the same namespace.
+All five ports share the [31 material IDs](../scripts/port.py) under the `firstworks` namespace. Many have no survival source. The following table lists a selection of early crafting recipes.
 
 | Recipe ID | Inputs | Output |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ All five ports share the [31 material IDs](../scripts/port.py) under the `firstw
 | `bone_knife_from_crude_cordage`, `flint_knife_from_crude_cordage` | Bone or Flint above Crude Cordage above Stick | 1 matching Knife |
 | `primitive_tongs` | Sticks at top left and right, Twine in the center below | 1 Primitive Tongs |
 
-Break short grass or ferns for one fibre, tall grass or large ferns for two. The default chance is 30%. Bone and flint knives guarantee the drop and take one point of damage. The ports use fixed defaults. Combat, repair, knife tags, configurable drops and hot-item protection are still pending. The fire starter uses vanilla ignition behavior with four uses.
+Break short grass or ferns for one fibre, tall grass or large ferns for two. The default chance is 30%. Bone and flint knives guarantee the drop and take one point of damage. The ports use fixed defaults. Tools have native combat and repair behavior. The three newer ports also include copper knives. Configurable drops and hot-item protection are pending. The fire starter uses vanilla ignition behavior with four uses.
 
 Hand spinning is a separate item interaction. The generator reads [spin_twine.json](../src/main/resources/data/firstworks/recipe/spin_twine.json) during the build. Reloading a world cannot change those compiled values.
 
@@ -108,6 +108,14 @@ Use water buckets or rain to fill the open barrel up to 4,000 mB. Insert one ing
 | 1 Raw Hide | 250 mB | 2,400 | 1 Soaked Hide |
 
 These defaults are generated from the reference recipes at build time. Full fluid handling, automation and reloadable recipes are pending.
+
+### Manual station checks
+
+- Insert one Clay Ball or Refractory Clay in the Brick Mold. Use twice, then collect the unfired brick with an empty hand. With clay still held, pressing must leave the remaining stack intact.
+- Insert one, two or three Refractory Clay in the Pottery Wheel for an unfired tuyere, casting mold or crucible. Use an empty hand six, eight or eight times respectively. Changing the input count resets work. Sneak with an empty hand to withdraw it.
+- Insert four Wheat in the Quern and crank it twelve times for four Flour. Use a supplied Quern for this check while copper forging is pending.
+- Insert one Bone in the Mortar and Pestle. Use the center twice at least four ticks apart, then the outer top surface 32 times to make three Bone Meal. Held-input networking and moving station parts are pending.
+- Fire an unfired clay bucket, then transfer water to and from an open barrel. Forge 1.12.2 uses the furnace registry and lacks vanilla smokers and campfires.
 
 ### Manual spindle checks
 

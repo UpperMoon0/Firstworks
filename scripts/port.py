@@ -15,7 +15,8 @@ heavy_leather cast_copper_billet annealed_copper_billet crushed_eggshells lime p
 """.split()
 CERAMICS = ("unfired_crucible", "crucible", "unfired_tuyere", "tuyere", "unfired_casting_mold", "casting_mold")
 BUCKETS = ("clay_bucket", "water_clay_bucket")
-EXTRA_CRAFTS = ("mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
+STATIONS = ("brick_mold", "pottery_wheel", "mortar_and_pestle", "quern")
+EXTRA_CRAFTS = (*STATIONS, "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
                 "dough_from_water_bucket", "dough_from_clay_water")
 TIERED = tuple(f"{material}_{tool}" for material in ("bone", "flint")
                for tool in ("axe", "hoe", "pickaxe", "shovel", "sword", "knife"))
@@ -126,6 +127,79 @@ def generate_barrels(target, out, names, lang, recipes):
 final class BarrelData {{
     static final String[] BLOCKS = {{{ids}}};
     static final WaterRecipe[] RECIPES = {{
+        {entries}
+    }};
+}}
+""")
+
+
+def generate_stations(target, out, names, lang):
+    legacy = target.endswith("1.12.2")
+    modern = "neoforge-26." in target
+    assets = out / "resources/assets/firstworks"
+    textures = {"oak_planks": "planks_oak", "oak_log": "log_oak", "stripped_oak_log": "log_oak",
+                "andesite": "stone_andesite", "smooth_stone": "stone_slab_top"}
+    for station in STATIONS:
+        names[("tile." if legacy else "block.") + "firstworks." + station] = lang["block.firstworks." + station]
+        state = read(ASSETS / f"blockstates/{station}.json")
+        if station == "quern":
+            state["variants"] = {f"facing={side}": {"model": "firstworks:block/quern"}
+                                 for side in ("north", "east", "south", "west")}
+        emit(assets / f"blockstates/{station}.json", state)
+        for kind in ("item", "block"):
+            model = read(ASSETS / f"models/{kind}/{station}.json")
+            # Use complete models until the loader has a renderer for the rotating parts.
+            if station == "pottery_wheel":
+                model = (read(ASSETS / "models/block/pottery_wheel_inventory.json") if kind == "block"
+                         else {"parent": "firstworks:block/pottery_wheel"})
+            if station == "quern" and kind == "block":
+                model = read(ASSETS / "models/item/quern.json")
+            if legacy:
+                for key, value in model.get("textures", {}).items():
+                    if value.startswith("minecraft:block/"):
+                        part = value.split("/")[-1]
+                        model["textures"][key] = "minecraft:blocks/" + textures.get(part, part)
+            emit(assets / f"models/{kind}/{station}.json", model)
+        if modern:
+            emit(assets / f"items/{station}.json", {
+                "model": {"type": "minecraft:model", "model": f"firstworks:item/{station}"}})
+        if not legacy:
+            loot = read(RESOURCES / f"data/firstworks/loot_table/blocks/{station}.json")
+            loot.pop("random_sequence", None)
+            emit(out / "resources/data/firstworks" / ("loot_table" if modern else "loot_tables")
+                 / f"blocks/{station}.json", loot)
+
+    rules = []
+    for prefix, station in zip(("mold_", "wheel_", "grind_", "quern_"), STATIONS):
+        for path in sorted((RESOURCES / "data/firstworks/recipe").glob(prefix + "*.json")):
+            spec = read(path)
+            ingredient = spec["ingredient"]
+            items = [ingredient.get("item")]
+            if ingredient == {"tag": "firstworks:lime_sources/eggs"}:
+                items = ["minecraft:egg"]
+                if modern:
+                    items.extend(["minecraft:blue_egg", "minecraft:brown_egg"])
+            crushes = 0
+            if station == "mortar_and_pestle":
+                crush, grind = spec["processing"]
+                if (crush["action"], grind["action"]) != ("crush", "grind"):
+                    raise ValueError(path)
+                crushes, work = crush["count"], grind["duration"]
+            else:
+                work = spec["presses" if station == "brick_mold" else "work"]
+            for item in items:
+                if not item or spec.get("station", station) != station:
+                    raise ValueError(path)
+                result = spec["result"]
+                rules.append(f'new ManualRecipe("{station}", "{item}", {spec.get("input_count", 1)}, '
+                             f'"{result["id"]}", {result.get("count", 1)}, {crushes}, {work})')
+    ids = ", ".join(map(json.dumps, STATIONS))
+    entries = ",\n        ".join(rules)
+    write(out / "java/com/nstut/firstworks/ManualData.java", f"""package com.nstut.firstworks;
+
+final class ManualData {{
+    static final String[] BLOCKS = {{{ids}}};
+    static final ManualRecipe[] RECIPES = {{
         {entries}
     }};
 }}
@@ -256,6 +330,7 @@ final class Materials {{
         "recipe" if modern else "recipes")
     generate_barrels(target, out, names, lang, recipes)
     generate_cooking(target, out, recipes)
+    generate_stations(target, out, names, lang)
     if legacy:
         write(assets / "lang/en_us.lang", "".join(f"{k}.name={v}\n" for k, v in names.items()))
     else:
@@ -276,6 +351,23 @@ final class Materials {{
         }.get(name, (None, (None,)))
         for index, replacement in enumerate(variants):
             def ingredient(entry):
+                key = entry.get("tag")
+                if key in ("c:stones", "c:cobblestones"):
+                    if modern:
+                        return "#" + key
+                    if not legacy:
+                        return {"tag": "forge:" + ("stone" if key == "c:stones" else "cobblestone")}
+                    return {"item": "minecraft:stone" if key == "c:stones" else "minecraft:cobblestone"}
+                if key in ("minecraft:planks", "minecraft:wooden_slabs", "minecraft:logs",
+                           "minecraft:stone_crafting_materials"):
+                    if legacy:
+                        if key == "minecraft:logs":
+                            return [{"item": "minecraft:" + log, "data": 32767} for log in ("log", "log2")]
+                        if key == "minecraft:stone_crafting_materials":
+                            return {"item": "minecraft:cobblestone"}
+                        return {"item": "minecraft:" + ("planks" if key == "minecraft:planks" else "wooden_slab"),
+                                "data": 32767}
+                    return "#" + key if modern else entry
                 item = replacement if entry == {"tag": tag} else entry["item"]
                 if not item:
                     raise ValueError(f"Unsupported tag in {name}")

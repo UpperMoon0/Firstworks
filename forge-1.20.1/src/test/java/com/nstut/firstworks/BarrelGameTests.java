@@ -103,4 +103,40 @@ public final class BarrelGameTests {
         helper.assertTrue(player.getInventory().countItem(full) == 1, "lost water clay bucket");
         helper.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void stations(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String name : ManualData.BLOCKS) {
+            helper.assertTrue(recipes.byKey(id(name)).isPresent(), name);
+            var block = BuiltInRegistries.BLOCK.get(id(name));
+            helper.setBlock(pos, block);
+            var station = (ManualStationEntity) helper.getBlockEntity(pos);
+            var player = helper.makeMockSurvivalPlayer();
+            var ingredient = switch (name) {
+                case "brick_mold" -> Items.CLAY_BALL;
+                case "quern" -> Items.WHEAT;
+                case "pottery_wheel" -> BuiltInRegistries.ITEM.get(id("refractory_clay"));
+                default -> Items.BONE;
+            };
+            int count = name.equals("quern") ? 4 : name.equals("pottery_wheel") ? 3 : 1;
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ingredient, count));
+            for (int i = 0; i < count; i++) helper.useBlock(pos, player);
+            helper.assertTrue(player.getMainHandItem().isEmpty(), "input consumption " + name);
+            helper.assertTrue(station.slots.input.getCount() == count, "input count " + name);
+            if (name.equals("mortar_and_pestle")) continue;
+            int actions = name.equals("quern") ? 12 : name.equals("pottery_wheel") ? 8 : 2;
+            for (int i = 1; i < actions; i++) helper.useBlock(pos, player);
+            helper.assertTrue(station.slots.output.isEmpty(), "finished early " + name);
+            helper.useBlock(pos, player);
+            String result = name.equals("quern") ? "flour" : name.equals("pottery_wheel")
+                    ? "unfired_crucible" : "unfired_clay_brick";
+            helper.assertTrue(station.slots.output.getItem() == BuiltInRegistries.ITEM.get(id(result)), name);
+            helper.assertTrue(station.slots.output.getCount() == (name.equals("quern") ? 4 : 1), result);
+            helper.useBlock(pos, player);
+            helper.assertTrue(station.slots.input.isEmpty() && station.slots.output.isEmpty(), "collection " + name);
+        }
+        helper.succeed();
+    }
 }

@@ -1,6 +1,6 @@
 # Firstworks
 
-**Version status** — This guide describes the full NeoForge 1.21.1 mod. Experimental builds for Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 26.1.2 and 26.2 in the 0.0.19 draft include materials, fibre gathering, basic tools, crafting and hand spinning. See the [build matrix and port checklist](docs/MULTIVERSION.md) before testing them.
+**Version status** — This guide describes the full NeoForge 1.21.1 mod. Experimental builds for Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 26.1.2 and 26.2 in the 0.0.19 draft include materials, fibre gathering, tiered tools, hand spinning, water barrels, ceramics, cooking and four manual stations. See the [build matrix and port checklist](docs/MULTIVERSION.md) before testing them.
 
 Firstworks is a standalone Minecraft mod about primitive, in-world processing. Barrels, hand-operated textile tools, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Crucible Furnaces, Querns, and Charcoal Mounds turn early-game materials into tangible workshop projects without machine menus or instant conversions.
 
@@ -147,7 +147,7 @@ Major progression systems can be individually enabled or disabled, including tex
 
 For the full 1.21.1 mod, run `sh gradlew build` or `.\gradlew.bat build` on Windows. The root jar goes to `build/libs/`.
 
-For other targets, follow the [JDK setup and build commands](docs/MULTIVERSION.md). For example, `python scripts/matrix.py forge-1.20.1` writes the experimental jar to `forge-1.20.1/build/libs/`. Use `python scripts/matrix.py all` to build and check all six jars. See [PR #49 validation](docs/validation/PR49.md) for the checks run and remaining gaps.
+For other targets, follow the [JDK setup and build commands](docs/MULTIVERSION.md). For example, `python scripts/matrix.py forge-1.20.1` writes the experimental jar to `forge-1.20.1/build/libs/`. Use `python scripts/matrix.py all` to build and check all six jars. See [the current parity audit](docs/validation/PR50.md) for the checks run and remaining gaps.
 
 NsTut-CICD owns the Firstworks Jenkins pipelines. Jenkins runs the standalone and BucketLib GameTests before an approved build can ship to GitHub Releases and CurseForge. Changes to `CURSEFORGE.md` on `main` update the CurseForge project description independently of file releases.
 

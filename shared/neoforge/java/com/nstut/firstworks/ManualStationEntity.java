@@ -1,0 +1,64 @@
+package com.nstut.firstworks;
+
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+public final class ManualStationEntity extends BlockEntity {
+    public ManualStationEntity(BlockPos pos, BlockState state) {
+        super(ManualStation.TYPE.get(), pos, state);
+    }
+
+    final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        int count(ItemStack stack) { return stack.getCount(); }
+        int limit(ItemStack stack) { return stack.getMaxStackSize(); }
+        ItemStack copy(ItemStack stack, int count) {
+            ItemStack result = stack.copy();
+            result.setCount(count);
+            return result;
+        }
+        String id(ItemStack stack) { return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(); }
+        boolean same(ItemStack a, ItemStack b) { return ItemStack.isSameItemSameComponents(a, b); }
+        ItemStack create(String id, int count) {
+            return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)), count);
+        }
+        void consume(ItemStack stack, int amount) { stack.shrink(amount); }
+    };
+
+    void interact(Player player, ItemStack held, String station, ManualInventory.Action action, long time) {
+        Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
+        if (slots.interact(station, held, player.hasInfiniteMaterials(), player.isShiftKeyDown(), action, time, give)) {
+            setChanged();
+        }
+    }
+
+    @Override protected void saveAdditional(ValueOutput tag) {
+        super.saveAdditional(tag);
+        tag.putInt("Progress", slots.progress);
+        tag.store("Ingredient", ItemStack.OPTIONAL_CODEC, slots.input);
+        tag.store("Output", ItemStack.OPTIONAL_CODEC, slots.output);
+    }
+
+    @Override protected void loadAdditional(ValueInput tag) {
+        super.loadAdditional(tag);
+        slots.progress = Math.max(0, tag.getIntOr("Progress", 0));
+        slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        slots.output = tag.read("Output", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+    }
+
+    @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level != null && !level.isClientSide()) {
+            Block.popResource(level, pos, slots.input);
+            Block.popResource(level, pos, slots.output);
+        }
+        super.preRemoveSideEffects(pos, state);
+    }
+}

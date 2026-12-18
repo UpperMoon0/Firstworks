@@ -24,6 +24,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void functions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, registry -> {
+            registry.register(id("manual_stations"), BarrelGameTests::stations);
             registry.register(id("tool_materials"), BarrelGameTests::tools);
             registry.register(id("clay_bucket"), BarrelGameTests::clayBucket);
             registry.register(id("retting"), BarrelGameTests::retting);
@@ -34,7 +35,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -122,6 +123,41 @@ public final class BarrelGameTests {
         helper.useBlock(pos, player);
         helper.assertTrue(barrel.slots.process.water == 0, "failed to drain into clay bucket");
         helper.assertTrue(player.getInventory().countItem(full) == 1, "lost water clay bucket");
+        helper.succeed();
+    }
+
+    private static void stations(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String name : ManualData.BLOCKS) {
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(name))).isPresent(), name);
+            var block = BuiltInRegistries.BLOCK.getValue(id(name));
+            helper.setBlock(pos, block);
+            var station = helper.getBlockEntity(pos, ManualStationEntity.class);
+            var player = helper.makeMockPlayer(GameType.SURVIVAL);
+            var ingredient = switch (name) {
+                case "brick_mold" -> Items.CLAY_BALL;
+                case "quern" -> Items.WHEAT;
+                case "pottery_wheel" -> BuiltInRegistries.ITEM.getValue(id("refractory_clay"));
+                default -> Items.BONE;
+            };
+            int count = name.equals("quern") ? 4 : name.equals("pottery_wheel") ? 3 : 1;
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ingredient, count));
+            for (int i = 0; i < count; i++) helper.useBlock(pos, player);
+            helper.assertTrue(player.getMainHandItem().isEmpty(), "input consumption " + name);
+            helper.assertTrue(station.slots.input.getCount() == count, "input count " + name);
+            if (name.equals("mortar_and_pestle")) continue;
+            int actions = name.equals("quern") ? 12 : name.equals("pottery_wheel") ? 8 : 2;
+            for (int i = 1; i < actions; i++) helper.useBlock(pos, player);
+            helper.assertTrue(station.slots.output.isEmpty(), "finished early " + name);
+            helper.useBlock(pos, player);
+            String result = name.equals("quern") ? "flour" : name.equals("pottery_wheel")
+                    ? "unfired_crucible" : "unfired_clay_brick";
+            helper.assertTrue(station.slots.output.getItem() == BuiltInRegistries.ITEM.getValue(id(result)), name);
+            helper.assertTrue(station.slots.output.getCount() == (name.equals("quern") ? 4 : 1), result);
+            helper.useBlock(pos, player);
+            helper.assertTrue(station.slots.input.isEmpty() && station.slots.output.isEmpty(), "collection " + name);
+        }
         helper.succeed();
     }
 }

@@ -43,6 +43,7 @@ public final class Firstworks {
             items.registerSimpleItem(id);
         }
         WorkshopBarrel.register(bus, items);
+        ManualStation.register(bus, items);
         items.register(bus);
 
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BreakBlockEvent event) -> {

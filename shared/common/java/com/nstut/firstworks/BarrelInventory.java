@@ -3,22 +3,10 @@ package com.nstut.firstworks;
 import java.util.function.Consumer;
 
 /** Shared server-side rules. Real stacks are saved by each loader, never reduced to IDs on disk. */
-abstract class BarrelInventory<S> {
+abstract class BarrelInventory<S> extends ProcessingSlots<S> {
     final BarrelProcess process = new BarrelProcess();
-    S input;
-    S output;
 
-    BarrelInventory(S empty) {
-        input = output = empty;
-    }
-
-    abstract int count(S stack);
-    abstract int limit(S stack);
-    abstract S copy(S stack, int count);
-    abstract String id(S stack);
-    abstract boolean same(S a, S b);
-    abstract S create(String item, int count);
-    abstract void consume(S stack, int count);
+    BarrelInventory(S empty) { super(empty); }
 
     boolean insert(S held, boolean creative) {
         if (count(held) == 0 || WaterRecipe.find(id(held)) == null) return false;

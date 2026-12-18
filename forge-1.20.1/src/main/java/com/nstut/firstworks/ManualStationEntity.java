@@ -1,0 +1,54 @@
+package com.nstut.firstworks;
+
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.registries.ForgeRegistries;
+
+public final class ManualStationEntity extends BlockEntity {
+    public ManualStationEntity(BlockPos pos, BlockState state) {
+        super(ManualStation.TYPE.get(), pos, state);
+    }
+
+    final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        int count(ItemStack stack) { return stack.getCount(); }
+        int limit(ItemStack stack) { return stack.getMaxStackSize(); }
+        ItemStack copy(ItemStack stack, int count) {
+            ItemStack result = stack.copy();
+            result.setCount(count);
+            return result;
+        }
+        String id(ItemStack stack) { return ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(); }
+        boolean same(ItemStack a, ItemStack b) { return ItemStack.isSameItemSameTags(a, b); }
+        ItemStack create(String id, int count) {
+            return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);
+        }
+        void consume(ItemStack stack, int amount) { stack.shrink(amount); }
+    };
+
+    void interact(Player player, ItemStack held, String station, ManualInventory.Action action, long time) {
+        Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
+        if (slots.interact(station, held, player.isCreative(), player.isShiftKeyDown(), action, time, give)) {
+            setChanged();
+        }
+    }
+
+    @Override protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.putInt("Progress", slots.progress);
+        tag.put("Ingredient", slots.input.save(new CompoundTag()));
+        tag.put("Output", slots.output.save(new CompoundTag()));
+    }
+
+    @Override public void load(CompoundTag tag) {
+        super.load(tag);
+        slots.progress = Math.max(0, tag.getInt("Progress"));
+        slots.input = ItemStack.of(tag.getCompound("Ingredient"));
+        slots.output = ItemStack.of(tag.getCompound("Output"));
+    }
+}

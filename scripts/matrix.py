@@ -7,7 +7,7 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
-from port import CERAMICS, BUCKETS, EXTRA_CRAFTS, MATERIALS, RECIPES, TOOLS, TIERED, copper_tools, woods_for
+from port import STATIONS, CERAMICS, BUCKETS, EXTRA_CRAFTS, MATERIALS, RECIPES, TOOLS, TIERED, copper_tools, woods_for
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "neoforge-1.21.1"
@@ -59,8 +59,12 @@ def check_jar(path, target, release, version):
         jar.getinfo("com/nstut/firstworks/HandSpindle.class")
         directory = "assets/firstworks/recipes" if old else (
             "data/firstworks/recipe" if modern else "data/firstworks/recipes")
-        for cls in ("WorkshopBarrel", "WorkshopBarrelEntity", "BarrelInventory", "BarrelData"):
+        for cls in ("WorkshopBarrel", "WorkshopBarrelEntity", "BarrelInventory", "BarrelData",
+                    "ManualStation", "ManualStationEntity", "ManualInventory", "ManualData"):
             jar.getinfo(f"com/nstut/firstworks/{cls}.class")
+        for station in STATIONS:
+            for path in ("blockstates", "models/item", "models/block"):
+                json.loads(jar.read(f"{assets}/{path}/{station}.json"))
         for wood in woods_for(target):
             name = "barrel" if wood == "oak" else wood + "_barrel"
             for resource in (f"{directory}/{name}.json", f"{assets}/blockstates/{name}.json",

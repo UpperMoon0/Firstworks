@@ -103,6 +103,7 @@ public final class Firstworks {
             ModelLoader.setCustomModelResourceLocation(SPINDLE, 0,
                     new ModelResourceLocation(SPINDLE.getRegistryName(), "inventory"));
             registerModels(BarrelData.BLOCKS);
+            registerModels(ManualData.BLOCKS);
             registerModels(Materials.MODEL_IDS);
         }
 
