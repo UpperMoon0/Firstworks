@@ -23,12 +23,17 @@ public final class HeldWorkClient {
         if (mc.getConnection() == null) return;
         BlockPos current = null;
         if (mc.player != null && mc.level != null && mc.mouseHandler.isMouseGrabbed() && !mc.isPaused() && mc.options.keyUse.isDown()
-                && mc.player.getMainHandItem().isEmpty() && !mc.player.isShiftKeyDown() && mc.hitResult instanceof BlockHitResult) {
-            BlockPos pos = ((BlockHitResult) mc.hitResult).getBlockPos();
-            Object target = mc.level.getBlockEntity(pos);
-            if (target instanceof WeavingLoomEntity || target instanceof ManualStationEntity
-                    && ((ManualStation) mc.level.getBlockState(pos).getBlock()).name().equals("mortar_and_pestle"))
-                current = pos;
+                && mc.player.getMainHandItem().isEmpty() && !mc.player.isShiftKeyDown()) {
+            if (previous != null && mc.level.getBlockEntity(previous) instanceof WeavingLoomEntity
+                    && WeavingLoom.track(mc.level, previous, mc.level.getBlockState(previous), mc.player) != null) {
+                current = previous;
+            } else if (mc.hitResult instanceof BlockHitResult) {
+                BlockPos pos = ((BlockHitResult) mc.hitResult).getBlockPos();
+                Object target = mc.level.getBlockEntity(pos);
+                if (target instanceof WeavingLoomEntity || target instanceof ManualStationEntity
+                        && ((ManualStation) mc.level.getBlockState(pos).getBlock()).name().equals("mortar_and_pestle"))
+                    current = pos;
+            }
         }
         if (previous != null && !previous.equals(current)) ClientPacketDistributor.sendToServer(new HeldWork(previous, false));
         if (current != null) ClientPacketDistributor.sendToServer(new HeldWork(current, true, PortSettings.active.loomInputAssistance));

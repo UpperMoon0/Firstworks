@@ -33,6 +33,18 @@ public class LoomInventoryTest {
     private final UUID player = UUID.randomUUID();
     private final UUID other = UUID.randomUUID();
 
+    @Test public void framedTrackIntersectionsRotateAndStayInReach() {
+        assertEquals(.3, LoomAim.intersect("north", .3, .55, -1, 0, 0, 1, 2).across, .001);
+        assertEquals(.3, LoomAim.intersect("south", .7, .55, 2, 0, 0, -1, 2).across, .001);
+        assertEquals(.3, LoomAim.intersect("east", 2, .55, .3, -1, 0, 0, 2).across, .001);
+        assertEquals(.3, LoomAim.intersect("west", -1, .55, .7, 1, 0, 0, 2).across, .001);
+        assertNull(LoomAim.intersect("north", .3, .55, -1, 0, 0, 1, 1));
+        assertNull(LoomAim.intersect("north", .3, .55, -1, 0, 0, -1, 2));
+        assertNull(LoomAim.intersect("north", .3, .55, -1, 1, 0, 0, 2));
+        assertNull(LoomAim.intersect("north", 1.31, .55, -1, 0, 0, 1, 2));
+        assertNull(LoomAim.intersect("north", .3, Double.NaN, -1, 0, 0, 1, 2));
+    }
+
     @Test public void assistanceMaintainsGripAndAlternatesWithoutBypassingTimeOrOwnership() {
         java.util.Properties values = new java.util.Properties();
         assertFalse(new PortSettings(values).loomInputAssistance);

@@ -147,7 +147,30 @@ final class WeavingLoom extends BaseEntityBlock {
         return FRAMES[turns(state)];
     }
 
+    static LoomAim track(Level level, BlockPos pos, BlockState state, Player player) {
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+        net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+        LoomAim aim = LoomAim.intersect(state.getValue(FACING).toString(), eye.x - pos.getX(),
+                eye.y - pos.getY(), eye.z - pos.getZ(), look.x, look.y, look.z, player.blockInteractionRange());
+        if (aim == null) return null;
+        HitResult ray = player.pick(aim.distance, 1, false);
+        if (ray.getType() == HitResult.Type.BLOCK && !pos.equals(((BlockHitResult) ray).getBlockPos())) return null;
+        return aim;
+    }
+
     static void sample(Level level, BlockPos pos, BlockState state, Player player, WeavingLoomEntity loom, boolean assisted) {
+        LoomAim aim = track(level, pos, state, player);
+        if (aim == null) {
+            loom.slots.release(player.getUUID());
+            return;
+        }
+        if (loom.slots.gripping(player.getUUID())) {
+            // Retain an existing grip through the open frame. A new grip still needs a shuttle hit.
+            loom.guide(player, level.getGameTime(), Math.max(0, Math.min(1, aim.across)),
+                    Math.min(1, aim.height), LoomAim.DEPTH, assisted);
+            updateShuttle(level, pos, state, loom);
+            return;
+        }
         HitResult ray = player.pick(player.blockInteractionRange(), 1, false);
         if (ray.getType() != HitResult.Type.BLOCK || !pos.equals(((BlockHitResult) ray).getBlockPos()))
             return;

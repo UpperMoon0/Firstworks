@@ -55,6 +55,8 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
                 && count(output) + recipe.yieldCount <= limit(output));
     }
 
+    boolean gripping(UUID player) { return player.equals(operator); }
+
     // Coordinates are obtained from a server ray hit in the loom's local frame.
     boolean guide(UUID player, long now, double x, double y, double z) {
         return guide(player, now, x, y, z, false);

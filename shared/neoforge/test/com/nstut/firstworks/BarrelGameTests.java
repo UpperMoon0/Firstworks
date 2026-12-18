@@ -928,6 +928,16 @@ public final class BarrelGameTests {
         helper.assertTrue(loom.slots.shuttle == .125F, "assisted grip did not advance one step");
         new HeldWork(at, true, true).apply(player);
         helper.assertTrue(loom.slots.shuttle == .125F, "assistance bypassed tick limit");
-        helper.succeed();
+        helper.runAfterDelay(1, () -> {
+            player.setPos(at.getX() + .7, at.getY() + .75 - player.getEyeHeight(), at.getZ() + .01);
+            new HeldWork(at, true, false).apply(player);
+            helper.assertTrue(loom.slots.shuttle == .25F, "grip lost through open loom frame");
+            new HeldWork(at, false).apply(player);
+            helper.runAfterDelay(1, () -> {
+                new HeldWork(at, true, true).apply(player);
+                helper.assertTrue(loom.slots.shuttle == .25F, "gap alone should not acquire grip");
+                helper.succeed();
+            });
+        });
     }
 }
