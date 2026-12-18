@@ -42,17 +42,8 @@ public final class HeatStationEntity extends BlockEntity {
         int duration(ItemStack stack) { return stack.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING, level.fuelValues()); }
         ItemStack remainder(ItemStack stack) { return stack.getItem().getCraftingRemainder() == null ? ItemStack.EMPTY : stack.getItem().getCraftingRemainder().create(); }
         void drop(ItemStack stack) { Block.popResource(level, worldPosition, stack); }
-        double heat(ItemStack stack, long now) {
-            if (stack.isEmpty()) return 20;
-            CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-            return tag == null ? 20 : cooled(tag.getDoubleOr("FirstworksCelsius", 20), tag.getLongOr("FirstworksHeated", now), now);
-        }
-        void heat(ItemStack stack, double value, long now) {
-            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
-                tag.putDouble("FirstworksCelsius", value);
-                tag.putLong("FirstworksHeated", now);
-            });
-        }
+        double heat(ItemStack stack, long now) { return HotItems.heat(stack, now); }
+        void heat(ItemStack stack, double value, long now) { HotItems.heat(stack, value, now); }
         int worked(ItemStack stack) {
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             return tag == null ? 0 : tag.getIntOr("FirstworksWorked", 0);
@@ -87,17 +78,17 @@ public final class HeatStationEntity extends BlockEntity {
         long now = level.getGameTime();
         String key = slots.id(held);
         if (station == HeatInventory.Station.STONE_ANVIL && !"none".equals(action)
-                && ("firstworks:stone_hammer".equals(key) || "firstworks:stone_hammer".equals(slots.id(off)))
-                && slots.strike(action, now)) {
+                && ("firstworks:stone_hammer".equals(key) || "firstworks:stone_hammer".equals(slots.id(off)))) {
+            if (!slots.strike(action, now)) return;
             wear("firstworks:stone_hammer".equals(key) ? held : off, player);
         } else if (held.isEmpty()) {
             ItemStack next = slots.next();
             if (next.isEmpty()) return;
             boolean hot = !creative && slots.heat(next, now) >= 500;
-            if (hot && !"firstworks:primitive_tongs".equals(slots.id(off))) return;
+            if (hot && !HotItems.protectedByEquipment(player)) return;
             Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
             give.accept(slots.take());
-            if (hot) wear(off, player);
+            if (hot) HotItems.wear(player);
         } else if (held.getItem() == Items.FLINT_AND_STEEL || held.getItem() == Items.FIRE_CHARGE
                 || "firstworks:fire_starter".equals(key)) {
             if (!slots.ignite()) return;

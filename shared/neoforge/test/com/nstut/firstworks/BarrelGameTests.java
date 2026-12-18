@@ -41,6 +41,7 @@ public final class BarrelGameTests {
             registry.register(id("manual_stations"), BarrelGameTests::stations);
             registry.register(id("tool_materials"), BarrelGameTests::tools);
             registry.register(id("clay_bucket"), BarrelGameTests::clayBucket);
+            registry.register(id("hot_pickup"), BarrelGameTests::hotPickup);
             registry.register(id("spindle"), BarrelGameTests::spindle);
             registry.register(id("datapack"), BarrelGameTests::datapack);
             registry.register(id("retting"), BarrelGameTests::retting);
@@ -51,7 +52,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -652,6 +653,28 @@ public final class BarrelGameTests {
         tool.onUseTick(helper.getLevel(), player, stack, remaining);
         helper.assertTrue(player.getOffhandItem().isEmpty() && player.getInventory().countItem(twine) == 2
                 && stack.getDamageValue() == 1 && !player.isUsingItem(), "spinning cost or output mismatch");
+        helper.succeed();
+    }
+
+    private static void hotPickup(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var level = helper.getLevel();
+        var billet = BuiltInRegistries.ITEM.getValue(id("cast_copper_billet"));
+        var stack = new ItemStack(billet);
+        HotItems.heat(stack, 500, level.getGameTime());
+        var drop = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, stack);
+        drop.setNoPickUpDelay();
+        drop.playerTouch(player);
+        helper.assertTrue(!drop.isRemoved() && player.getInventory().countItem(billet) == 0, "unsafe pickup");
+        var tongs = new ItemStack(BuiltInRegistries.ITEM.getValue(id("primitive_tongs")));
+        player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+        drop.playerTouch(player);
+        helper.assertTrue(drop.isRemoved() && player.getInventory().countItem(billet) == 1, "protected pickup failed");
+        helper.assertTrue(tongs.getDamageValue() == 1, "wrong hot pickup wear");
+        var cold = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(billet));
+        cold.setNoPickUpDelay();
+        cold.playerTouch(player);
+        helper.assertTrue(cold.isRemoved() && tongs.getDamageValue() == 1, "cold pickup wore tongs");
         helper.succeed();
     }
 }

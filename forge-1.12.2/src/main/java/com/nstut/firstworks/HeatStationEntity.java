@@ -32,17 +32,8 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
         int duration(ItemStack stack) { return net.minecraft.tileentity.TileEntityFurnace.getItemBurnTime(stack); }
         ItemStack remainder(ItemStack stack) { return stack.getItem().getContainerItem(stack); }
         void drop(ItemStack stack) { net.minecraft.block.Block.spawnAsEntity(world, pos, stack); }
-        double heat(ItemStack stack, long now) {
-            if (stack.isEmpty()) return 20;
-            NBTTagCompound tag = stack.getTagCompound();
-            return tag == null ? 20 : cooled(tag.getDouble("FirstworksCelsius"), tag.getLong("FirstworksHeated"), now);
-        }
-        void heat(ItemStack stack, double value, long now) {
-            if (!stack.hasTagCompound()) stack.setTagCompound(new NBTTagCompound());
-            NBTTagCompound tag = stack.getTagCompound();
-            tag.setDouble("FirstworksCelsius", value);
-            tag.setLong("FirstworksHeated", now);
-        }
+        double heat(ItemStack stack, long now) { return HotItems.heat(stack, now); }
+        void heat(ItemStack stack, double value, long now) { HotItems.heat(stack, value, now); }
         int worked(ItemStack stack) {
             NBTTagCompound tag = stack.getTagCompound();
             return tag == null ? 0 : tag.getInteger("FirstworksWorked");
@@ -77,17 +68,17 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
         long now = world.getTotalWorldTime();
         String key = slots.id(held);
         if (station == HeatInventory.Station.STONE_ANVIL && !"none".equals(action)
-                && ("firstworks:stone_hammer".equals(key) || "firstworks:stone_hammer".equals(slots.id(off)))
-                && slots.strike(action, now)) {
+                && ("firstworks:stone_hammer".equals(key) || "firstworks:stone_hammer".equals(slots.id(off)))) {
+            if (!slots.strike(action, now)) return;
             wear("firstworks:stone_hammer".equals(key) ? held : off, player);
         } else if (held.isEmpty()) {
             ItemStack next = slots.next();
             if (next.isEmpty()) return;
             boolean hot = !creative && slots.heat(next, now) >= 500;
-            if (hot && !"firstworks:primitive_tongs".equals(slots.id(off))) return;
+            if (hot && !HotItems.protectedByEquipment(player)) return;
             Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(world, stack);
             give.accept(slots.take());
-            if (hot) wear(off, player);
+            if (hot) HotItems.wear(player);
         } else if (held.getItem() == Items.FLINT_AND_STEEL || held.getItem() == Items.FIRE_CHARGE
                 || "firstworks:fire_starter".equals(key)) {
             if (!slots.ignite()) return;

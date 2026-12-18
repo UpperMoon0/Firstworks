@@ -623,4 +623,27 @@ public final class BarrelGameTests {
                 && stack.getDamageValue() == 1 && !player.isUsingItem(), "spinning cost or output mismatch");
         helper.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void hotPickup(GameTestHelper helper) {
+        var player = helper.makeMockSurvivalPlayer();
+        var level = helper.getLevel();
+        var billet = BuiltInRegistries.ITEM.get(id("cast_copper_billet"));
+        var stack = new ItemStack(billet);
+        HotItems.heat(stack, 500, level.getGameTime());
+        var drop = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, stack);
+        drop.setNoPickUpDelay();
+        drop.playerTouch(player);
+        helper.assertTrue(!drop.isRemoved() && player.getInventory().countItem(billet) == 0, "unsafe pickup");
+        var tongs = new ItemStack(BuiltInRegistries.ITEM.get(id("primitive_tongs")));
+        player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+        drop.playerTouch(player);
+        helper.assertTrue(drop.isRemoved() && player.getInventory().countItem(billet) == 1, "protected pickup failed");
+        helper.assertTrue(tongs.getDamageValue() == 1, "wrong hot pickup wear");
+        var cold = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(billet));
+        cold.setNoPickUpDelay();
+        cold.playerTouch(player);
+        helper.assertTrue(cold.isRemoved() && tongs.getDamageValue() == 1, "cold pickup wore tongs");
+        helper.succeed();
+    }
 }

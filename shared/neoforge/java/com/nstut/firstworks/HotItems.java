@@ -1,0 +1,71 @@
+package com.nstut.firstworks;
+
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.minecraft.util.TriState;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+
+final class HotItems {
+    static double heat(ItemStack stack, long now) {
+        if (stack.isEmpty()) return 20;
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return tag == null ? 20 : HeatInventory.cooled(tag.getDoubleOr("FirstworksCelsius", 20), tag.getLongOr("FirstworksHeated", now), now);
+    }
+    static void heat(ItemStack stack, double value, long now) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.putDouble("FirstworksCelsius", value);
+            tag.putLong("FirstworksHeated", now);
+        });
+    }
+
+    private static boolean tongs(ItemStack stack) {
+        return !stack.isEmpty() && "firstworks:primitive_tongs".equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+    }
+
+    private static boolean protects(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        return stack.is(TagKey.create(Registries.ITEM, Identifier.parse("firstworks:heat_protection")));
+    }
+
+    static boolean protectedByEquipment(Player player) {
+        if (protects(player.getOffhandItem())) return true;
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET})
+            if (protects(player.getItemBySlot(slot))) return true;
+        return false;
+    }
+
+    static void wear(Player player) {
+        ItemStack stack = player.getOffhandItem();
+        if (!tongs(stack) || !protects(stack)) return;
+        if (!player.hasInfiniteMaterials()) stack.hurtAndBreak(1, player, stack == player.getOffhandItem() ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
+    private static boolean hazardous(Player player, ItemStack stack) {
+        return !player.hasInfiniteMaterials() && heat(stack, player.level().getGameTime()) >= 500;
+    }
+
+    static void register() {
+        NeoForge.EVENT_BUS.addListener(HotItems::before);
+        NeoForge.EVENT_BUS.addListener(HotItems::after);
+    }
+
+    static void before(ItemEntityPickupEvent.Pre event) {
+        Player player = event.getPlayer();
+        if (hazardous(player, event.getItemEntity().getItem()) && !protectedByEquipment(player))
+            event.setCanPickup(TriState.FALSE);
+    }
+
+    static void after(ItemEntityPickupEvent.Post event) {
+        if (event.getCurrentStack().getCount() < event.getOriginalStack().getCount()
+                && hazardous(event.getPlayer(), event.getOriginalStack())) wear(event.getPlayer());
+    }
+}

@@ -1,0 +1,65 @@
+package com.nstut.firstworks;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+
+final class HotItems {
+    static double heat(ItemStack stack, long now) {
+        if (stack.isEmpty()) return 20;
+        CompoundTag tag = stack.getTag();
+        return tag == null ? 20 : HeatInventory.cooled(tag.getDouble("FirstworksCelsius"), tag.getLong("FirstworksHeated"), now);
+    }
+    static void heat(ItemStack stack, double value, long now) {
+        CompoundTag tag = stack.getOrCreateTag();
+        tag.putDouble("FirstworksCelsius", value);
+        tag.putLong("FirstworksHeated", now);
+    }
+
+    private static boolean tongs(ItemStack stack) {
+        return !stack.isEmpty() && "firstworks:primitive_tongs".equals(ForgeRegistries.ITEMS.getKey(stack.getItem()).toString());
+    }
+
+    private static boolean protects(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        return stack.is(TagKey.create(Registries.ITEM, new ResourceLocation("firstworks:heat_protection")));
+    }
+
+    static boolean protectedByEquipment(Player player) {
+        if (protects(player.getOffhandItem())) return true;
+        for (ItemStack stack : player.getArmorSlots()) if (protects(stack)) return true;
+        return false;
+    }
+
+    static void wear(Player player) {
+        ItemStack stack = player.getOffhandItem();
+        if (!tongs(stack) || !protects(stack)) return;
+        if (!player.isCreative()) stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(stack == player.getOffhandItem() ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND));
+    }
+
+    private static boolean hazardous(Player player, ItemStack stack) {
+        return !player.isCreative() && heat(stack, player.level().getGameTime()) >= 500;
+    }
+
+    static void register() {
+        MinecraftForge.EVENT_BUS.addListener(HotItems::before);
+        MinecraftForge.EVENT_BUS.addListener(HotItems::after);
+    }
+
+    public static void before(EntityItemPickupEvent event) {
+        Player player = event.getEntity();
+        if (hazardous(player, event.getItem().getItem()) && !protectedByEquipment(player)) event.setCanceled(true);
+    }
+
+    public static void after(PlayerEvent.ItemPickupEvent event) {
+        Player player = event.getEntity();
+        if (!event.getStack().isEmpty() && hazardous(player, event.getStack())) wear(player);
+    }
+}

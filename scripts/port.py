@@ -696,6 +696,8 @@ def generate(target, out):
     names = {}
     if not legacy:
         tool_tags(resources, target, modern)
+        emit(resources / "data/firstworks" / ("tags/item" if modern else "tags/items") / "heat_protection.json",
+             read(RESOURCES / "data/firstworks/tags/item/heat_protection.json"))
     index = []
     recipes = resources / "data/firstworks" / ("recipe" if modern else "recipes")
     for path in sorted((RESOURCES / "data/firstworks/recipe").glob("*.json")):
