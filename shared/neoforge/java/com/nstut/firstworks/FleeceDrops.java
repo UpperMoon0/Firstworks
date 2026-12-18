@@ -25,9 +25,7 @@ final class FleeceDrops {
         Sheep sheep = (Sheep) event.getTarget();
         ItemStack held = event.getItemStack();
         if (held.isEmpty() || !sheep.readyForShearing()) return;
-        String id = TextileItems.INSTANCE.id(held);
-        boolean knife = id.equals("firstworks:bone_knife") || id.equals("firstworks:flint_knife")
-                || id.equals("firstworks:copper_knife");
+        boolean knife = WorkshopItems.INSTANCE.knife(held);
         if (!knife && !(held.is(Tags.Items.TOOLS_SHEAR))) return;
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
@@ -37,7 +35,7 @@ final class FleeceDrops {
         sheep.playSound(SoundEvents.SHEEP_SHEAR, knife ? .8F : 1F, knife ? .85F : 1F);
         sheep.gameEvent(GameEvent.SHEAR, player);
         int amount = knife ? 1 : 3 + sheep.getRandom().nextInt(3);
-        ItemStack fleece = TextileItems.INSTANCE.fleece(TextileCraft.RAW, amount, sheep.getColor().getId());
+        ItemStack fleece = WorkshopItems.INSTANCE.fleece(WorkshopCraft.RAW, amount, sheep.getColor().getId());
         sheep.spawnAtLocation((ServerLevel) event.getLevel(), fleece);
         int cost = knife ? 8 : 1;
         held.hurtAndBreak(cost, player, event.getHand());
@@ -49,7 +47,7 @@ final class FleeceDrops {
         event.getDrops().forEach(drop -> {
             if (drop.getItem().is(ItemTags.WOOL)) {
                 int amount = 1 + sheep.getRandom().nextInt(2);
-                drop.setItem(TextileItems.INSTANCE.fleece(TextileCraft.RAW, amount, sheep.getColor().getId()));
+                drop.setItem(WorkshopItems.INSTANCE.fleece(WorkshopCraft.RAW, amount, sheep.getColor().getId()));
             }
         });
     }

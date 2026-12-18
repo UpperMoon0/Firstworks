@@ -18,7 +18,7 @@ public final class WorkshopBarrelEntity extends BlockEntity {
 
     final BarrelInventory<ItemStack> slots = new BarrelInventory<ItemStack>(ItemStack.EMPTY) {
         ItemStack wash(ItemStack stack, int amount) {
-            return TextileItems.INSTANCE.fleece(TextileCraft.CLEAN, amount, TextileItems.INSTANCE.color(stack));
+            return WorkshopItems.INSTANCE.fleece(WorkshopCraft.CLEAN, amount, WorkshopItems.INSTANCE.color(stack));
         }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
@@ -41,6 +41,12 @@ public final class WorkshopBarrelEntity extends BlockEntity {
             lid.accept(false);
         } else if (held.isEmpty()) {
             if (!slots.collect(player.isShiftKeyDown(), give)) lid.accept(true);
+        } else if (WorkshopItems.INSTANCE.waterBottle(held)) {
+            if (!slots.process.fill(250)) return;
+            if (!player.isCreative()) {
+                held.shrink(1);
+                give.accept(new ItemStack(Items.GLASS_BOTTLE));
+            }
         } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET
                 || held.getItem() instanceof ClayBucket) {
             if (!slots.transferBucket(held, player.isCreative(), give)) return;

@@ -58,7 +58,7 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
         int batches = process.tick(true, rule, count(input), limit(create(rule.result, 1)));
         if (batches > 0) {
             int amount = batches * rule.yield;
-            output = TextileCraft.CLEAN.equals(rule.result) ? wash(input, amount) : create(rule.result, amount);
+            output = WorkshopCraft.CLEAN.equals(rule.result) ? wash(input, amount) : create(rule.result, amount);
             consume(input, batches * rule.count);
             return true;
         }

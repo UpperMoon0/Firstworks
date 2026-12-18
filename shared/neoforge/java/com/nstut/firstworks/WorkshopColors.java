@@ -21,7 +21,7 @@ public final class WorkshopColors implements ItemTintSource {
     }
 
     @Override public int calculate(ItemStack stack, ClientLevel level, LivingEntity owner) {
-        return DyeColor.byId(TextileItems.INSTANCE.color(stack)).getTextureDiffuseColor();
+        return DyeColor.byId(WorkshopItems.INSTANCE.color(stack)).getTextureDiffuseColor();
     }
 
     @Override public MapCodec<WorkshopColors> type() { return CODEC; }

@@ -64,6 +64,7 @@ public final class WorkshopBarrel extends BlockContainer {
         if (!state.getValue(SEALED) && hand == EnumHand.MAIN_HAND && player.getHeldItemMainhand().isEmpty()
                 && (player.getHeldItemOffhand().getItem() == Items.WATER_BUCKET
                 || player.getHeldItemOffhand().getItem() == Items.BUCKET
+                || WorkshopItems.INSTANCE.waterBottle(player.getHeldItemOffhand())
                 || player.getHeldItemOffhand().getItem() instanceof ClayBucket)) return false;
         if (!world.isRemote) {
             WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) world.getTileEntity(pos);

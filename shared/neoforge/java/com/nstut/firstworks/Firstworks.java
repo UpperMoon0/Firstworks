@@ -51,7 +51,7 @@ public final class Firstworks {
         WeavingLoom.register(bus, items);
         BasketBlock.register(bus, items);
         FleeceDrops.register();
-        TextileRecipe.register(bus);
+        WorkshopRecipe.register(bus);
         items.register(bus);
 
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BreakBlockEvent event) -> {

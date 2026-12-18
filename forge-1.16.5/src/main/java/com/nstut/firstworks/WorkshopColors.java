@@ -10,13 +10,13 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "firstworks", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class WorkshopColors {
     @SubscribeEvent public static void colors(ColorHandlerEvent.Item event) {
-        TextileItems items = TextileItems.INSTANCE;
+        WorkshopItems items = WorkshopItems.INSTANCE;
         event.getItemColors().register((stack, layer) -> {
             if (layer != 0) return -1;
             float[] rgb = DyeColor.byId(items.color(stack)).getTextureDiffuseColors();
             return 0xFF000000 | Math.round(rgb[0] * 255) << 16 | Math.round(rgb[1] * 255) << 8
                     | Math.round(rgb[2] * 255);
-        }, items.fleece(TextileCraft.RAW, 1, 0).getItem(), items.fleece(TextileCraft.CLEAN, 1, 0).getItem());
+        }, items.fleece(WorkshopCraft.RAW, 1, 0).getItem(), items.fleece(WorkshopCraft.CLEAN, 1, 0).getItem());
         event.getItemColors().register((stack, layer) -> layer == 1 ? Fluids.WATER.getAttributes().getColor() : -1,
                 Firstworks.WATER_CLAY_BUCKET.get());
     }

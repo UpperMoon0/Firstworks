@@ -1,5 +1,8 @@
 package com.nstut.firstworks;
 
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -7,12 +10,25 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 
-final class TextileItems implements TextileCraft.Materials<ItemStack> {
-    static final TextileItems INSTANCE = new TextileItems();
+final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
+    static final WorkshopItems INSTANCE = new WorkshopItems();
 
     public boolean empty(ItemStack stack) { return stack.isEmpty(); }
     public String id(ItemStack stack) { return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(); }
     public boolean planks(ItemStack stack) { return stack.is(ItemTags.PLANKS); }
+
+    public ItemStack create(String id) { return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id))); }
+
+    public boolean waterBottle(ItemStack stack) {
+        PotionContents potion = stack.get(DataComponents.POTION_CONTENTS);
+        return stack.getItem() == Items.POTION && potion != null && potion.is(Potions.WATER) && !potion.hasEffects();
+    }
+
+    public boolean knife(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        return stack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                Identifier.fromNamespaceAndPath("firstworks", "primitive_knives")));
+    }
 
     public int dye(ItemStack stack) {
         DyeColor dye = stack.get(DataComponents.DYE);

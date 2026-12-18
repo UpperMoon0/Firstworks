@@ -21,9 +21,7 @@ public final class FleeceDrops {
         EntitySheep sheep = (EntitySheep) event.getTarget();
         ItemStack held = event.getItemStack();
         if (held.isEmpty() || !sheep.isEntityAlive() || sheep.isChild() || sheep.getSheared()) return;
-        String id = TextileItems.INSTANCE.id(held);
-        boolean knife = id.equals("firstworks:bone_knife") || id.equals("firstworks:flint_knife")
-                || id.equals("firstworks:copper_knife");
+        boolean knife = WorkshopItems.INSTANCE.knife(held);
         if (!knife && !(held.getItem() == Items.SHEARS)) return;
         event.setCancellationResult(EnumActionResult.SUCCESS);
         event.setCanceled(true);
@@ -32,7 +30,7 @@ public final class FleeceDrops {
         sheep.setSheared(true);
         sheep.playSound(SoundEvents.ENTITY_SHEEP_SHEAR, knife ? .8F : 1F, knife ? .85F : 1F);
         int amount = knife ? 1 : 3 + sheep.getRNG().nextInt(3);
-        ItemStack fleece = TextileItems.INSTANCE.fleece(TextileCraft.RAW, amount, sheep.getFleeceColor().getMetadata());
+        ItemStack fleece = WorkshopItems.INSTANCE.fleece(WorkshopCraft.RAW, amount, sheep.getFleeceColor().getMetadata());
         sheep.entityDropItem(fleece, 1F);
         int cost = knife ? 8 : 1;
         held.damageItem(cost, player);
@@ -45,7 +43,7 @@ public final class FleeceDrops {
         event.getDrops().forEach(drop -> {
             if (drop.getItem().getItem() == Item.getItemFromBlock(Blocks.WOOL)) {
                 int amount = 1 + sheep.getRNG().nextInt(2);
-                drop.setItem(TextileItems.INSTANCE.fleece(TextileCraft.RAW, amount, sheep.getFleeceColor().getMetadata()));
+                drop.setItem(WorkshopItems.INSTANCE.fleece(WorkshopCraft.RAW, amount, sheep.getFleeceColor().getMetadata()));
             }
         });
     }

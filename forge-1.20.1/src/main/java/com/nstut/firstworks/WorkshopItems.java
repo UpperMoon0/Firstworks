@@ -1,5 +1,8 @@
 package com.nstut.firstworks;
 
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.DyeColor;
@@ -7,12 +10,24 @@ import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
-final class TextileItems implements TextileCraft.Materials<ItemStack> {
-    static final TextileItems INSTANCE = new TextileItems();
+final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
+    static final WorkshopItems INSTANCE = new WorkshopItems();
 
     public boolean empty(ItemStack stack) { return stack.isEmpty(); }
     public String id(ItemStack stack) { return ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(); }
     public boolean planks(ItemStack stack) { return stack.is(ItemTags.PLANKS); }
+
+    public ItemStack create(String id) { return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id))); }
+
+    public boolean waterBottle(ItemStack stack) {
+        return stack.getItem() == Items.POTION && PotionUtils.getPotion(stack) == Potions.WATER
+                && PotionUtils.getMobEffects(stack).isEmpty();
+    }
+
+    public boolean knife(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        return stack.is(ItemTags.create(new ResourceLocation("firstworks", "primitive_knives")));
+    }
 
     public int dye(ItemStack stack) {
         return stack.getItem() instanceof DyeItem ? ((DyeItem) stack.getItem()).getDyeColor().getId() : -1;

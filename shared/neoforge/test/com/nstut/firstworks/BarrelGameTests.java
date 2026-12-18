@@ -26,6 +26,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void functions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, registry -> {
+            registry.register(id("scrape"), BarrelGameTests::scrape);
             registry.register(id("basket"), BarrelGameTests::basket);
             registry.register(id("fleece"), BarrelGameTests::fleece);
             registry.register(id("loom"), BarrelGameTests::loom);
@@ -40,7 +41,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"basket", "fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -227,8 +228,8 @@ public final class BarrelGameTests {
         var drops = helper.getEntities(itemType, pos, 2);
         helper.assertTrue(drops.size() == 1, "expected one fleece drop");
         var raw = drops.get(0).getItem();
-        var items = TextileItems.INSTANCE;
-        helper.assertTrue(items.id(raw).equals(TextileCraft.RAW) && raw.getCount() == 1
+        var items = WorkshopItems.INSTANCE;
+        helper.assertTrue(items.id(raw).equals(WorkshopCraft.RAW) && raw.getCount() == 1
                 && items.color(raw) == DyeColor.RED.getId(), "red fleece");
         drops.get(0).discard();
         sheep.setSheared(false);
@@ -237,13 +238,13 @@ public final class BarrelGameTests {
         player.interactOn(sheep, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
         helper.assertTrue(sheep.isSheared() && shears.getDamageValue() == 1, "shears cost");
         var stack = helper.getEntities(itemType, pos, 2).get(0).getItem();
-        helper.assertTrue(items.id(stack).equals(TextileCraft.RAW)
+        helper.assertTrue(items.id(stack).equals(WorkshopCraft.RAW)
                 && stack.getCount() >= 3 && stack.getCount() <= 5, "shears yield");
         var recipes = helper.getLevel().getServer().getRecipeManager();
-        for (TextileCraft kind : TextileCraft.values()) {
-            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(kind.id))).isPresent(), kind.id);
+        for (WorkshopCraft kind : WorkshopCraft.values()) {
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(kind.recipeId()))).isPresent(), kind.id);
         }
-        var red = items.fleece(TextileCraft.CLEAN, 1, DyeColor.RED.getId());
+        var red = items.fleece(WorkshopCraft.CLEAN, 1, DyeColor.RED.getId());
         var grid = net.minecraft.world.item.crafting.CraftingInput.of(2, 2,
                 java.util.List.of(red, red.copy(), red.copy(), red.copy()));
         var recipe = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid,
@@ -275,6 +276,43 @@ public final class BarrelGameTests {
         int drops = helper.getEntities(itemType, pos, 2).stream().map(e -> e.getItem())
                 .filter(stack -> stack.getItem() == Items.STICK).mapToInt(ItemStack::getCount).sum();
         helper.assertTrue(drops == 45, "basket removal dropped " + drops);
+        helper.succeed();
+    }
+
+    private static void scrape(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var items = WorkshopItems.INSTANCE;
+        var knife = items.create("firstworks:bone_knife");
+        var hide = items.create("firstworks:soaked_hide");
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var type = net.minecraft.world.item.crafting.RecipeType.CRAFTING;
+        var grid = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(hide, knife));
+        var scrape = recipes.getRecipeFor(type, grid, helper.getLevel()).orElseThrow().value();
+        helper.assertTrue(items.id(scrape.assemble(grid)).equals("firstworks:scraped_hide"), "scraping result");
+        var remaining = scrape.getRemainingItems(grid);
+        helper.assertTrue(remaining.get(0).isEmpty() && remaining.get(1).getDamageValue() == 1
+                && knife.getDamageValue() == 0, "knife remainder");
+        knife.setDamageValue(knife.getMaxDamage() - 1);
+        helper.assertTrue(scrape.getRemainingItems(grid).get(1).isEmpty(), "last use should break knife");
+        var water = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION,
+                net.minecraft.world.item.alchemy.Potions.WATER);
+        var potion = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION,
+                net.minecraft.world.item.alchemy.Potions.HEALING);
+        var flour = items.create("firstworks:flour");
+        var mix = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(water, flour));
+        var dough = recipes.getRecipeFor(type, mix, helper.getLevel()).orElseThrow().value();
+        helper.assertTrue(items.id(dough.assemble(mix)).equals("firstworks:dough"), "water bottle dough");
+        var invalid = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(potion, flour));
+        helper.assertTrue(!dough.matches(invalid, helper.getLevel()), "healing potion accepted");
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("barrel")));
+        var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+        player.setItemInHand(InteractionHand.MAIN_HAND, potion);
+        helper.useBlock(pos, player);
+        helper.assertTrue(barrel.slots.process.water == 0, "healing potion added water");
+        player.setItemInHand(InteractionHand.MAIN_HAND, water);
+        helper.useBlock(pos, player);
+        helper.assertTrue(barrel.slots.process.water == 250 && water.isEmpty(), "water bottle transfer");
         helper.succeed();
     }
 }

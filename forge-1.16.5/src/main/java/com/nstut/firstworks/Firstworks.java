@@ -52,7 +52,7 @@ public final class Firstworks {
         WeavingLoom.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         BasketBlock.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         FleeceDrops.register();
-        TextileRecipe.register(FMLJavaModLoadingContext.get().getModEventBus());
+        WorkshopRecipe.register(FMLJavaModLoadingContext.get().getModEventBus());
         items.register(FMLJavaModLoadingContext.get().getModEventBus());
 
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent event) -> {

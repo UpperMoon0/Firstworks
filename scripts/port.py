@@ -444,7 +444,8 @@ final class Materials {{
     recipes = assets / "recipes" if legacy else resources / "data/firstworks" / (
         "recipe" if modern else "recipes")
     if not legacy:
-        for name in ("wool_block", "fleece_dyeing", "textile_bed"):
+        emit(recipes / "dough_from_water_bottle.json", {"type": "firstworks:bottled_water_dough"})
+        for name in ("wool_block", "fleece_dyeing", "textile_bed", "scraped_hide"):
             emit(recipes / f"{name}.json", read(RESOURCES / f"data/firstworks/recipe/{name}.json"))
     generate_barrels(target, out, names, lang, recipes)
     generate_cooking(target, out, recipes)
