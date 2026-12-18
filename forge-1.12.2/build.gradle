@@ -24,6 +24,8 @@ minecraft {
     mappings channel: 'stable', version: '39-1.12'
     runs {
         client {
+            // ForgeGradle 3 otherwise calls System.exit(0) inside Gradle after the client returns.
+            forceExit = false
             if (project.hasProperty("testViewer")) {
                 workingDirectory project.file('build/viewer-run')
                 property 'firstworks.testViewer', 'true'
