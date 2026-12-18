@@ -26,6 +26,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void functions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, registry -> {
+            registry.register(id("carried"), BarrelGameTests::carried);
             registry.register(id("windows"), BarrelGameTests::windows);
             registry.register(id("heating"), BarrelGameTests::heating);
             registry.register(id("casting"), BarrelGameTests::casting);
@@ -57,7 +58,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "windows", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "held_work", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "carried", "windows", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "held_work", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -712,6 +713,29 @@ public final class BarrelGameTests {
         tool.onUseTick(helper.getLevel(), player, stack, remaining);
         helper.assertTrue(player.getOffhandItem().isEmpty() && player.getInventory().countItem(twine) == 2
                 && stack.getDamageValue() == 1 && !player.isUsingItem(), "spinning cost or output mismatch");
+        helper.succeed();
+    }
+
+    private static void carried(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var level = helper.getLevel();
+        var billet = BuiltInRegistries.ITEM.getValue(id("cast_copper_billet"));
+        var stack = new ItemStack(billet);
+        HotItems.heat(stack, 500, 100, 1100, 3600);
+        HotItems.carried(stack, 100, "minecraft:overworld", -.5, false);
+        HotItems.carried(stack, 110, "minecraft:overworld", .5, false);
+        helper.assertTrue(HotItems.heatedAt(stack) == 100, "unchanged inventory observation reset clock");
+        HotItems.carried(stack, 120, "minecraft:overworld", -.5, true);
+        var moved = stack.copy();
+        HotItems.carried(moved, 90000, "minecraft:the_nether", 2, false);
+        helper.assertTrue(Math.abs(HotItems.heat(moved, 90000) - 488) < .001, "world clock leaked across transfer");
+        helper.assertTrue(Math.abs(HotItems.heat(moved, 90020) - 485) < .001, "new biome rate");
+        HotItems.carried(moved, 95000, "minecraft:the_nether", 2, false);
+        helper.assertTrue(!HotItems.hasHeat(moved), "stale carried heat");
+        HotItems.heat(stack, 20, level.getGameTime());
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        HotItems.observe(player, false);
+        helper.assertTrue(!HotItems.hasHeat(player.getMainHandItem()), "cold inventory entry retained heat");
         helper.succeed();
     }
 

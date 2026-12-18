@@ -25,6 +25,9 @@ final class HotItems {
         stack.getTag().remove("FirstworksHeated");
         stack.getTag().remove("FirstworksMaximum");
         stack.getTag().remove("FirstworksCapacity");
+        stack.getTag().remove("FirstworksRate");
+        stack.getTag().remove("FirstworksEndpoint");
+        stack.getTag().remove("FirstworksDimension");
         if (stack.getTag().isEmpty()) stack.setTag(null);
     }
 
@@ -41,7 +44,8 @@ final class HotItems {
     static double heat(ItemStack stack, long now) {
         if (stack.isEmpty()) return 20;
         CompoundTag tag = stack.getTag();
-        return tag == null ? 20 : HeatInventory.cooled(tag.getDouble("FirstworksCelsius"), tag.getLong("FirstworksHeated"), now, maximum(stack), capacity(stack));
+        return tag == null ? 20 : HeatInventory.cooled(tag.getDouble("FirstworksCelsius"), tag.getLong("FirstworksHeated"), now, maximum(stack), capacity(stack),
+                tag.getDouble("FirstworksRate"), tag.getDouble("FirstworksEndpoint"));
     }
     static void heat(ItemStack stack, double value, long now) {
         heat(stack, value, now, PortSettings.active.maximum(WorkshopItems.INSTANCE.id(stack)));
@@ -52,6 +56,28 @@ final class HotItems {
     }
 
     static void heat(ItemStack stack, double value, long now, int maximum, int capacity) {
+        heat(stack, value, now, maximum, capacity, 1, 20, "");
+    }
+
+    static void carried(ItemStack stack, long now, String dimension, double biome, boolean checkpoint) {
+        if (!hasHeat(stack)) return;
+        CompoundTag tag = stack.getTag();
+        String previous = tag.getString("FirstworksDimension");
+        boolean changed = !previous.isEmpty() && !dimension.equals(previous);
+        // A departure checkpoint stores the source temperature. Never subtract two different world clocks.
+        double temperature = heat(stack, changed ? heatedAt(stack) : now);
+        if (temperature <= 20) {
+            clear(stack);
+            return;
+        }
+        if (!checkpoint && dimension.equals(previous)) return;
+        CoolingProfiles.Profile air = CoolingProfiles.active.medium(CoolingProfiles.AIR);
+        double rate = air.multiplier * Exposure.multiplier(false, biome);
+        heat(stack, temperature, now, maximum(stack), capacity(stack), rate, air.endpoint, dimension);
+    }
+
+    private static void heat(ItemStack stack, double value, long now, int maximum, int capacity,
+                             double rate, double endpoint, String dimension) {
         if (stack.isEmpty() || !Double.isFinite(value)) return;
         double actual = Math.max(20, Math.min(maximum, value));
         CompoundTag tag = stack.getOrCreateTag();
@@ -59,6 +85,15 @@ final class HotItems {
         tag.putLong("FirstworksHeated", now);
         tag.putInt("FirstworksMaximum", maximum);
         tag.putInt("FirstworksCapacity", capacity);
+        if (dimension.isEmpty()) {
+            tag.remove("FirstworksRate");
+            tag.remove("FirstworksEndpoint");
+            tag.remove("FirstworksDimension");
+        } else {
+            tag.putDouble("FirstworksRate", rate);
+            tag.putDouble("FirstworksEndpoint", endpoint);
+            tag.putString("FirstworksDimension", dimension);
+        }
     }
 
     private static boolean tongs(ItemStack stack) {
@@ -87,6 +122,9 @@ final class HotItems {
     }
 
     static void register() {
+        MinecraftForge.EVENT_BUS.addListener(HotItems::tick);
+        MinecraftForge.EVENT_BUS.addListener(HotItems::arrived);
+        MinecraftForge.EVENT_BUS.addListener(HotItems::departing);
         MinecraftForge.EVENT_BUS.addListener(HotItems::before);
         MinecraftForge.EVENT_BUS.addListener(HotItems::after);
         MinecraftForge.EVENT_BUS.addListener(DroppedHeat::tick);
@@ -101,5 +139,35 @@ final class HotItems {
     public static void after(PlayerEvent.ItemPickupEvent event) {
         Player player = event.getEntity();
         if (!event.getStack().isEmpty() && hazardous(player, event.getStack())) wear(player);
+        if (hasHeat(event.getStack())) observe(player, false);
+    }
+
+    static void observe(Player player, boolean checkpoint) {
+        if (player.level().isClientSide()) return;
+        String dimension = null;
+        double biome = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (!hasHeat(stack)) continue;
+            if (dimension == null) {
+                dimension = player.level().dimension().location().toString();
+                biome = player.level().getBiome(player.blockPosition()).value().getBaseTemperature();
+            }
+            carried(stack, player.level().getGameTime(), dimension, biome, checkpoint);
+        }
+    }
+
+    public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+        if (event.phase == net.minecraftforge.event.TickEvent.Phase.END && event.player.tickCount % 20 == 0)
+            observe(event.player, false);
+    }
+
+    public static void arrived(PlayerEvent.PlayerChangedDimensionEvent event) {
+        observe(event.getEntity(), false);
+    }
+
+    public static void departing(net.minecraftforge.event.entity.EntityTravelToDimensionEvent event) {
+        if (!event.isCanceled() && event.getEntity() instanceof Player)
+            observe((Player) event.getEntity(), true);
     }
 }

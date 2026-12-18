@@ -34,8 +34,17 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     }
 
     static double cooled(double initial, long start, long now, int maximum, int capacity) {
+        return cooled(initial, start, now, maximum, capacity, 1, ThermalModel.AMBIENT);
+    }
+
+    static double cooled(double initial, long start, long now, int maximum, int capacity, double rate, double endpoint) {
         if (!Double.isFinite(initial)) return ThermalModel.AMBIENT;
-        return ThermalModel.cool(Math.min(maximum, initial), now - start, (maximum - ThermalModel.AMBIENT) / validCapacity(capacity));
+        if (!Double.isFinite(rate) || rate <= 0 || rate > 200) rate = 1;
+        if (!Double.isFinite(endpoint) || endpoint < 20 || endpoint > 5000) endpoint = ThermalModel.AMBIENT;
+        double temperature = Math.max(ThermalModel.AMBIENT, Math.min(maximum, initial));
+        double cooled = ThermalModel.cool(temperature, now - start,
+                (maximum - ThermalModel.AMBIENT) / validCapacity(capacity) * rate);
+        return Math.min(temperature, Math.max(endpoint, cooled));
     }
 
     static int validCapacity(int ticks) {

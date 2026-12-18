@@ -21,6 +21,21 @@ public class LegacyManualTest {
         GameRegistry.registerTileEntity(ManualStationEntity.class, new ResourceLocation("firstworks", "manual_station"));
     }
 
+    @Test public void carriedHeatKeepsSourceClockAcrossSaveAndDimensionChange() {
+        ItemStack sample = new ItemStack(Items.IRON_INGOT);
+        sample.setStackDisplayName("marker");
+        HotItems.heat(sample, 500, 100, 1100, 120);
+        HotItems.carried(sample, 100, "0", -.5, false);
+        HotItems.carried(sample, 110, "0", -.5, true);
+        ItemStack moved = new ItemStack(sample.writeToNBT(new NBTTagCompound()));
+        HotItems.carried(moved, 1, "-1", 2, false);
+        assertEquals(320, HotItems.heat(moved, 1), .001);
+        assertEquals(275, HotItems.heat(moved, 11), .001);
+        HotItems.carried(moved, 100, "-1", 2, false);
+        assertFalse(HotItems.hasHeat(moved));
+        assertEquals("marker", moved.getDisplayName());
+    }
+
     @Test public void heatInventoryRoundTripRetainsWorkFuelAndTemperature() {
         HeatStationEntity original = new HeatStationEntity();
         original.slots.input = new ItemStack(Items.IRON_INGOT);
