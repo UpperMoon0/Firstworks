@@ -27,7 +27,8 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
     public boolean knife(ItemStack stack) {
         if (stack.isEmpty()) return false;
         String name = id(stack);
-        return name.equals("firstworks:bone_knife") || name.equals("firstworks:flint_knife");
+        return name.equals("firstworks:bone_knife") || name.equals("firstworks:flint_knife")
+                || name.equals("firstworks:copper_knife");
     }
 
     public int dye(ItemStack stack) {

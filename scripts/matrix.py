@@ -7,7 +7,7 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
-from port import STATIONS, THERMAL, CERAMICS, BUCKETS, EXTRA_CRAFTS, MATERIALS, RECIPES, TOOLS, TIERED, copper_tools, woods_for
+from port import STATIONS, THERMAL, CERAMICS, BUCKETS, EXTRA_CRAFTS, MATERIALS, RECIPES, TOOLS, TIERED, native_copper, woods_for
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "neoforge-1.21.1"
@@ -42,7 +42,7 @@ def check_jar(path, target, release, version):
                 if value not in meta or "${" in meta:
                     raise ValueError(f"Invalid metadata for {target}: expected {value}")
         assets = "assets/firstworks"
-        for name in [*CERAMICS, *BUCKETS, *MATERIALS, *TOOLS, *copper_tools(target), "hand_spindle"]:
+        for name in [*CERAMICS, *BUCKETS, *MATERIALS, *TOOLS, "copper_knife", "hand_spindle"]:
             json.loads(jar.read(f"{assets}/models/item/{name}.json"))
             if name not in (*CERAMICS, "hand_spindle"):
                 sprite = "primitive_tongs_wood" if name == "primitive_tongs" else name
@@ -95,7 +95,7 @@ def check_jar(path, target, release, version):
         else:
             jar.getinfo(f"{directory}/fire_clay_bucket.json")
             jar.getinfo(f"{directory}/fire_clay_bucket_from_smelting.json")
-        copper = ("copper_knife", "copper_knife_from_hafting_compound") if copper_tools(target) else ()
+        copper = ("copper_knife", "copper_knife_from_hafting_compound")
         secondary = [name + "_from_crude_cordage" for name in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)]
         for name in (*RECIPES, *secondary, *copper, "stone_hammer_from_hafting_compound", "rope_from_twine"):
             recipe = json.loads(jar.read(f"{directory}/{name}.json"))
@@ -111,6 +111,7 @@ def check_jar(path, target, release, version):
                 item = ingredient if modern else ingredient["item"]
                 if not isinstance(item, str) or (
                     item.startswith("firstworks:") and item.split(":")[1] not in MATERIALS
+                    and not (item == "firstworks:copper_ingot" and not native_copper(target))
                 ):
                     raise ValueError(ingredient)
 

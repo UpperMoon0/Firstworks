@@ -32,18 +32,26 @@ public final class Firstworks {
 
     @Mod.EventHandler
     public void init(net.minecraftforge.fml.common.event.FMLInitializationEvent event) {
+        PrimitiveTools.COPPER.setRepairItem(new net.minecraft.item.ItemStack(COPPER_INGOT));
+        net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new CopperOre.Generator(), 0);
+        net.minecraftforge.oredict.OreDictionary.registerOre("ingotCopper", COPPER_INGOT);
+        net.minecraftforge.oredict.OreDictionary.registerOre("oreCopper", COPPER_ORE);
         FurnaceRecipes.register();
     }
 
     private static final Item PLANT = new Item();
     // Legacy ItemStack breaks at damage > maxDamage.
     private static final Item BONE = PrimitiveTools.knife(PrimitiveTools.BONE, -2F);
+    static final Item COPPER_INGOT = new Item();
+    static final Item RAW_COPPER = new Item();
+    static final Block COPPER_ORE = new CopperOre();
     private static final Item FLINT = PrimitiveTools.knife(PrimitiveTools.FLINT, -1.8F);
     private static final Item FIBRE = new Item();
     private static final Item TWINE = new Item();
     private static final Item SPINDLE = new HandSpindle(() -> FIBRE, () -> TWINE);
 
     static final ResinScar SCAR = new ResinScar();
+    private static final Item COPPER = PrimitiveTools.knife(PrimitiveTools.COPPER, -1.8F);
     private static final StandingTorch TORCH = new StandingTorch();
     private static final Block PLASTER = new Block(Material.ROCK).setHardness(.75F).setResistance(1.25F)
             .setTranslationKey("firstworks.plaster_block").setRegistryName("firstworks", "plaster_block");
@@ -52,18 +60,23 @@ public final class Firstworks {
     public static void blocks(RegistryEvent.Register<Block> event) {
         PLASTER.setHarvestLevel("pickaxe", 0);
         event.getRegistry().register(PLASTER);
+        event.getRegistry().register(COPPER_ORE);
         event.getRegistry().register(SCAR);
         event.getRegistry().register(TORCH);
     }
 
     @SubscribeEvent
     public static void register(RegistryEvent.Register<Item> event) {
+        event.getRegistry().register(new ItemBlock(COPPER_ORE).setRegistryName(COPPER_ORE.getRegistryName()));
+        registerTool(event, "copper_knife", COPPER);
         registerTool(event, "resin_tap", ResinScar.TAP);
         event.getRegistry().register(new ItemBlock(TORCH).setRegistryName(TORCH.getRegistryName()));
         event.getRegistry().register(new ItemBlock(PLASTER).setRegistryName(PLASTER.getRegistryName()));
         for (String id : Materials.IDS) {
             Item item;
             switch (id) {
+                case "raw_copper": item = RAW_COPPER; break;
+                case "copper_ingot": item = COPPER_INGOT; break;
                 case "plant_fibre": item = PLANT; break;
                 case "retted_fibre": item = FIBRE; break;
                 case "twine": item = TWINE; break;
@@ -95,7 +108,7 @@ public final class Firstworks {
         int amount = fibreCount(event.getState(), event.getWorld(), event.getPos());
         if (amount == 0) return;
         ItemStack held = event.getPlayer().getHeldItemMainhand();
-        boolean knife = held.getItem() == BONE || held.getItem() == FLINT;
+        boolean knife = held.getItem() == BONE || held.getItem() == FLINT || held.getItem() == COPPER;
         if (!FibreHarvest.succeeds(knife, event.getWorld().rand::nextDouble)) return;
         Block.spawnAsEntity(event.getWorld(), event.getPos(),
                 new ItemStack(PLANT, amount));
@@ -130,7 +143,7 @@ public final class Firstworks {
             registerModels(HeatStation.NAMES);
             for (String wood : Materials.WOODS) registerModels(new String[]{"stripped_" + wood + "_log"});
             registerModels(new String[]{"basket"});
-            registerModels(new String[]{"plaster_block", "standing_torch"});
+            registerModels(new String[]{"plaster_block", "standing_torch", "copper_ore", "copper_knife"});
             registerModels(Materials.MODEL_IDS);
         }
 

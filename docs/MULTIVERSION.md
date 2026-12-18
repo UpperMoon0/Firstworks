@@ -4,6 +4,8 @@ Choose the exact loader and Minecraft pair below. Forge covers the three version
 
 See [the 0.0.19 audit](validation/PR50.md) for source references, dependency checks and release blockers.
 
+Forge 1.12.2 and 1.16.5 use Firstworks copper ore, raw copper and copper ingots. Generate fresh terrain to test the ore. Newer targets use native copper.
+
 ## Building from a checkout
 
 Use Python 3.10+ and point `JAVA8_HOME`, `JAVA17_HOME`, `JAVA21_HOME` and `JAVA25_HOME`

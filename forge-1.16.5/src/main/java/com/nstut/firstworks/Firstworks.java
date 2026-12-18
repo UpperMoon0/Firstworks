@@ -30,6 +30,7 @@ public final class Firstworks {
         Supplier<Item> plant = items.register("plant_fibre", () -> new Item(new Item.Properties()));
         PrimitiveTier.BONE.register(items, "bone");
         PrimitiveTier.FLINT.register(items, "flint");
+        Supplier<Item> copper = items.register("copper_knife", () -> PrimitiveTier.COPPER.knife(-1.8F));
         Supplier<Item> flint = items.register("flint_knife", () -> PrimitiveTier.FLINT.knife(-1.8F));
         Supplier<Item> bone = items.register("bone_knife", () -> PrimitiveTier.BONE.knife(-2.0F));
         items.register("primitive_tongs", () -> new Item(new Item.Properties().durability(64)));
@@ -45,6 +46,11 @@ public final class Firstworks {
             items.register(id, () -> new Item(new Item.Properties()));
         }
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
+        Supplier<Block> ore = blocks.register("copper_ore", () -> new Block(Block.Properties.copy(Blocks.IRON_ORE)
+                .harvestTool(net.minecraftforge.common.ToolType.PICKAXE).harvestLevel(1).requiresCorrectToolForDrops()));
+        items.register("copper_ore", () -> new BlockItem(ore.get(), new Item.Properties()));
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.world.BiomeLoadingEvent event) ->
+                CopperOre.add(event, ore.get()));
         Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.STONE).strength(.75F)));
         items.register("plaster_block", () -> new BlockItem(plaster.get(), new Item.Properties()));
         blocks.register(FMLJavaModLoadingContext.get().getModEventBus());
@@ -70,7 +76,7 @@ public final class Firstworks {
             else if (block == Blocks.GRASS || block == Blocks.FERN) amount = 1;
             else return;
             ItemStack held = event.getPlayer().getMainHandItem();
-            boolean knife = held.getItem() == bone.get() || held.getItem() == flint.get();
+            boolean knife = held.getItem() == bone.get() || held.getItem() == flint.get() || held.getItem() == copper.get();
             if (!FibreHarvest.succeeds(knife, level.getRandom()::nextDouble)) return;
             Block.popResource(level, event.getPos(), new ItemStack(plant.get(), amount));
             if (knife) held.hurtAndBreak(1, event.getPlayer(), p -> p.broadcastBreakEvent(net.minecraft.util.Hand.MAIN_HAND));

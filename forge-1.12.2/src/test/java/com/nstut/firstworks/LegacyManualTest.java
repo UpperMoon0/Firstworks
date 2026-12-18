@@ -13,9 +13,44 @@ import static org.junit.Assert.*;
 public class LegacyManualTest {
     @BeforeClass public static void bootstrap() {
         Bootstrap.register();
+        GameRegistry.registerTileEntity(HeatStationEntity.class, new ResourceLocation("firstworks", "thermal_station"));
         GameRegistry.registerTileEntity(BasketEntity.class, new ResourceLocation("firstworks", "basket"));
         GameRegistry.registerTileEntity(WeavingLoomEntity.class, new ResourceLocation("firstworks", "loom"));
         GameRegistry.registerTileEntity(ManualStationEntity.class, new ResourceLocation("firstworks", "manual_station"));
+    }
+
+    @Test public void heatInventoryRoundTripRetainsWorkFuelAndTemperature() {
+        HeatStationEntity original = new HeatStationEntity();
+        original.slots.input = new ItemStack(Items.IRON_INGOT);
+        original.slots.input.setStackDisplayName("sample");
+        original.slots.worked(original.slots.input, 2);
+        original.slots.heat(original.slots.input, 600, 100);
+        original.slots.fuel = new ItemStack(Items.LAVA_BUCKET);
+        assertTrue(original.slots.ignite());
+        original.slots.mold = new ItemStack(Items.BRICK);
+        original.slots.progress = 23;
+        original.slots.temperature = 1087.5;
+        assertTrue(original.slots.blow(100));
+        HeatStationEntity restored = new HeatStationEntity();
+        restored.readFromNBT(original.writeToNBT(new NBTTagCompound()));
+        assertEquals("sample", restored.slots.input.getDisplayName());
+        assertEquals(2, restored.slots.worked(restored.slots.input));
+        assertEquals(570, restored.slots.heat(restored.slots.input, 200), 0.001);
+        assertEquals(20000, restored.slots.burn);
+        assertSame(Items.BUCKET, restored.slots.fuel.getItem());
+        assertSame(Items.BRICK, restored.slots.mold.getItem());
+        assertEquals(23, restored.slots.progress);
+        assertEquals(1087.5, restored.slots.temperature, 0);
+        assertEquals(900, restored.slots.boost);
+        assertEquals(100, restored.slots.lastBlow);
+    }
+
+    @Test public void oreRollsTwoToFiveBeforeFortune() {
+        CopperOre ore = new CopperOre();
+        java.util.Random rng = new java.util.Random(27);
+        java.util.Set<Integer> values = new java.util.TreeSet<>();
+        for (int n = 0; n < 100; n++) values.add(ore.quantityDropped(rng));
+        assertEquals(java.util.Arrays.asList(2, 3, 4, 5), new java.util.ArrayList<>(values));
     }
 
     @Test public void mortarRestoresProgressAndUsesLegacyMetadata() {

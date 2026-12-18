@@ -38,8 +38,8 @@ def emit(path, obj):
     write(path, json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
 
 
-def copper_tools(target):
-    return () if target.endswith(("1.12.2", "1.16.5")) else ("copper_knife",)
+def native_copper(target):
+    return not target.endswith(("1.12.2", "1.16.5"))
 
 
 def tool_tags(resources, target, modern):
@@ -48,8 +48,6 @@ def tool_tags(resources, target, modern):
         source = RESOURCES / f"data/minecraft/tags/item/{name}.json"
         emit(resources / "data/minecraft" / tags / source.name, read(source))
     knives = read(RESOURCES / "data/firstworks/tags/item/primitive_knives.json")
-    if not copper_tools(target):
-        knives["values"].remove("firstworks:copper_knife")
     emit(resources / "data/firstworks" / tags / "primitive_knives.json", knives)
     if modern:
         for name, item in (("bone", "bone"), ("flint", "flint"), ("copper", "copper_ingot")):
@@ -413,6 +411,44 @@ final class FurnaceRecipes {{
 """)
 
 
+def generate_copper(assets, resources, names, legacy):
+    for item, texture in (("raw_copper", "cast_copper_billet"), ("copper_ingot", "annealed_copper_billet")):
+        names["item.firstworks." + item] = item.replace("_", " ").title()
+        emit(assets / f"models/item/{item}.json", {"parent": "minecraft:item/generated",
+             "textures": {"layer0": "firstworks:item/" + texture}})
+    names[("tile." if legacy else "block.") + "firstworks.copper_ore"] = "Copper Ore"
+    emit(assets / "blockstates/copper_ore.json", {"variants": {"normal" if legacy else "": {
+        "model": "firstworks:copper_ore" if legacy else "firstworks:block/copper_ore"}}})
+    emit(assets / "models/item/copper_ore.json", {"parent": "firstworks:block/copper_ore"})
+    textures = {"particle": "minecraft:blocks/stone" if legacy else "minecraft:block/stone",
+                "copper": "minecraft:blocks/hardened_clay_stained_orange" if legacy else "minecraft:block/orange_terracotta"}
+    faces = ("north", "south", "east", "west", "up", "down")
+    cubes = [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": {
+        face: {"texture": "#particle", "cullface": face} for face in faces}}]
+    for i, face in enumerate(faces):
+        axis = (2, 2, 0, 0, 1, 1)[i]
+        for x, y, size in ((2, 4, 2), (4, 6, 3), (9, 12, 2), (12, 9, 2), (10, 2, 3)):
+            start, end = [x, y], [x + size, y + size]
+            positive = face in ("south", "east", "up")
+            start.insert(axis, 16 if positive else -0.02)
+            end.insert(axis, 16.02 if positive else 0)
+            cubes.append({"from": start, "to": end, "faces": {face: {"texture": "#copper", "cullface": face}}})
+    emit(assets / "models/block/copper_ore.json", {"textures": textures, "elements": cubes})
+    if legacy:
+        return
+    for path, value in (("blocks/ores", "copper_ore"), ("items/ores", "copper_ore"), ("items/ingots", "copper_ingot")):
+        emit(resources / f"data/forge/tags/{path}/copper.json", {"values": ["firstworks:" + value]})
+    silk = {"condition": "minecraft:match_tool", "predicate": {"enchantments": [
+        {"enchantment": "minecraft:silk_touch", "levels": {"min": 1}}]}}
+    raw = {"type": "minecraft:item", "name": "firstworks:raw_copper", "functions": [
+        {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 5}},
+        {"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"},
+        {"function": "minecraft:explosion_decay"}]}
+    ore = {"type": "minecraft:item", "name": "firstworks:copper_ore", "conditions": [silk]}
+    emit(resources / "data/firstworks/loot_tables/blocks/copper_ore.json", {"type": "minecraft:block", "pools": [
+        {"rolls": 1, "entries": [{"type": "minecraft:alternatives", "children": [ore, raw]}]}]})
+
+
 def generate_heat(target, out):
     package = Path("com/nstut/firstworks")
     model = package / "content/workshop/ThermalModel.java"
@@ -430,7 +466,7 @@ def generate_heat(target, out):
             or any(r["forge"]["minimum_temperature"] != 500 or r["forge"]["heat_ticks"] != 3600
                    or r.get("input_count", 1) != 1 for r in (ingot, parts))):
         raise ValueError("Check the default copper processing rules")
-    prefix = "minecraft" if copper_tools(target) else "firstworks"
+    prefix = "minecraft" if native_copper(target) else "firstworks"
     def sequence(recipe):
         return ", ".join(map(json.dumps, recipe["forge"]["actions"]))
     write(out / "java" / package / "HeatData.java", f"""package com.nstut.firstworks;
@@ -462,7 +498,8 @@ def generate(target, out):
     if spin["ingredient"] != {"item": "firstworks:retted_fibre"} or spin["result"]["id"] != "firstworks:twine":
         raise ValueError("Update the hand spindle adapter for this spinning recipe")
     tool_ids = ", ".join(map(json.dumps, (*TOOLS, *BUCKETS)))
-    ids = ",\n        ".join(map(json.dumps, (*MATERIALS, *CERAMICS)))
+    extra = () if native_copper(target) else ("raw_copper", "copper_ingot")
+    ids = ",\n        ".join(map(json.dumps, (*MATERIALS, *CERAMICS, *extra)))
     write(out / "java/com/nstut/firstworks/Materials.java", f"""package com.nstut.firstworks;
 
 final class Materials {{
@@ -479,7 +516,7 @@ final class Materials {{
 }}
 """)
     (assets / "textures/item").mkdir(parents=True, exist_ok=True)
-    for item in [*MATERIALS, *CERAMICS, *BUCKETS, *TOOLS, *copper_tools(target), "hand_spindle"]:
+    for item in [*MATERIALS, *CERAMICS, *BUCKETS, *TOOLS, "copper_knife", "hand_spindle"]:
         key = f"item.firstworks.{item}"
         names[key] = lang[key]
         model = f"models/item/{item}.json"
@@ -557,6 +594,8 @@ final class Materials {{
             emit(recipes / f"{block}_to_planks.json", {"type": "minecraft:crafting_shapeless",
                  "ingredients": [{"item": f"firstworks:{block}"}],
                  "result": {"item": "minecraft:planks", "data": index, "count": 4}})
+    if not native_copper(target):
+        generate_copper(assets, resources, names, legacy)
     generate_barrels(target, out, names, lang, recipes)
     generate_cooking(target, out, recipes)
     generate_stations(target, out, names, lang)
@@ -567,7 +606,7 @@ final class Materials {{
     else:
         emit(assets / "lang/en_us.json", names)
 
-    for name in (*RECIPES, *EXTRA_CRAFTS, *copper_tools(target)):
+    for name in (*RECIPES, *EXTRA_CRAFTS, "copper_knife"):
         source = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
         shaped = source["type"] == "minecraft:crafting_shaped"
         if not shaped and source["type"] != "minecraft:crafting_shapeless":
@@ -602,6 +641,8 @@ final class Materials {{
                                 "data": 32767}
                     return "#" + key if modern else entry
                 item = replacement if entry == {"tag": tag} else entry["item"]
+                if item == "minecraft:copper_ingot" and not native_copper(target):
+                    item = "firstworks:copper_ingot"
                 if not item:
                     raise ValueError(f"Unsupported tag in {name}")
                 return item if modern else {"item": item}

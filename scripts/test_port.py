@@ -60,13 +60,34 @@ class PortTest(unittest.TestCase):
                     result = port.read(assets / f"recipes/{name}_to_planks.json")["result"]
                     self.assertEqual(result, {"item": "minecraft:planks", "data": n, "count": 4})
 
+    def test_thermal_assets_and_copper(self):
+        for target, root in self.targets.items():
+            assets = root / "assets/firstworks"
+            legacy = target == "forge-1.12.2"
+            native = target not in ("forge-1.12.2", "forge-1.16.5")
+            for station in ("bellows", "kiln", "stone_anvil", "crucible_furnace"):
+                states = port.read(assets / f"blockstates/{station}.json")["variants"]
+                for i, side in enumerate(("north", "east", "south", "west")):
+                    for light in range(4 if legacy else 13):
+                        state = states[f"facing={side},heat_light={light}"]
+                        self.assertEqual(state["y"], i * 90)
+                        self.assertTrue(state["model"].endswith(station))
+            for item in ("copper_ingot", "raw_copper", "copper_ore"):
+                self.assertEqual((assets / f"models/item/{item}.json").exists(), not native)
+            if target == "forge-1.16.5":
+                loot = port.read(root / "data/firstworks/loot_tables/blocks/copper_ore.json")
+                silk, raw = loot["pools"][0]["entries"][0]["children"]
+                self.assertEqual(silk["name"], "firstworks:copper_ore")
+                self.assertEqual(raw["name"], "firstworks:raw_copper")
+                self.assertEqual(raw["functions"][0]["count"], {"type": "minecraft:uniform", "min": 2, "max": 5})
+
     def test_recipes(self):
         for target, root in self.targets.items():
             modern = target.startswith("neoforge-26.")
             path = "assets/firstworks/recipes" if target == "forge-1.12.2" else (
                 "data/firstworks/recipe" if modern else "data/firstworks/recipes")
             recipes = {p.stem: port.read(p) for p in (root / path).glob("*.json")}
-            metal = () if target in ("forge-1.12.2", "forge-1.16.5") else ("copper_knife",)
+            metal = ("copper_knife",)
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
             cooking = 0 if target == "forge-1.12.2" else 23 if target == "forge-1.16.5" else 25
@@ -97,6 +118,8 @@ class PortTest(unittest.TestCase):
                             pairs = zip(source["ingredients"], actual["ingredients"], strict=True)
                         for reference, value in pairs:
                             item = reference.get("item", binding)
+                            if item == "minecraft:copper_ingot" and target in ("forge-1.12.2", "forge-1.16.5"):
+                                item = "firstworks:copper_ingot"
                             self.assertEqual(value, item if modern else {"item": item})
 
     def test_cooking_quantities_and_legacy_ids(self):

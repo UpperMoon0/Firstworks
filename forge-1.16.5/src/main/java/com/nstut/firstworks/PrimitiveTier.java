@@ -22,7 +22,8 @@ import net.minecraftforge.registries.DeferredRegister;
 
 enum PrimitiveTier implements IItemTier {
     BONE(250, 4.25F, 1.25F, 10, Items.BONE),
-    FLINT(150, 5.5F, 2.0F, 6, Items.FLINT);
+    FLINT(150, 5.5F, 2.0F, 6, Items.FLINT),
+    COPPER(220, 6, 2, 8, null);
 
     private final int uses;
     private final float speed;
@@ -41,9 +42,13 @@ enum PrimitiveTier implements IItemTier {
     public int getUses() { return uses; }
     public float getSpeed() { return speed; }
     public float getAttackDamageBonus() { return damage; }
-    public int getLevel() { return 1; }
+    public int getLevel() { return this == COPPER ? 2 : 1; }
     public int getEnchantmentValue() { return enchantment; }
-    public Ingredient getRepairIngredient() { return Ingredient.of(repair); }
+    public Ingredient getRepairIngredient() {
+        if (this != COPPER) return Ingredient.of(repair);
+        return Ingredient.of(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                new net.minecraft.util.ResourceLocation("firstworks", "copper_ingot")));
+    }
 
     void register(DeferredRegister<Item> items, String prefix) {
         items.register(prefix + "_axe", () -> new AxeItem(this, 7, -3.2F, new Item.Properties()));
