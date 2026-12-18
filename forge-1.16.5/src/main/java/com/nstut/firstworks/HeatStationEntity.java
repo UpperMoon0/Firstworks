@@ -1,5 +1,9 @@
 package com.nstut.firstworks;
 
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraft.util.Direction;
+
 import java.util.function.Consumer;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
@@ -134,5 +138,22 @@ public final class HeatStationEntity extends TileEntity implements ITickableTile
         slots.output = ItemStack.of(tag.getCompound("Output"));
         slots.fuel = ItemStack.of(tag.getCompound("Fuel"));
         slots.mold = ItemStack.of(tag.getCompound("Mold"));
+    }
+
+    final StationSlots<ItemStack> automation = new StationSlots<>(slots,
+            () -> level == null || isRemoved() || HeatStation.kind(getBlockState()) == null ? null : HeatStation.kind(getBlockState()).name().toLowerCase(java.util.Locale.ROOT), this::setChanged);
+
+    private final java.util.Map<Direction, LazyOptional<StationItems>> handlers = new java.util.HashMap<>();
+
+    @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+        if (cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && !isRemoved())
+            return handlers.computeIfAbsent(side, face -> LazyOptional.of(() -> new StationItems(automation, face))).cast();
+        return super.getCapability(cap, side);
+    }
+
+    @Override public void invalidateCaps() {
+        super.invalidateCaps();
+        handlers.values().forEach(LazyOptional::invalidate);
+        handlers.clear();
     }
 }

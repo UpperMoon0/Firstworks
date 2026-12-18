@@ -733,4 +733,27 @@ public final class BarrelGameTests {
             System.out.println("Verified Firstworks barrel round trip with " + name);
         }
     }
+
+    @GameTest(template = "empty")
+    public static void stationAutomation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var level = helper.getLevel();
+        var at = helper.absolutePos(pos);
+        for (String name : new String[]{"quern", "brick_mold", "mortar_and_pestle", "pottery_wheel", "loom",
+                "kiln", "stone_anvil", "crucible_furnace"}) {
+            helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id(name)));
+            int expected = switch (name) {
+                case "kiln", "stone_anvil", "crucible_furnace" -> 4;
+                default -> 2;
+            };
+            var cap = net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER;
+            var top = level.getBlockEntity(at).getCapability(cap, net.minecraft.core.Direction.UP).orElseThrow(AssertionError::new);
+            helper.assertTrue(top.getSlots() == expected, "station slots " + name);
+            if (!name.equals("quern")) continue;
+            var wheat = new ItemStack(Items.WHEAT, 64);
+            helper.assertTrue(top.insertItem(0, wheat, true).getCount() == 60 && top.getStackInSlot(0).isEmpty(), "simulation");
+            helper.assertTrue(top.insertItem(0, wheat, false).getCount() == 60 && top.getStackInSlot(0).getCount() == 4, "batch size");
+        }
+        helper.succeed();
+    }
 }

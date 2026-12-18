@@ -59,4 +59,17 @@ public final class ManualStationEntity extends TileEntity {
         slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));
         slots.output = new ItemStack(tag.getCompoundTag("Output"));
     }
+
+    final StationSlots<ItemStack> automation = new StationSlots<>(slots,
+            () -> world == null || isInvalid() ? null : ((ManualStation) world.getBlockState(pos).getBlock()).name(), this::markDirty);
+
+    @Override public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> cap, net.minecraft.util.EnumFacing side) {
+        return cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(cap, side);
+    }
+
+    @Override public <T> T getCapability(net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.util.EnumFacing side) {
+        if (cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY)
+            return net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(new StationItems(automation, side));
+        return super.getCapability(cap, side);
+    }
 }

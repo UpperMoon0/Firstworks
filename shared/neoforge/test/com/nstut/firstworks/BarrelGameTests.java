@@ -41,6 +41,7 @@ public final class BarrelGameTests {
             registry.register(id("manual_stations"), BarrelGameTests::stations);
             registry.register(id("tool_materials"), BarrelGameTests::tools);
             registry.register(id("clay_bucket"), BarrelGameTests::clayBucket);
+            registry.register(id("station_automation"), BarrelGameTests::stationAutomation);
             registry.register(id("automation"), BarrelGameTests::automation);
             registry.register(id("quench"), BarrelGameTests::quench);
             registry.register(id("hot_pickup"), BarrelGameTests::hotPickup);
@@ -54,7 +55,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -773,5 +774,34 @@ public final class BarrelGameTests {
             helper.assertTrue(player.getInventory().countItem(bucket) == 1, "bucket count changed " + name);
             System.out.println("Verified Firstworks barrel round trip with " + name);
         }
+    }
+
+    private static void stationAutomation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var level = helper.getLevel();
+        var at = helper.absolutePos(pos);
+        for (String name : new String[]{"quern", "brick_mold", "mortar_and_pestle", "pottery_wheel", "loom",
+                "kiln", "stone_anvil", "crucible_furnace"}) {
+            helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id(name)));
+            int expected = switch (name) {
+                case "kiln", "stone_anvil", "crucible_furnace" -> 4;
+                default -> 2;
+            };
+            var cap = net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK;
+            var top = level.getCapability(cap, at, net.minecraft.core.Direction.UP);
+            helper.assertTrue(top != null && top.size() == expected, "station slots " + name);
+            if (!name.equals("quern")) continue;
+            var wheat = net.neoforged.neoforge.transfer.item.ItemResource.of(Items.WHEAT);
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                helper.assertTrue(top.insert(0, wheat, 64, tx) == 4, "wrong quern capacity");
+            }
+            helper.assertTrue(top.getAmountAsLong(0) == 0, "quern rollback");
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                helper.assertTrue(top.insert(0, wheat, 64, tx) == 4, "quern insertion");
+                tx.commit();
+            }
+            helper.assertTrue(top.getAmountAsLong(0) == 4, "quern commit");
+        }
+        helper.succeed();
     }
 }

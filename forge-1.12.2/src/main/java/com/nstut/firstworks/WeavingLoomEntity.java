@@ -71,4 +71,17 @@ public final class WeavingLoomEntity extends TileEntity implements net.minecraft
         slots.restore(tag.getInteger("Passes"), tag.getInteger("Packing"),
                 Float.intBitsToFloat(tag.getInteger("Shuttle")), tag.getInteger("Started") != 0);
     }
+
+    final StationSlots<ItemStack> automation = new StationSlots<>(slots,
+            () -> world == null || isInvalid() ? null : "loom", this::markDirty);
+
+    @Override public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> cap, net.minecraft.util.EnumFacing side) {
+        return cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(cap, side);
+    }
+
+    @Override public <T> T getCapability(net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.util.EnumFacing side) {
+        if (cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY)
+            return net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(new StationItems(automation, side));
+        return super.getCapability(cap, side);
+    }
 }

@@ -146,4 +146,8 @@ public final class HeatStationEntity extends BlockEntity {
         }
         super.preRemoveSideEffects(pos, state);
     }
+
+    final StationSlots<ItemStack> automation = new StationSlots<>(slots,
+            () -> level == null || isRemoved() || HeatStation.kind(getBlockState()) == null ? null : HeatStation.kind(getBlockState()).name().toLowerCase(java.util.Locale.ROOT), this::setChanged);
+    final StationItems.Journal journal = new StationItems.Journal(automation);
 }

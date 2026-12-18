@@ -92,7 +92,7 @@ final class ManualStation extends ContainerBlock {
         super.onRemove(state, level, pos, next, moved);
     }
 
-    private String name() { return ForgeRegistries.BLOCKS.getKey(this).getPath(); }
+    String name() { return ForgeRegistries.BLOCKS.getKey(this).getPath(); }
 
     private static final VoxelShape MOLD = VoxelShapes.or(
             Block.box(2, 0, 4, 14, 1, 12),

@@ -15,7 +15,7 @@ minecraft {
         client {}
         server {}
         gameTestServer {
-            workingDirectory project.file("build/gametest-run")
+            workingDirectory project.file(project.hasProperty("testBuckets") ? "build/bucket-run" : "build/gametest-run")
             if (project.hasProperty("testBuckets")) property 'firstworks.testBuckets', 'true'
             property 'forge.enabledGameTestNamespaces', 'firstworks'
             mods { firstworks { source sourceSets.test } }

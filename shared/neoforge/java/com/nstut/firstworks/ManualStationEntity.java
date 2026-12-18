@@ -64,4 +64,8 @@ public final class ManualStationEntity extends BlockEntity {
         }
         super.preRemoveSideEffects(pos, state);
     }
+
+    final StationSlots<ItemStack> automation = new StationSlots<>(slots,
+            () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::setChanged);
+    final StationItems.Journal journal = new StationItems.Journal(automation);
 }

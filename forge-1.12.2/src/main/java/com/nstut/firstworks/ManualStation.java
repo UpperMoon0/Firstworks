@@ -84,7 +84,7 @@ public final class ManualStation extends BlockContainer {
         super.breakBlock(world, pos, state);
     }
 
-    private String name() { return getRegistryName().getPath(); }
+    String name() { return getRegistryName().getPath(); }
 
     @Override public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing side,
             float x, float y, float z, int meta, EntityLivingBase placer) {

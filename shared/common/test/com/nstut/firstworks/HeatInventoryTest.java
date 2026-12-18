@@ -131,4 +131,36 @@ public class HeatInventoryTest {
         assertEquals("bend", HeatInventory.action("west", 0.1, 9.7 / 16, 0.5));
         assertEquals("bend", HeatInventory.action("east", 0.9, 9.7 / 16, 0.5));
     }
+
+    @Test public void automationSplitsFuelMoldAndOreAndRestoresSnapshot() {
+        StationSlots<Stack> furnace = new StationSlots<>(slots, () -> "crucible_furnace", () -> {});
+        Stack raw = new Stack(HeatData.RAW, 4);
+        Stack mold = new Stack("firstworks:casting_mold", 2);
+        Stack fuel = new Stack("coal", 16);
+        Runnable restore = furnace.snapshot();
+        assertEquals(4, furnace.size());
+        assertEquals(0, furnace.insert(2, raw, 4, false, false));
+        assertEquals(0, furnace.insert(3, fuel, 16, false, false));
+        assertEquals(1, furnace.insert(1, mold, 2, false, false));
+        assertEquals(4, furnace.insert(0, raw, 4, false, false));
+        assertEquals(16, furnace.insert(2, fuel, 16, false, false));
+        assertEquals(0, furnace.extract(0, 4, false, false));
+        assertEquals(0, furnace.extract(1, 1, false, false));
+        assertEquals(0, furnace.extract(2, 1, false, false));
+        restore.run();
+        for (int i = 0; i < 4; i++) assertEquals(0, furnace.get(i).count);
+    }
+
+    @Test public void automatedWorkpieceRetainsHeatAndProgress() {
+        StationSlots<Stack> anvil = new StationSlots<>(slots, () -> "stone_anvil", () -> {});
+        Stack input = new Stack(HeatData.INGOT, 1);
+        input.steps = 2;
+        slots.heat(input, 750, 100);
+        assertEquals(1, anvil.insert(0, input, 1, false, false));
+        assertEquals(750, slots.heat(anvil.get(0), 100), 0);
+        assertEquals(2, anvil.get(0).steps);
+        assertEquals(1, anvil.extract(0, 1, false, true));
+        assertEquals(1, anvil.extract(0, 1, false, false));
+        assertEquals(0, anvil.get(0).count);
+    }
 }

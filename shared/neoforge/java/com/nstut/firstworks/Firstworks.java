@@ -48,6 +48,7 @@ public final class Firstworks {
                 () -> Block.Properties.ofFullCopy(Blocks.CALCITE)));
         blocks.register(bus);
         WorkshopBarrel.register(bus, items);
+        bus.addListener(StationItems::register);
         HeatStation.register(bus, items);
         ManualStation.register(bus, items);
         WeavingLoom.register(bus, items);

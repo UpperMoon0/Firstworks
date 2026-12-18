@@ -93,4 +93,22 @@ public class ManualInventoryTest {
         assertEquals(ManualInventory.Action.CRUSH, ManualInventory.action(true, .55, .45));
         assertEquals(ManualInventory.Action.GRIND, ManualInventory.action(true, .65, .5));
     }
+
+    @Test public void quernAutomationRespectsBatchBoundsFacesAndComponents() {
+        StationSlots<Stack> quern = new StationSlots<>(slots, () -> "quern", () -> {});
+        Stack wheat = new Stack("minecraft:wheat", 64, 7);
+        assertEquals(0, quern.insert(0, wheat, 64, true, false));
+        assertEquals(4, quern.insert(0, wheat, 64, false, true));
+        assertEquals(0, quern.get(0).size);
+        assertEquals(2, quern.insert(0, wheat, 2, false, false));
+        assertEquals(0, quern.insert(0, new Stack("minecraft:wheat", 1, 1), 1, false, false));
+        assertEquals(2, quern.insert(0, wheat, 64, false, false));
+        assertEquals(7, quern.get(0).component);
+        assertEquals(0, quern.extract(0, 4, false, false));
+        slots.output = new Stack("firstworks:flour", 4, 8);
+        assertEquals(0, quern.extract(1, 4, true, false));
+        assertEquals(3, quern.extract(1, 3, false, false));
+        assertEquals(1, quern.get(1).size);
+        assertEquals(8, quern.get(1).component);
+    }
 }
