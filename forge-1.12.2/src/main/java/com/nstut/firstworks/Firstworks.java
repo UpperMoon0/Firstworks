@@ -52,6 +52,7 @@ public final class Firstworks {
 
     static final ResinScar SCAR = new ResinScar();
     private static final Item COPPER = PrimitiveTools.knife(PrimitiveTools.COPPER, -1.8F);
+    static final CharcoalPile PILE = new CharcoalPile();
     private static final StandingTorch TORCH = new StandingTorch();
     private static final Block PLASTER = new Block(Material.ROCK).setHardness(.75F).setResistance(1.25F)
             .setTranslationKey("firstworks.plaster_block").setRegistryName("firstworks", "plaster_block");
@@ -63,6 +64,7 @@ public final class Firstworks {
         event.getRegistry().register(COPPER_ORE);
         event.getRegistry().register(SCAR);
         event.getRegistry().register(TORCH);
+        event.getRegistry().register(PILE);
     }
 
     @SubscribeEvent
@@ -70,6 +72,7 @@ public final class Firstworks {
         event.getRegistry().register(new ItemBlock(COPPER_ORE).setRegistryName(COPPER_ORE.getRegistryName()));
         registerTool(event, "copper_knife", COPPER);
         registerTool(event, "resin_tap", ResinScar.TAP);
+        event.getRegistry().register(new ItemBlock(PILE).setRegistryName(PILE.getRegistryName()));
         event.getRegistry().register(new ItemBlock(TORCH).setRegistryName(TORCH.getRegistryName()));
         event.getRegistry().register(new ItemBlock(PLASTER).setRegistryName(PLASTER.getRegistryName()));
         for (String id : Materials.IDS) {
@@ -143,7 +146,7 @@ public final class Firstworks {
             registerModels(HeatStation.NAMES);
             for (String wood : Materials.WOODS) registerModels(new String[]{"stripped_" + wood + "_log"});
             registerModels(new String[]{"basket"});
-            registerModels(new String[]{"plaster_block", "standing_torch", "copper_ore", "copper_knife"});
+            registerModels(new String[]{"plaster_block", "standing_torch", "charcoal_pile", "copper_ore", "copper_knife"});
             registerModels(Materials.MODEL_IDS);
         }
 

@@ -417,6 +417,33 @@ final class FurnaceRecipes {{
 """)
 
 
+def generate_mounds(target, assets, resources, names, lang, legacy, modern):
+    names[("tile." if legacy else "block.") + "firstworks.charcoal_pile"] = lang["block.firstworks.charcoal_pile"]
+    state = read(ASSETS / "blockstates/charcoal_pile.json")
+    for variant in state["variants"].values():
+        name = variant["model"].split("/")[-1]
+        model = read(ASSETS / f"models/block/{name}.json")
+        if legacy:
+            variant["model"] = "firstworks:" + name
+            model["textures"] = {key: "minecraft:blocks/coal_block" for key in model["textures"]}
+        emit(assets / f"models/block/{name}.json", model)
+    emit(assets / "blockstates/charcoal_pile.json", state)
+    emit(assets / "models/item/charcoal_pile.json", read(ASSETS / "models/item/charcoal_pile.json"))
+    if legacy:
+        return
+    if modern:
+        emit(assets / "items/charcoal_pile.json", {"model": {"type": "minecraft:model", "model": "firstworks:item/charcoal_pile"}})
+    data = resources / "data/firstworks"
+    loot = read(RESOURCES / "data/firstworks/loot_table/blocks/charcoal_pile.json")
+    loot.pop("random_sequence", None)
+    emit(data / ("loot_table" if modern else "loot_tables") / "blocks/charcoal_pile.json", loot)
+    for name in ("charcoal_woods", "charcoal_sealants"):
+        tag = read(RESOURCES / f"data/firstworks/tags/block/{name}.json")
+        if target.endswith("1.16.5"):
+            tag["values"] = [v for v in tag["values"] if v not in ("minecraft:rooted_dirt", "minecraft:mud")]
+        emit(data / ("tags/block" if modern else "tags/blocks") / f"{name}.json", tag)
+
+
 def generate_copper(assets, resources, names, legacy):
     for item, texture in (("raw_copper", "cast_copper_billet"), ("copper_ingot", "annealed_copper_billet")):
         names["item.firstworks." + item] = item.replace("_", " ").title()
@@ -602,6 +629,7 @@ final class Materials {{
                  "result": {"item": "minecraft:planks", "data": index, "count": 4}})
     if not native_copper(target):
         generate_copper(assets, resources, names, legacy)
+    generate_mounds(target, assets, resources, names, lang, legacy, modern)
     generate_barrels(target, out, names, lang, recipes)
     generate_cooking(target, out, recipes)
     generate_stations(target, out, names, lang)

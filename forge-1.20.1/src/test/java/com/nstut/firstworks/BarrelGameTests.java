@@ -479,4 +479,49 @@ public final class BarrelGameTests {
         helper.assertTrue(knife.getDamageValue() == 1, "silk touch knife wear");
         helper.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void charcoal(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var level = helper.getLevel();
+        var logs = net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState();
+        var dirt = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+        for (int x = 0; x <= 3; x++) {
+            for (int z = 0; z <= 3; z++) {
+                for (int y = 0; y <= 2; y++) {
+                    boolean log = y == 1 && x >= 1 && x <= 2 && z >= 1 && z <= 2;
+                    helper.setBlock(new BlockPos(x, y, z), log ? logs : dirt);
+                }
+            }
+        }
+        helper.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.AIR);
+        var world = MoundData.view(level);
+        BlockPos origin = helper.absolutePos(pos);
+        var data = new CharcoalMounds();
+        var start = new CharcoalMounds.Pos(origin.getX(), origin.getY(), origin.getZ());
+        var opening = new CharcoalMounds.Pos(origin.getX(), origin.getY() + 1, origin.getZ());
+        helper.assertTrue(data.ignite(world, start, opening, 0) == CharcoalMounds.Probe.LIT, "mound shell");
+        helper.setBlock(pos.above(), dirt);
+        data.tick(world, 1);
+        data.tick(world, 6001);
+        BlockPos pile = null;
+        for (int x = 1; x <= 2; x++) {
+            for (int z = 1; z <= 2; z++) {
+                BlockPos candidate = new BlockPos(x, 1, z);
+                if (helper.getBlockState(candidate).getBlock() instanceof CharcoalPile) pile = candidate;
+                else helper.assertTrue(helper.getBlockState(candidate).isAir(), "unconsumed log");
+            }
+        }
+        helper.assertTrue(pile != null && helper.getBlockState(pile).getValue(CharcoalPile.AMOUNT) == 3, "charcoal yield");
+        helper.setBlock(pile.above(), net.minecraft.world.level.block.Blocks.AIR);
+        var player = helper.makeMockSurvivalPlayer();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHARCOAL, 2));
+        helper.useBlock(pile, player);
+        helper.useBlock(pile, player);
+        helper.assertTrue(helper.getBlockState(pile).getValue(CharcoalPile.AMOUNT) == 4
+                && player.getMainHandItem().getCount() == 1, "pile capacity");
+        level.destroyBlock(helper.absolutePos(pile), true, player);
+        helper.assertItemEntityCountIs(Items.CHARCOAL, pile, 2, 4);
+        helper.succeed();
+    }
 }

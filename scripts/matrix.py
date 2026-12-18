@@ -66,8 +66,15 @@ def check_jar(path, target, release, version):
                     "WeavingLoom", "WeavingLoomEntity", "LoomData", "LoomInventory",
                     "WorkshopRecipe", "WorkshopItems", "WorkshopCraft", "FleeceDrops", "WorkshopColors",
                     "BasketBlock", "BasketEntity", "Tannin", "BarkHarvest",
-                    "ResinScar", "StandingTorch", "ResinSupport", "HeatStation", "HeatStationEntity", "HeatInventory"):
+                    "ResinScar", "StandingTorch", "ResinSupport", "HeatStation", "HeatStationEntity", "HeatInventory",
+                    "MoundData", "CharcoalMounds", "CharcoalPile", "Ochre"):
             jar.getinfo(f"com/nstut/firstworks/{cls}.class")
+        piles = json.loads(jar.read(f"{assets}/blockstates/charcoal_pile.json"))["variants"]
+        for amount in range(1, 5):
+            model = piles[f"amount={amount}"]["model"]
+            if not model.endswith(f"charcoal_pile_{amount}"):
+                raise ValueError(model)
+            jar.getinfo(f"{assets}/models/block/charcoal_pile_{amount}.json")
         for station in (*STATIONS, *THERMAL, "plaster_block", "basket", "standing_torch"):
             for path in ("blockstates", "models/item", "models/block"):
                 json.loads(jar.read(f"{assets}/{path}/{station}.json"))
