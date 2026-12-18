@@ -92,4 +92,16 @@ public class LoomInventoryTest {
         assertEquals(0, slots.input.size);
         assertFalse(slots.started);
     }
+
+    @Test public void onlyOwnerCanReleaseAndASecondSampleCannotEarnAnotherStep() {
+        assertTrue(slots.insert(slots.create("minecraft:string", 4), true));
+        assertTrue(slots.guide(player, 1, .3, .55, .28));
+        slots.release(other);
+        assertFalse(slots.guide(other, 2, .3, .55, .28));
+        slots.release(player);
+        assertFalse(slots.guide(other, 2, .7, .55, .28));
+        assertTrue(slots.guide(other, 2, .3, .55, .28));
+        slots.release(other);
+        assertFalse(slots.guide(player, 2, .3, .55, .28));
+    }
 }

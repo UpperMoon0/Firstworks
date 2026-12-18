@@ -49,6 +49,7 @@ public final class Firstworks {
         blocks.register(bus);
         WorkshopBarrel.register(bus, items);
         bus.addListener(StationItems::register);
+        bus.addListener(HeldWork::register);
         HeatStation.register(bus, items);
         ManualStation.register(bus, items);
         WeavingLoom.register(bus, items);

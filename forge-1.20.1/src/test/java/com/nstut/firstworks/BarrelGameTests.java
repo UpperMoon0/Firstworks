@@ -756,4 +756,30 @@ public final class BarrelGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void heldWork(GameTestHelper helper) {
+        var pos = new BlockPos(1, 1, 1);
+        var player = helper.makeMockSurvivalPlayer();
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("mortar_and_pestle")));
+        var at = helper.absolutePos(pos);
+        var mortar = (ManualStationEntity) helper.getLevel().getBlockEntity(at);
+        mortar.slots.input = new ItemStack(Items.BONE);
+        mortar.slots.progress = 2;
+        var sample = new HeldWork(at, true);
+        player.setPos(at.getX() + .75, at.getY() + 12, at.getZ() + .5);
+        player.setXRot(90);
+        sample.apply(player);
+        helper.assertTrue(mortar.slots.progress == 2, "distant operation");
+        player.setPos(at.getX() + .75, at.getY() + .5, at.getZ() + .5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        sample.apply(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        new HeldWork(at, false).apply(player);
+        helper.assertTrue(mortar.slots.progress == 2, "occupied hand or release progressed");
+        sample.apply(player);
+        sample.apply(player);
+        helper.assertTrue(mortar.slots.progress == 3, "held sample should earn one tick");
+        helper.succeed();
+    }
 }

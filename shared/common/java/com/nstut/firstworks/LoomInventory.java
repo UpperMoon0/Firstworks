@@ -74,6 +74,10 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
         return true;
     }
 
+    void release(UUID player) {
+        if (player.equals(operator)) operator = null;
+    }
+
     boolean tick() {
         if (packing == 0) return false;
         if (--packing == 0 && ready() && ++passes >= recipe(id(input)).work) {

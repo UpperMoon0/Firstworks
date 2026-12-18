@@ -41,6 +41,7 @@ public final class BarrelGameTests {
             registry.register(id("manual_stations"), BarrelGameTests::stations);
             registry.register(id("tool_materials"), BarrelGameTests::tools);
             registry.register(id("clay_bucket"), BarrelGameTests::clayBucket);
+            registry.register(id("held_work"), BarrelGameTests::heldWork);
             registry.register(id("station_automation"), BarrelGameTests::stationAutomation);
             registry.register(id("automation"), BarrelGameTests::automation);
             registry.register(id("quench"), BarrelGameTests::quench);
@@ -55,7 +56,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "held_work", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -802,6 +803,31 @@ public final class BarrelGameTests {
             }
             helper.assertTrue(top.getAmountAsLong(0) == 4, "quern commit");
         }
+        helper.succeed();
+    }
+
+    private static void heldWork(GameTestHelper helper) {
+        var pos = new BlockPos(1, 1, 1);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("mortar_and_pestle")));
+        var at = helper.absolutePos(pos);
+        var mortar = (ManualStationEntity) helper.getLevel().getBlockEntity(at);
+        mortar.slots.input = new ItemStack(Items.BONE);
+        mortar.slots.progress = 2;
+        var sample = new HeldWork(at, true);
+        player.setPos(at.getX() + .75, at.getY() + 12, at.getZ() + .5);
+        player.setXRot(90);
+        sample.apply(player);
+        helper.assertTrue(mortar.slots.progress == 2, "distant operation");
+        player.setPos(at.getX() + .75, at.getY() + .5, at.getZ() + .5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        sample.apply(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        new HeldWork(at, false).apply(player);
+        helper.assertTrue(mortar.slots.progress == 2, "occupied hand or release progressed");
+        sample.apply(player);
+        sample.apply(player);
+        helper.assertTrue(mortar.slots.progress == 3, "held sample should earn one tick");
         helper.succeed();
     }
 }

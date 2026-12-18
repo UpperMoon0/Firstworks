@@ -32,6 +32,7 @@ public final class Firstworks {
 
     @Mod.EventHandler
     public void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent event) {
+        HeldWork.register();
         LegacyProcesses.active = new LegacyProcesses(new java.io.File(event.getModConfigurationDirectory(), "firstworks/processing"));
     }
 

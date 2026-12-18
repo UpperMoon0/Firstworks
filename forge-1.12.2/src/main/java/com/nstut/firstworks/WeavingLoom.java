@@ -70,20 +70,10 @@ public final class WeavingLoom extends BlockContainer {
         if (!world.isRemote) {
             WeavingLoomEntity loom = (WeavingLoomEntity) world.getTileEntity(pos);
             if (!loom.transfer(player, player.getHeldItem(hand)) && player.isAllowEdit() && player.isEntityAlive() && !player.isSpectator() && hand == EnumHand.MAIN_HAND) {
-                RayTraceResult ray = player.rayTrace(player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue(), 1);
-                if (ray == null || ray.typeOfHit != RayTraceResult.Type.BLOCK || !pos.equals(ray.getBlockPos())) return true;
-                double x = ray.hitVec.x - pos.getX();
-                double y = ray.hitVec.y - pos.getY();
-                double z = ray.hitVec.z - pos.getZ();
-                EnumFacing facing = state.getValue(FACING);
-                double across = facing == EnumFacing.EAST ? z : facing == EnumFacing.WEST ? 1 - z
-                        : facing == EnumFacing.SOUTH ? 1 - x : x;
-                double depth = facing == EnumFacing.EAST ? 1 - x : facing == EnumFacing.WEST ? x
-                        : facing == EnumFacing.SOUTH ? 1 - z : z;
-                loom.guide(player, world.getTotalWorldTime(), across, y, depth);
+                sample(world, pos, state, player, loom);
+            } else {
+                updateShuttle(world, pos, state, loom);
             }
-            int step = Math.round(loom.slots.shuttle * 3);
-            if (step != state.getValue(SHUTTLE)) world.setBlockState(pos, state.withProperty(SHUTTLE, step), 3);
         }
         return true;
     }
@@ -105,5 +95,25 @@ public final class WeavingLoom extends BlockContainer {
     @Override public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return state.getValue(FACING).getAxis() == EnumFacing.Axis.X
                 ? new AxisAlignedBB(.27, 0, 0, .73, 1, 1) : new AxisAlignedBB(0, 0, .27, 1, 1, .73);
+    }
+
+    static void sample(World world, BlockPos pos, IBlockState state, EntityPlayer player, WeavingLoomEntity loom) {
+        RayTraceResult ray = player.rayTrace(player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue(), 1);
+        if (ray == null || ray.typeOfHit != RayTraceResult.Type.BLOCK || !pos.equals(ray.getBlockPos())) return;
+        double x = ray.hitVec.x - pos.getX();
+        double y = ray.hitVec.y - pos.getY();
+        double z = ray.hitVec.z - pos.getZ();
+        EnumFacing facing = state.getValue(FACING);
+        double across = facing == EnumFacing.EAST ? z : facing == EnumFacing.WEST ? 1 - z
+                : facing == EnumFacing.SOUTH ? 1 - x : x;
+        double depth = facing == EnumFacing.EAST ? 1 - x : facing == EnumFacing.WEST ? x
+                : facing == EnumFacing.SOUTH ? 1 - z : z;
+        loom.guide(player, world.getTotalWorldTime(), across, y, depth);
+        updateShuttle(world, pos, state, loom);
+    }
+
+    private static void updateShuttle(World world, BlockPos pos, IBlockState state, WeavingLoomEntity loom) {
+        int step = Math.round(loom.slots.shuttle * 3);
+        if (step != state.getValue(SHUTTLE)) world.setBlockState(pos, state.withProperty(SHUTTLE, step), 3);
     }
 }

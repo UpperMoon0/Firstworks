@@ -77,21 +77,10 @@ final class WeavingLoom extends BaseEntityBlock {
         if (!level.isClientSide()) {
             WeavingLoomEntity loom = (WeavingLoomEntity) level.getBlockEntity(pos);
             if (!loom.transfer(player, player.getItemInHand(hand)) && player.mayBuild() && player.isAlive() && !player.isSpectator() && hand == InteractionHand.MAIN_HAND) {
-                HitResult ray = player.pick(player.getBlockReach(), 1, false);
-                if (ray.getType() != HitResult.Type.BLOCK || !pos.equals(((BlockHitResult) ray).getBlockPos()))
-                    return InteractionResult.SUCCESS;
-                double x = ray.getLocation().x - pos.getX();
-                double y = ray.getLocation().y - pos.getY();
-                double z = ray.getLocation().z - pos.getZ();
-                Direction facing = state.getValue(FACING);
-                double across = facing == Direction.EAST ? z : facing == Direction.WEST ? 1 - z
-                        : facing == Direction.SOUTH ? 1 - x : x;
-                double depth = facing == Direction.EAST ? 1 - x : facing == Direction.WEST ? x
-                        : facing == Direction.SOUTH ? 1 - z : z;
-                loom.guide(player, level.getGameTime(), across, y, depth);
+                sample(level, pos, state, player, loom);
+            } else {
+                updateShuttle(level, pos, state, loom);
             }
-            int step = Math.round(loom.slots.shuttle * 8);
-            if (step != state.getValue(SHUTTLE)) level.setBlock(pos, state.setValue(SHUTTLE, step), 3);
         }
         return InteractionResult.SUCCESS;
     }
@@ -154,5 +143,26 @@ final class WeavingLoom extends BaseEntityBlock {
 
     @Override public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return FRAMES[turns(state)];
+    }
+
+    static void sample(Level level, BlockPos pos, BlockState state, Player player, WeavingLoomEntity loom) {
+        HitResult ray = player.pick(player.getBlockReach(), 1, false);
+        if (ray.getType() != HitResult.Type.BLOCK || !pos.equals(((BlockHitResult) ray).getBlockPos()))
+            return;
+        double x = ray.getLocation().x - pos.getX();
+        double y = ray.getLocation().y - pos.getY();
+        double z = ray.getLocation().z - pos.getZ();
+        Direction facing = state.getValue(FACING);
+        double across = facing == Direction.EAST ? z : facing == Direction.WEST ? 1 - z
+                : facing == Direction.SOUTH ? 1 - x : x;
+        double depth = facing == Direction.EAST ? 1 - x : facing == Direction.WEST ? x
+                : facing == Direction.SOUTH ? 1 - z : z;
+        loom.guide(player, level.getGameTime(), across, y, depth);
+        updateShuttle(level, pos, state, loom);
+    }
+
+    private static void updateShuttle(Level level, BlockPos pos, BlockState state, WeavingLoomEntity loom) {
+        int step = Math.round(loom.slots.shuttle * 8);
+        if (step != state.getValue(SHUTTLE)) level.setBlock(pos, state.setValue(SHUTTLE, step), 3);
     }
 }
