@@ -70,8 +70,20 @@ public class LegacyManualTest {
         assertSame(Items.BAKED_POTATO, restored.advance(3, true).getItem());
         assertTrue(restored.advance(3, true).isEmpty());
         assertSame(Items.POTATO, restored.slots.get(0).getItem());
-        assertEquals(400, CampfireData.duration("firstworks:unfired_clay_brick"));
-        assertEquals("minecraft:brick", CampfireData.result("firstworks:unfired_clay_brick"));
+    }
+
+    @Test public void campfireReadsIndexedClayAndOptionalMineralRecipes() {
+        net.minecraft.item.Item clay = new net.minecraft.item.Item().setRegistryName("firstworks", "unfired_clay_brick");
+        net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.register(clay);
+        LegacyCooking recipe = LegacyCooking.campfire(new ItemStack(clay));
+        assertEquals(400, recipe.duration);
+        assertSame(Items.BRICK, recipe.result().getItem());
+        assertNull(LegacyCooking.campfire(new ItemStack(Items.QUARTZ)));
+        net.minecraftforge.oredict.OreDictionary.registerOre("firstworksLimeMineral", Items.QUARTZ);
+        LegacyCooking mineral = LegacyCooking.campfire(new ItemStack(Items.QUARTZ));
+        assertEquals(540, mineral.duration);
+        assertEquals(2, mineral.count);
+        assertEquals("firstworks:lime", mineral.output);
     }
 
     @Test public void mortarRestoresProgressAndUsesLegacyMetadata() {

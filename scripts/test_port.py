@@ -153,7 +153,7 @@ class PortTest(unittest.TestCase):
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
             cooking = 0 if target == "forge-1.12.2" else 27
-            self.assertEqual(len(recipes), (68 if target == "forge-1.12.2" else 92) + 2 * len(metal) + 2 * len(port.woods_for(target)) + cooking, target)
+            self.assertEqual(len(recipes), (74 if target == "forge-1.12.2" else 92) + 2 * len(metal) + 2 * len(port.woods_for(target)) + cooking, target)
             for name in (*tools, *metal, "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
@@ -194,9 +194,15 @@ class PortTest(unittest.TestCase):
             self.assertEqual(masonry["result"]["id" if modern else "item"],
                              "minecraft:brick_block" if legacy else "minecraft:bricks")
             if legacy:
-                calls = (root.parent / "java/com/nstut/firstworks/FurnaceRecipes.java").read_text()
-                self.assertEqual(calls.count('smelt("'), 10)
-                self.assertIn('smelt("firstworks:unfired_clay_bucket", "firstworks:clay_bucket", 1, 0.1F)', calls)
+                cooking = root / "assets/firstworks/cooking"
+                index = port.read(cooking / "index.json")
+                self.assertEqual(len(index), 26)
+                for name in index:
+                    legacy_recipe = port.read(cooking / f"{name}.json")
+                    source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
+                    for field in ("result", "type", "cookingtime", "experience"):
+                        self.assertEqual(legacy_recipe[field], source[field])
+                self.assertEqual(port.read(cooking / "smelt_lime.json")["ingredient"], {"ore": "firstworksLimeMineral"})
                 self.assertEqual(port.read(folder / "red_dye_from_ochre.json")["result"]["data"], 1)
                 continue
             for name in ("fire_clay_bucket", "fire_clay_bucket_from_smelting", "smelt_lime_from_large_shell",

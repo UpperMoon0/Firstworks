@@ -98,7 +98,14 @@ def check_jar(path, target, release, version):
         for name in EXTRA_CRAFTS:
             json.loads(jar.read(f"{directory}/{name}.json"))
         if old:
-            for cls in ("FurnaceRecipes", "Campfire", "CampfireEntity", "CampfireData"):
+            for folder in ("processing", "cooking"):
+                base = f"{assets}/{folder}"
+                index = json.loads(jar.read(f"{base}/index.json"))
+                if len(index) != 26 or len(set(index)) != len(index):
+                    raise ValueError(f"Invalid Firstworks {folder} index")
+                for name in index:
+                    json.loads(jar.read(f"{base}/{name}.json"))
+            for cls in ("LegacyCooking", "LegacyProcesses", "WorkshopRecipe$Factory", "Campfire", "CampfireEntity", "CampfireData"):
                 jar.getinfo(f"com/nstut/firstworks/{cls}.class")
             jar.getinfo(f"{directory}/progression/furnace.json")
         else:
@@ -134,14 +141,19 @@ def missing_resources(path, target):
     with ZipFile(path) as jar:
         names = set(jar.namelist())
         # 1.12.2 reserves recipes/ for crafting. Check the index used by LegacyProcesses.
-        index = "assets/firstworks/processing/index.json"
-        processes = set(json.loads(jar.read(index))) if target == "forge-1.12.2" and index in names else set()
+        processes = set()
+        if target == "forge-1.12.2":
+            for folder in ("processing", "cooking"):
+                base = f"assets/firstworks/{folder}"
+                if f"{base}/index.json" in names:
+                    for entry in json.loads(jar.read(f"{base}/index.json")):
+                        if f"{base}/{entry}.json" in names:
+                            processes.add(entry)
         for source, destination in folders.items():
             root = ROOT / "src/main/resources" / source
             for file in sorted(root.rglob("*.json")):
                 name = file.relative_to(root).as_posix()
-                if (source == "data/firstworks/recipe" and file.stem in processes
-                        and f"assets/firstworks/processing/{name}" in names):
+                if source == "data/firstworks/recipe" and file.stem in processes:
                     continue
                 if f"{destination}/{name}" not in names:
                     yield f"{source}/{name}"

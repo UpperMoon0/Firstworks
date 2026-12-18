@@ -385,17 +385,6 @@ def generate_campfire(out, assets, recipes, names):
     cooking = {"minecraft:" + name: ("minecraft:cooked_" + name, 600)
                for name in ("beef", "chicken", "mutton", "porkchop", "rabbit", "fish")}
     cooking["minecraft:potato"] = ("minecraft:baked_potato", 600)
-    for path in sorted((RESOURCES / "data/firstworks/recipe").glob("*.json")):
-        spec = read(path)
-        if spec["type"] != "minecraft:campfire_cooking":
-            continue
-        ingredient = spec["ingredient"]
-        if ingredient.get("tag", "").startswith("firstworks:lime_sources/"):
-            continue
-        item = "firstworks:dough" if ingredient.get("tag") == "c:doughs/wheat" else ingredient["item"]
-        if spec["result"].get("count", 1) != 1:
-            raise ValueError("Check legacy campfire yield")
-        cooking[item] = (spec["result"]["id"], spec["cookingtime"])
     durations = "\n".join(f'            case "{item}": return {ticks};' for item, (_, ticks) in cooking.items())
     results = "\n".join(f'            case "{item}": return "{output}";' for item, (output, _) in cooking.items())
     write(out / "java/com/nstut/firstworks/CampfireData.java", f"""package com.nstut.firstworks;
@@ -421,12 +410,29 @@ final class CampfireData {{
 def generate_cooking(target, out, recipes):
     legacy = target.endswith("1.12.2")
     modern = "neoforge-26." in target
-    furnace = []
+    if legacy:
+        folder = out / "resources/assets/firstworks/cooking"
+        index = []
+        for path in sorted((RESOURCES / "data/firstworks/recipe").glob("*.json")):
+            source = read(path)
+            if source["type"] not in ("minecraft:smelting", "minecraft:campfire_cooking"):
+                continue
+            tag = source["ingredient"].get("tag")
+            if tag == "c:doughs/wheat":
+                source["ingredient"] = {"item": "firstworks:dough"}
+            elif tag:
+                ore = {"firstworks:lime_sources/mineral": "firstworksLimeMineral",
+                       "firstworks:lime_sources/large_shell": "firstworksLargeShell",
+                       "firstworks:lime_sources/small_shell": "firstworksSmallShell"}[tag]
+                source["ingredient"] = {"ore": ore}
+                source.pop("neoforge:conditions", None)
+            index.append(path.stem)
+            emit(folder / path.name, source)
+        emit(folder / "index.json", index)
+        return
     for path in sorted((RESOURCES / "data/firstworks/recipe").glob("*.json")):
         source = read(path)
         if source["type"] not in ("minecraft:smelting", "minecraft:smoking", "minecraft:campfire_cooking"):
-            continue
-        if legacy and source["type"] != "minecraft:smelting":
             continue
         ingredient = source["ingredient"]
         if "tag" in ingredient:
@@ -435,8 +441,6 @@ def generate_cooking(target, out, recipes):
                 item = "firstworks:dough"
             elif tag.startswith("firstworks:lime_sources/"):
                 values = read(RESOURCES / ("data/firstworks/tags/item/" + tag.split(":")[1] + ".json"))["values"]
-                if legacy:
-                    continue
                 if target.endswith("1.16.5") and "minecraft:calcite" in values:
                     values = []
                     source["neoforge:conditions"] = [{"type": "neoforge:not",
@@ -454,34 +458,11 @@ def generate_cooking(target, out, recipes):
         else:
             item = ingredient["item"]
         result = source["result"]
-        if legacy:
-            furnace.append(f'        smelt("{item}", "{result["id"]}", {result.get("count", 1)}, {source["experience"]}F);')
-            continue
         source["ingredient"] = item if modern else ({"tag": item[1:]} if item.startswith("#") else {"item": item})
         if not modern:
             result["item"] = result.pop("id")
         source.pop("category", None)
         emit(recipes / path.name, source)
-    if legacy:
-        calls = "\n".join(furnace)
-        write(out / "java/com/nstut/firstworks/FurnaceRecipes.java", f"""package com.nstut.firstworks;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
-import net.minecraftforge.fml.common.registry.GameRegistry;
-
-final class FurnaceRecipes {{
-    static void register() {{
-{calls}
-    }}
-
-    private static void smelt(String input, String output, int count, float experience) {{
-        GameRegistry.addSmelting(ForgeRegistries.ITEMS.getValue(new ResourceLocation(input)),
-                new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(output)), count), experience);
-    }}
-}}
-""")
 
 
 def generate_progression(target, out, resources, modern):
@@ -808,11 +789,15 @@ final class Materials {{
              {"variants": {"": {"model": "minecraft:block/water"}}})
     recipes = assets / "recipes" if legacy else resources / "data/firstworks" / (
         "recipe" if modern else "recipes")
-    if not legacy:
-        emit(recipes / "dough_from_water_bottle.json", {"type": "firstworks:bottled_water_dough"})
-        for name in ("wool_block", "fleece_dyeing", "textile_bed", "scraped_hide"):
-            emit(recipes / f"{name}.json", read(RESOURCES / f"data/firstworks/recipe/{name}.json"))
+    special = {"dough_from_water_bottle": {"type": "firstworks:bottled_water_dough"}}
+    for name in ("wool_block", "fleece_dyeing", "textile_bed", "scraped_hide"):
+        special[name] = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
+    for name, spec in special.items():
+        emit(recipes / f"{name}.json", spec)
     if legacy:
+        emit(recipes / "_factories.json", {"recipes": {
+            spec["type"].split(":")[1]: "com.nstut.firstworks.WorkshopRecipe$Factory"
+            for spec in special.values()}})
         for index, wood in enumerate(woods_for(target)):
             block = f"stripped_{wood}_log"
             names[f"tile.firstworks.{block}"] = "Stripped " + wood.replace("_", " ").title() + " Log"

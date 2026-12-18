@@ -21,8 +21,14 @@ public final class WorkshopRecipe extends IForgeRegistryEntry.Impl<IRecipe> impl
                 registry.remove(new net.minecraft.util.ResourceLocation("minecraft", name));
         }
         for (String name : Progression.REMOVE) registry.remove(new net.minecraft.util.ResourceLocation("minecraft", name));
-        for (WorkshopCraft kind : WorkshopCraft.values()) {
-            event.getRegistry().register(new WorkshopRecipe(kind).setRegistryName("firstworks", kind.recipeId()));
+    }
+
+    public static final class Factory implements net.minecraftforge.common.crafting.IRecipeFactory {
+        @Override public IRecipe parse(net.minecraftforge.common.crafting.JsonContext context, com.google.gson.JsonObject json) {
+            String type = context.appendModId(json.get("type").getAsString());
+            for (WorkshopCraft kind : WorkshopCraft.values())
+                if (type.equals("firstworks:" + kind.id)) return new WorkshopRecipe(kind);
+            throw new com.google.gson.JsonParseException("Unknown Firstworks crafting type " + type);
         }
     }
 

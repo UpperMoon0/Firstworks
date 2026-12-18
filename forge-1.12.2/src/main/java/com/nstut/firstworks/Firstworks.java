@@ -45,7 +45,11 @@ public final class Firstworks {
                 entry.getKey().getItem() == net.minecraft.init.Items.CLAY_BALL
                         && entry.getValue().getItem() == net.minecraft.init.Items.BRICK);
         LegacyProcesses.active.validateOutputs();
-        FurnaceRecipes.register();
+    }
+
+    @Mod.EventHandler
+    public void postInit(net.minecraftforge.fml.common.event.FMLPostInitializationEvent event) {
+        LegacyCooking.registerSmelting();
     }
 
     private static final Item PLANT = new Item();

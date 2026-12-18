@@ -17,7 +17,8 @@ public final class CampfireEntity extends TileEntity implements ITickable {
     private static int duration(ItemStack stack) {
         if (stack.isEmpty()) return 0;
         if (stack.getItem() == Items.FISH && stack.getMetadata() > 1) return 0;
-        return CampfireData.duration(WorkshopItems.INSTANCE.id(stack));
+        LegacyCooking recipe = LegacyCooking.campfire(stack);
+        return recipe != null ? recipe.duration : CampfireData.duration(WorkshopItems.INSTANCE.id(stack));
     }
 
     boolean insert(ItemStack held, boolean creative) {
@@ -45,6 +46,8 @@ public final class CampfireEntity extends TileEntity implements ITickable {
         if (++progress[slot] < duration(input)) return ItemStack.EMPTY;
         slots.set(slot, ItemStack.EMPTY);
         progress[slot] = 0;
+        LegacyCooking recipe = LegacyCooking.campfire(input);
+        if (recipe != null) return recipe.result();
         String result = CampfireData.result(WorkshopItems.INSTANCE.id(input));
         if (result == null) return input;
         if (input.getItem() == Items.FISH) return new ItemStack(Items.COOKED_FISH, 1, input.getMetadata());
