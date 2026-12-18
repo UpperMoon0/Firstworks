@@ -1,5 +1,7 @@
 # Firstworks
 
+**Requirements for the full mod** — Minecraft 1.21.1, Java 21, NeoForge 21.1.238 or later for 1.21.1 and Patchouli 1.21.1-93 or later on both client and server. Combine a Book with Plant Fibre to craft the Firstworks Field Guide.
+
 Firstworks brings primitive, hands-on processing into the world through Barrels, hand tools, Looms, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Crucible Furnaces, Querns, and Charcoal Mounds. Load materials directly into each workstation and watch the work take shape without a machine screen or instant conversion.
 
 Its early-survival chains cover fibre and cloth, leatherworking, resin and tool bindings, masonry, refractory ceramics, primitive copperworking, lime/plaster construction, grain milling, and charcoal production. The systems are data-driven and deliberately reusable by modpacks.
@@ -90,8 +92,8 @@ Firstworks can stand alone as a tactile early-game overhaul or serve as the prim
 
 Optional integrations make the systems readable without replacing their in-world character:
 
-- **Jade** shows live status for Barrels, Looms, Brick Molds, Mortar & Pestle, Querns, Charcoal Mounds/Piles, Pottery Wheels, Stone Anvils, Crucible Furnaces, and Bellows airflow.
-- **JEI** adds categories for Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, Workshop Processing, and Charcoal Mound information. Workshop views include station catalysts, Bellows requirements, and pack-added Crucible fuels.
+- **Jade** shows live status for Barrels, Looms, Brick Molds, Mortar & Pestle, Querns, Charcoal Mounds/Piles, Pottery Wheels, Stone Anvils, Kilns, Crucible Furnaces, and Bellows airflow.
+- **JEI** adds categories for Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, Workshop Processing, Kiln Heating, Cooling Treatment, and Charcoal Mound information. Workshop views include station catalysts, Bellows requirements, and pack-added Crucible fuels.
 - **KubeJS** supports custom recipes, wood registration, and start/completion lifecycle events, including cancellable workshop starts.
 
 For the full recipe schemas, public tags, configuration options, automation contract, and KubeJS examples, see the [Packmaker Guide](https://github.com/UpperMoon0/Firstworks/blob/main/docs/PACKMAKERS.md).
@@ -100,4 +102,4 @@ For the full recipe schemas, public tags, configuration options, automation cont
 
 Firstworks is inspired by [TerraFirmaCraft](https://www.curseforge.com/minecraft/mc-mods/terrafirmacraft) and its hands-on approach to believable survival progression.
 
-Available for **Minecraft 1.21.1 on NeoForge**.
+This description covers the full NeoForge 1.21.1 mod. Experimental builds in the source repository have a limited feature set. Keep them separate from existing worlds.

@@ -1,6 +1,8 @@
 # Firstworks — Packmaker & Datapack Developer Guide
 
-This document is the authoritative technical reference for modpack developers and datapack authors configuring, scripting, or extending Firstworks (NeoForge 1.21.1).
+This guide covers **Firstworks 0.0.18 for NeoForge 1.21.1**. See the [experimental ports](MULTIVERSION.md#testing-the-experimental-ports) for their smaller recipe set. Their jars omit the configuration, custom recipe serializers, tags and integrations described here.
+
+The full jar requires NeoForge 21.1.238+ and Patchouli 1.21.1-93+ on both sides. Its optional dependencies are KubeJS 2101.7.2+ and Jade 15.10.5+ on both sides, and JEI 19.43.0+ on clients. Use builds for Minecraft 1.21.1.
 
 ---
 
@@ -9,6 +11,8 @@ This document is the authoritative technical reference for modpack developers an
 2. [Public Tags Reference](#2-public-tags-reference)
 3. [Animal Material Profiles](#3-animal-material-profiles)
 4. [Datapack Recipe Types & JSON Schemas](#4-datapack-recipe-types--json-schemas)
+   - [Special crafting recipes](#special-crafting-recipes)
+   - [Workshop API and copper progression](STONE_COPPER_WORKSHOP.md)
 5. [KubeJS Integration](#5-kubejs-integration)
    - [Custom Wood Type Registration](#custom-wood-type-registration)
    - [Custom Recipe Registration via KubeJS](#kubejs-recipe-registration)
@@ -23,6 +27,13 @@ This document is the authoritative technical reference for modpack developers an
 13. [Migration Notes (0.0.13 → 0.0.14)](#13-migration-notes-0013--0014)
 14. [Workstation interactions](#0015-workstation-interactions)
 15. [Ochre harvesting and container compatibility](#ochre-harvesting-and-container-compatibility)
+16. [Cooling and hot handling](#cooling-and-hot-handling-0017)
+    - [Cooling medium profiles](#cooling-medium-profiles)
+    - [Cooling treatment recipes](#cooling-treatment-recipes)
+17. [Primitive progression and integration](#primitive-progression-and-integration)
+    - [Carbonate inputs](#carbonate-inputs)
+    - [Moving equipment and client settings](#moving-equipment-and-client-settings)
+18. [Upgrading to 0.0.18](#upgrading-to-0018)
 
 ---
 
@@ -60,6 +71,27 @@ Starting in **0.0.11**, Firstworks registers all gameplay options as a **`SERVER
 | `charcoalBreachedYield` | Double | `0.25` | `0.0 – 1.0` | Charcoal multiplier if mound is breached during carbonization (default: 25% yield). |
 | `plantFibreHandChance` | Double | `0.30` | `0.0 – 1.0` | Chance to gather Plant Fibre with an empty hand or non-knife tool (default: 30%). |
 | `quernManualWorkPerCrank` | Integer | `5` | `1 – 100` | Work progress added per manual empty-hand crank of the Quern. |
+| `defaultMaxHeatCelsius` | Integer | `1000` | 21–5000 | Maximum °C for heatable items without an override. |
+| `itemMaxHeatCelsius` | String list | [Five overrides](#unified-temperature-configuration) | `namespace:item=degrees` | Last matching entry wins. An empty list clears the overrides. |
+| `crucibleBaseTemperature` | Integer | `800` | 21–5000 | Unassisted ceiling in °C. |
+| `crucibleBoostTemperature` | Integer | `1150` | 21–5000 | Assisted ceiling in °C, at least the base. |
+| `crucibleHeatingRate` | Double | `1` | 0.01–100 | Degrees Celsius gained per burning tick below the ceiling. |
+| `stationCoolingRate` | Double | `0.25` | 0.01–100 | Degrees Celsius lost per idle crucible tick. |
+| `kilnHeatingTicks` | Integer | `600` | 20–72000 | Ticks from ambient to maximum for one item. |
+| `bellowsHoldTicks` | Integer | `600` | 1–1200 | Full boost duration. |
+| `bellowsDecayTicks` | Integer | `300` | 1–1200 | Time for the ceiling to return to base. |
+| `bellowsCooldownTicks` | Integer | `20` | 1–1200 | Minimum interval between blows on the same furnace. |
+| `bellowsFoodCost` | Integer | `1` | 1–20 | Food points per successful survival blow. |
+
+### Client options
+
+Edit `config/firstworks-client.toml` on each client.
+
+| Key | Default | Effect |
+| --- | --- | --- |
+| `loomInputAssistance` | `false` | Hold Use without moving the aim across the shuttle. |
+| `heatTemperatureUnit` | `CELSIUS` | Also accepts `FAHRENHEIT` and `KELVIN`. Only the display changes. |
+| `discoverModdedBark` | `true` | Discover modded wood textures for bark. Reload resources after changing it. |
 
 ---
 
@@ -85,6 +117,13 @@ Firstworks exposes data-driven tags for extensible pack integration. Below are t
 | `#firstworks:tree_bark` | `firstworks:tree_bark` | Stripped bark items used for brewing tannin solution in barrels. |
 | `#firstworks:barrels` | All barrel item variants | Item classification for barrel workstations. |
 | `#firstworks:looms` | All loom item variants | Item classification for loom workstations. |
+| `#firstworks:wooden_looms` | The eleven bundled loom items | Separate item tag with the same shipped members as `#firstworks:looms`. |
+| `#firstworks:heat_protection` | `firstworks:primitive_tongs` | Offhand protection or tagged armor for [hot handling](#cooling-and-hot-handling-0017). |
+| `#firstworks:heatable_items` | Both copper billets and `minecraft:copper_ingot` | Additional items eligible for heating. |
+| `#firstworks:lime_sources/mineral` | `minecraft:calcite` | Mineral lime source. |
+| `#firstworks:lime_sources/large_shell` | `minecraft:nautilus_shell` | Large shell lime source. |
+| `#firstworks:lime_sources/small_shell` | Empty | Add small shells for [lime production](#carbonate-inputs). |
+| `#firstworks:lime_sources/eggs` | `minecraft:egg`, optional `minecraft:blue_egg` and `minecraft:brown_egg` | Mortar ingredients for crushed eggshells. |
 
 ### Common NeoForge Tags (`data/c/tags/item/`)
 
@@ -96,7 +135,10 @@ Firstworks participates in the `c` (Common Tags) interoperability namespace so c
 | `#c:flours/wheat` | `firstworks:flour` | Wheat flour accepted by dough recipes and the runtime Cake progression rewrite. |
 | `#c:doughs` | `firstworks:dough` | Any raw dough accepted by dough consumers. |
 | `#c:doughs/wheat` | `firstworks:dough` | Wheat dough accepted by Firstworks bread cooking recipes and the runtime Bread/Cookie progression rewrites. |
-| `#c:strings` | `minecraft:string`, `firstworks:twine` | String-compatible materials accepted by the Basket, Rope, and Cloth recipes. Add compatible third-party string materials here. |
+| `#c:cloths` | `firstworks:cloth` | Cloth classification. |
+| `#c:fibers` | `firstworks:plant_fibre`, `firstworks:retted_fibre` | Fibre classification. |
+| `#c:ropes` | `firstworks:crude_cordage`, `firstworks:rope` | Cordage classification. |
+| `#c:strings` | Firstworks adds `firstworks:twine` alongside vanilla string from NeoForge. | String-compatible materials accepted by the Basket, Rope, and Cloth recipes. Add compatible third-party string materials here. |
 
 **Intended rule:** third-party mods and datapacks that add their own flour or wheat dough should add those items to these common tags rather than hardcoding `firstworks:flour` / `firstworks:dough` into replacement recipes. Firstworks recipes and enabled runtime rewrites match by tag, so tagged foreign items work automatically (e.g. a rice flour mod adds its item to `#c:flours`, a modpack reroutes a mod's wheat dough through `#c:doughs/wheat` to bake with Firstworks bread recipes).
 
@@ -194,7 +236,7 @@ Use thread on the loom to load up to one stack in a single action. Empty-hand he
 
 ### 3. Hand Spinning (`firstworks:spinning`)
 Held in main hand with Hand Spindle and input in offhand.
-`data/example/recipe/spin_twine.json`:
+The bundled `firstworks:spin_twine` uses two Retted Fibre for two Twine in 32 ticks. To change its duration to 40 ticks, override `data/firstworks/recipe/spin_twine.json` in a higher-priority datapack. A different namespace would add a competing recipe.
 ```json
 {
   "type": "firstworks:spinning",
@@ -294,8 +336,26 @@ Stone/Copper workshop stations use one shared recipe type with a station selecto
 | `result` | Item Stack | *(required)* | Output produced on completion. |
 | `work` | Int `1–72000` | `20` | Manual actions for manual stations or ticks for the Crucible Furnace. |
 | `priority` | Int | `0` | Explicit overlap priority. Highest value wins; ties then use larger `input_count`, catalyst-specific over catalyst-free, then recipe id. |
+| `required_temperature` | Int `0–5000` | `1085` | Crucible processing threshold in °C. |
+| `result_heat` | String | `station` | Use capped station heat on eligible crucible results or `none` to preserve the result stack’s own state. |
+| `forge` | Object | Omitted | Stone Anvil only. [Ordered actions](#stone-anvil-ordered-forging-and-workability) determine the work count when present. |
 
-This same contract is enforced by the KubeJS recipe schema, including the upper bounds above. `priority` should be preferred for intentional overrides instead of relying on lexicographical recipe-id naming.
+Use `catalyst_count: 1` for the Crucible Furnace because only one catalyst fits. KubeJS supports `.requiredTemperature(value)`. Use `event.custom` for `result_heat` or `forge`, which the bundled builder schema omits.
+
+### 8. Cooling treatments (`firstworks:cooling_treatment`)
+
+The [treatment schema and example](#cooling-treatment-recipes) describe temperature thresholds, medium selection and output changes. [Cooling profiles](#cooling-medium-profiles) are separate datapack resources.
+
+### Special crafting recipes
+
+These four serializers use the crafting grid. The bundled JSON contains only a `type` field. The Java implementation determines the inputs and result. To change those rules, replace the recipe ID with a suitable alternative.
+
+| Recipe ID | Serializer | Bundled behavior |
+| --- | --- | --- |
+| `firstworks:scraped_hide` | `firstworks:scraping` | One Soaked Hide and a primitive knife yield one Scraped Hide. A damageable knife takes one wear and returns unless it breaks. |
+| `firstworks:fleece_dyeing` | `firstworks:fleece_dyeing` | Combine one dye with one to eight slots of Raw Fleece or Clean Wool. Use a single material type. Each occupied material slot contributes one recolored item. |
+| `firstworks:wool_block` | `firstworks:wool_block` | Four slots of matching Clean Wool yield one wool block of that color. |
+| `firstworks:textile_bed` | `firstworks:textile_bed` | With textile progression enabled, fill the top row with Cloth, the middle with matching Clean Wool and the bottom with planks. The bed takes the wool color. |
 
 ---
 
@@ -549,12 +609,12 @@ For ticking Crucible Furnaces, a cancelled workshop start is latched until relev
   - **Bottom Face**: Extracts completed result from output slot (raw input cannot be extracted by automation).
   - **Side Faces / Unsided**: Accepts input insertion and output extraction.
   - **Processing**: Has no powered processing capability. Automated transfer does not advance work; only a player's empty-hand crank does.
-- **Workshop stations (`pottery_wheel`, `stone_anvil`, `crucible_furnace`)**:
+- **Workshop stations (`pottery_wheel`, `stone_anvil`, `kiln`, `crucible_furnace`)**:
   - All faces expose the same four-slot handler: slot 0 input, slot 1 catalyst, slot 2 fuel, slot 3 output.
   - The Crucible Furnace catalyst slot holds exactly one item; its recipes must use `catalyst_count: 1`. Input and fuel remain stackable. Older saved catalyst stacks keep one installed item and return surplus as dropped items on the next server tick.
-  - Automation may insert into the first three valid slots and may extract only completed output from slot 3.
+  - Automation can insert valid items into slots 0–2 and extract output from slot 3. The Kiln and Stone Anvil also allow workpiece extraction from slot 0. Request the entire stack when it carries forge progress. A partial request returns nothing. Fuel and catalysts cannot be extracted through the handler.
   - Normal player right-click favors recipe input/catalyst roles. On heated stations, sneak-right-click any item with a native furnace burn value forces it into slot 2, so fuel remains reachable even when a pack recipe also uses that item as input or catalyst.
-  - Adding recipe input or catalyst preserves active progress and running state when the selected recipe id remains unchanged; if the insertion changes the selected recipe, processing resets before the new recipe begins. Reserve-fuel top-ups also preserve progress and do not consume another fuel item while the current batch is already running.
+  - Adding recipe input or catalyst preserves active progress and running state when the selected recipe id remains unchanged; if the insertion changes the selected recipe, processing resets before the new recipe begins. Adding reserve fuel preserves progress. The fire consumes queued fuel when its current burn period ends, even during a batch.
 
 ---
 
@@ -567,7 +627,7 @@ Firstworks can rewrite vanilla wheat-food progression at datapack sync time whil
 - `minecraft:cookie` — `#c:doughs/wheat` + cocoa beans → 8 cookies
 - `minecraft:cake` — 3× `#c:flours/wheat` + milk buckets + sugar + egg
 
-Firstworks **does not ship `data/minecraft/recipe/bread.json`, `cookie.json`, or `cake.json` in 0.0.14**. Instead, when grain progression is enabled, it replaces the winning recipes for those IDs after datapacks load. When the toggle is disabled and datapacks are reloaded/restarted, Firstworks performs no rewrite, so the vanilla recipe or whichever datapack/mod won that ID remains intact. The Quern, Flour, Dough, and `firstworks:bread_from_*` cooking recipes remain available either way.
+Firstworks **does not ship `data/minecraft/recipe/bread.json`, `cookie.json`, or `cake.json` in the full jar**. Instead, when grain progression is enabled, it replaces the winning recipes for those IDs after datapacks load. When the toggle is disabled and datapacks are reloaded/restarted, Firstworks performs no rewrite, so the vanilla recipe or whichever datapack/mod won that ID remains intact. The Quern, Flour, Dough, and `firstworks:bread_from_*` cooking recipes remain available either way.
 
 **Firstworks dough recipes** (`data/firstworks/recipe/`):
 - `firstworks:dough_from_water_bucket` — 3× `#c:flours/wheat` + water bucket → 3 dough
@@ -621,8 +681,9 @@ Because all Firstworks routes match by common tag (`#c:flours/wheat`, `#c:doughs
   - **Quern**: Loaded batch, work progress bar, completed output alert.
   - **Charcoal Mound**: Active log count, seal countdown progress bar, carbonization progress bar, remaining time, and expected yield (resolving through the visible sealant shell).
   - **Charcoal Pile**: Stored charcoal count.
+  - **Workshop stations and Bellows** show station progress, Kiln heating, Crucible Furnace temperature and airflow where relevant.
 - **JEI Categories**:
-  - Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, **Workshop Processing**, and dynamic Charcoal Mound Information guide.
+  - Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, **Workshop Processing**, Kiln Heating, Cooling Treatment, and dynamic Charcoal Mound Information guide.
   - The base Hand Spindle is a catalyst for Hand Spinning, the Quern is a catalyst for Quern Grinding, the Loom block family is discovered for Loom Weaving, and the Pottery Wheel, Stone Anvil, Crucible Furnace, and Bellows are catalysts for their Workshop Processing views.
   - Crucible Furnace recipe views enumerate items with native furnace burn values, so pack-added fuels appear in JEI without code changes.
 
@@ -661,7 +722,7 @@ Because all Firstworks routes match by common tag (`#c:flours/wheat`, `#c:doughs
 6. **Primitive Copper Progression Toggle**: `enablePrimitiveCopperProgression` defaults to `true`. Disable it and reload to retain the winning furnace crafting and copper cooking recipes. See [progression and migration](#primitive-progression-and-integration).
 7. **Crucible Fuel Tag**: `#firstworks:crucible_furnace_fuels` remains a legacy compatibility tag. Runtime insertion and JEI use native furnace burn values, including modded fuels.
 8. **Workshop Priority and Bounds**: `firstworks:workshop_processing` adds optional integer `priority` (default `0`). `input_count` / `catalyst_count` are `1–64`, `work` is `1–72000`, and the KubeJS schema exposes the same limits.
-9. **Workshop KubeJS Lifecycle**: `workshopProcessingStarting` is cancellable before progress/fuel consumption and `workshopProcessingCompleted` fires after output production, with level/position/station/recipe/input/catalyst/result context.
+9. **Workshop KubeJS Lifecycle**: `workshopProcessingStarting` is cancellable before the first work unit (fuel burns independently) and `workshopProcessingCompleted` fires after output production, with level/position/station/recipe/input/catalyst/result context.
 
 
 ## 0.0.15 workstation interactions
@@ -737,10 +798,10 @@ Fire and sparks reflect remaining fuel burn time, including idle stations and wa
 
 Overlapping loom and mortar recipes use the largest input count that the loaded stack can satisfy, with recipe id as the tie-breaker. Processing, hints, and previews share that selection. Before enough input is loaded, hints show the smallest matching requirement (also ordered by id). Mortars accept material up to the largest matching batch, capped by the item's stack limit; choose the batch by loading it before starting work.
 
-The 0.0.15 changes cover Stone Anvil, Loom, and Mortar controls through contextual hints, item tooltips, Jade, and JEI. Missing input counts, recipe catalysts, hammers, heat, wrong forging action, and ready output have distinct feedback. JEI exposes ordered actions and stages, with complete long sequences in the recipe tooltip. The broader audit of unchanged stations in issue #21 and the pottery visuals in issue #19 remain outside this PR.
+The 0.0.15 changes cover Stone Anvil, Loom, and Mortar controls through contextual hints, item tooltips, Jade, and JEI. Missing input counts, recipe catalysts, hammers, heat, wrong forging action, and ready output have distinct feedback. JEI exposes ordered actions and stages, with complete long sequences in the recipe tooltip.
 
 
-### Upgrade compatibility and optional guide
+### Upgrade compatibility and required Field Guide
 
 0.0.15 migrates partial workstation state from 0.0.14 instead of interpreting old progress with the new interaction model:
 
@@ -748,7 +809,7 @@ The 0.0.15 changes cover Stone Anvil, Loom, and Mortar controls through contextu
 - A legacy Mortar with `Grinding=true` and `FinishGameTime` is converted into equivalent paused staged progress. Input is preserved, the old process-start lifecycle is treated as already fired, and the player resumes manually.
 - Recipes without `forge`, `weaving`, or `processing` remain valid and use their documented fallback behavior.
 
-Patchouli 1.21.1-93 or newer is required on client and server. Craft `firstworks:field_guide` unconditionally from Book + Plant Fibre. Eight categories cover all features, controls, progression, recovery, settings, and bundled recipes. Crafting/smelting pages resolve live recipes; processing-reference text describes bundled defaults. The custom model uses a transparent 64×64 book texture. Resource-pack content remains replaceable. CurseForge release metadata also declares Patchouli as required.
+Patchouli 1.21.1-93 or newer is required on client and server. The `firstworks:field_guide` recipe combines a Book and Plant Fibre. Its output is `patchouli:guide_book` with the `patchouli:book` component set to `firstworks:field_guide`. Eight categories cover all features, controls, progression, recovery, settings, and bundled recipes. Crafting/smelting pages resolve live recipes; processing-reference text describes bundled defaults. The custom model uses a transparent 64×64 book texture. Resource-pack content remains replaceable. CurseForge release metadata also declares Patchouli as required.
 
 Kilns and Crucible Furnaces require player ignition: load fuel, then right-click with Flint and Steel, a four-use Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
 
@@ -761,6 +822,8 @@ Temperature is stored in Celsius with a 20°C ambient baseline. Forge recipes se
 Client config `heatTemperatureUnit` in `firstworks-client.toml` accepts `CELSIUS` (default), `FAHRENHEIT`, or `KELVIN`. Conversion happens automatically, including the cold baseline; it never changes item heat or forge readiness.
 
 ### Unified temperature configuration
+
+The default `itemMaxHeatCelsius` list contains `minecraft:copper_ingot=1100`, `firstworks:cast_copper_billet=1100`, `firstworks:annealed_copper_billet=1100`, `minecraft:iron_ingot=1250` and `minecraft:gold_ingot=1000`. A maximum alone does not make an item heatable.
 
 All gameplay temperatures use Celsius. Item HEAT components store absolute temperature, the cooling reference maximum, and world timestamp; legacy tick-only components remain readable. Workshop saves store TemperatureCelsius, BurnTicks, and bounded Bellows boost separately. Existing fires survive migration; old saves without temperature begin at ambient without losing recipe progress.
 
@@ -778,7 +841,7 @@ Override `firstworks:grind_ochre`, `firstworks:quern_ochre`, or `firstworks:red_
 
 Register a NeoForge `Capabilities.FluidHandler.ITEM` provider for custom containers. Manual barrel use delegates to `FluidUtil.interactWithFluidHandler`; no BucketLib hard dependency or item-ID allowlist is needed. Your provider controls fluid eligibility, amount, components, container replacement and durability. Fluid simulation must agree with execution. Manual transfers use the combined output-first handler, while automation faces retain their rules. Firstworks clay buckets and 250 mB water bottles keep their existing dedicated interactions. When a fluid-capable item also matches a `barrel_processing` ingredient, sneak-use on an open barrel to insert one as an item; ordinary use transfers fluid, including after that ingredient has been loaded. Using a sealed barrel opens it without transferring items or fluid. On open barrels, empty or unrelated main-hand use defers to a supported offhand container before attempting lid/output actions. To use ordinary empty-hand retrieval or lid controls, clear the offhand fluid container.
 
-Verification: `./gradlew build runGameTestServer` tests the mod without BucketLib. `./gradlew -PbucketCompat build runGameTestServer` additionally loads pinned BucketLib 1.21-4.1.7.2, Wooden Bucket 1.21-4.1.4.0 and Ceramic Bucket 1.21-6.1.1.0 as development-only native fixtures. Test resources add stone to the source tag to prove datapack customization; they are not packaged in the production jar.
+Verification: `sh gradlew build runGameTestServer` tests the mod without BucketLib. `sh gradlew -PbucketCompat build runGameTestServer` additionally loads pinned BucketLib 1.21-4.1.7.2, Wooden Bucket 1.21-4.1.4.0 and Ceramic Bucket 1.21-6.1.1.0 as development-only native fixtures. Test resources add stone to the source tag to prove datapack customization; they are not packaged in the production jar.
 
 To replace the source set, put this in `data/firstworks/tags/block/ochre_sources.json`:
 
@@ -882,3 +945,9 @@ Use a bone or flint axe for barrels, looms, baskets, bellows and brick molds. Wo
 Right-click a full mold with either hand for one press. Sneak with an empty hand to retrieve unfinished input. Opening a sealed barrel resets current progress and consumes only the interaction.
 
 Set `discoverModdedBark = false` in `firstworks-client.toml` and reload resources to generate bark only for vanilla and explicitly registered woods. Other species retain their names and use the oak fallback. Heat overlays wrap plain vanilla SimpleBakedModel inventory models only. Custom model classes keep their identity and may omit the overlay.
+
+## Upgrading to 0.0.18
+
+For an existing NeoForge 1.21.1 installation, back up the world, keep Patchouli installed and replace the old Firstworks jar on both sides with `firstworks-0.0.18.jar`. This build-matrix change introduces no new 1.21.1 recipe IDs, config keys or save conversion. Existing pack overrides still apply.
+
+The five `-experimental` jars are separate test builds. They provide no migration from the full mod or between Minecraft versions. Use a separate instance and a fresh world. See the [exact port recipes](MULTIVERSION.md#testing-the-experimental-ports) and [verification record](validation/PR49.md).

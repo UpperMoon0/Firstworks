@@ -1,0 +1,23 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="firstworks"
+version="${version}"
+displayName="Firstworks"
+description="Firstworks experimental port"
+
+[[dependencies.firstworks]]
+modId="neoforge"
+type="required"
+versionRange="[26.1.2.76,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.firstworks]]
+modId="minecraft"
+type="required"
+versionRange="[26.1.2]"
+ordering="NONE"
+side="BOTH"
