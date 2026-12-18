@@ -936,6 +936,7 @@ final class Materials {{
     if legacy:
         write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith('container.') else '.name'}={v}\n" for k, v in names.items()))
     else:
+        names.update({k: v for k, v in lang.items() if k.startswith("jade.firstworks.")})
         emit(assets / "lang/en_us.json", names)
 
     for name in (*RECIPES, *EXTRA_CRAFTS, "copper_knife"):

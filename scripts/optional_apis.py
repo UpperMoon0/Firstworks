@@ -16,7 +16,7 @@ def stage(target, cache=None, offline=False):
     folder = ROOT / target / ".gradle/firstworks-api"
     folder.mkdir(parents=True, exist_ok=True)
     for row in rows:
-        if row["minecraft"] != version or row["project"] not in {"kubejs", "rhino", "architectury", "better-advanced-tooltips"}:
+        if row["minecraft"] != version or row["project"] not in {"kubejs", "rhino", "architectury", "better-advanced-tooltips", "jade"}:
             continue
         file = folder / (row["project"] + ".jar")
         def valid(data):

@@ -616,6 +616,12 @@ public final class BarrelGameTests {
         helper.assertTrue(input.isEmpty() && slots.process.fill(1000), "failed to load test ingredients");
         slots.tick(true);
         helper.assertTrue(slots.output.isEmpty(), "test recipe finished early");
+        if (Boolean.getBoolean("firstworks.testJade")) {
+            var data = new net.minecraft.nbt.CompoundTag();
+            JadePlugin.collect(data, barrel);
+            helper.assertTrue(data.getString("firstworksLine0").equals("jade.firstworks.barrel.fluid_capacity|1000|4000"),
+                    "Jade server data should include shared fluid capacity");
+        }
         slots.tick(true);
         helper.assertTrue(slots.output.getItem() == Items.GRAVEL && slots.output.getCount() == 3
                 && slots.process.water == 875 && slots.input.isEmpty(), "datapack recipe did not control processing");

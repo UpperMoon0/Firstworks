@@ -16,11 +16,13 @@ minecraft {
         server {}
         gameTestServer {
             if (project.hasProperty("testSettings")) property 'firstworks.testSettings', 'true'
-            workingDirectory project.file(project.hasProperty("testSettings") ? "build/settings-run" :
+            if (project.hasProperty("testJade")) property 'firstworks.testJade', 'true'
+            workingDirectory project.file(project.hasProperty("testJade") ? "build/jade-run" :
+                    project.hasProperty("testSettings") ? "build/settings-run" :
                     project.hasProperty("testScripts") ? "build/script-run" :
                     project.hasProperty("testBuckets") ? "build/bucket-run" : "build/gametest-run")
-            if (project.hasProperty("testScripts")) {
-                property 'firstworks.testScripts', 'true'
+            if (project.hasProperty("testScripts") || project.hasProperty("testJade")) {
+                if (project.hasProperty("testScripts")) property 'firstworks.testScripts', 'true'
                 property 'mixin.env.remapRefMap', 'true'
                 property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
             }
@@ -34,6 +36,8 @@ dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.0' }
 jar.finalizedBy 'reobfJar'
 
 apply from: '../gradle/port.gradle'
+
+dependencies { testCompileOnly files('.gradle/firstworks-api/jade.jar') }
 
 processTestResources {
     from('../src/test/resources/data/firstworks/structure') {
@@ -64,5 +68,13 @@ if (project.hasProperty("testScripts")) {
                 into "build/script-run/kubejs/server_scripts"
             }
         }
+    }
+}
+
+if (project.hasProperty("testJade")) {
+    repositories { flatDir { dirs file(".gradle/firstworks-api") } }
+    dependencies { runtimeOnly fg.deobf("local:jade:pinned") }
+    tasks.matching { it.name == "runGameTestServer" }.configureEach {
+        dependsOn "prepareFirstworksApis", "createSrgToMcp"
     }
 }

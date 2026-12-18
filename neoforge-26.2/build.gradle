@@ -14,7 +14,9 @@ neoForge {
             def buckets = project.hasProperty("testBuckets")
             def overrides = project.hasProperty("testSettings")
             if (overrides) systemProperty "firstworks.testSettings", "true"
-            gameDirectory = layout.buildDirectory.dir(overrides ? 'settings-run' : buckets ? 'bucket-run' : 'gametest-run').get().asFile
+            def jade = project.hasProperty("testJade")
+            if (jade) systemProperty "firstworks.testJade", "true"
+            gameDirectory = layout.buildDirectory.dir(jade ? 'jade-run' : overrides ? 'settings-run' : buckets ? 'bucket-run' : 'gametest-run').get().asFile
             if (buckets) systemProperty "firstworks.testBuckets", "true"
         }
     }

@@ -30,6 +30,18 @@ public class BarrelInventoryTest {
     };
     private final List<Stack> returned = new ArrayList<>();
 
+    @Test public void overlayReportsTankContentsAndCancellationWithoutChangingState() {
+        assertTrue(slots.process.fill(2500));
+        slots.cancelled = true;
+        StationReadout view = new StationReadout();
+        view.barrel(slots, true);
+        assertArrayEquals(new String[]{"jade.firstworks.barrel.fluid_capacity", "2500", "4000"}, view.lines.get(0));
+        assertArrayEquals(new String[]{"jade.firstworks.barrel.input_fluid", "minecraft:water", "2500"}, view.lines.get(1));
+        assertArrayEquals(new String[]{"jade.firstworks.barrel.cancelled"}, view.lines.get(2));
+        assertEquals(2500, slots.process.water);
+        assertTrue(slots.cancelled);
+    }
+
     @Test public void survivalRettingPreservesExcessAndReturnsContainerOnce() {
         Stack bucket = slots.create("minecraft:water_bucket", 1);
         assertTrue(slots.transferBucket(bucket, false, returned::add));

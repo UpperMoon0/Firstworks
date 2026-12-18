@@ -35,7 +35,7 @@ sourceSets.test.java.srcDir '../shared/common/test'
 dependencies { testImplementation 'junit:junit:4.13.2' }
 
 // The reference manifest pins each loader API, including pre-Maven KubeJS releases.
-if (!project.name.endsWith('26.2')) {
+project.with {
     def apiDir = file(".gradle/firstworks-api")
     def prepareApis = tasks.register('prepareFirstworksApis', Exec) {
         inputs.files '../scripts/optional_apis.py', '../docs/validation/port-dependencies.json'
@@ -52,6 +52,18 @@ if (project.hasProperty("testSettings")) {
             copy {
                 from "../shared/settings-tests"
                 into "build/settings-run/config"
+            }
+        }
+    }
+}
+
+if (project.hasProperty("testJade") && project.name.contains("neoforge")) {
+    tasks.matching { it.name == "runGameTestServer" }.configureEach {
+        dependsOn "prepareFirstworksApis"
+        doFirst {
+            copy {
+                from ".gradle/firstworks-api/jade.jar"
+                into "build/jade-run/mods"
             }
         }
     }

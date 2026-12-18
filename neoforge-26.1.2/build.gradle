@@ -15,7 +15,9 @@ neoForge {
             def scripts = project.hasProperty("testScripts")
             def overrides = project.hasProperty("testSettings")
             if (overrides) systemProperty "firstworks.testSettings", "true"
-            gameDirectory = layout.buildDirectory.dir(overrides ? 'settings-run' : scripts ? 'script-run' : buckets ? 'bucket-run' : 'gametest-run').get().asFile
+            def jade = project.hasProperty("testJade")
+            if (jade) systemProperty "firstworks.testJade", "true"
+            gameDirectory = layout.buildDirectory.dir(jade ? 'jade-run' : overrides ? 'settings-run' : scripts ? 'script-run' : buckets ? 'bucket-run' : 'gametest-run').get().asFile
             if (scripts) systemProperty "firstworks.testScripts", "true"
             if (buckets) systemProperty "firstworks.testBuckets", "true"
         }
@@ -51,6 +53,7 @@ if (project.hasProperty("testScripts")) {
             }
             copy {
                 from ".gradle/firstworks-api"
+                exclude "jade.jar"
                 into "build/script-run/mods"
             }
         }
