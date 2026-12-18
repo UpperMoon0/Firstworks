@@ -13,6 +13,10 @@ copper_fasteners charcoal_powder raw_ochre ground_ochre flour dough resin
 hafting_compound grog refractory_clay unfired_refractory_brick refractory_brick
 heavy_leather cast_copper_billet annealed_copper_billet crushed_eggshells lime plaster
 """.split()
+CERAMICS = ("unfired_crucible", "crucible", "unfired_tuyere", "tuyere", "unfired_casting_mold", "casting_mold")
+BUCKETS = ("clay_bucket", "water_clay_bucket")
+EXTRA_CRAFTS = ("mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
+                "dough_from_water_bucket", "dough_from_clay_water")
 TIERED = tuple(f"{material}_{tool}" for material in ("bone", "flint")
                for tool in ("axe", "hoe", "pickaxe", "shovel", "sword", "knife"))
 TOOLS = ("fire_starter", "primitive_tongs", *TIERED)
@@ -128,6 +132,61 @@ final class BarrelData {{
 """)
 
 
+def generate_cooking(target, out, recipes):
+    legacy = target.endswith("1.12.2")
+    modern = "neoforge-26." in target
+    furnace = []
+    for path in sorted((RESOURCES / "data/firstworks/recipe").glob("*.json")):
+        source = read(path)
+        if source["type"] not in ("minecraft:smelting", "minecraft:smoking", "minecraft:campfire_cooking"):
+            continue
+        if legacy and source["type"] != "minecraft:smelting":
+            continue
+        ingredient = source["ingredient"]
+        if "tag" in ingredient:
+            tag = ingredient["tag"]
+            if tag == "c:doughs/wheat":
+                item = "firstworks:dough"
+            elif tag.startswith("firstworks:lime_sources/"):
+                values = read(RESOURCES / ("data/firstworks/tags/item/" + tag.split(":")[1] + ".json"))["values"]
+                if not values or legacy or (target.endswith("1.16.5") and "minecraft:calcite" in values):
+                    continue
+                item, = values
+            else:
+                raise ValueError(tag)
+        else:
+            item = ingredient["item"]
+        result = source["result"]
+        if legacy:
+            furnace.append(f'        smelt("{item}", "{result["id"]}", {result.get("count", 1)}, {source["experience"]}F);')
+            continue
+        source["ingredient"] = item if modern else {"item": item}
+        if not modern:
+            result["item"] = result.pop("id")
+        source.pop("category", None)
+        emit(recipes / path.name, source)
+    if legacy:
+        calls = "\n".join(furnace)
+        write(out / "java/com/nstut/firstworks/FurnaceRecipes.java", f"""package com.nstut.firstworks;
+
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.fml.common.registry.GameRegistry;
+
+final class FurnaceRecipes {{
+    static void register() {{
+{calls}
+    }}
+
+    private static void smelt(String input, String output, int count, float experience) {{
+        GameRegistry.addSmelting(ForgeRegistries.ITEMS.getValue(new ResourceLocation(input)),
+                new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(output)), count), experience);
+    }}
+}}
+""")
+
+
 def generate(target, out):
     legacy = target == "firstworks-forge-1.12.2"
     modern = target.startswith("firstworks-neoforge-26.")
@@ -140,8 +199,8 @@ def generate(target, out):
     spin = read(RESOURCES / "data/firstworks/recipe/spin_twine.json")
     if spin["ingredient"] != {"item": "firstworks:retted_fibre"} or spin["result"]["id"] != "firstworks:twine":
         raise ValueError("Update the hand spindle adapter for this spinning recipe")
-    tool_ids = ", ".join(map(json.dumps, TOOLS))
-    ids = ",\n        ".join(map(json.dumps, MATERIALS))
+    tool_ids = ", ".join(map(json.dumps, (*TOOLS, *BUCKETS)))
+    ids = ",\n        ".join(map(json.dumps, (*MATERIALS, *CERAMICS)))
     write(out / "java/com/nstut/firstworks/Materials.java", f"""package com.nstut.firstworks;
 
 final class Materials {{
@@ -157,7 +216,7 @@ final class Materials {{
 }}
 """)
     (assets / "textures/item").mkdir(parents=True, exist_ok=True)
-    for item in [*MATERIALS, *TOOLS, *copper_tools(target), "hand_spindle"]:
+    for item in [*MATERIALS, *CERAMICS, *BUCKETS, *TOOLS, *copper_tools(target), "hand_spindle"]:
         key = f"item.firstworks.{item}"
         names[key] = lang[key]
         model = f"models/item/{item}.json"
@@ -168,6 +227,18 @@ final class Materials {{
                     "wood": "minecraft:blocks/log_oak", "stone": "minecraft:blocks/cobblestone",
                     "thread": "minecraft:blocks/wool_colored_white", "particle": "minecraft:blocks/log_oak"
                 }
+        elif item in CERAMICS:
+            data = read(ASSETS / model)
+            if legacy:
+                tiles = {"clay": "clay", "terracotta": "hardened_clay", "gray_terracotta": "hardened_clay_stained_gray",
+                         "black_terracotta": "hardened_clay_stained_black", "brown_terracotta": "hardened_clay_stained_brown"}
+                data["textures"] = {key: "minecraft:blocks/" + tiles[value.split("/")[1]]
+                                    for key, value in data["textures"].items()}
+        elif item == "water_clay_bucket":
+            mask = "textures/item/clay_bucket_fluid_mask.png"
+            shutil.copyfile(ASSETS / mask, assets / mask)
+            data = {"parent": "minecraft:item/generated", "textures": {
+                "layer0": "firstworks:item/clay_bucket", "layer1": "firstworks:item/clay_bucket_fluid_mask"}}
         else:
             sprite = "primitive_tongs_wood" if item == "primitive_tongs" else item
             texture = f"textures/item/{sprite}.png"
@@ -184,17 +255,20 @@ final class Materials {{
     recipes = assets / "recipes" if legacy else resources / "data/firstworks" / (
         "recipe" if modern else "recipes")
     generate_barrels(target, out, names, lang, recipes)
+    generate_cooking(target, out, recipes)
     if legacy:
         write(assets / "lang/en_us.lang", "".join(f"{k}.name={v}\n" for k, v in names.items()))
     else:
         emit(assets / "lang/en_us.json", names)
 
-    for name in (*RECIPES, *copper_tools(target)):
+    for name in (*RECIPES, *EXTRA_CRAFTS, *copper_tools(target)):
         source = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
         shaped = source["type"] == "minecraft:crafting_shaped"
         if not shaped and source["type"] != "minecraft:crafting_shapeless":
             raise ValueError(name)
         tag, variants = {
+            "dough_from_water_bucket": ("c:flours/wheat", ("firstworks:flour",)),
+            "dough_from_clay_water": ("c:flours/wheat", ("firstworks:flour",)),
             "copper_knife": ("firstworks:strong_bindings", ("firstworks:rope", "firstworks:hafting_compound")),
             "rope": ("c:strings", ("minecraft:string", "firstworks:twine")),
             **{tool: ("firstworks:primitive_bindings", ("firstworks:rope", "firstworks:crude_cordage"))
@@ -208,6 +282,10 @@ final class Materials {{
                 return item if modern else {"item": item}
 
             result = source["result"].copy()
+            if legacy and result["id"] == "minecraft:bricks":
+                result["id"] = "minecraft:brick_block"
+            if legacy and result["id"] == "minecraft:red_dye":
+                result.update(id="minecraft:dye", data=1)
             if not modern:
                 result["item"] = result.pop("id")
             recipe = {"type": source["type"], "result": result}

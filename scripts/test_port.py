@@ -29,7 +29,8 @@ class PortTest(unittest.TestCase):
             metal = () if target in ("forge-1.12.2", "forge-1.16.5") else ("copper_knife",)
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
-            self.assertEqual(len(recipes), 34 + 2 * len(metal) + len(port.woods_for(target)), target)
+            cooking = 0 if target == "forge-1.12.2" else 23 if target == "forge-1.16.5" else 25
+            self.assertEqual(len(recipes), 40 + 2 * len(metal) + len(port.woods_for(target)) + cooking, target)
             for name in (*tools, *metal, "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
@@ -57,6 +58,32 @@ class PortTest(unittest.TestCase):
                         for reference, value in pairs:
                             item = reference.get("item", binding)
                             self.assertEqual(value, item if modern else {"item": item})
+
+    def test_cooking_quantities_and_legacy_ids(self):
+        for target, root in self.targets.items():
+            legacy = target == "forge-1.12.2"
+            modern = target.startswith("neoforge")
+            folder = root / ("assets/firstworks/recipes" if legacy else
+                             "data/firstworks/recipe" if modern else "data/firstworks/recipes")
+            masonry = port.read(folder / "mortar_bound_brick_block.json")
+            self.assertEqual(masonry["result"]["id" if modern else "item"],
+                             "minecraft:brick_block" if legacy else "minecraft:bricks")
+            if legacy:
+                calls = (root.parent / "java/com/nstut/firstworks/FurnaceRecipes.java").read_text()
+                self.assertEqual(calls.count('smelt("'), 10)
+                self.assertIn('smelt("firstworks:unfired_clay_bucket", "firstworks:clay_bucket", 1, 0.1F)', calls)
+                self.assertEqual(port.read(folder / "red_dye_from_ochre.json")["result"]["data"], 1)
+                continue
+            for name in ("fire_clay_bucket", "fire_clay_bucket_from_smelting", "smelt_lime_from_large_shell",
+                         "campfire_lime_from_large_shell", "smelt_crucible", "bread_from_smoking_dough"):
+                with self.subTest(target=target, recipe=name):
+                    source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
+                    recipe = port.read(folder / (name + ".json"))
+                    self.assertEqual(recipe["result"]["id" if modern else "item"], source["result"]["id"])
+                    self.assertEqual(recipe["result"].get("count", 1), source["result"].get("count", 1))
+                    for field in ("type", "experience", "cookingtime"):
+                        self.assertEqual(recipe[field], source[field])
+            self.assertEqual((folder / "smelt_lime.json").exists(), target != "forge-1.16.5")
 
     def test_barrels_and_native_wood_variants(self):
         for target, root in self.targets.items():

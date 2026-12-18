@@ -25,6 +25,14 @@ import net.minecraft.util.ResourceLocation;
 @Mod(modid = "firstworks", name = "Firstworks", acceptedMinecraftVersions = "[1.12.2]", useMetadata = true)
 @Mod.EventBusSubscriber(modid = "firstworks")
 public final class Firstworks {
+    static final Item CLAY_BUCKET = new ClayBucket(false);
+    static final Item WATER_CLAY_BUCKET = new ClayBucket(true).setContainerItem(CLAY_BUCKET);
+
+    @Mod.EventHandler
+    public void init(net.minecraftforge.fml.common.event.FMLInitializationEvent event) {
+        FurnaceRecipes.register();
+    }
+
     private static final Item PLANT = new Item();
     // Legacy ItemStack breaks at damage > maxDamage.
     private static final Item BONE = PrimitiveTools.knife(PrimitiveTools.BONE, -2F);
@@ -48,6 +56,8 @@ public final class Firstworks {
         }
         PrimitiveTools.register((id, item) -> registerTool(event, id, item), "bone", PrimitiveTools.BONE);
         PrimitiveTools.register((id, item) -> registerTool(event, id, item), "flint", PrimitiveTools.FLINT);
+        registerTool(event, "clay_bucket", CLAY_BUCKET);
+        registerTool(event, "water_clay_bucket", WATER_CLAY_BUCKET);
         registerTool(event, "fire_starter", new ItemFlintAndSteel().setMaxDamage(3));
         registerTool(event, "bone_knife", BONE);
         registerTool(event, "flint_knife", FLINT);

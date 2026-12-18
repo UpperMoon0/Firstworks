@@ -33,7 +33,8 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickable 
             lid.accept(false);
         } else if (held.isEmpty()) {
             if (!slots.collect(player.isSneaking(), give)) lid.accept(true);
-        } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET) {
+        } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET
+                || held.getItem() instanceof ClayBucket) {
             if (!slots.transferBucket(held, player.isCreative(), give)) return;
         } else if (!slots.insert(held, player.isCreative())) return;
         slots.process.progress = 0;

@@ -66,7 +66,8 @@ final class WorkshopBarrel extends ContainerBlock {
         if (!(level.getBlockEntity(pos) instanceof WorkshopBarrelEntity)) return ActionResultType.PASS;
         if (!state.getValue(SEALED) && hand == Hand.MAIN_HAND && player.getMainHandItem().isEmpty()
                 && (player.getOffhandItem().getItem() == Items.WATER_BUCKET
-                || player.getOffhandItem().getItem() == Items.BUCKET)) return ActionResultType.PASS;
+                || player.getOffhandItem().getItem() == Items.BUCKET
+                || player.getOffhandItem().getItem() instanceof ClayBucket)) return ActionResultType.PASS;
         if (!level.isClientSide()) {
             WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(pos);
             barrel.interact(player, player.getItemInHand(hand), state.getValue(SEALED),

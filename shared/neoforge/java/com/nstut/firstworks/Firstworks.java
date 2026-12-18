@@ -17,8 +17,14 @@ import java.util.function.Supplier;
 
 @Mod("firstworks")
 public final class Firstworks {
+    static Supplier<Item> CLAY_BUCKET;
+    static Supplier<Item> WATER_CLAY_BUCKET;
+
     public Firstworks(IEventBus bus) {
         DeferredRegister.Items items = DeferredRegister.createItems("firstworks");
+        CLAY_BUCKET = items.registerItem("clay_bucket", props -> new ClayBucket(false, props));
+        WATER_CLAY_BUCKET = items.registerItem("water_clay_bucket",
+                props -> new ClayBucket(true, props.craftRemainder(CLAY_BUCKET.get())));
         Supplier<Item> plant = items.registerItem("plant_fibre", props -> new Item(props));
         PrimitiveTools.register(items, "bone", PrimitiveTools.BONE);
         PrimitiveTools.register(items, "flint", PrimitiveTools.FLINT);

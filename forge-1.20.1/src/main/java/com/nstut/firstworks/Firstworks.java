@@ -18,8 +18,14 @@ import java.util.function.Supplier;
 
 @Mod("firstworks")
 public final class Firstworks {
+    static Supplier<Item> CLAY_BUCKET;
+    static Supplier<Item> WATER_CLAY_BUCKET;
+
     public Firstworks() {
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, "firstworks");
+        CLAY_BUCKET = items.register("clay_bucket", () -> new ClayBucket(false, new Item.Properties()));
+        WATER_CLAY_BUCKET = items.register("water_clay_bucket",
+                () -> new ClayBucket(true, new Item.Properties().craftRemainder(CLAY_BUCKET.get())));
         Supplier<Item> plant = items.register("plant_fibre", () -> new Item(new Item.Properties()));
         PrimitiveTier.BONE.register(items, "bone");
         PrimitiveTier.FLINT.register(items, "flint");

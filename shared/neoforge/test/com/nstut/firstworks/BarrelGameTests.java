@@ -25,6 +25,7 @@ public final class BarrelGameTests {
     public static void functions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, registry -> {
             registry.register(id("tool_materials"), BarrelGameTests::tools);
+            registry.register(id("clay_bucket"), BarrelGameTests::clayBucket);
             registry.register(id("retting"), BarrelGameTests::retting);
             registry.register(id("barrel_variants"), BarrelGameTests::variants);
         });
@@ -33,7 +34,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -98,6 +99,29 @@ public final class BarrelGameTests {
                 }
             }
         }
+        helper.succeed();
+    }
+
+    private static void clayBucket(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String recipe : new String[]{"unfired_clay_bucket", "fire_clay_bucket", "fire_clay_bucket_from_smelting",
+                "dough_from_clay_water", "mortar_bound_brick_block", "smelt_lime_from_large_shell", "smelt_crucible"}) {
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(recipe))).isPresent(), recipe);
+        }
+        var pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("barrel")));
+        var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var full = Firstworks.WATER_CLAY_BUCKET.get();
+        var empty = Firstworks.CLAY_BUCKET.get();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(full));
+        helper.useBlock(pos, player);
+        helper.assertTrue(barrel.slots.process.water == 1000, "failed to fill from clay bucket");
+        helper.assertTrue(player.getInventory().countItem(empty) == 1, "did not return clay bucket");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(empty));
+        helper.useBlock(pos, player);
+        helper.assertTrue(barrel.slots.process.water == 0, "failed to drain into clay bucket");
+        helper.assertTrue(player.getInventory().countItem(full) == 1, "lost water clay bucket");
         helper.succeed();
     }
 }

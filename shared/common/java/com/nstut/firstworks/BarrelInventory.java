@@ -32,11 +32,15 @@ abstract class BarrelInventory<S> {
 
     boolean transferBucket(S held, boolean creative, Consumer<S> give) {
         if (count(held) == 0) return false;
-        boolean fill = id(held).equals("minecraft:water_bucket");
-        if (!fill && !id(held).equals("minecraft:bucket")) return false;
+        String item = id(held);
+        boolean clay = item.equals("firstworks:clay_bucket") || item.equals("firstworks:water_clay_bucket");
+        String full = clay ? "firstworks:water_clay_bucket" : "minecraft:water_bucket";
+        String empty = clay ? "firstworks:clay_bucket" : "minecraft:bucket";
+        boolean fill = item.equals(full);
+        if (!fill && !item.equals(empty)) return false;
         if (!(fill ? process.fill(1000) : process.drain(1000))) return false;
         if (!creative) consume(held, 1);
-        if (!creative || !fill) give.accept(create(fill ? "minecraft:bucket" : "minecraft:water_bucket", 1));
+        if (!creative || !fill) give.accept(create(fill ? empty : full, 1));
         return true;
     }
 

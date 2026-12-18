@@ -79,6 +79,18 @@ public class BarrelInventoryTest {
         assertEquals(0, slots.process.water);
     }
 
+    @Test public void clayTransfersNeverReturnMetalBuckets() {
+        Stack full = slots.create("firstworks:water_clay_bucket", 1);
+        assertTrue(slots.transferBucket(full, false, returned::add));
+        assertEquals(1000, slots.process.water);
+        assertEquals("firstworks:clay_bucket", returned.get(0).item);
+        assertTrue(slots.transferBucket(returned.get(0), false, returned::add));
+        assertEquals("firstworks:water_clay_bucket", returned.get(1).item);
+        assertEquals(0, slots.process.water);
+        assertEquals(0, returned.get(0).size);
+        assertEquals(0, full.size);
+    }
+
     @Test public void uncollectedOutputBlocksFurtherConsumption() {
         slots.input = slots.create("minecraft:rotten_flesh", 16);
         slots.process.fill(1000);

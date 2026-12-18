@@ -7,7 +7,7 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
-from port import MATERIALS, RECIPES, TOOLS, TIERED, copper_tools, woods_for
+from port import CERAMICS, BUCKETS, EXTRA_CRAFTS, MATERIALS, RECIPES, TOOLS, TIERED, copper_tools, woods_for
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "neoforge-1.21.1"
@@ -42,10 +42,12 @@ def check_jar(path, target, release, version):
                 if value not in meta or "${" in meta:
                     raise ValueError(f"Invalid metadata for {target}: expected {value}")
         assets = "assets/firstworks"
-        for name in [*MATERIALS, *TOOLS, *copper_tools(target), "hand_spindle"]:
+        for name in [*CERAMICS, *BUCKETS, *MATERIALS, *TOOLS, *copper_tools(target), "hand_spindle"]:
             json.loads(jar.read(f"{assets}/models/item/{name}.json"))
-            if name != "hand_spindle":
+            if name not in (*CERAMICS, "hand_spindle"):
                 sprite = "primitive_tongs_wood" if name == "primitive_tongs" else name
+                if name == "water_clay_bucket":
+                    sprite = "clay_bucket_fluid_mask"
                 jar.getinfo(f"{assets}/textures/item/{sprite}.png")
             if modern:
                 item = json.loads(jar.read(f"{assets}/items/{name}.json"))
@@ -67,6 +69,13 @@ def check_jar(path, target, release, version):
                 json.loads(jar.read(resource))
             if modern:
                 jar.getinfo(f"{assets}/items/{name}.json")
+        for name in EXTRA_CRAFTS:
+            json.loads(jar.read(f"{directory}/{name}.json"))
+        if old:
+            jar.getinfo("com/nstut/firstworks/FurnaceRecipes.class")
+        else:
+            jar.getinfo(f"{directory}/fire_clay_bucket.json")
+            jar.getinfo(f"{directory}/fire_clay_bucket_from_smelting.json")
         copper = ("copper_knife", "copper_knife_from_hafting_compound") if copper_tools(target) else ()
         secondary = [name + "_from_crude_cordage" for name in ("hand_spindle", "fire_starter", *TIERED)]
         for name in (*RECIPES, *secondary, *copper, "rope_from_twine"):
