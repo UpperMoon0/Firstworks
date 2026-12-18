@@ -7,7 +7,7 @@ from pathlib import Path
 RESOURCES = Path(__file__).resolve().parents[1] / "src/main/resources"
 ASSETS = RESOURCES / "assets/firstworks"
 MATERIALS = """
-raw_hide soaked_hide scraped_hide tannin_soaked_hide plant_fibre crude_cordage
+raw_fleece clean_wool raw_hide soaked_hide scraped_hide tannin_soaked_hide plant_fibre crude_cordage
 unfired_clay_bucket unfired_clay_brick mortar retted_fibre twine rope cloth
 copper_fasteners charcoal_powder raw_ochre ground_ochre flour dough resin
 hafting_compound grog refractory_clay unfired_refractory_brick refractory_brick
@@ -107,7 +107,7 @@ def generate_barrels(target, out, names, lang, recipes):
             emit(data / ("loot_table" if modern else "loot_tables") / f"blocks/{name}.json", loot)
 
     rules = []
-    for recipe in ("ret_plant_fibre", "mix_mortar", "recover_raw_hide", "soak_raw_hide"):
+    for recipe in ("ret_plant_fibre", "mix_mortar", "recover_raw_hide", "soak_raw_hide", "wash_raw_fleece"):
         spec = read(RESOURCES / f"data/firstworks/recipe/{recipe}.json")
         if (spec["type"] != "firstworks:barrel_processing" or spec["fluid"] != "minecraft:water"
                 or not spec["sealed"] or "output_fluid" in spec):
@@ -426,12 +426,19 @@ final class Materials {{
                 data["textures"]["binding"] = "minecraft:blocks/wool_colored_brown"
         emit(assets / model, data)
         if modern:
-            emit(assets / f"items/{item}.json", {
-                "model": {"type": "minecraft:model", "model": f"firstworks:item/{item}"}
-            })
+            client_model = {"type": "minecraft:model", "model": f"firstworks:item/{item}"}
+            if item in ("raw_fleece", "clean_wool"):
+                client_model["tints"] = [{"type": "firstworks:fleece"}]
+            elif item == "water_clay_bucket":
+                client_model["tints"] = [{"type": "minecraft:constant", "value": rgb}
+                                         for rgb in (0xFFFFFF, 0x3F76E4)]
+            emit(assets / f"items/{item}.json", {"model": client_model})
 
     recipes = assets / "recipes" if legacy else resources / "data/firstworks" / (
         "recipe" if modern else "recipes")
+    if not legacy:
+        for name in ("wool_block", "fleece_dyeing", "textile_bed"):
+            emit(recipes / f"{name}.json", read(RESOURCES / f"data/firstworks/recipe/{name}.json"))
     generate_barrels(target, out, names, lang, recipes)
     generate_cooking(target, out, recipes)
     generate_stations(target, out, names, lang)

@@ -9,6 +9,8 @@ import net.minecraft.gametest.framework.TestData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -24,6 +26,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void functions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, registry -> {
+            registry.register(id("fleece"), BarrelGameTests::fleece);
             registry.register(id("loom"), BarrelGameTests::loom);
             registry.register(id("manual_stations"), BarrelGameTests::stations);
             registry.register(id("tool_materials"), BarrelGameTests::tools);
@@ -36,7 +39,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -202,5 +205,49 @@ public final class BarrelGameTests {
             helper.assertTrue(loom.slots.output.isEmpty(), "cloth collection");
             helper.succeed();
         });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void fleece(GameTestHelper helper) {
+        var sheepType = (EntityType<net.minecraft.world.entity.animal.sheep.Sheep>)
+                BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:sheep"));
+        var itemType = (EntityType<net.minecraft.world.entity.item.ItemEntity>)
+                BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:item"));
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var sheep = helper.spawn(sheepType, pos);
+        sheep.setColor(DyeColor.RED);
+        var knife = new ItemStack(BuiltInRegistries.ITEM.getValue(id("flint_knife")));
+        player.setItemInHand(InteractionHand.MAIN_HAND, knife);
+        player.interactOn(sheep, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+        helper.assertTrue(sheep.isSheared() && knife.getDamageValue() == 8, "knife shearing cost");
+        player.interactOn(sheep, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+        helper.assertTrue(knife.getDamageValue() == 8, "duplicate shearing");
+        var drops = helper.getEntities(itemType, pos, 2);
+        helper.assertTrue(drops.size() == 1, "expected one fleece drop");
+        var raw = drops.get(0).getItem();
+        var items = TextileItems.INSTANCE;
+        helper.assertTrue(items.id(raw).equals(TextileCraft.RAW) && raw.getCount() == 1
+                && items.color(raw) == DyeColor.RED.getId(), "red fleece");
+        drops.get(0).discard();
+        sheep.setSheared(false);
+        var shears = new ItemStack(Items.SHEARS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, shears);
+        player.interactOn(sheep, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+        helper.assertTrue(sheep.isSheared() && shears.getDamageValue() == 1, "shears cost");
+        var stack = helper.getEntities(itemType, pos, 2).get(0).getItem();
+        helper.assertTrue(items.id(stack).equals(TextileCraft.RAW)
+                && stack.getCount() >= 3 && stack.getCount() <= 5, "shears yield");
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (TextileCraft kind : TextileCraft.values()) {
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(kind.id))).isPresent(), kind.id);
+        }
+        var red = items.fleece(TextileCraft.CLEAN, 1, DyeColor.RED.getId());
+        var grid = net.minecraft.world.item.crafting.CraftingInput.of(2, 2,
+                java.util.List.of(red, red.copy(), red.copy(), red.copy()));
+        var recipe = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid,
+                helper.getLevel()).orElseThrow().value();
+        helper.assertTrue(recipe.assemble(grid).getItem() == BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:red_wool")), "assembled wool");
+        helper.succeed();
     }
 }

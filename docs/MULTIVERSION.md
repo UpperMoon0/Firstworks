@@ -73,7 +73,7 @@ or crude cordage. Its model is static.
 
 Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The ports omit the guide, most stations, config, integrations, custom recipe types and progression changes. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
-All five ports share the [31 material IDs](../scripts/port.py) under the `firstworks` namespace. Many have no survival source. The following table lists a selection of early crafting recipes.
+All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. Many have no survival source. The following table lists a selection of early crafting recipes.
 
 | Recipe ID | Inputs | Output |
 | --- | --- | --- |
@@ -104,7 +104,9 @@ Use water buckets or rain to fill the open barrel up to 4,000 mB. Insert one ing
 | --- | --- | --- | --- |
 | 4 Plant Fibre | 250 mB | 1,200 | 4 Retted Fibre |
 | 2 Sand | 250 mB | 1,200 | 4 Mortar |
-| 8 Rotten Flesh | 1,000 mB | 6,000 | 1 Raw Hide |
+| 8 Rotten Flesh | 1,000 mB | 6,000 | 1 Raw Fleece | 250 mB | 600 | 1 Clean Wool of the same color |
+| 1 Raw Hide |
+| 1 Raw Fleece | 250 mB | 600 | 1 Clean Wool of the same color |
 | 1 Raw Hide | 250 mB | 2,400 | 1 Soaked Hide |
 
 These defaults are generated from the reference recipes at build time. Full fluid handling, automation and reloadable recipes are pending.
@@ -116,6 +118,10 @@ These defaults are generated from the reference recipes at build time. Full flui
 - Insert four Wheat in the Quern and crank it twelve times for four Flour. Use a supplied Quern for this check while copper forging is pending.
 - Insert one Bone in the Mortar and Pestle. Use the center twice at least four ticks apart, then the outer top surface 32 times to make three Bone Meal. Held-input networking and moving station parts are pending.
 - Fire an unfired clay bucket, then transfer water to and from an open barrel. Forge 1.12.2 uses the furnace registry and lacks vanilla smokers and campfires.
+
+### Textile checks
+
+Shear a grown sheep with a primitive knife for one Raw Fleece at eight durability, or with shears for three to five at one durability. Washing preserves color. Dye one to eight slots of the same material with one dye. Four matching Clean Wool craft one wool block. For beds, place Cloth across the top, three matching Clean Wool in the middle and planks below. These recipes currently coexist with vanilla recipes. Disabling vanilla shortcuts and configuring progression are pending.
 
 ### Loom checks
 

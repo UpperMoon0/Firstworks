@@ -19,6 +19,7 @@ public class BarrelInventoryTest {
     }
 
     private final BarrelInventory<Stack> slots = new BarrelInventory<Stack>(new Stack("", 0, 0)) {
+        Stack wash(Stack stack, int size) { return new Stack(TextileCraft.CLEAN, size, stack.component); }
         int count(Stack stack) { return stack.size; }
         int limit(Stack stack) { return 64; }
         String id(Stack stack) { return stack.item; }
@@ -100,5 +101,20 @@ public class BarrelInventoryTest {
         assertEquals(8, slots.input.size);
         assertEquals(1000, slots.process.water);
         assertEquals(1, slots.output.size);
+    }
+
+    @Test public void washingRetainsFleeceColorAndLimitsBatchesByWater() {
+        Stack red = new Stack(TextileCraft.RAW, 3, 14);
+        assertTrue(slots.process.fill(500));
+        for (int i = 0; i < 3; i++) assertTrue(slots.insert(red, false));
+        assertFalse(slots.insert(new Stack(TextileCraft.RAW, 1, 11), false));
+        for (int i = 0; i < 599; i++) slots.tick(true);
+        assertEquals(0, slots.output.size);
+        slots.tick(true);
+        assertEquals(TextileCraft.CLEAN, slots.output.item);
+        assertEquals(2, slots.output.size);
+        assertEquals(14, slots.output.component);
+        assertEquals(1, slots.input.size);
+        assertEquals(0, slots.process.water);
     }
 }

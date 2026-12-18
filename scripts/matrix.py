@@ -61,7 +61,8 @@ def check_jar(path, target, release, version):
             "data/firstworks/recipe" if modern else "data/firstworks/recipes")
         for cls in ("WorkshopBarrel", "WorkshopBarrelEntity", "BarrelInventory", "BarrelData",
                     "ManualStation", "ManualStationEntity", "ManualInventory", "ManualData",
-                    "WeavingLoom", "WeavingLoomEntity", "LoomData", "LoomInventory"):
+                    "WeavingLoom", "WeavingLoomEntity", "LoomData", "LoomInventory",
+                    "TextileRecipe", "TextileItems", "TextileCraft", "FleeceDrops", "WorkshopColors"):
             jar.getinfo(f"com/nstut/firstworks/{cls}.class")
         for station in STATIONS:
             for path in ("blockstates", "models/item", "models/block"):

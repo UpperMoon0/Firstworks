@@ -44,6 +44,8 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
         return true;
     }
 
+    abstract S wash(S fleece, int amount);
+
     boolean tick(boolean sealed) {
         if (!sealed || count(input) == 0 || count(output) != 0 || process.water == 0) {
             boolean changed = process.progress != 0;
@@ -55,7 +57,8 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
         int previous = process.progress;
         int batches = process.tick(true, rule, count(input), limit(create(rule.result, 1)));
         if (batches > 0) {
-            output = create(rule.result, batches * rule.yield);
+            int amount = batches * rule.yield;
+            output = TextileCraft.CLEAN.equals(rule.result) ? wash(input, amount) : create(rule.result, amount);
             consume(input, batches * rule.count);
             return true;
         }

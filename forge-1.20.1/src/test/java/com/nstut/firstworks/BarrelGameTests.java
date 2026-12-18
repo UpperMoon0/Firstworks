@@ -6,6 +6,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -181,5 +183,46 @@ public final class BarrelGameTests {
             helper.assertTrue(loom.slots.output.isEmpty(), "cloth collection");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "empty")
+    public static void fleece(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var player = helper.makeMockSurvivalPlayer();
+        var sheep = helper.spawn(EntityType.SHEEP, pos);
+        sheep.setColor(DyeColor.RED);
+        var knife = new ItemStack(BuiltInRegistries.ITEM.get(id("flint_knife")));
+        player.setItemInHand(InteractionHand.MAIN_HAND, knife);
+        player.interactOn(sheep, InteractionHand.MAIN_HAND);
+        helper.assertTrue(sheep.isSheared() && knife.getDamageValue() == 8, "knife shearing cost");
+        player.interactOn(sheep, InteractionHand.MAIN_HAND);
+        helper.assertTrue(knife.getDamageValue() == 8, "duplicate shearing");
+        var drops = helper.getEntities(EntityType.ITEM, pos, 2);
+        helper.assertTrue(drops.size() == 1, "expected one fleece drop");
+        var raw = drops.get(0).getItem();
+        var items = TextileItems.INSTANCE;
+        helper.assertTrue(items.id(raw).equals(TextileCraft.RAW) && raw.getCount() == 1
+                && items.color(raw) == DyeColor.RED.getId(), "red fleece");
+        drops.get(0).discard();
+        sheep.setSheared(false);
+        var shears = new ItemStack(Items.SHEARS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, shears);
+        player.interactOn(sheep, InteractionHand.MAIN_HAND);
+        helper.assertTrue(sheep.isSheared() && shears.getDamageValue() == 1, "shears cost");
+        var stack = helper.getEntities(EntityType.ITEM, pos, 2).get(0).getItem();
+        helper.assertTrue(items.id(stack).equals(TextileCraft.RAW)
+                && stack.getCount() >= 3 && stack.getCount() <= 5, "shears yield");
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (TextileCraft kind : TextileCraft.values()) {
+            helper.assertTrue(recipes.byKey(id(kind.id)).isPresent(), kind.id);
+        }
+        var red = items.fleece(TextileCraft.CLEAN, 1, DyeColor.RED.getId());
+        var grid = new net.minecraft.world.inventory.TransientCraftingContainer(
+                new net.minecraft.world.inventory.CraftingMenu(1, player.getInventory()), 2, 2);
+        for (int i = 0; i < 4; i++) grid.setItem(i, red.copy());
+        var recipe = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid,
+                helper.getLevel()).orElseThrow();
+        helper.assertTrue(recipe.assemble(grid, helper.getLevel().registryAccess()).getItem() == Items.RED_WOOL, "assembled wool");
+        helper.succeed();
     }
 }

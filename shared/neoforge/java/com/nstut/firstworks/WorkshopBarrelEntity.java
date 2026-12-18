@@ -19,6 +19,9 @@ public final class WorkshopBarrelEntity extends BlockEntity {
     }
 
     final BarrelInventory<ItemStack> slots = new BarrelInventory<ItemStack>(ItemStack.EMPTY) {
+        ItemStack wash(ItemStack stack, int amount) {
+            return TextileItems.INSTANCE.fleece(TextileCraft.CLEAN, amount, TextileItems.INSTANCE.color(stack));
+        }
         int count(ItemStack stack) { return stack.getCount(); }
         int limit(ItemStack stack) { return stack.getMaxStackSize(); }
         ItemStack copy(ItemStack stack, int count) {

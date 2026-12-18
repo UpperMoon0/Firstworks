@@ -1,0 +1,35 @@
+package com.nstut.firstworks;
+
+import net.minecraft.item.DyeColor;
+import net.minecraft.item.DyeItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
+
+final class TextileItems implements TextileCraft.Materials<ItemStack> {
+    static final TextileItems INSTANCE = new TextileItems();
+
+    public boolean empty(ItemStack stack) { return stack.isEmpty(); }
+    public String id(ItemStack stack) { return stack.getItem().getRegistryName().toString(); }
+    public boolean planks(ItemStack stack) { return stack.getItem().is(ItemTags.PLANKS); }
+
+    public int dye(ItemStack stack) {
+        return stack.getItem() instanceof DyeItem ? ((DyeItem) stack.getItem()).getDyeColor().getId() : -1;
+    }
+
+    public int color(ItemStack stack) {
+        return stack.hasTag() ? stack.getTag().getInt("FirstworksFleeceColor") & 15 : 0;
+    }
+
+    public ItemStack fleece(String id, int amount, int color) {
+        ItemStack stack = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), amount);
+        if (color != 0) stack.getOrCreateTag().putInt("FirstworksFleeceColor", color);
+        return stack;
+    }
+
+    public ItemStack vanilla(boolean bed, int color) {
+        String id = "minecraft:" + DyeColor.byId(color).getName() + (bed ? "_bed" : "_wool");
+        return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)));
+    }
+}
