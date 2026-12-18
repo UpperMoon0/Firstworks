@@ -424,6 +424,59 @@ final class FurnaceRecipes {{
 """)
 
 
+def generate_progression(target, out, resources, modern):
+    """Default ToolBindingRecipes routes for versions with data-driven recipes."""
+    replacements = {}
+    tags = "tags/item" if modern else "tags/items"
+    for binding in ("primitive_bindings", "strong_bindings"):
+        name = binding + ".json"
+        emit(resources / "data/firstworks" / tags / name, read(RESOURCES / "data/firstworks/tags/item" / name))
+    for kind, item in (("doughs", "dough"), ("flours", "flour")):
+        emit(resources / "data/c" / tags / kind / "wheat.json", {"values": ["firstworks:" + item]})
+
+    def shaped(name, rows, ingredients, result=None, count=1):
+        keys = {}
+        for symbol, item in ingredients.items():
+            keys[symbol] = item if modern else ({"tag": item[1:]} if item.startswith("#") else {"item": item})
+        output = {"id" if modern else "item": result or "minecraft:" + name, "count": count}
+        replacements[name] = {"type": "minecraft:crafting_shaped", "pattern": rows, "key": keys, "result": output}
+
+    for tier, material in (("wooden", "#minecraft:planks"), ("stone", "#minecraft:stone_tool_materials"),
+                           ("iron", "minecraft:iron_ingot"), ("golden", "minecraft:gold_ingot"),
+                           ("diamond", "minecraft:diamond")):
+        binding = "primitive" if tier in ("wooden", "stone") else "strong"
+        for tool, rows in (("pickaxe", ["MMM", "BS ", " S "]), ("axe", ["MM ", "MSB", " S "]),
+                           ("shovel", [" M", "BS", " S"]), ("hoe", ["MM", "BS", " S"]),
+                           ("sword", [" M", " M", "BS"])):
+            shaped(tier + "_" + tool, rows, {"M": material, "B": "#firstworks:" + binding + "_bindings",
+                                             "S": "minecraft:stick"})
+    shaped("furnace", ["###", "#F#", "###"], {"#": "#minecraft:stone_crafting_materials", "F": "firstworks:copper_fasteners"})
+    shaped("leather", ["##", "##"], {"#": "minecraft:rabbit_hide"}, "firstworks:raw_hide")
+    shaped("bread", ["###"], {"#": "#c:doughs/wheat"})
+    shaped("cookie", ["#X#"], {"#": "#c:doughs/wheat", "X": "minecraft:cocoa_beans"}, count=8)
+    shaped("cake", ["AAA", "BCB", "###"], {"A": "minecraft:milk_bucket", "B": "minecraft:sugar",
+                                          "C": "minecraft:egg", "#": "#c:flours/wheat"})
+    remove = ["brick", "bricks", "white_wool_from_string"]
+    colors = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black"
+    remove.extend(color + "_bed" for color in colors.split())
+    if native_copper(target):
+        remove.extend(f"copper_ingot_from_{method}_{ore}" for method in ("blasting", "smelting")
+                      for ore in ("raw_copper", "copper_ore", "deepslate_copper_ore"))
+    routes = "\n".join(f'        REPLACE.put("{name}", {json.dumps(json.dumps(recipe))});'
+                       for name, recipe in replacements.items())
+    disabled = ", ".join(map(json.dumps, remove))
+    write(out / "java/com/nstut/firstworks/Progression.java", f"""package com.nstut.firstworks;
+
+final class Progression {{
+    static final java.util.Map<String, String> REPLACE = new java.util.HashMap<>();
+    static final java.util.Set<String> REMOVE = new java.util.HashSet<>(java.util.Arrays.asList({disabled}));
+    static {{
+{routes}
+    }}
+}}
+""")
+
+
 def generate_animals(target, out, resources, legacy, modern):
     # Registry names from the pinned per-version EntityList, EntityType and EntityTypeIds.
     absent = set()
@@ -557,6 +610,7 @@ def generate(target, out):
     names = {}
     if not legacy:
         tool_tags(resources, target, modern)
+        generate_progression(target, out, resources, modern)
     spin = read(RESOURCES / "data/firstworks/recipe/spin_twine.json")
     if spin["ingredient"] != {"item": "firstworks:retted_fibre"} or spin["result"]["id"] != "firstworks:twine":
         raise ValueError("Update the hand spindle adapter for this spinning recipe")

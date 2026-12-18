@@ -543,4 +543,47 @@ public final class BarrelGameTests {
         helper.assertTrue(bones.getItem() == Items.BONE && bones.getCount() >= 1 && bones.getCount() <= 2, "cow bones");
         helper.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void progression(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String name : new String[]{"brick", "bricks", "white_bed", "black_bed", "white_wool_from_string",
+                "copper_ingot_from_smelting_raw_copper", "copper_ingot_from_blasting_deepslate_copper_ore"}) {
+            helper.assertTrue(recipes.byKey(new ResourceLocation("minecraft", name)).isEmpty(), name);
+        }
+        helper.assertTrue(recipes.byKey(id("smelt_lime_from_small_shell")).isEmpty(),
+                "empty shell tag must not register a recipe");
+        String rock = "minecraft:cobblestone";
+        String stick = "minecraft:stick";
+        String air = "minecraft:air";
+        String cord = "firstworks:crude_cordage";
+        String dough = "firstworks:dough";
+        String wheat = "minecraft:wheat";
+        String iron = "minecraft:iron_ingot";
+        craft(helper, null, rock, rock, rock, rock, air, rock, rock, rock, rock);
+        craft(helper, "minecraft:furnace", rock, rock, rock, rock, "firstworks:copper_fasteners", rock, rock, rock, rock);
+        craft(helper, null, rock, rock, rock, air, stick, air, air, stick, air);
+        craft(helper, "minecraft:stone_pickaxe", rock, rock, rock, cord, stick, air, air, stick, air);
+        craft(helper, null, iron, iron, iron, cord, stick, air, air, stick, air);
+        craft(helper, "minecraft:iron_pickaxe", iron, iron, iron, "firstworks:rope", stick, air, air, stick, air);
+        craft(helper, null, wheat, wheat, wheat, air, air, air, air, air, air);
+        craft(helper, "minecraft:bread", dough, dough, dough, air, air, air, air, air, air);
+        helper.succeed();
+    }
+
+    private static void craft(GameTestHelper helper, String result, String... names) {
+        var level = helper.getLevel();
+        var recipes = level.getServer().getRecipeManager();
+        var stacks = java.util.Arrays.stream(names).map(name -> new ItemStack(
+                BuiltInRegistries.ITEM.get(new ResourceLocation(name)))).toList();
+        var grid = new net.minecraft.world.inventory.TransientCraftingContainer(
+                new net.minecraft.world.inventory.CraftingMenu(1, helper.makeMockSurvivalPlayer().getInventory()), 3, 3);
+        for (int i = 0; i < stacks.size(); i++) grid.setItem(i, stacks.get(i));
+        var match = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level);
+        if (result == null) helper.assertTrue(match.isEmpty(), "unexpected recipe " + match);
+        else {
+            var output = match.orElseThrow().assemble(grid, level.registryAccess());
+            helper.assertTrue(output.getItem() == BuiltInRegistries.ITEM.get(new ResourceLocation(result)), result);
+        }
+    }
 }

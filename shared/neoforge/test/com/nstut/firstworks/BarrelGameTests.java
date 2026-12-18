@@ -31,6 +31,7 @@ public final class BarrelGameTests {
             registry.register(id("ochre"), BarrelGameTests::ochre);
             registry.register(id("charcoal"), BarrelGameTests::charcoal);
             registry.register(id("animals"), BarrelGameTests::animals);
+            registry.register(id("progression"), BarrelGameTests::progression);
             registry.register(id("resin"), BarrelGameTests::resin);
             registry.register(id("tannin"), BarrelGameTests::tannin);
             registry.register(id("scrape"), BarrelGameTests::scrape);
@@ -48,7 +49,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -566,5 +567,45 @@ public final class BarrelGameTests {
         var bones = drops.get(1).getItem();
         helper.assertTrue(bones.getItem() == Items.BONE && bones.getCount() >= 1 && bones.getCount() <= 2, "cow bones");
         helper.succeed();
+    }
+
+    private static void progression(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String name : new String[]{"brick", "bricks", "white_bed", "black_bed", "white_wool_from_string",
+                "copper_ingot_from_smelting_raw_copper", "copper_ingot_from_blasting_deepslate_copper_ore"}) {
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.parse("minecraft:" + name))).isEmpty(), name);
+        }
+        helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id("smelt_lime_from_small_shell"))).isEmpty(),
+                "empty shell tag must not register a recipe");
+        String rock = "minecraft:cobblestone";
+        String stick = "minecraft:stick";
+        String air = "minecraft:air";
+        String cord = "firstworks:crude_cordage";
+        String dough = "firstworks:dough";
+        String wheat = "minecraft:wheat";
+        String iron = "minecraft:iron_ingot";
+        craft(helper, null, rock, rock, rock, rock, air, rock, rock, rock, rock);
+        craft(helper, "minecraft:furnace", rock, rock, rock, rock, "firstworks:copper_fasteners", rock, rock, rock, rock);
+        craft(helper, null, rock, rock, rock, air, stick, air, air, stick, air);
+        craft(helper, "minecraft:stone_pickaxe", rock, rock, rock, cord, stick, air, air, stick, air);
+        craft(helper, null, iron, iron, iron, cord, stick, air, air, stick, air);
+        craft(helper, "minecraft:iron_pickaxe", iron, iron, iron, "firstworks:rope", stick, air, air, stick, air);
+        craft(helper, null, wheat, wheat, wheat, air, air, air, air, air, air);
+        craft(helper, "minecraft:bread", dough, dough, dough, air, air, air, air, air, air);
+        helper.succeed();
+    }
+
+    private static void craft(GameTestHelper helper, String result, String... names) {
+        var level = helper.getLevel();
+        var recipes = level.getServer().getRecipeManager();
+        var stacks = java.util.Arrays.stream(names).map(name -> new ItemStack(
+                BuiltInRegistries.ITEM.getValue(Identifier.parse(name)))).toList();
+        var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, stacks);
+        var match = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level);
+        if (result == null) helper.assertTrue(match.isEmpty(), "unexpected recipe " + match);
+        else {
+            var output = match.orElseThrow().value().assemble(grid);
+            helper.assertTrue(output.getItem() == BuiltInRegistries.ITEM.getValue(Identifier.parse(result)), result);
+        }
     }
 }
