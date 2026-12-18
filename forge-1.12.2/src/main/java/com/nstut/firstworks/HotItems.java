@@ -13,6 +13,20 @@ import net.minecraftforge.oredict.OreDictionary;
 
 @Mod.EventBusSubscriber(modid = "firstworks")
 public final class HotItems {
+    static boolean hasHeat(ItemStack stack) {
+        return !stack.isEmpty() && stack.getTagCompound() != null && stack.getTagCompound().hasKey("FirstworksCelsius");
+    }
+
+    static long heatedAt(ItemStack stack) {
+        return stack.getTagCompound().getLong("FirstworksHeated");
+    }
+
+    static void clear(ItemStack stack) {
+        stack.getTagCompound().removeTag("FirstworksCelsius");
+        stack.getTagCompound().removeTag("FirstworksHeated");
+        if (stack.getTagCompound().isEmpty()) stack.setTagCompound(null);
+    }
+
     static double heat(ItemStack stack, long now) {
         if (stack.isEmpty()) return 20;
         NBTTagCompound tag = stack.getTagCompound();

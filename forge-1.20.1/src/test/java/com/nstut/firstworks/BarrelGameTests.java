@@ -646,4 +646,29 @@ public final class BarrelGameTests {
         helper.assertTrue(cold.isRemoved() && tongs.getDamageValue() == 1, "cold pickup wore tongs");
         helper.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void quench(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var billet = BuiltInRegistries.ITEM.get(id("cast_copper_billet"));
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var at = helper.absolutePos(pos);
+        long now = level.getGameTime();
+        for (var medium : new net.minecraft.world.level.block.Block[]{net.minecraft.world.level.block.Blocks.WATER, net.minecraft.world.level.block.Blocks.ICE,
+                net.minecraft.world.level.block.Blocks.SNOW_BLOCK, net.minecraft.world.level.block.Blocks.POWDER_SNOW, net.minecraft.world.level.block.Blocks.WATER_CAULDRON, net.minecraft.world.level.block.Blocks.POWDER_SNOW_CAULDRON}) {
+            helper.setBlock(pos, medium);
+            boolean solid = medium == net.minecraft.world.level.block.Blocks.ICE || medium == net.minecraft.world.level.block.Blocks.SNOW_BLOCK;
+            var stack = new ItemStack(billet);
+            HotItems.heat(stack, 500, now - 1);
+            var drop = new net.minecraft.world.entity.item.ItemEntity(level,
+                    at.getX() + .5, at.getY() + (solid ? 1 : .4), at.getZ() + .5, stack);
+            DroppedHeat.observe(drop);
+            DroppedHeat.observe(drop);
+            helper.assertTrue(Math.abs(HotItems.heat(drop.getItem(), now) - 497) < .001, "cooling mismatch " + medium);
+            HotItems.heat(drop.getItem(), 21, now - 1);
+            DroppedHeat.observe(drop);
+            helper.assertTrue(!HotItems.hasHeat(drop.getItem()), "expired heat retained " + medium);
+        }
+        helper.succeed();
+    }
 }

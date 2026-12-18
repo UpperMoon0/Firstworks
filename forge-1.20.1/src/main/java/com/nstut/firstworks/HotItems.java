@@ -12,6 +12,20 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 
 final class HotItems {
+    static boolean hasHeat(ItemStack stack) {
+        return !stack.isEmpty() && stack.getTag() != null && stack.getTag().contains("FirstworksCelsius");
+    }
+
+    static long heatedAt(ItemStack stack) {
+        return stack.getTag().getLong("FirstworksHeated");
+    }
+
+    static void clear(ItemStack stack) {
+        stack.getTag().remove("FirstworksCelsius");
+        stack.getTag().remove("FirstworksHeated");
+        if (stack.getTag().isEmpty()) stack.setTag(null);
+    }
+
     static double heat(ItemStack stack, long now) {
         if (stack.isEmpty()) return 20;
         CompoundTag tag = stack.getTag();
@@ -51,6 +65,8 @@ final class HotItems {
     static void register() {
         MinecraftForge.EVENT_BUS.addListener(HotItems::before);
         MinecraftForge.EVENT_BUS.addListener(HotItems::after);
+        MinecraftForge.EVENT_BUS.addListener(DroppedHeat::tick);
+        MinecraftForge.EVENT_BUS.addListener(DroppedHeat::join);
     }
 
     public static void before(EntityItemPickupEvent event) {

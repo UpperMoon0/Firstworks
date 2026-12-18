@@ -15,6 +15,22 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 
 final class HotItems {
+    static boolean hasHeat(ItemStack stack) {
+        return !stack.isEmpty() && stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+                .contains("FirstworksCelsius");
+    }
+
+    static long heatedAt(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getLongOr("FirstworksHeated", Long.MIN_VALUE);
+    }
+
+    static void clear(ItemStack stack) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.remove("FirstworksCelsius");
+            tag.remove("FirstworksHeated");
+        });
+    }
+
     static double heat(ItemStack stack, long now) {
         if (stack.isEmpty()) return 20;
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
@@ -56,6 +72,7 @@ final class HotItems {
     static void register() {
         NeoForge.EVENT_BUS.addListener(HotItems::before);
         NeoForge.EVENT_BUS.addListener(HotItems::after);
+        NeoForge.EVENT_BUS.addListener(DroppedHeat::tick);
     }
 
     static void before(ItemEntityPickupEvent.Pre event) {
