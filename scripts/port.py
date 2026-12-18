@@ -630,7 +630,7 @@ def generate_progression(target, out, resources, modern):
     shaped("cookie", ["#X#"], {"#": "#c:doughs/wheat", "X": "minecraft:cocoa_beans"}, count=8)
     shaped("cake", ["AAA", "BCB", "###"], {"A": "minecraft:milk_bucket", "B": "minecraft:sugar",
                                           "C": "minecraft:egg", "#": "#c:flours/wheat"})
-    remove = ["brick_block", "string_to_wool"] if legacy else ["brick", "bricks", "white_wool_from_string"]
+    remove = ["brick_block", "string_to_wool"] if legacy else ["brick", "brick_from_blasting", "bricks", "white_wool_from_string"]
     colors = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black"
     remove.extend(color + "_bed" for color in colors.split())
     if native_copper(target):

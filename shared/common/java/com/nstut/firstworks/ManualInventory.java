@@ -70,7 +70,7 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
             cancelled = true;
             return true;
         }
-        progress += station.equals("quern") ? 5 : 1;
+        progress += station.equals("quern") ? PortSettings.active.quernManualWorkPerCrank : 1;
         if (progress >= recipe.crushes + recipe.work) {
             output = create(recipe.result, recipe.yieldCount);
             S consumed = copy(input, recipe.required);

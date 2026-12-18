@@ -60,7 +60,7 @@ final class HotItems {
     }
 
     private static boolean hazardous(PlayerEntity player, ItemStack stack) {
-        return !player.isCreative() && heat(stack, player.level.getGameTime()) >= 500;
+        return !player.isCreative() && heat(stack, player.level.getGameTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
     }
 
     static void register() {

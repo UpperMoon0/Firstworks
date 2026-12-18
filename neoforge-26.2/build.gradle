@@ -12,7 +12,9 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             def buckets = project.hasProperty("testBuckets")
-            gameDirectory = layout.buildDirectory.dir(buckets ? 'bucket-run' : 'gametest-run').get().asFile
+            def overrides = project.hasProperty("testSettings")
+            if (overrides) systemProperty "firstworks.testSettings", "true"
+            gameDirectory = layout.buildDirectory.dir(overrides ? 'settings-run' : buckets ? 'bucket-run' : 'gametest-run').get().asFile
             if (buckets) systemProperty "firstworks.testBuckets", "true"
         }
     }

@@ -7,6 +7,6 @@ final class FibreHarvest {
 
     // FirstworksConfig.PLANT_FIBRE_HAND_CHANCE default on 1.21.1.
     static boolean succeeds(boolean knife, DoubleSupplier random) {
-        return knife || random.getAsDouble() < 0.30D;
+        return knife || random.getAsDouble() < PortSettings.active.plantFibreHandChance;
     }
 }

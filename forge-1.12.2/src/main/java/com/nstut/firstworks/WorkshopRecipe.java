@@ -16,11 +16,19 @@ public final class WorkshopRecipe extends IForgeRegistryEntry.Impl<IRecipe> impl
     @SubscribeEvent public static void register(RegistryEvent.Register<IRecipe> event) {
         net.minecraftforge.registries.IForgeRegistryModifiable<IRecipe> registry =
                 (net.minecraftforge.registries.IForgeRegistryModifiable<IRecipe>) event.getRegistry();
+        PortSettings settings = PortSettings.active;
+        for (String name : new String[]{"fleece_dyeing", "wool_block", "textile_bed", "mortar_bound_brick_block"})
+            if (settings.disabledRecipe(name)) registry.remove(new net.minecraft.util.ResourceLocation("firstworks", name));
         for (String name : Progression.REPLACE.keySet()) {
+            if (!settings.changeVanilla(name)) {
+                registry.remove(new net.minecraft.util.ResourceLocation("firstworks", "progression/" + name));
+                continue;
+            }
             if (registry.containsKey(new net.minecraft.util.ResourceLocation("firstworks", "progression/" + name)))
                 registry.remove(new net.minecraft.util.ResourceLocation("minecraft", name));
         }
-        for (String name : Progression.REMOVE) registry.remove(new net.minecraft.util.ResourceLocation("minecraft", name));
+        for (String name : Progression.REMOVE)
+            if (settings.changeVanilla(name)) registry.remove(new net.minecraft.util.ResourceLocation("minecraft", name));
     }
 
     public static final class Factory implements net.minecraftforge.common.crafting.IRecipeFactory {

@@ -85,8 +85,8 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     }
 
     boolean blow(long now) {
-        if (burn <= 0 || boost >= 900 || lastBlow != Long.MIN_VALUE && now - lastBlow < 20) return false;
-        boost = 900;
+        if (burn <= 0 || boost >= PortSettings.active.bellowsHoldTicks + PortSettings.active.bellowsDecayTicks || lastBlow != Long.MIN_VALUE && now - lastBlow < PortSettings.active.bellowsCooldownTicks) return false;
+        boost = PortSettings.active.bellowsHoldTicks + PortSettings.active.bellowsDecayTicks;
         lastBlow = now;
         return true;
     }
@@ -95,14 +95,15 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         boolean burning = burn > 0;
         if (burning && --burn == 0) ignite();
         if (station == Station.KILN && burning && count(input) > 0) {
-            double rise = 1080.0 / (600 * count(input)) + (heat(input, now) > 20 ? 0.3 : 0);
+            double rise = 1080.0 / (PortSettings.active.kilnHeatingTicks * count(input)) + (heat(input, now) > 20 ? 0.3 : 0);
             heat(input, ThermalModel.approach(heat(input, now), 1100, rise), now);
         }
         if (station != Station.CRUCIBLE_FURNACE) return;
         if (boost > 0) --boost;
-        double ceiling = ThermalModel.boostedCeiling(800, 1150, boost, 300);
-        temperature = burning ? ThermalModel.approach(temperature, ceiling, 1)
-                : ThermalModel.cool(Math.min(temperature, ceiling), 1, 0.25);
+        double ceiling = ThermalModel.boostedCeiling(PortSettings.active.crucibleBaseTemperature,
+                PortSettings.active.crucibleBoostTemperature, boost, PortSettings.active.bellowsDecayTicks);
+        temperature = burning ? ThermalModel.approach(temperature, ceiling, PortSettings.active.crucibleHeatingRate)
+                : ThermalModel.cool(Math.min(temperature, ceiling), 1, PortSettings.active.stationCoolingRate);
         ManualRecipe recipe = count(input) == 0 ? null : recipe("crucible_furnace", id(input));
         if (recipe == null || count(input) < recipe.required || count(mold) != 1 || count(output) != 0
                 || !recipe.catalyst.equals(id(mold))) {

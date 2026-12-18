@@ -60,7 +60,7 @@ final class BarrelProcess {
     }
 
     boolean rain() {
-        return progress == 0 && fill(Math.min(100, freeSpace()));
+        return PortSettings.active.rainFillsBarrels && progress == 0 && fill(Math.min(PortSettings.active.rainFillAmount, freeSpace()));
     }
 
     boolean fill(int amount) {

@@ -21,6 +21,7 @@ public final class Firstworks {
     static Supplier<Item> WATER_CLAY_BUCKET;
 
     public Firstworks(IEventBus bus) {
+        PortSettings.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         DeferredRegister.Items items = DeferredRegister.createItems("firstworks");
         CLAY_BUCKET = items.registerItem("clay_bucket", props -> new ClayBucket(false, props));
         WATER_CLAY_BUCKET = items.registerItem("water_clay_bucket",

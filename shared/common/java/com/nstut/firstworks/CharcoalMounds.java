@@ -64,7 +64,7 @@ final class CharcoalMounds {
         Set<Pos> logs = new LinkedHashSet<>();
         ArrayDeque<Pos> pending = new ArrayDeque<>();
         pending.add(start);
-        while (!pending.isEmpty() && logs.size() <= 65) {
+        while (!pending.isEmpty() && logs.size() <= PortSettings.active.charcoalMaxLogs) {
             Pos pos = pending.removeFirst();
             if (!logs.contains(pos) && world.read(pos) == Material.LOG) {
                 logs.add(pos);
@@ -83,9 +83,9 @@ final class CharcoalMounds {
             }
         }
         if (2 * sealed < faces) return Probe.PASS;
-        if (logs.size() < 4 || logs.size() > 64 || leak || !start.adjacent().contains(opening)
+        if (logs.size() < PortSettings.active.charcoalMinLogs || logs.size() > PortSettings.active.charcoalMaxLogs || leak || !start.adjacent().contains(opening)
                 || world.read(opening) != Material.OTHER) return Probe.INVALID;
-        charges.add(new Charge(logs, opening, now + 1200, false));
+        charges.add(new Charge(logs, opening, now + PortSettings.active.charcoalSealWindow, false));
         return Probe.LIT;
     }
 
@@ -110,14 +110,15 @@ final class CharcoalMounds {
             if (!charge.sealed) {
                 if (!damaged && closed && now <= charge.deadline) {
                     charge.sealed = true;
-                    charge.deadline = now + 6000;
+                    charge.deadline = now + PortSettings.active.charcoalCarbonizeDuration;
                     changed = true;
                     continue;
                 }
                 if (!damaged && now < charge.deadline) continue;
             } else {
                 if (!damaged && closed && now < charge.deadline) continue;
-                materialize(world, charge, now >= charge.deadline ? 3 : 1);
+                materialize(world, charge, now >= charge.deadline
+                        ? PortSettings.active.charcoalNormalYield : PortSettings.active.charcoalBreachedYield);
             }
             iterator.remove();
             changed = true;
@@ -125,12 +126,12 @@ final class CharcoalMounds {
         return changed;
     }
 
-    private static void materialize(World world, Charge charge, int quarters) {
+    private static void materialize(World world, Charge charge, double multiplier) {
         List<Pos> remaining = new ArrayList<>();
         for (Pos pos : charge.logs) if (world.read(pos) == Material.LOG) remaining.add(pos);
         remaining.sort(Comparator.comparingInt((Pos p) -> p.y).thenComparingInt(p -> p.x).thenComparingInt(p -> p.z));
         for (Pos pos : remaining) world.remove(pos);
-        int amount = remaining.size() * quarters / 4;
+        int amount = (int) (remaining.size() * (float) multiplier);
         for (Pos pos : remaining) {
             if (amount == 0) break;
             int size = Math.min(4, amount);
@@ -166,7 +167,7 @@ final class CharcoalMounds {
         int i = 0;
         while (i + 7 <= data.length) {
             int count = data[i++];
-            if (count < 4 || count > 64 || data.length - i < 6 + count * 3) return;
+            if (count < 4 || count > 256 || data.length - i < 6 + count * 3) return;
             boolean sealed = data[i++] == 1;
             long deadline = ((long) data[i++] << 32) | (data[i++] & 0xffffffffL);
             Pos opening = read(data, i);

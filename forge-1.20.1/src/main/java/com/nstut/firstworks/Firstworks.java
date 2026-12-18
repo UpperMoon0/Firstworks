@@ -23,6 +23,7 @@ public final class Firstworks {
     static Supplier<Item> WATER_CLAY_BUCKET;
 
     public Firstworks() {
+        PortSettings.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, "firstworks");
         CLAY_BUCKET = items.register("clay_bucket", () -> new ClayBucket(false, new Item.Properties()));
         WATER_CLAY_BUCKET = items.register("water_clay_bucket",

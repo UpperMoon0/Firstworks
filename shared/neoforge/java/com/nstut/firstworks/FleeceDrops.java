@@ -21,6 +21,7 @@ final class FleeceDrops {
     }
 
     public static void shear(PlayerInteractEvent.EntityInteract event) {
+        if (!PortSettings.active.enableTextileProgression) return;
         if (event.isCanceled() || !(event.getTarget() instanceof Sheep)) return;
         Sheep sheep = (Sheep) event.getTarget();
         ItemStack held = event.getItemStack();
@@ -43,6 +44,7 @@ final class FleeceDrops {
 
     public static void death(LivingDropsEvent event) {
         AnimalDrops.apply(event);
+        if (!PortSettings.active.enableTextileProgression) return;
         if (!(event.getEntity() instanceof Sheep)) return;
         Sheep sheep = (Sheep) event.getEntity();
         event.getDrops().forEach(drop -> {

@@ -45,3 +45,14 @@ if (!project.name.endsWith('26.2')) {
     compileJava.dependsOn prepareApis
     dependencies { compileOnly fileTree(dir: apiDir, include: '*.jar') }
 }
+
+if (project.hasProperty("testSettings")) {
+    tasks.matching { it.name == "runGameTestServer" }.configureEach {
+        doFirst {
+            copy {
+                from "../shared/settings-tests"
+                into "build/settings-run/config"
+            }
+        }
+    }
+}

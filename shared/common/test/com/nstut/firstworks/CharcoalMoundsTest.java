@@ -45,6 +45,28 @@ public class CharcoalMoundsTest implements CharcoalMounds.World {
         assertEquals(Probe.INVALID, data.ignite(this, start, opening, 1));
     }
 
+    @Test public void largerSavedChargeSurvivesReturnToDefaultLimits() {
+        PortSettings original = PortSettings.active;
+        try {
+            java.util.Properties p = new java.util.Properties();
+            p.setProperty("charcoalMaxLogs", "256");
+            p.setProperty("charcoalCarbonizeDuration", "20");
+            PortSettings.active = new PortSettings(p);
+            mound(256);
+            assertEquals(Probe.LIT, data.ignite(this, start, opening, 0));
+            blocks.put(opening, Material.SEAL);
+            data.tick(this, 1);
+        } finally {
+            PortSettings.active = original;
+        }
+        CharcoalMounds restored = new CharcoalMounds();
+        restored.load(data.save());
+        assertArrayEquals(data.save(), restored.save());
+        assertFalse(restored.tick(this, 20));
+        assertTrue(restored.tick(this, 21));
+        assertEquals(192, piles.values().stream().mapToInt(Integer::intValue).sum());
+    }
+
     @Test public void expiredOrDamagedUnsealedMoundsLeaveLogs() {
         mound(4);
         data.ignite(this, start, opening, 0);

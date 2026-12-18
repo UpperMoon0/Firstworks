@@ -21,7 +21,9 @@ final class RecipeProgression {
             List<Recipe<?>> result = new ArrayList<>();
             for (Recipe<?> recipe : manager.getRecipes()) {
                 ResourceLocation id = recipe.getId();
-                if (!id.getNamespace().equals("minecraft")) {
+                PortSettings settings = PortSettings.active;
+                if (id.getNamespace().equals("firstworks") && settings.disabledRecipe(id.getPath())) continue;
+                if (!id.getNamespace().equals("minecraft") || !settings.changeVanilla(id.getPath())) {
                     result.add(recipe);
                     continue;
                 }

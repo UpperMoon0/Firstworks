@@ -562,6 +562,14 @@ public final class BarrelGameTests {
         String iron = "minecraft:iron_ingot";
         craft(helper, null, rock, rock, rock, rock, air, rock, rock, rock, rock);
         craft(helper, "minecraft:furnace", rock, rock, rock, rock, "firstworks:copper_fasteners", rock, rock, rock, rock);
+        if (Boolean.getBoolean("firstworks.testSettings")) {
+            craft(helper, "minecraft:stone_pickaxe", rock, rock, rock, air, stick, air, air, stick, air);
+            craft(helper, null, rock, rock, rock, cord, stick, air, air, stick, air);
+            craft(helper, "minecraft:bread", wheat, wheat, wheat, air, air, air, air, air, air);
+            craft(helper, "minecraft:iron_pickaxe", iron, iron, iron, "firstworks:rope", stick, air, air, stick, air);
+            helper.succeed();
+            return;
+        }
         craft(helper, null, rock, rock, rock, air, stick, air, air, stick, air);
         craft(helper, "minecraft:stone_pickaxe", rock, rock, rock, cord, stick, air, air, stick, air);
         craft(helper, null, iron, iron, iron, cord, stick, air, air, stick, air);

@@ -78,7 +78,7 @@ Test the first furnace from a fresh world. Fire molded clay bricks on a campfire
 For charcoal, surround four connected logs with dirt except for one face. Use a fire starter on the exposed log. Seal the opening within 1,200 ticks, then wait 6,000 ticks. Check for three charcoal, or one after an early shell breach.
 
 
-Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. Client validation, configuration, integration support and reloadable processing recipes remain open. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. Client validation, additional settings, integration support and reload testing remain open. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
 All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. Many have no survival source. The following table lists a selection of early crafting recipes.
 
@@ -133,7 +133,7 @@ These defaults are generated from the reference recipes at build time. Full flui
 
 ### Textile checks
 
-Shear a grown sheep with a primitive knife for one Raw Fleece at eight durability, or with shears for three to five at one durability. Washing preserves color. Dye one to eight slots of the same material with one dye. Four matching Clean Wool craft one wool block. For beds, place Cloth across the top, three matching Clean Wool in the middle and planks below. These recipes currently coexist with vanilla recipes. Disabling vanilla shortcuts and configuring progression are pending.
+Shear a grown sheep with a primitive knife for one Raw Fleece at eight durability, or with shears for three to five at one durability. Washing preserves color. Dye one to eight slots of the same material with one dye. Four matching Clean Wool craft one wool block. For beds, place Cloth across the top, three matching Clean Wool in the middle and planks below. Textile progression replaces vanilla string-to-wool and bed routes by default. Disable enableTextileProgression to restore vanilla crafting and sheep drops.
 
 ### Loom checks
 
@@ -194,3 +194,9 @@ Place four planks around a dye in a cross for four Firstworks boards. Cut three 
 | Warped | Cyan | 1.12.2 |
 
 Pack makers can add compatible planks and slabs to the Forge 1.16.5 item tags `firstworks:wood/cherry_planks` and `firstworks:wood/cherry_slabs`, substituting the relevant wood family. The corresponding 1.12.2 Ore Dictionary names are `firstworksCherryPlanks` and `firstworksCherrySlabs`. The legacy adapter recognizes exact registry paths such as `cherry_planks` and `cherry_slab` plus the Biomes O’ Plenty metadata variants.
+
+### Gameplay settings on the five ports
+
+Copy [firstworks.properties](firstworks.properties) into the instance config directory and restart. Use matching files on server and client. The ports read this file once on startup. The reference 1.21.1 mod retains its own config format. A malformed value rejects the file as a whole and logs a warning. Defaults remain active.
+
+The 30 options cover animal leather and bones, tool bindings, textile, masonry, grain and copper progression, barrel rainfall, charcoal mound size and yield, fibre gathering, quern work, furnace temperature and rates, bellows, kiln timing and hot handling. The tool master switch governs both tier switches. Lowering the maximum mound size limits new charges and preserves active charges. The assisted heat ceiling cannot fall below the base temperature.

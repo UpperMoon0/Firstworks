@@ -17,6 +17,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 public final class FleeceDrops {
     @SubscribeEvent
     public static void shear(PlayerInteractEvent.EntityInteract event) {
+        if (!PortSettings.active.enableTextileProgression) return;
         if (event.isCanceled() || !(event.getTarget() instanceof EntitySheep)) return;
         EntitySheep sheep = (EntitySheep) event.getTarget();
         ItemStack held = event.getItemStack();
@@ -39,6 +40,7 @@ public final class FleeceDrops {
     @SubscribeEvent
     public static void death(LivingDropsEvent event) {
         AnimalDrops.apply(event);
+        if (!PortSettings.active.enableTextileProgression) return;
         if (!(event.getEntityLiving() instanceof EntitySheep)) return;
         EntitySheep sheep = (EntitySheep) event.getEntityLiving();
         event.getDrops().forEach(drop -> {

@@ -12,8 +12,13 @@ final class RecipeProgression {
 
     private static void rewrite(ModifyRecipeJsonsEvent event) {
         var recipes = event.getRecipeJsons();
-        for (String name : Progression.REMOVE) recipes.remove(Identifier.parse("minecraft:" + name));
-        Progression.REPLACE.forEach((name, json) ->
-                recipes.computeIfPresent(Identifier.parse("minecraft:" + name), (id, previous) -> JsonParser.parseString(json)));
+        PortSettings settings = PortSettings.active;
+        recipes.keySet().removeIf(id -> id.getNamespace().equals("firstworks") && settings.disabledRecipe(id.getPath()));
+        for (String name : Progression.REMOVE)
+            if (settings.changeVanilla(name)) recipes.remove(Identifier.parse("minecraft:" + name));
+        Progression.REPLACE.forEach((name, json) -> {
+            if (settings.changeVanilla(name))
+                recipes.computeIfPresent(Identifier.parse("minecraft:" + name), (id, previous) -> JsonParser.parseString(json));
+        });
     }
 }

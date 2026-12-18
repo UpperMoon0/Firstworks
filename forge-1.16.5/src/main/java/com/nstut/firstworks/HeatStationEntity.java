@@ -62,10 +62,10 @@ public final class HeatStationEntity extends TileEntity implements ITickableTile
 
     void blow(PlayerEntity player) {
         boolean creative = player.isCreative();
-        if (!creative && player.getFoodData().getFoodLevel() < 1) return;
+        if (!creative && player.getFoodData().getFoodLevel() < PortSettings.active.bellowsFoodCost) return;
         if (!slots.blow(level.getGameTime())) return;
         if (!creative) {
-            int food = player.getFoodData().getFoodLevel() - 1;
+            int food = player.getFoodData().getFoodLevel() - PortSettings.active.bellowsFoodCost;
             player.getFoodData().setFoodLevel(food);
             player.getFoodData().setSaturation(Math.min(food, player.getFoodData().getSaturationLevel()));
         }
@@ -85,7 +85,7 @@ public final class HeatStationEntity extends TileEntity implements ITickableTile
         } else if (held.isEmpty()) {
             ItemStack next = slots.next();
             if (next.isEmpty()) return;
-            boolean hot = !creative && slots.heat(next, now) >= 500;
+            boolean hot = !creative && slots.heat(next, now) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
             if (hot && !HotItems.protectedByEquipment(player)) return;
             Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(level, stack);
             give.accept(slots.take());

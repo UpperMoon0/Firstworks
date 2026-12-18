@@ -15,7 +15,9 @@ minecraft {
         client {}
         server {}
         gameTestServer {
-            workingDirectory project.file(project.hasProperty("testScripts") ? "build/script-run" :
+            if (project.hasProperty("testSettings")) property 'firstworks.testSettings', 'true'
+            workingDirectory project.file(project.hasProperty("testSettings") ? "build/settings-run" :
+                    project.hasProperty("testScripts") ? "build/script-run" :
                     project.hasProperty("testBuckets") ? "build/bucket-run" : "build/gametest-run")
             if (project.hasProperty("testScripts")) {
                 property 'firstworks.testScripts', 'true'

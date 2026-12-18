@@ -25,7 +25,7 @@ final class AnimalDrops {
     static void apply(LivingDropsEvent event) {
         LivingEntity mob = event.getEntity();
         var type = mob.getType().builtInRegistryHolder();
-        if (type.is(LEATHER_DROPS_AS_RAW_HIDE) && !type.is(NO_RAW_HIDE_DROPS)) {
+        if (PortSettings.active.replaceAnimalLeatherDrops && type.is(LEATHER_DROPS_AS_RAW_HIDE) && !type.is(NO_RAW_HIDE_DROPS)) {
             event.getDrops().forEach(drop -> {
                 if (drop.getItem().getItem() == Items.LEATHER) {
                     ItemStack hide = WorkshopItems.INSTANCE.create("firstworks:raw_hide");
@@ -34,7 +34,7 @@ final class AnimalDrops {
                 }
             });
         }
-        if (!type.is(DROPS_BONES) || type.is(NO_BONE_DROPS)) return;
+        if (!PortSettings.active.addAnimalBoneDrops || !type.is(DROPS_BONES) || type.is(NO_BONE_DROPS)) return;
         int looting = 0;
         if (event.getSource() != null && event.getSource().getEntity() instanceof LivingEntity attacker) {
             var enchantment = mob.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Enchantments.LOOTING);

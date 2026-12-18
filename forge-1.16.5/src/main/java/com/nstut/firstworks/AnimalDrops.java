@@ -23,7 +23,7 @@ final class AnimalDrops {
     static void apply(LivingDropsEvent event) {
         LivingEntity mob = event.getEntityLiving();
         EntityType<?> type = mob.getType();
-        if (type.is(LEATHER_DROPS_AS_RAW_HIDE) && !type.is(NO_RAW_HIDE_DROPS)) {
+        if (PortSettings.active.replaceAnimalLeatherDrops && type.is(LEATHER_DROPS_AS_RAW_HIDE) && !type.is(NO_RAW_HIDE_DROPS)) {
             event.getDrops().forEach(drop -> {
                 if (drop.getItem().getItem() == Items.LEATHER) {
                     ItemStack hide = WorkshopItems.INSTANCE.create("firstworks:raw_hide");
@@ -32,7 +32,7 @@ final class AnimalDrops {
                 }
             });
         }
-        if (!type.is(DROPS_BONES) || type.is(NO_BONE_DROPS)) return;
+        if (!PortSettings.active.addAnimalBoneDrops || !type.is(DROPS_BONES) || type.is(NO_BONE_DROPS)) return;
         int looting = event.getLootingLevel();
         int count = 1 + mob.getRandom().nextInt(2);
         if (looting > 0) count += mob.getRandom().nextInt(looting + 1);
