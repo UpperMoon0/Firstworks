@@ -1,0 +1,67 @@
+package com.nstut.firstworks;
+
+import java.util.function.Consumer;
+import net.minecraft.block.BlockState;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.tileentity.ITickableTileEntity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
+
+public final class WorkshopBarrelEntity extends TileEntity implements ITickableTileEntity {
+    public WorkshopBarrelEntity() {
+        super(WorkshopBarrel.TYPE.get());
+    }
+
+    final BarrelInventory<ItemStack> slots = new BarrelInventory<ItemStack>(ItemStack.EMPTY) {
+        int count(ItemStack stack) { return stack.getCount(); }
+        int limit(ItemStack stack) { return stack.getMaxStackSize(); }
+        ItemStack copy(ItemStack stack, int count) {
+            ItemStack result = stack.copy();
+            result.setCount(count);
+            return result;
+        }
+        String id(ItemStack stack) { return ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(); }
+        boolean same(ItemStack a, ItemStack b) { return ItemStack.isSame(a, b) && ItemStack.tagMatches(a, b); }
+        ItemStack create(String id, int count) {
+            return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);
+        }
+        void consume(ItemStack stack, int amount) { stack.shrink(amount); }
+    };
+
+    void interact(PlayerEntity player, ItemStack held, boolean sealed, Consumer<Boolean> lid) {
+        Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(level, stack);
+        if (sealed) {
+            lid.accept(false);
+        } else if (held.isEmpty()) {
+            if (!slots.collect(player.isShiftKeyDown(), give)) lid.accept(true);
+        } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET) {
+            if (!slots.transferBucket(held, player.isCreative(), give)) return;
+        } else if (!slots.insert(held, player.isCreative())) return;
+        slots.process.progress = 0;
+        setChanged();
+    }
+
+    @Override public void tick() {
+        if (level != null && !level.isClientSide() && slots.tick(getBlockState().getValue(WorkshopBarrel.SEALED))) setChanged();
+    }
+
+    @Override public CompoundNBT save(CompoundNBT tag) {
+        super.save(tag);
+        tag.putInt("Water", slots.process.water);
+        tag.putInt("Progress", slots.process.progress);
+        tag.put("Ingredient", slots.input.save(new CompoundNBT()));
+        tag.put("Output", slots.output.save(new CompoundNBT()));
+        return tag;
+    }
+
+    @Override public void load(BlockState state, CompoundNBT tag) {
+        super.load(state, tag);
+        slots.process.restore(tag.getInt("Water"), tag.getInt("Progress"));
+        slots.input = ItemStack.of(tag.getCompound("Ingredient"));
+        slots.output = ItemStack.of(tag.getCompound("Output"));
+    }
+}

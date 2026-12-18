@@ -90,7 +90,12 @@ public final class Firstworks {
         public static void models(ModelRegistryEvent event) {
             ModelLoader.setCustomModelResourceLocation(SPINDLE, 0,
                     new ModelResourceLocation(SPINDLE.getRegistryName(), "inventory"));
-            for (String id : Materials.MODEL_IDS) {
+            registerModels(BarrelData.BLOCKS);
+            registerModels(Materials.MODEL_IDS);
+        }
+
+        private static void registerModels(String[] ids) {
+            for (String id : ids) {
                 ResourceLocation key = new ResourceLocation("firstworks", id);
                 ModelLoader.setCustomModelResourceLocation(ForgeRegistries.ITEMS.getValue(key), 0,
                         new ModelResourceLocation(key, "inventory"));

@@ -1,0 +1,52 @@
+package com.nstut.firstworks;
+
+import net.minecraft.init.Bootstrap;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.fml.common.registry.GameRegistry;
+import org.junit.BeforeClass;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class LegacyBarrelTest {
+    private static Item plant;
+    private static Item retted;
+
+    @BeforeClass public static void bootstrap() {
+        Bootstrap.register();
+        GameRegistry.registerTileEntity(WorkshopBarrelEntity.class, new ResourceLocation("firstworks", "barrel"));
+        plant = new Item().setRegistryName("firstworks", "plant_fibre");
+        retted = new Item().setRegistryName("firstworks", "retted_fibre");
+        ForgeRegistries.ITEMS.register(plant);
+        ForgeRegistries.ITEMS.register(retted);
+    }
+
+    @Test public void reloadBeforeAndAfterRettingPreservesStacksAndWater() {
+        WorkshopBarrelEntity barrel = new WorkshopBarrelEntity();
+        ItemStack stack = new ItemStack(plant, 9);
+        stack.setStackDisplayName("fibre sample");
+        for (int i = 0; i < 9; i++) assertTrue(barrel.slots.insert(stack, false));
+        assertTrue(stack.isEmpty());
+        assertTrue(barrel.slots.process.fill(1000));
+        for (int i = 0; i < 1199; i++) barrel.slots.tick(true);
+        WorkshopBarrelEntity restored = reload(barrel);
+        assertEquals(1199, restored.slots.process.progress);
+        assertTrue(restored.slots.tick(true));
+        WorkshopBarrelEntity done = reload(restored);
+        assertEquals(1, done.slots.input.getCount());
+        assertEquals("fibre sample", done.slots.input.getDisplayName());
+        assertSame(retted, done.slots.output.getItem());
+        assertEquals(8, done.slots.output.getCount());
+        assertEquals(500, done.slots.process.water);
+        assertEquals(0, done.slots.process.progress);
+    }
+
+    private static WorkshopBarrelEntity reload(WorkshopBarrelEntity entity) {
+        WorkshopBarrelEntity restored = new WorkshopBarrelEntity();
+        restored.readFromNBT(entity.writeToNBT(new NBTTagCompound()));
+        return restored;
+    }
+}

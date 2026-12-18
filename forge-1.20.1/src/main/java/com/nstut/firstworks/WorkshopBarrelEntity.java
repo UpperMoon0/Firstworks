@@ -1,0 +1,62 @@
+package com.nstut.firstworks;
+
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.registries.ForgeRegistries;
+
+public final class WorkshopBarrelEntity extends BlockEntity {
+    public WorkshopBarrelEntity(BlockPos pos, BlockState state) {
+        super(WorkshopBarrel.TYPE.get(), pos, state);
+    }
+
+    final BarrelInventory<ItemStack> slots = new BarrelInventory<ItemStack>(ItemStack.EMPTY) {
+        int count(ItemStack stack) { return stack.getCount(); }
+        int limit(ItemStack stack) { return stack.getMaxStackSize(); }
+        ItemStack copy(ItemStack stack, int count) {
+            ItemStack result = stack.copy();
+            result.setCount(count);
+            return result;
+        }
+        String id(ItemStack stack) { return ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(); }
+        boolean same(ItemStack a, ItemStack b) { return ItemStack.isSameItemSameTags(a, b); }
+        ItemStack create(String id, int count) {
+            return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);
+        }
+        void consume(ItemStack stack, int amount) { stack.shrink(amount); }
+    };
+
+    void interact(Player player, ItemStack held, boolean sealed, Consumer<Boolean> lid) {
+        Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
+        if (sealed) {
+            lid.accept(false);
+        } else if (held.isEmpty()) {
+            if (!slots.collect(player.isShiftKeyDown(), give)) lid.accept(true);
+        } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET) {
+            if (!slots.transferBucket(held, player.isCreative(), give)) return;
+        } else if (!slots.insert(held, player.isCreative())) return;
+        slots.process.progress = 0;
+        setChanged();
+    }
+
+    @Override protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.putInt("Water", slots.process.water);
+        tag.putInt("Progress", slots.process.progress);
+        tag.put("Ingredient", slots.input.save(new CompoundTag()));
+        tag.put("Output", slots.output.save(new CompoundTag()));
+    }
+
+    @Override public void load(CompoundTag tag) {
+        super.load(tag);
+        slots.process.restore(tag.getInt("Water"), tag.getInt("Progress"));
+        slots.input = ItemStack.of(tag.getCompound("Ingredient"));
+        slots.output = ItemStack.of(tag.getCompound("Output"));
+    }
+}

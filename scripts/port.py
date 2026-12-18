@@ -30,6 +30,83 @@ def emit(path, obj):
     write(path, json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
 
 
+def woods_for(target):
+    woods = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak"]
+    if not target.endswith("1.12.2"):
+        woods.extend(["crimson", "warped"])
+        if not target.endswith("1.16.5"):
+            woods.extend(["bamboo", "cherry", "mangrove"])
+    return woods
+
+
+def generate_barrels(target, out, names, lang, recipes):
+    legacy = target.endswith("1.12.2")
+    modern = "neoforge-26." in target
+    assets = out / "resources/assets/firstworks"
+    data = out / "resources/data/firstworks"
+    blocks = []
+    for variant in ("open", "sealed"):
+        template = f"models/block/barrel_{variant}_template.json"
+        emit(assets / template, read(ASSETS / template))
+    for index, wood in enumerate(woods_for(target)):
+        name = "barrel" if wood == "oak" else wood + "_barrel"
+        blocks.append(name)
+        names[("tile." if legacy else "block.") + "firstworks." + name] = lang["block.firstworks." + name]
+        for file in (f"blockstates/{name}.json", f"models/item/{name}.json",
+                     f"models/block/{name}_open.json", f"models/block/{name}_sealed.json"):
+            obj = read(ASSETS / file)
+            if legacy and "textures" in obj:
+                obj["textures"]["wood"] = "minecraft:blocks/planks_" + wood
+                if "log" in obj["textures"]:
+                    obj["textures"]["log"] = "minecraft:blocks/log_" + wood
+                    obj["textures"]["log_top"] = "minecraft:blocks/log_" + wood + "_top"
+            emit(assets / file, obj)
+        if modern:
+            emit(assets / f"items/{name}.json", {
+                "model": {"type": "minecraft:model", "model": f"firstworks:item/{name}"}
+            })
+        source = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
+        if legacy:
+            source["key"] = {"S": {"item": "minecraft:wooden_slab", "data": index},
+                             "P": {"item": "minecraft:planks", "data": index}}
+        if modern:
+            source["key"] = {key: value["item"] for key, value in source["key"].items()}
+        else:
+            source["result"]["item"] = source["result"].pop("id")
+        source.pop("category", None)
+        emit(recipes / f"{name}.json", source)
+        if not legacy:
+            loot = read(RESOURCES / f"data/firstworks/loot_table/blocks/{name}.json")
+            loot.pop("random_sequence", None)
+            emit(data / ("loot_table" if modern else "loot_tables") / f"blocks/{name}.json", loot)
+
+    rules = []
+    for recipe in ("ret_plant_fibre", "mix_mortar", "recover_raw_hide", "soak_raw_hide"):
+        spec = read(RESOURCES / f"data/firstworks/recipe/{recipe}.json")
+        if (spec["type"] != "firstworks:barrel_processing" or spec["fluid"] != "minecraft:water"
+                or not spec["sealed"] or "output_fluid" in spec):
+            raise ValueError(f"Unsupported barrel rule {recipe}")
+        ingredient = spec["ingredient"]
+        if ingredient == {"tag": "firstworks:raw_hides"}:
+            item, = read(RESOURCES / "data/firstworks/tags/item/raw_hides.json")["values"]
+        else:
+            item = ingredient["item"]
+        result = spec["result"]
+        rules.append(f'new WaterRecipe("{item}", {spec.get("input_count", 1)}, {spec["fluid_amount"]}, '
+                     f'"{result["id"]}", {result.get("count", 1)}, {spec["duration"]})')
+    ids = ", ".join(map(json.dumps, blocks))
+    entries = ",\n        ".join(rules)
+    write(out / "java/com/nstut/firstworks/BarrelData.java", f"""package com.nstut.firstworks;
+
+final class BarrelData {{
+    static final String[] BLOCKS = {{{ids}}};
+    static final WaterRecipe[] RECIPES = {{
+        {entries}
+    }};
+}}
+""")
+
+
 def generate(target, out):
     legacy = target == "firstworks-forge-1.12.2"
     modern = target.startswith("firstworks-neoforge-26.")
@@ -81,13 +158,14 @@ final class Materials {{
                 "model": {"type": "minecraft:model", "model": f"firstworks:item/{item}"}
             })
 
+    recipes = assets / "recipes" if legacy else resources / "data/firstworks" / (
+        "recipe" if modern else "recipes")
+    generate_barrels(target, out, names, lang, recipes)
     if legacy:
         write(assets / "lang/en_us.lang", "".join(f"{k}.name={v}\n" for k, v in names.items()))
     else:
         emit(assets / "lang/en_us.json", names)
 
-    recipes = assets / "recipes" if legacy else resources / "data/firstworks" / (
-        "recipe" if modern else "recipes")
     for name in RECIPES:
         source = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
         shaped = source["type"] == "minecraft:crafting_shaped"

@@ -9,6 +9,8 @@ def generatePort = tasks.register('generatePort', Exec) {
     inputs.file '../scripts/port.py'
     inputs.dir '../src/main/resources/assets/firstworks'
     inputs.dir '../src/main/resources/data/firstworks/recipe'
+    inputs.file '../src/main/resources/data/firstworks/tags/item/raw_hides.json'
+    inputs.dir '../src/main/resources/data/firstworks/loot_table/blocks'
     outputs.dir generated
     doFirst { delete generated }
     commandLine(project.findProperty('python') ?: 'python3', '../scripts/port.py', project.name, generated)

@@ -9,9 +9,27 @@ neoForge {
     runs {
         client { client() }
         server { server() }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = layout.buildDirectory.dir('gametest-run').get().asFile
+        }
     }
-    mods { firstworks { sourceSet(sourceSets.main) } }
+    mods {
+        firstworks {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.test)
+        }
+    }
 }
 sourceSets.main.java.srcDir '../shared/neoforge/java'
+
+configurations {
+    testCompileClasspath.extendsFrom compileClasspath
+    testRuntimeClasspath.extendsFrom runtimeClasspath
+}
+sourceSets.test.java.srcDir '../shared/neoforge/test'
+processTestResources {
+    from('../src/test/resources') { include 'data/firstworks/structure/empty.nbt' }
+}
 
 apply from: '../gradle/port.gradle'

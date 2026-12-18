@@ -71,7 +71,7 @@ or crude cordage. Its model is static.
 
 ## Testing the experimental ports
 
-Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The ports omit the guide, stations, config, integrations, custom recipe types and progression changes. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The ports omit the guide, most stations, config, integrations, custom recipe types and progression changes. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
 All five ports share the [31 material IDs](../scripts/port.py) under the `firstworks` namespace. Many have no survival source. Nine recipes are shapeless and five are shaped. Use the following IDs with the same namespace.
 
@@ -94,9 +94,24 @@ Break short grass or ferns for one fibre, tall grass or large ferns for two. The
 
 Hand spinning is a separate item interaction. The generator reads [spin_twine.json](../src/main/resources/data/firstworks/recipe/spin_twine.json) during the build. Reloading a world cannot change those compiled values.
 
+### Water barrels
+
+Craft the barrel with four matching planks in the middle of each edge, matching slabs in the corners and the middle empty. Six overworld woods are available on Forge 1.12.2. Forge 1.16.5 adds crimson and warped. The three newer ports also support bamboo, cherry and mangrove.
+
+Use water buckets or rain to fill the open barrel up to 4,000 mB. Insert one ingredient per use. Use an empty hand to seal, then use again to open. Opening resets progress. Collect finished items with an empty hand or sneak with an empty hand to retrieve leftover input. Empty buckets drain 1,000 mB. The barrel processes as many batches as fit at once. Uncollected output blocks the next batch.
+
+| Input | Water per batch | Sealed ticks | Output |
+| --- | --- | --- | --- |
+| 4 Plant Fibre | 250 mB | 1,200 | 4 Retted Fibre |
+| 2 Sand | 250 mB | 1,200 | 4 Mortar |
+| 8 Rotten Flesh | 1,000 mB | 6,000 | 1 Raw Hide |
+| 1 Raw Hide | 250 mB | 2,400 | 1 Soaked Hide |
+
+These defaults are generated from the reference recipes at build time. Full fluid handling, automation and reloadable recipes are pending.
+
 ### Manual spindle checks
 
-1. Craft a spindle from the table and run `/give @p firstworks:retted_fibre 2` in a test world with commands enabled.
+1. Craft a spindle from the table and ret four Plant Fibre in a barrel.
 2. In survival, put the spindle in the main hand and the fibre in the offhand. Release Use early and check that the fibre and tool remain intact. Hold Use for 32 ticks and check that the player receives two Twine, consumes two fibres and loses one point of spindle durability.
 3. Repeat in creative. The output should appear without fibre consumption or tool damage.
 4. On Forge 1.12.2, use `/give @p firstworks:hand_spindle 1 127` to prepare the last use. Equip it, fill every other main inventory slot with unrelated items, remove any Twine and put two Retted Fibre in the offhand. Spin once. The tool should break and two Twine should drop for pickup. Check the ground and inventory together because the empty hand can accept the drop shortly afterward. Legacy damage breaks above 127, giving 128 uses.

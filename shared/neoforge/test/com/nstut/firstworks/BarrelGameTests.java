@@ -1,0 +1,80 @@
+package com.nstut.firstworks;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+@EventBusSubscriber(modid = "firstworks")
+public final class BarrelGameTests {
+    private static Identifier id(String path) { return Identifier.fromNamespaceAndPath("firstworks", path); }
+
+    @SubscribeEvent
+    public static void functions(RegisterEvent event) {
+        event.register(Registries.TEST_FUNCTION, registry -> {
+            registry.register(id("retting"), BarrelGameTests::retting);
+            registry.register(id("barrel_variants"), BarrelGameTests::variants);
+        });
+    }
+
+    @SubscribeEvent
+    public static void tests(RegisterGameTestsEvent event) {
+        var environment = event.registerEnvironment(id("workshop"));
+        for (String name : new String[]{"retting", "barrel_variants"}) {
+            event.registerTest(id(name), new FunctionGameTestInstance(
+                    ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
+                    new TestData<>(environment, id("empty"), 1250, 0, true)));
+        }
+    }
+
+    private static void variants(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        for (String name : BarrelData.BLOCKS) {
+            var block = BuiltInRegistries.BLOCK.getValue(id(name));
+            helper.assertTrue(block instanceof WorkshopBarrel, name);
+            helper.setBlock(pos, block);
+            helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+            helper.assertTrue(block.asItem() != Items.AIR, "missing block item " + name);
+        }
+        helper.succeed();
+    }
+
+    private static void retting(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("barrel")));
+        var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+        helper.useBlock(pos, player);
+        helper.assertTrue(barrel.slots.process.water == 1000, "water transfer failed");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(
+                BuiltInRegistries.ITEM.getValue(id("plant_fibre")), 4));
+        for (int i = 0; i < 4; i++) helper.useBlock(pos, player);
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "fibre not consumed");
+        helper.useBlock(pos, player);
+        helper.assertTrue(helper.getBlockState(pos).getValue(WorkshopBarrel.SEALED), "lid did not seal");
+        helper.runAfterDelay(1198, () -> helper.assertTrue(barrel.slots.output.isEmpty(), "finished early"));
+        helper.runAfterDelay(1202, () -> {
+            helper.assertTrue(barrel.slots.process.water == 750, "wrong fluid cost");
+            helper.assertTrue(barrel.slots.input.isEmpty(), "input still present");
+            helper.assertTrue(barrel.slots.output.getCount() == 4 &&
+                    barrel.slots.output.getItem() == BuiltInRegistries.ITEM.getValue(id("retted_fibre")), "wrong output");
+            helper.useBlock(pos, player);
+            helper.useBlock(pos, player);
+            helper.assertTrue(barrel.slots.output.isEmpty(), "failed to collect");
+            helper.succeed();
+        });
+    }
+}

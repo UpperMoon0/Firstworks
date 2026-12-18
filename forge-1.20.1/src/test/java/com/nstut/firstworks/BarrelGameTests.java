@@ -1,0 +1,59 @@
+package com.nstut.firstworks;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder("firstworks")
+@PrefixGameTestTemplate(false)
+public final class BarrelGameTests {
+    private static ResourceLocation id(String path) { return new ResourceLocation("firstworks", path); }
+
+    @GameTest(template = "empty")
+    public static void variants(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        for (String name : BarrelData.BLOCKS) {
+            var block = BuiltInRegistries.BLOCK.get(id(name));
+            helper.assertTrue(block instanceof WorkshopBarrel, name);
+            helper.setBlock(pos, block);
+            helper.assertTrue(helper.getBlockEntity(pos) instanceof WorkshopBarrelEntity, name);
+            helper.assertTrue(block.asItem() != Items.AIR, "missing block item " + name);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 1250)
+    public static void retting(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("barrel")));
+        var barrel = (WorkshopBarrelEntity) helper.getBlockEntity(pos);
+        var player = helper.makeMockSurvivalPlayer();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+        helper.useBlock(pos, player);
+        helper.assertTrue(barrel.slots.process.water == 1000, "water transfer failed");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(
+                BuiltInRegistries.ITEM.get(id("plant_fibre")), 4));
+        for (int i = 0; i < 4; i++) helper.useBlock(pos, player);
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "fibre not consumed");
+        helper.useBlock(pos, player);
+        helper.assertTrue(helper.getBlockState(pos).getValue(WorkshopBarrel.SEALED), "lid did not seal");
+        helper.runAfterDelay(1198, () -> helper.assertTrue(barrel.slots.output.isEmpty(), "finished early"));
+        helper.runAfterDelay(1202, () -> {
+            helper.assertTrue(barrel.slots.process.water == 750, "wrong fluid cost");
+            helper.assertTrue(barrel.slots.input.isEmpty(), "input still present");
+            helper.assertTrue(barrel.slots.output.getCount() == 4 &&
+                    barrel.slots.output.getItem() == BuiltInRegistries.ITEM.get(id("retted_fibre")), "wrong output");
+            helper.useBlock(pos, player);
+            helper.useBlock(pos, player);
+            helper.assertTrue(barrel.slots.output.isEmpty(), "failed to collect");
+            helper.succeed();
+        });
+    }
+}
