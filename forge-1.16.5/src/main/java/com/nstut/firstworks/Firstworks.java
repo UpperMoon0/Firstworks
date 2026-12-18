@@ -44,6 +44,7 @@ public final class Firstworks {
         }
         WorkshopBarrel.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         ManualStation.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
+        WeavingLoom.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         items.register(FMLJavaModLoadingContext.get().getModEventBus());
 
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent event) -> {

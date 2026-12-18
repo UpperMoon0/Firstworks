@@ -24,6 +24,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void functions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, registry -> {
+            registry.register(id("loom"), BarrelGameTests::loom);
             registry.register(id("manual_stations"), BarrelGameTests::stations);
             registry.register(id("tool_materials"), BarrelGameTests::tools);
             registry.register(id("clay_bucket"), BarrelGameTests::clayBucket);
@@ -35,7 +36,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -159,5 +160,39 @@ public final class BarrelGameTests {
             helper.assertTrue(station.slots.input.isEmpty() && station.slots.output.isEmpty(), "collection " + name);
         }
         helper.succeed();
+    }
+
+    private static void loom(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String name : LoomData.BLOCKS) {
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(name))).isPresent(), name);
+            var block = BuiltInRegistries.BLOCK.getValue(id(name));
+            helper.assertTrue(block instanceof WeavingLoom && block.asItem() != Items.AIR, name);
+            helper.setBlock(pos, block);
+            helper.getBlockEntity(pos, WeavingLoomEntity.class);
+        }
+        var loom = helper.getBlockEntity(pos, WeavingLoomEntity.class);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STRING, 5));
+        helper.useBlock(pos, player);
+        helper.assertTrue(loom.slots.input.getCount() == 5 && player.getMainHandItem().isEmpty(), "loom insertion");
+        // Drive the server handler directly. Physical aim and the client use key are separate client checks.
+        loom.guide(player, 0, .3, .55, .28);
+        for (int pass = 0; pass < 4; pass++) {
+            double end = pass % 2 == 0 ? .7 : .3;
+            for (int i = 1; i <= 8; i++) {
+                int sample = pass * 15 + i;
+                helper.runAfterDelay(sample, () -> loom.guide(player, sample, end, .55, .28));
+            }
+        }
+        helper.runAfterDelay(56, () -> helper.assertTrue(loom.slots.output.isEmpty(), "finished before packing"));
+        helper.runAfterDelay(61, () -> {
+            helper.assertTrue(loom.slots.output.getItem() == BuiltInRegistries.ITEM.getValue(id("cloth")), "cloth");
+            helper.assertTrue(loom.slots.input.getCount() == 1, "wrong string cost");
+            helper.useBlock(pos, player);
+            helper.assertTrue(loom.slots.output.isEmpty(), "cloth collection");
+            helper.succeed();
+        });
     }
 }

@@ -133,6 +133,77 @@ final class BarrelData {{
 """)
 
 
+def generate_looms(target, out, names, lang, recipes):
+    legacy = target.endswith("1.12.2")
+    modern = "neoforge-26." in target
+    assets = out / "resources/assets/firstworks"
+    template = read(ASSETS / "models/block/loom_frame_template.json")
+    last = 3 if legacy else 8
+    for step in range(last + 1):
+        model = {**template, "elements": list(template["elements"])}
+        # The horizontal coordinate matches the server grip, from 30% to 70% across the frame.
+        center = 4.8 + 6.4 * step / last
+        for x1, x2, y1, y2, z1, z2, texture in (
+                (center - 3.5, center + 3.5, 8.1, 9.9, 4.45, 6.25, "#log"),
+                (center - 1, center + 1, 8, 10, 4.4, 6.3, "#thread")):
+            model["elements"].append({"from": [x1, y1, z1], "to": [x2, y2, z2],
+                                      "faces": {side: {"texture": texture}
+                                                for side in ("down", "up", "north", "south", "east", "west")}})
+        emit(assets / f"models/block/loom_frame_{step}.json", model)
+    blocks = []
+    for index, wood in enumerate(woods_for(target)):
+        name = "loom" if wood == "oak" else wood + "_loom"
+        blocks.append(name)
+        names[("tile." if legacy else "block.") + "firstworks." + name] = lang["block.firstworks." + name]
+        model = read(ASSETS / f"models/block/{name}.json")
+        if legacy:
+            model["textures"] = {"wood": "minecraft:blocks/planks_" + wood, "log": "minecraft:blocks/log_" + wood}
+        model["textures"]["thread"] = "minecraft:blocks/wool_colored_white" if legacy else "minecraft:block/white_wool"
+        variants = {}
+        source = read(ASSETS / f"blockstates/{name}.json")["variants"]
+        for step in range(last + 1):
+            part = name if step == 0 else f"{name}_{step}"
+            model["parent"] = f"firstworks:block/loom_frame_{step}"
+            emit(assets / f"models/block/{part}.json", model)
+            for facing, variant in source.items():
+                variants[f"{facing},shuttle={step}"] = {**variant, "model": f"firstworks:block/{part}"}
+        emit(assets / f"blockstates/{name}.json", {"variants": variants})
+        emit(assets / f"models/item/{name}.json", read(ASSETS / f"models/item/{name}.json"))
+        if modern:
+            emit(assets / f"items/{name}.json", {
+                "model": {"type": "minecraft:model", "model": f"firstworks:item/{name}"}})
+        if not legacy:
+            loot = read(RESOURCES / f"data/firstworks/loot_table/blocks/{name}.json")
+            loot.pop("random_sequence", None)
+            emit(out / "resources/data/firstworks" / ("loot_table" if modern else "loot_tables")
+                 / f"blocks/{name}.json", loot)
+        craft = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
+        if legacy:
+            craft["key"] = {"S": {"item": "minecraft:wooden_slab", "data": index},
+                            "P": {"item": "minecraft:planks", "data": index}}
+        if modern:
+            craft["key"] = {key: value["item"] for key, value in craft["key"].items()}
+        else:
+            craft["result"]["item"] = craft["result"].pop("id")
+        craft.pop("category", None)
+        emit(recipes / f"{name}.json", craft)
+
+    spec = read(RESOURCES / "data/firstworks/recipe/weave_cloth_from_string.json")
+    if spec["ingredient"] != {"tag": "c:strings"} or "weaving" in spec or spec["strokes"] % 2:
+        raise ValueError("Check loom input, pattern and shuttle reset for this recipe")
+    ids = ", ".join(map(json.dumps, blocks))
+    write(out / "java/com/nstut/firstworks/LoomData.java", f"""package com.nstut.firstworks;
+
+final class LoomData {{
+    static final String[] BLOCKS = {{{ids}}};
+    static final int COST = {spec["input_count"]};
+    static final int PASSES = {spec["strokes"]};
+    static final String RESULT = "{spec["result"]["id"]}";
+    static final int YIELD = {spec["result"].get("count", 1)};
+}}
+""")
+
+
 def generate_stations(target, out, names, lang):
     legacy = target.endswith("1.12.2")
     modern = "neoforge-26." in target
@@ -331,6 +402,7 @@ final class Materials {{
     generate_barrels(target, out, names, lang, recipes)
     generate_cooking(target, out, recipes)
     generate_stations(target, out, names, lang)
+    generate_looms(target, out, names, lang, recipes)
     if legacy:
         write(assets / "lang/en_us.lang", "".join(f"{k}.name={v}\n" for k, v in names.items()))
     else:

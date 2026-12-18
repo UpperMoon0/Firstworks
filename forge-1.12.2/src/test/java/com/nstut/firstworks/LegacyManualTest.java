@@ -13,6 +13,7 @@ import static org.junit.Assert.*;
 public class LegacyManualTest {
     @BeforeClass public static void bootstrap() {
         Bootstrap.register();
+        GameRegistry.registerTileEntity(WeavingLoomEntity.class, new ResourceLocation("firstworks", "loom"));
         GameRegistry.registerTileEntity(ManualStationEntity.class, new ResourceLocation("firstworks", "manual_station"));
     }
 
@@ -39,5 +40,19 @@ public class LegacyManualTest {
 
     private boolean use(ManualStationEntity mortar, ItemStack held, ManualInventory.Action action, long time) {
         return mortar.slots.interact("mortar_and_pestle", held, false, false, action, time, stack -> fail());
+    }
+
+    @Test public void partialLoomCrossingRetainsFractionAndStackAfterReload() {
+        WeavingLoomEntity loom = new WeavingLoomEntity();
+        assertTrue(loom.slots.insert(new ItemStack(Items.STRING, 7), false));
+        java.util.UUID player = java.util.UUID.randomUUID();
+        assertTrue(loom.slots.guide(player, 1, .3, .55, .28));
+        assertTrue(loom.slots.guide(player, 2, .7, .55, .28));
+        WeavingLoomEntity restored = new WeavingLoomEntity();
+        restored.readFromNBT(loom.writeToNBT(new NBTTagCompound()));
+        assertEquals(.125F, restored.slots.shuttle, 0);
+        assertEquals(7, restored.slots.input.getCount());
+        assertTrue(restored.slots.started);
+        assertFalse(restored.slots.guide(player, 3, .7, .55, .28));
     }
 }

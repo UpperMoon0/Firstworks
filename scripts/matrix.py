@@ -60,12 +60,22 @@ def check_jar(path, target, release, version):
         directory = "assets/firstworks/recipes" if old else (
             "data/firstworks/recipe" if modern else "data/firstworks/recipes")
         for cls in ("WorkshopBarrel", "WorkshopBarrelEntity", "BarrelInventory", "BarrelData",
-                    "ManualStation", "ManualStationEntity", "ManualInventory", "ManualData"):
+                    "ManualStation", "ManualStationEntity", "ManualInventory", "ManualData",
+                    "WeavingLoom", "WeavingLoomEntity", "LoomData", "LoomInventory"):
             jar.getinfo(f"com/nstut/firstworks/{cls}.class")
         for station in STATIONS:
             for path in ("blockstates", "models/item", "models/block"):
                 json.loads(jar.read(f"{assets}/{path}/{station}.json"))
         for wood in woods_for(target):
+            loom = "loom" if wood == "oak" else wood + "_loom"
+            jar.getinfo(f"{directory}/{loom}.json")
+            jar.getinfo(f"{assets}/models/item/{loom}.json")
+            states = json.loads(jar.read(f"{assets}/blockstates/{loom}.json"))["variants"]
+            if len(states) != (16 if old else 36):
+                raise ValueError(f"Incomplete loom states for {loom}")
+            for model in {v["model"].split(":")[1] for v in states.values()}:
+                parent = json.loads(jar.read(f"{assets}/models/{model}.json"))["parent"].split(":")[1]
+                jar.getinfo(f"{assets}/models/{parent}.json")
             name = "barrel" if wood == "oak" else wood + "_barrel"
             for resource in (f"{directory}/{name}.json", f"{assets}/blockstates/{name}.json",
                              f"{assets}/models/item/{name}.json", f"{assets}/models/block/{name}_open.json",

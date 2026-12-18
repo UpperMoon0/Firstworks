@@ -104,6 +104,7 @@ public final class Firstworks {
                     new ModelResourceLocation(SPINDLE.getRegistryName(), "inventory"));
             registerModels(BarrelData.BLOCKS);
             registerModels(ManualData.BLOCKS);
+            registerModels(LoomData.BLOCKS);
             registerModels(Materials.MODEL_IDS);
         }
 
