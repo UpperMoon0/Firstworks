@@ -14,6 +14,7 @@ public class LegacyManualTest {
     @BeforeClass public static void bootstrap() {
         Bootstrap.register();
         GameRegistry.registerTileEntity(HeatStationEntity.class, new ResourceLocation("firstworks", "thermal_station"));
+        GameRegistry.registerTileEntity(SmokerEntity.class, new ResourceLocation("firstworks", "smoker"));
         GameRegistry.registerTileEntity(CampfireEntity.class, new ResourceLocation("firstworks", "campfire"));
         GameRegistry.registerTileEntity(BasketEntity.class, new ResourceLocation("firstworks", "basket"));
         GameRegistry.registerTileEntity(WeavingLoomEntity.class, new ResourceLocation("firstworks", "loom"));
@@ -135,5 +136,27 @@ public class LegacyManualTest {
         assertEquals(45, restored.getStackInSlot(8).getCount());
         assertEquals("sample", restored.getStackInSlot(8).getDisplayName());
         assertFalse(restored.isEmpty());
+    }
+
+    @Test public void smokerRetainsHeatAndCooksDoughAtDoubleSpeed() {
+        net.minecraft.item.Item dough = new net.minecraft.item.Item().setRegistryName("firstworks", "dough");
+        net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.register(dough);
+        SmokerEntity smoker = new SmokerEntity();
+        assertFalse(smoker.isItemValidForSlot(0, new ItemStack(Items.IRON_INGOT)));
+        smoker.setInventorySlotContents(0, new ItemStack(dough, 2));
+        smoker.setInventorySlotContents(1, new ItemStack(Items.COAL));
+        for (int i = 0; i < 99; i++) smoker.advance();
+        assertTrue(smoker.getStackInSlot(2).isEmpty());
+        SmokerEntity restored = new SmokerEntity();
+        restored.readFromNBT(smoker.writeToNBT(new NBTTagCompound()));
+        assertEquals(800, restored.getField(1));
+        assertEquals(99, restored.getField(2));
+        restored.advance();
+        assertSame(Items.BREAD, restored.getStackInSlot(2).getItem());
+        assertEquals(1, restored.getStackInSlot(0).getCount());
+        restored.setInventorySlotContents(2, new ItemStack(Items.BREAD, 64));
+        for (int i = 0; i < 110; i++) restored.advance();
+        assertEquals(1, restored.getStackInSlot(0).getCount());
+        assertEquals(64, restored.getStackInSlot(2).getCount());
     }
 }

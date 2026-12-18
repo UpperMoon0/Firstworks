@@ -16,7 +16,7 @@ final class LegacyCooking {
     final String input, ore, output;
     final int count, duration;
     final float experience;
-    final boolean smelt;
+    final boolean smelt, smoking;
 
     static {
         for (String id : read("index", String[].class)) RECIPES.add(new LegacyCooking(read(id, JsonObject.class)));
@@ -33,6 +33,7 @@ final class LegacyCooking {
     }
 
     private LegacyCooking(JsonObject data) {
+        smoking = "minecraft:smoking".equals(data.get("type").getAsString());
         smelt = "minecraft:smelting".equals(data.get("type").getAsString());
         JsonObject ingredient = data.getAsJsonObject("ingredient");
         input = ingredient.has("item") ? ingredient.get("item").getAsString() : null;
@@ -67,10 +68,12 @@ final class LegacyCooking {
         }
     }
 
-    static LegacyCooking campfire(ItemStack stack) {
+    static LegacyCooking campfire(ItemStack stack) { return find(stack, false); }
+
+    static LegacyCooking find(ItemStack stack, boolean smoking) {
         String id = WorkshopItems.INSTANCE.id(stack);
         for (LegacyCooking recipe : RECIPES) {
-            if (recipe.smelt) continue;
+            if (recipe.smelt || recipe.smoking != smoking) continue;
             if (recipe.input != null) {
                 if (recipe.input.equals(id)) return recipe;
             } else {

@@ -174,3 +174,9 @@ was inspected per version. No vanilla source is bundled.
   Many materials currently require commands. Existing worlds are unsafe to migrate.
 - Add per-version gameplay tests and qualify CI and publishing separately. Jar
   checks cover packaging only. The root GameTests exercise 1.21.1 alone.
+
+### Port automation and cooking
+
+Barrels share 4,000 mB between both tanks. The top exposes input, the bottom exposes output and side faces expose both. Seal the lid to lock item and fluid transfers. On querns, supply ingredients from above and collect products below. Thermal machines expose input, catalyst, fuel and output in that order. See the [test record](validation/PR50.md) for the bucket mod fixtures.
+
+On Forge 1.12.2 surround a furnace with four logs, one on each edge, to craft a smoker. Dough cooks in 100 ticks. Use the four-slot campfire for open-fire cooking. Pack authors can override individual workshop recipes at startup under `config/firstworks/processing/`.

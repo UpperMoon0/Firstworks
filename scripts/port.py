@@ -364,6 +364,19 @@ final class ManualData {{
 
 
 def generate_campfire(out, assets, recipes, names):
+    names["tile.firstworks.smoker"] = "Smoker"
+    emit(recipes / "smoker.json", {"type": "minecraft:crafting_shaped", "pattern": [" L ", "LFL", " L "],
+         "key": {"L": {"type": "forge:ore_dict", "ore": "logWood"}, "F": {"item": "minecraft:furnace"}},
+         "result": {"item": "firstworks:smoker"}})
+    variants = {}
+    for lit, suffix in (("false", "off"), ("true", "on")):
+        for turn, facing in enumerate(("north", "east", "south", "west")):
+            variants[f"facing={facing},lit={lit}"] = {"model": f"firstworks:smoker_{suffix}", "y": turn * 90}
+        emit(assets / f"models/block/smoker_{suffix}.json", {"parent": "minecraft:block/orientable",
+             "textures": {"front": f"minecraft:blocks/furnace_front_{suffix}", "side": "minecraft:blocks/log_spruce",
+                          "top": "minecraft:blocks/furnace_top"}})
+    emit(assets / "blockstates/smoker.json", {"variants": variants})
+    emit(assets / "models/item/smoker.json", {"parent": "firstworks:block/smoker_off"})
     names["tile.firstworks.campfire"] = "Campfire"
     emit(recipes / "campfire.json", {"type": "minecraft:crafting_shaped", "pattern": [" S ", "SCS", "LLL"],
          "key": {"S": {"item": "minecraft:stick"}, "C": {"item": "minecraft:coal", "data": 32767},
@@ -415,7 +428,7 @@ def generate_cooking(target, out, recipes):
         index = []
         for path in sorted((RESOURCES / "data/firstworks/recipe").glob("*.json")):
             source = read(path)
-            if source["type"] not in ("minecraft:smelting", "minecraft:campfire_cooking"):
+            if source["type"] not in ("minecraft:smelting", "minecraft:campfire_cooking", "minecraft:smoking"):
                 continue
             tag = source["ingredient"].get("tag")
             if tag == "c:doughs/wheat":

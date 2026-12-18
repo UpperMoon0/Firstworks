@@ -101,11 +101,11 @@ def check_jar(path, target, release, version):
             for folder in ("processing", "cooking"):
                 base = f"{assets}/{folder}"
                 index = json.loads(jar.read(f"{base}/index.json"))
-                if len(index) != 26 or len(set(index)) != len(index):
+                if len(index) != (27 if folder == "cooking" else 26) or len(set(index)) != len(index):
                     raise ValueError(f"Invalid Firstworks {folder} index")
                 for name in index:
                     json.loads(jar.read(f"{base}/{name}.json"))
-            for cls in ("LegacyCooking", "LegacyProcesses", "WorkshopRecipe$Factory", "Campfire", "CampfireEntity", "CampfireData"):
+            for cls in ("LegacyCooking", "Smoker", "SmokerEntity", "LegacyProcesses", "WorkshopRecipe$Factory", "Campfire", "CampfireEntity", "CampfireData"):
                 jar.getinfo(f"com/nstut/firstworks/{cls}.class")
             jar.getinfo(f"{directory}/progression/furnace.json")
         else:
