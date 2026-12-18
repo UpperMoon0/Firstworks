@@ -24,8 +24,12 @@ final class HandSpindle extends Item {
         this.twine = twine;
     }
 
+    private ManualRecipe recipe() {
+        return LegacyProcesses.active.select("hand_spindle", "firstworks:retted_fibre", 64);
+    }
+
     private boolean canSpin(ItemStack input) {
-        return input.getItem() == fibre.get() && input.getCount() >= Materials.FIBRE_COUNT;
+        return input.getItem() == fibre.get() && recipe() != null && input.getCount() >= recipe().required;
     }
 
     @Override
@@ -34,13 +38,20 @@ final class HandSpindle extends Item {
         if (hand != EnumHand.MAIN_HAND || !canSpin(player.getHeldItemOffhand())) {
             return new ActionResult<>(EnumActionResult.FAIL, stack);
         }
+        if (!level.isRemote) {
+            ManualRecipe recipe = recipe();
+            ItemStack consumed = player.getHeldItemOffhand().copy();
+            consumed.setCount(recipe.required);
+            if (ScriptHooks.fire(player, "spindleSpinning", true, recipe.recipeId, consumed,
+                    new ItemStack(twine.get(), recipe.yieldCount), ItemStack.EMPTY)) return new ActionResult<>(EnumActionResult.FAIL, stack);
+        }
         player.setActiveHand(hand);
         return new ActionResult<>(EnumActionResult.SUCCESS, stack);
     }
 
     @Override
     public int getMaxItemUseDuration(ItemStack stack) {
-        return Materials.SPIN_TICKS;
+        return recipe() == null ? 0 : recipe().work;
     }
 
     @Override
@@ -54,14 +65,19 @@ final class HandSpindle extends Item {
             EntityPlayer player = (EntityPlayer) entity;
             ItemStack input = player.getHeldItemOffhand();
             if (canSpin(input)) {
+                ManualRecipe recipe = recipe();
+                ItemStack consumed = input.copy();
+                consumed.setCount(recipe.required);
                 boolean survival = !player.isCreative();
                 if (survival) {
-                    input.shrink(Materials.FIBRE_COUNT);
+                    input.shrink(recipe().required);
                 }
                 // Keep the hand occupied during insertion. Vanilla replaces it with
                 // the returned stack after this callback, even when the tool breaks.
-                ItemStack output = new ItemStack(twine.get(), Materials.TWINE_COUNT);
+                ItemStack output = new ItemStack(twine.get(), recipe().yieldCount);
                 player.inventory.placeItemBackInInventory(level, output);
+                ScriptHooks.fire(player, "spindleSpinning", false, recipe.recipeId, consumed,
+                        new ItemStack(twine.get(), recipe.yieldCount), ItemStack.EMPTY);
                 if (survival) {
                     stack.damageItem(1, player);
                 }

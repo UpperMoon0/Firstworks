@@ -1,0 +1,17 @@
+{
+  "type": "firstworks:workshop_processing",
+  "station": "stone_anvil",
+  "ingredient": {
+    "item": "minecraft:brick"
+  },
+  "result": {
+    "id": "minecraft:gold_nugget"
+  },
+  "work": 1,
+  "forge": {
+    "actions": [
+      "draw"
+    ],
+    "heat_ticks": 0
+  }
+}

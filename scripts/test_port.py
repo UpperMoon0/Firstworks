@@ -1,0 +1,371 @@
+"""Test all generated port recipes and assets against the 1.21.1 source data."""
+import tempfile
+import unittest
+from zipfile import ZipFile
+from pathlib import Path
+
+import matrix
+import port
+
+
+class PortTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.targets = {}
+        for target in matrix.TARGETS:
+            if target == matrix.BASE:
+                continue
+            folder = Path(self.temp.name) / target
+            port.generate("firstworks-" + target, folder)
+            self.targets[target] = folder / "resources"
+
+    def test_plaster_and_loom_resources(self):
+        for target, root in self.targets.items():
+            assets = root / "assets/firstworks"
+            self.assertEqual((assets / "textures/block/plaster_block.png").read_bytes(),
+                             (port.ASSETS / "textures/block/plaster_block.png").read_bytes())
+            legacy = target.endswith("1.12.2")
+            plaster = port.read(assets / "blockstates/plaster_block.json")
+            self.assertEqual(plaster["variants"]["normal" if legacy else ""]["model"],
+                             "firstworks:plaster_block" if legacy else "firstworks:block/plaster_block")
+            steps = 4 if legacy else 9
+            for wood in port.woods_for(target):
+                name = "loom" if wood == "oak" else wood + "_loom"
+                variants = port.read(assets / f"blockstates/{name}.json")["variants"]
+                self.assertEqual(len(variants), steps * 4)
+                for n in range(steps):
+                    key = f"facing=north,shuttle={n}"
+                    model = variants[key]["model"].split(":")[1]
+                    if legacy:
+                        model = "block/" + model
+                    frame = port.read(assets / f"models/{model}.json")["parent"].split(":")[1]
+                    grip = port.read(assets / f"models/{frame}.json")["elements"][-1]
+                    self.assertAlmostEqual((grip["from"][0] + grip["to"][0]) / 32, .3 + .4 * n / (steps - 1))
+
+    def test_tannin_and_legacy_stripped_logs(self):
+        for target, root in self.targets.items():
+            assets = root / "assets/firstworks"
+            for name in ("tannin_solution_bucket", "tannin_clay_bucket", "tree_bark"):
+                model = port.read(assets / f"models/item/{name}.json")
+                for texture in model["textures"].values():
+                    if texture.startswith("firstworks:"):
+                        self.assertTrue((assets / f"textures/{texture.split(':')[1]}.png").is_file())
+            if target.startswith("neoforge"):
+                model = port.read(assets / "items/tannin_solution_bucket.json")["model"]
+                self.assertEqual(model["tints"][1]["value"], 0x6B3F22)
+            if target == "forge-1.12.2":
+                for n, wood in enumerate(port.native_woods(target)):
+                    name = f"stripped_{wood}_log"
+                    states = port.read(assets / f"blockstates/{name}.json")["variants"]
+                    self.assertEqual(set(states), {"axis=x", "axis=y", "axis=z"})
+                    result = port.read(assets / f"recipes/{name}_to_planks.json")["result"]
+                    self.assertEqual(result, {"item": "minecraft:planks", "data": n, "count": 4})
+
+    def test_thermal_assets_and_copper(self):
+        for target, root in self.targets.items():
+            assets = root / "assets/firstworks"
+            legacy = target == "forge-1.12.2"
+            native = target not in ("forge-1.12.2", "forge-1.16.5")
+            for station in ("bellows", "kiln", "stone_anvil", "crucible_furnace"):
+                states = port.read(assets / f"blockstates/{station}.json")["variants"]
+                for i, side in enumerate(("north", "east", "south", "west")):
+                    for light in range(4 if legacy else 13):
+                        state = states[f"facing={side},heat_light={light}"]
+                        self.assertEqual(state["y"], i * 90)
+                        self.assertTrue(state["model"].endswith(station))
+            for item in ("copper_ingot", "raw_copper", "copper_ore"):
+                self.assertEqual((assets / f"models/item/{item}.json").exists(), not native)
+            if target == "forge-1.16.5":
+                loot = port.read(root / "data/firstworks/loot_tables/blocks/copper_ore.json")
+                silk, raw = loot["pools"][0]["entries"][0]["children"]
+                self.assertEqual(silk["name"], "firstworks:copper_ore")
+                self.assertEqual(raw["name"], "firstworks:raw_copper")
+                self.assertEqual(raw["functions"][0]["count"], {"type": "minecraft:uniform", "min": 2, "max": 5})
+
+    def test_guide_layout_and_references(self):
+        for target, root in self.targets.items():
+            with self.subTest(target=target):
+                legacy = target == "forge-1.12.2"
+                modern = target.startswith("neoforge")
+                assets = root / "assets/firstworks"
+                data = root / "data/firstworks"
+                recipes = assets / "recipes" if legacy else data / ("recipe" if modern else "recipes")
+                recipe = port.read(recipes / "field_guide.json")
+                if target.endswith("26.2"):
+                    self.assertEqual(recipe["result"]["id"], "minecraft:written_book")
+                    pages = recipe["result"]["components"]["minecraft:written_book_content"]["pages"]
+                    self.assertGreaterEqual(len(pages), 298)
+                    entries = []
+                    for page in pages:
+                        for button in page["extra"]:
+                            target_page = button["click_event"]["page"]
+                            self.assertTrue(1 <= target_page <= len(pages))
+                            if target_page > 1:
+                                entries.append(target_page)
+                    self.assertEqual(len(set(entries)), 36)
+                    continue
+                folder = "patchouli_books/field_guide"
+                book = port.read((assets if legacy else data) / folder / "book.json")
+                self.assertEqual(book["name"], "Firstworks Field Guide")
+                directory = (data if target.endswith("1.16.5") else assets) / folder / "en_us"
+                entries = list(directory.glob("entries/**/*.json"))
+                self.assertEqual(len(entries), 36)
+                self.assertEqual(recipe["result"]["id" if modern else "item"], "patchouli:guide_book")
+                self.assertEqual(recipe["result"]["components" if modern else "nbt"]["patchouli:book"],
+                                 "firstworks:field_guide")
+                for path in entries:
+                    entry = port.read(path)
+                    category = entry["category"].split(":")[-1]
+                    self.assertTrue((directory / f"categories/{category}.json").is_file())
+                    for page in entry["pages"]:
+                        self.assertEqual(page["type"].startswith("patchouli:"), not legacy)
+                        if "recipe" in page:
+                            name = page["recipe"].split(":")[-1]
+                            self.assertTrue((recipes / f"{name}.json").is_file(), name)
+
+    def test_progression(self):
+        for target, root in self.targets.items():
+            package = root.parent / "java/com/nstut/firstworks"
+            routes = (package / "Progression.java").read_text()
+            self.assertEqual(routes.count('REPLACE.put("'), 30)
+            self.assertIn('"black_bed"', routes)
+            self.assertIn('"white_bed"', routes)
+            self.assertEqual("copper_ingot_from_smelting_raw_copper" in routes, port.native_copper(target))
+            if target == "forge-1.12.2":
+                folder = root / "assets/firstworks/recipes/progression"
+                self.assertIn('"string_to_wool"', routes)
+                self.assertEqual(len(list(folder.glob("*.json"))), 30)
+                self.assertEqual(port.read(folder / "furnace.json")["key"]["F"], {"item": "firstworks:copper_fasteners"})
+                self.assertEqual(port.read(folder / "cookie.json")["key"]["X"], {"item": "minecraft:dye", "data": 3})
+                self.assertEqual(port.read(folder / "stone_pickaxe.json")["key"]["B"],
+                                 [{"item": "firstworks:crude_cordage"}, {"item": "firstworks:rope"}])
+            else:
+                self.assertIn("white_wool_from_string", routes)
+                self.assertIn("firstworks:primitive_bindings", routes)
+                self.assertIn("firstworks:strong_bindings", routes)
+
+    def test_recipes(self):
+        for target, root in self.targets.items():
+            modern = target.startswith("neoforge-26.")
+            path = "assets/firstworks/recipes" if target == "forge-1.12.2" else (
+                "data/firstworks/recipe" if modern else "data/firstworks/recipes")
+            recipes = {p.stem: port.read(p) for p in (root / path).glob("*.json")}
+            metal = ("copper_knife",)
+            tools = [m + "_" + kind for m in ("bone", "flint")
+                     for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
+            cooking = 0 if target == "forge-1.12.2" else 27
+            self.assertEqual(len(recipes), (75 if target == "forge-1.12.2" else 92) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking, target)
+            for name in (*tools, *metal, "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
+                         "hand_spindle", "crude_cordage", "hafting_compound", "rope", "refractory_clay"):
+                source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
+                variants = [("", "firstworks:rope")]
+                if name == "rope":
+                    variants = [("", "minecraft:string"), ("_from_twine", "firstworks:twine")]
+                elif name == "copper_knife":
+                    variants.append(("_from_hafting_compound", "firstworks:hafting_compound"))
+                elif name in (*tools, "fire_starter", "bone_knife", "flint_knife", "hand_spindle"):
+                    variants.append(("_from_crude_cordage", "firstworks:crude_cordage"))
+                for suffix, binding in variants:
+                    with self.subTest(target=target, recipe=name + suffix):
+                        actual = recipes[name + suffix]
+                        self.assertEqual(actual["type"], source["type"])
+                        result = source["result"].copy()
+                        if not modern:
+                            result["item"] = result.pop("id")
+                        self.assertEqual(actual["result"], result)
+                        if "pattern" in source:
+                            self.assertEqual(actual["pattern"], source["pattern"])
+                            self.assertEqual(set(actual["key"]), set(source["key"]))
+                            pairs = [(v, actual["key"][k]) for k, v in source["key"].items()]
+                        else:
+                            pairs = zip(source["ingredients"], actual["ingredients"], strict=True)
+                        for reference, value in pairs:
+                            item = reference.get("item", binding)
+                            if item == "minecraft:copper_ingot" and target in ("forge-1.12.2", "forge-1.16.5"):
+                                item = "firstworks:copper_ingot"
+                            self.assertEqual(value, item if modern else {"item": item})
+
+    def test_cooking_quantities_and_legacy_ids(self):
+        for target, root in self.targets.items():
+            legacy = target == "forge-1.12.2"
+            modern = target.startswith("neoforge")
+            folder = root / ("assets/firstworks/recipes" if legacy else
+                             "data/firstworks/recipe" if modern else "data/firstworks/recipes")
+            masonry = port.read(folder / "mortar_bound_brick_block.json")
+            self.assertEqual(masonry["result"]["id" if modern else "item"],
+                             "minecraft:brick_block" if legacy else "minecraft:bricks")
+            if legacy:
+                cooking = root / "assets/firstworks/cooking"
+                index = port.read(cooking / "index.json")
+                self.assertEqual(len(index), 27)
+                for name in index:
+                    legacy_recipe = port.read(cooking / f"{name}.json")
+                    source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
+                    for field in ("result", "type", "cookingtime", "experience"):
+                        self.assertEqual(legacy_recipe[field], source[field])
+                self.assertEqual(port.read(cooking / "smelt_lime.json")["ingredient"], {"ore": "firstworksLimeMineral"})
+                self.assertEqual(port.read(folder / "red_dye_from_ochre.json")["result"]["data"], 1)
+                continue
+            for name in ("fire_clay_bucket", "fire_clay_bucket_from_smelting", "smelt_lime_from_large_shell",
+                         "campfire_lime_from_large_shell", "smelt_crucible", "bread_from_smoking_dough"):
+                with self.subTest(target=target, recipe=name):
+                    source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
+                    recipe = port.read(folder / (name + ".json"))
+                    self.assertEqual(recipe["result"]["id" if modern else "item"], source["result"]["id"])
+                    self.assertEqual(recipe["result"].get("count", 1), source["result"].get("count", 1))
+                    for field in ("type", "experience", "cookingtime"):
+                        self.assertEqual(recipe[field], source[field])
+            for prefix in ("campfire", "smelt"):
+                recipe = port.read(folder / f"{prefix}_lime_from_small_shell.json")
+                tag = "firstworks:lime_sources/small_shell"
+                self.assertEqual(recipe["ingredient"], "#" + tag if modern else {"tag": tag})
+                conditions = recipe["neoforge:conditions" if modern else "conditions"]
+                self.assertEqual(conditions[0]["value"]["tag"], tag)
+                self.assertEqual(conditions[0]["value"]["type"], ("neoforge" if modern else "forge") + ":tag_empty")
+            self.assertTrue((folder / "smelt_lime.json").exists())
+            if target == "forge-1.16.5":
+                for prefix in ("smelt", "campfire"):
+                    recipe = port.read(folder / f"{prefix}_lime.json")
+                    self.assertEqual(recipe["conditions"][0]["value"],
+                                     {"type": "forge:tag_empty", "tag": "firstworks:lime_sources/mineral"})
+
+    def test_legacy_wood_survival_recipes_and_optional_tags(self):
+        for target, missing in (("forge-1.12.2", ["crimson", "warped", "cherry", "mangrove", "bamboo"]),
+                                ("forge-1.16.5", ["cherry", "mangrove", "bamboo"])):
+            root = self.targets[target]
+            legacy = target == "forge-1.12.2"
+            assets = root / "assets/firstworks"
+            recipes = assets / "recipes" if legacy else root / "data/firstworks/recipes"
+            dyes = set()
+            for wood in missing:
+                boards = port.read(recipes / f"{wood}_boards.json")
+                slats = port.read(recipes / f"{wood}_slats.json")
+                self.assertEqual(boards["result"], {"item": f"firstworks:{wood}_boards", "count": 4})
+                self.assertEqual(slats["key"]["P"]["item"], boards["result"]["item"])
+                self.assertEqual(slats["result"], {"item": f"firstworks:{wood}_slats", "count": 6})
+                dyes.add(str(boards["key"]["D"]))
+                for suffix in ("boards", "edge", "end"):
+                    png = (assets / f"textures/block/{wood}_{suffix}.png").read_bytes()
+                    self.assertEqual(png[:8], bytes.fromhex("89504e470d0a1a0a"))
+                    self.assertEqual(png[16:24], bytes.fromhex("0000001000000010"))
+                for station in ("barrel", "loom"):
+                    key = port.read(recipes / f"{wood}_{station}.json")["key"]
+                    for letter, material, part in (("P", "boards", "Planks"), ("S", "slats", "Slabs")):
+                        if legacy:
+                            self.assertEqual(key[letter]["ore"], "firstworks" + wood.title() + part)
+                        else:
+                            tag = key[letter]["tag"].split(":")[1]
+                            values = port.read(root / f"data/firstworks/tags/items/{tag}.json")["values"]
+                            self.assertEqual(values[0], f"firstworks:{wood}_{material}")
+                            if wood == "cherry":
+                                self.assertEqual(len(values), 4)
+                                self.assertTrue(all(not item["required"] for item in values[1:]))
+            self.assertEqual(len(dyes), len(missing))
+
+    def test_barrels_and_native_wood_variants(self):
+        for target, root in self.targets.items():
+            legacy = target == "forge-1.12.2"
+            modern = target.startswith("neoforge")
+            assets = root / "assets/firstworks"
+            path = assets / "recipes" if legacy else root / ("data/firstworks/recipe" if modern else "data/firstworks/recipes")
+            woods = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak",
+                     "crimson", "warped", "bamboo", "cherry", "mangrove"]
+            for index, wood in enumerate(woods):
+                name = "barrel" if wood == "oak" else wood + "_barrel"
+                with self.subTest(target=target, wood=wood):
+                    recipe = port.read(path / f"{name}.json")
+                    self.assertEqual(recipe["pattern"], ["SPS", "P P", "SPS"])
+                    self.assertEqual(recipe["result"]["id" if modern else "item"], "firstworks:" + name)
+                    for key, kind in (("S", "slab"), ("P", "planks")):
+                        expected = "minecraft:" + wood + "_" + kind
+                        if wood not in port.native_woods(target):
+                            self.assertEqual(recipe["key"], port.wood_key(wood, legacy))
+                        elif legacy:
+                            item = "minecraft:wooden_slab" if kind == "slab" else "minecraft:planks"
+                            self.assertEqual(recipe["key"][key], {"item": item, "data": index})
+                        else:
+                            self.assertEqual(recipe["key"][key], expected if modern else {"item": expected})
+                    state = port.read(assets / f"blockstates/{name}.json")
+                    self.assertEqual({part["when"]["sealed"] for part in state["multipart"]}, {"true", "false"})
+                    for part in state["multipart"]:
+                        model = part["apply"]["model"].split(":")[1]
+                        if legacy:
+                            model = "block/" + model
+                        parent = port.read(assets / f"models/{model}.json")["parent"].split(":")[1]
+                        self.assertTrue((assets / f"models/{parent}.json").exists())
+                    if not legacy:
+                        folder = "loot_table" if modern else "loot_tables"
+                        loot = port.read(root / f"data/firstworks/{folder}/blocks/{name}.json")
+                        self.assertEqual(loot["pools"][0]["entries"][0]["name"], "firstworks:" + name)
+
+    def test_legacy_model_paths_and_variant_metadata(self):
+        assets = self.targets["forge-1.12.2"] / "assets/firstworks"
+        for path in (assets / "blockstates").glob("*.json"):
+            self.assertNotIn("firstworks:block/", path.read_text(encoding="utf8"))
+        for path in (assets / "models").rglob("*.json"):
+            self.assertNotRegex(path.read_text(encoding="utf8"), "minecraft:blocks/(log|planks)_dark_oak")
+        for name in ("mortar_and_pestle", "quern", "plaster"):
+            recipe = port.read(assets / f"recipes/{name}.json")
+            inputs = recipe["key"].values() if "key" in recipe else recipe["ingredients"]
+            variants = [entry for entry in inputs if isinstance(entry, dict)
+                        and entry.get("item") in ("minecraft:sand", "minecraft:stone")]
+            self.assertTrue(variants, name)
+            self.assertTrue(all(entry["data"] == 0 for entry in variants))
+
+    def test_station_models_use_existing_particles_and_consistent_atlases(self):
+        for target, root in self.targets.items():
+            assets = root / "assets/firstworks"
+            mortar = port.read(assets / "models/item/mortar_and_pestle.json")["textures"]
+            self.assertEqual(mortar["particle"], mortar["stone"] if target == "forge-1.12.2" else "#stone")
+            self.assertIn("stone", mortar)
+            if target != "forge-1.12.2":
+                for stage in range(1, 4):
+                    scar = port.read(assets / f"models/block/resin_scar_{stage}.json")
+                    self.assertEqual(scar["textures"]["resin"], "minecraft:block/honey_block_side")
+            if target.startswith("neoforge-26"):
+                tongs = port.read(assets / "models/item/primitive_tongs.json")["textures"]
+                self.assertTrue(all(":block/" in tongs[key] for key in ("wood", "binding")))
+
+    def test_tools_have_localized_models_and_textures(self):
+        for target, root in self.targets.items():
+            assets = root / "assets/firstworks"
+            legacy = target == "forge-1.12.2"
+            lang = (dict(line.split("=", 1) for line in (assets / "lang/en_us.lang").read_text(
+                encoding="utf8").splitlines()) if legacy else port.read(assets / "lang/en_us.json"))
+            for tool in ("bone_knife", "flint_knife", "fire_starter", "primitive_tongs"):
+                with self.subTest(target=target, tool=tool):
+                    key = "item.firstworks." + tool
+                    self.assertEqual(lang[key + (".name" if legacy else "")],
+                                     port.read(port.ASSETS / "lang/en_us.json")[key])
+                    model = port.read(assets / f"models/item/{tool}.json")
+                    for texture in model["textures"].values():
+                        if texture.startswith("firstworks:"):
+                            self.assertTrue((assets / ("textures/" + texture.split(":")[1] + ".png")).is_file())
+                    if tool == "primitive_tongs":
+                        self.assertEqual(model["textures"]["binding"], "minecraft:blocks/wool_colored_brown"
+                                         if legacy else "minecraft:block/brown_wool")
+
+
+class ResourceAuditTest(unittest.TestCase):
+    def test_loader_paths_and_missing_files(self):
+        for target in matrix.TARGETS:
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as out:
+                path = Path(out) / "partial.jar"
+                directory = {
+                    "forge-1.12.2": "assets/firstworks/recipes",
+                    "forge-1.16.5": "data/firstworks/recipes",
+                    "forge-1.20.1": "data/firstworks/recipes",
+                }.get(target, "data/firstworks/recipe")
+                with ZipFile(path, "w") as jar:
+                    jar.writestr(directory + "/rope.json", "{}")
+                    jar.writestr("assets/firstworks/blockstates/barrel.json", "{}")
+                gaps = set(matrix.missing_resources(path, target))
+                self.assertNotIn("data/firstworks/recipe/rope.json", gaps)
+                self.assertNotIn("assets/firstworks/blockstates/barrel.json", gaps)
+                self.assertIn("data/firstworks/recipe/ret_plant_fibre.json", gaps)
+                self.assertIn("assets/firstworks/blockstates/kiln.json", gaps)
+
+
+if __name__ == "__main__":
+    unittest.main()

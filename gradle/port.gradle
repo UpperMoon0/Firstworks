@@ -7,8 +7,16 @@ repositories { mavenCentral() }
 def generated = file("$buildDir/generated/port")
 def generatePort = tasks.register('generatePort', Exec) {
     inputs.file '../scripts/port.py'
+    inputs.file '../scripts/guide.py'
+    inputs.dir '../src/main/resources/data/firstworks/patchouli_books'
+    inputs.file '../src/main/java/com/nstut/firstworks/content/workshop/ThermalModel.java'
     inputs.dir '../src/main/resources/assets/firstworks'
     inputs.dir '../src/main/resources/data/firstworks/recipe'
+    inputs.dir '../src/main/resources/data/firstworks/tags/entity_type'
+    inputs.dir '../src/main/resources/data/firstworks/tags/item'
+    inputs.dir '../src/main/resources/data/firstworks/tags/block'
+    inputs.dir '../src/main/resources/data/minecraft/tags/item'
+    inputs.dir '../src/main/resources/data/firstworks/loot_table/blocks'
     outputs.dir generated
     doFirst { delete generated }
     commandLine(project.findProperty('python') ?: 'python3', '../scripts/port.py', project.name, generated)
@@ -20,4 +28,64 @@ processResources {
     dependsOn generatePort
     inputs.property 'version', project.version
     filesMatching(['mcmod.info', 'META-INF/*mods.toml']) { expand version: project.version }
+}
+
+sourceSets.main.java.srcDir '../shared/common/java'
+sourceSets.test.java.srcDir '../shared/common/test'
+dependencies { testImplementation 'junit:junit:4.13.2' }
+
+// The reference manifest pins each loader API, including pre-Maven KubeJS releases.
+project.with {
+    def apiDir = file(".gradle/firstworks-api")
+    def prepareApis = tasks.register('prepareFirstworksApis', Exec) {
+        inputs.files '../scripts/optional_apis.py', '../docs/validation/port-dependencies.json'
+        commandLine(project.findProperty('python') ?: 'python3', '../scripts/optional_apis.py', project.projectDir.name)
+        if (gradle.startParameter.offline) args '--offline'
+    }
+    compileJava.dependsOn prepareApis
+    dependencies { compileOnly fileTree(dir: apiDir, include: '*.jar') }
+}
+
+if (project.hasProperty("testSettings")) {
+    tasks.matching { it.name == "runGameTestServer" }.configureEach {
+        doFirst {
+            copy {
+                from "../shared/settings-tests"
+                into "build/settings-run/config"
+            }
+        }
+    }
+}
+
+if (project.hasProperty("testJade") && project.name.contains("neoforge")) {
+    tasks.matching { it.name == "runGameTestServer" }.configureEach {
+        dependsOn "prepareFirstworksApis"
+        doFirst {
+            copy {
+                from ".gradle/firstworks-api/jade.jar"
+                into "build/jade-run/mods"
+            }
+        }
+    }
+}
+
+if (project.hasProperty("testViewer")) {
+    if (project.name.contains("neoforge")) sourceSets.test.java.srcDir '../shared/neoforge/viewer'
+    tasks.matching { it.name == "runClient" }.configureEach {
+        dependsOn "prepareFirstworksApis"
+        doFirst {
+            file("build/viewer-run").mkdirs()
+            if (project.name.contains("neoforge")) copy {
+                from ".gradle/firstworks-api"
+                include "jei.jar", "jade.jar", "mezz_config.jar"
+                into "build/viewer-run/mods"
+            }
+            file("build/viewer-run/viewer.result").text = "PENDING"
+            file("build/viewer-run/options.txt").text = "onboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nmaxFps:30\nsoundCategory_master:0.0\n"
+        }
+        doLast {
+            if (file("build/viewer-run/viewer.result").text != "PASS")
+                throw new GradleException("Client stopped before verifying the JEI categories in a world")
+        }
+    }
 }

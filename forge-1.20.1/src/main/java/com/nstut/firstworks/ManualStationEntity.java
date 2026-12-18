@@ -1,0 +1,81 @@
+package com.nstut.firstworks;
+
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraft.core.Direction;
+
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.registries.ForgeRegistries;
+
+public final class ManualStationEntity extends BlockEntity {
+    public ManualStationEntity(BlockPos pos, BlockState state) {
+        super(ManualStation.TYPE.get(), pos, state);
+    }
+
+    final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override ManualRecipe select(String station, String item, int count) {
+            return ProcessRecipe.select(level, station, item, count);
+        }
+        @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
+            return ScriptHooks.fire(ManualStationEntity.this, action, start, id, input, result, catalyst);
+        }
+        int count(ItemStack stack) { return stack.getCount(); }
+        int limit(ItemStack stack) { return stack.getMaxStackSize(); }
+        ItemStack copy(ItemStack stack, int count) {
+            ItemStack result = stack.copy();
+            result.setCount(count);
+            return result;
+        }
+        String id(ItemStack stack) { return ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(); }
+        boolean same(ItemStack a, ItemStack b) { return ItemStack.isSameItemSameTags(a, b); }
+        ItemStack create(String id, int count) {
+            return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);
+        }
+        void consume(ItemStack stack, int amount) { stack.shrink(amount); }
+    };
+
+    void interact(Player player, ItemStack held, String station, ManualInventory.Action action, long time) {
+        Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
+        if (slots.interact(station, held, player.isCreative(), player.isShiftKeyDown(), action, time, give)) {
+            setChanged();
+        }
+    }
+
+    @Override protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.putInt("Progress", slots.progress);
+        tag.put("Ingredient", slots.input.save(new CompoundTag()));
+        tag.put("Output", slots.output.save(new CompoundTag()));
+    }
+
+    @Override public void load(CompoundTag tag) {
+        super.load(tag);
+        slots.progress = Math.max(0, tag.getInt("Progress"));
+        slots.input = ItemStack.of(tag.getCompound("Ingredient"));
+        slots.output = ItemStack.of(tag.getCompound("Output"));
+    }
+
+    final StationSlots<ItemStack> automation = new StationSlots<>(slots,
+            () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::setChanged);
+
+    private final java.util.Map<Direction, LazyOptional<StationItems>> handlers = new java.util.HashMap<>();
+
+    @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && !isRemoved())
+            return handlers.computeIfAbsent(side, face -> LazyOptional.of(() -> new StationItems(automation, face))).cast();
+        return super.getCapability(cap, side);
+    }
+
+    @Override public void invalidateCaps() {
+        super.invalidateCaps();
+        handlers.values().forEach(LazyOptional::invalidate);
+        handlers.clear();
+    }
+}

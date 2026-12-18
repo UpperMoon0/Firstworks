@@ -1,0 +1,115 @@
+package com.nstut.firstworks;
+
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraft.util.Direction;
+
+import java.util.function.Consumer;
+import net.minecraft.block.BlockState;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.tileentity.ITickableTileEntity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
+
+public final class WorkshopBarrelEntity extends TileEntity implements ITickableTileEntity {
+    public WorkshopBarrelEntity() {
+        super(WorkshopBarrel.TYPE.get());
+    }
+
+    final BarrelInventory<ItemStack> slots = new BarrelInventory<ItemStack>(ItemStack.EMPTY) {
+        ItemStack wash(ItemStack stack, int amount) {
+            return WorkshopItems.INSTANCE.fleece(WorkshopCraft.CLEAN, amount, WorkshopItems.INSTANCE.color(stack));
+        }
+        @Override BarrelRule find(String item) { return ProcessRecipe.find(level, item); }
+        @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
+            return ScriptHooks.fire(WorkshopBarrelEntity.this, action, start, id, input, result, catalyst);
+        }
+        int count(ItemStack stack) { return stack.getCount(); }
+        int limit(ItemStack stack) { return stack.getMaxStackSize(); }
+        ItemStack copy(ItemStack stack, int count) {
+            ItemStack result = stack.copy();
+            result.setCount(count);
+            return result;
+        }
+        String id(ItemStack stack) { return ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(); }
+        boolean same(ItemStack a, ItemStack b) { return ItemStack.isSame(a, b) && ItemStack.tagMatches(a, b); }
+        ItemStack create(String id, int count) {
+            return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);
+        }
+        void consume(ItemStack stack, int amount) { stack.shrink(amount); }
+    };
+
+    boolean locked() {
+        return level == null || isRemoved() || getBlockState().getValue(WorkshopBarrel.SEALED);
+    }
+
+    private final java.util.Map<Direction, LazyOptional<BarrelFluids>> fluids = new java.util.HashMap<>();
+
+    private final java.util.Map<Direction, LazyOptional<BarrelItems>> items = new java.util.HashMap<>();
+
+    @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+        if (cap == net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY && !isRemoved())
+            return fluids.computeIfAbsent(side, face -> LazyOptional.of(() -> new BarrelFluids(this, face))).cast();
+        if (cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && !isRemoved())
+            return items.computeIfAbsent(side, face -> LazyOptional.of(() -> new BarrelItems(this, face))).cast();
+        return super.getCapability(cap, side);
+    }
+
+    @Override public void invalidateCaps() {
+        super.invalidateCaps();
+        fluids.values().forEach(LazyOptional::invalidate);
+        fluids.clear();
+        items.values().forEach(LazyOptional::invalidate);
+        items.clear();
+    }
+
+    void interact(PlayerEntity player, ItemStack held, boolean sealed, Consumer<Boolean> lid) {
+        Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(level, stack);
+        if (sealed) {
+            lid.accept(false);
+        } else if (held.isEmpty()) {
+            if (!slots.collect(player.isShiftKeyDown(), give)) lid.accept(true);
+        } else if (WorkshopItems.INSTANCE.waterBottle(held)) {
+            if (!slots.process.fill(250)) return;
+            if (!player.isCreative()) {
+                held.shrink(1);
+                give.accept(new ItemStack(Items.GLASS_BOTTLE));
+            }
+        } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET
+                || held.getItem() instanceof ClayBucket || Tannin.isBucket(held)) {
+            if (!slots.transferBucket(held, player.isCreative(), give)) return;
+        } else if (!net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player,
+                net.minecraft.util.Hand.MAIN_HAND, new BarrelFluids(this, null))
+                && !slots.insert(held, player.isCreative())) return;
+        slots.cancelled = false;
+        slots.process.progress = 0;
+        setChanged();
+    }
+
+    @Override public void tick() {
+        if (level != null && !level.isClientSide() && slots.tick(getBlockState().getValue(WorkshopBarrel.SEALED))) setChanged();
+    }
+
+    @Override public CompoundNBT save(CompoundNBT tag) {
+        super.save(tag);
+        tag.putInt("Water", slots.process.water);
+        tag.putInt("Tannin", slots.process.tannin);
+        tag.putInt("Brewed", slots.process.brewed);
+        tag.putInt("Progress", slots.process.progress);
+        tag.put("Ingredient", slots.input.save(new CompoundNBT()));
+        tag.put("Output", slots.output.save(new CompoundNBT()));
+        return tag;
+    }
+
+    @Override public void load(BlockState state, CompoundNBT tag) {
+        super.load(state, tag);
+        slots.process.restore(tag.getInt("Water"), tag.getInt("Progress"));
+        slots.process.restoreTannin(tag.getInt("Tannin"), tag.getInt("Brewed"));
+        slots.input = ItemStack.of(tag.getCompound("Ingredient"));
+        slots.output = ItemStack.of(tag.getCompound("Output"));
+    }
+}

@@ -1,0 +1,78 @@
+package com.nstut.firstworks;
+
+import java.util.function.Consumer;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+
+public final class ManualStationEntity extends TileEntity {
+    final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override ManualRecipe select(String station, String item, int count) {
+            return LegacyProcesses.active.select(station, item, count);
+        }
+        @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
+            return ScriptHooks.fire(ManualStationEntity.this, action, start, id, input, result, catalyst);
+        }
+        int count(ItemStack stack) { return stack.getCount(); }
+        int limit(ItemStack stack) { return stack.getMaxStackSize(); }
+        ItemStack copy(ItemStack stack, int count) {
+            ItemStack result = stack.copy();
+            result.setCount(count);
+            return result;
+        }
+        String id(ItemStack stack) {
+            if (stack.getItem() == Items.COAL && stack.getMetadata() == 1) return "minecraft:charcoal";
+            return stack.getItem().getRegistryName().toString();
+        }
+        boolean same(ItemStack a, ItemStack b) { return ItemStack.areItemsEqual(a, b) && ItemStack.areItemStackTagsEqual(a, b); }
+        ItemStack create(String id, int count) {
+            if ("minecraft:bone_meal".equals(id)) return new ItemStack(Items.DYE, count, 15);
+            return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);
+        }
+        void consume(ItemStack stack, int amount) { stack.shrink(amount); }
+    };
+
+    void interact(EntityPlayer player, ItemStack held, String station, ManualInventory.Action action, long time) {
+        Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(world, stack);
+        if (slots.interact(station, held, player.isCreative(), player.isSneaking(), action, time, give)) {
+            markDirty();
+        }
+    }
+
+    @Override public boolean shouldRefresh(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos,
+            net.minecraft.block.state.IBlockState oldState, net.minecraft.block.state.IBlockState newState) {
+        return oldState.getBlock() != newState.getBlock();
+    }
+
+    @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
+        super.writeToNBT(tag);
+        tag.setInteger("Progress", slots.progress);
+        tag.setTag("Ingredient", slots.input.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Output", slots.output.writeToNBT(new NBTTagCompound()));
+        return tag;
+    }
+
+    @Override public void readFromNBT(NBTTagCompound tag) {
+        super.readFromNBT(tag);
+        slots.progress = Math.max(0, tag.getInteger("Progress"));
+        slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));
+        slots.output = new ItemStack(tag.getCompoundTag("Output"));
+    }
+
+    final StationSlots<ItemStack> automation = new StationSlots<>(slots,
+            () -> world == null || isInvalid() ? null : ((ManualStation) world.getBlockState(pos).getBlock()).name(), this::markDirty);
+
+    @Override public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> cap, net.minecraft.util.EnumFacing side) {
+        return cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(cap, side);
+    }
+
+    @Override public <T> T getCapability(net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.util.EnumFacing side) {
+        if (cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY)
+            return net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(new StationItems(automation, side));
+        return super.getCapability(cap, side);
+    }
+}

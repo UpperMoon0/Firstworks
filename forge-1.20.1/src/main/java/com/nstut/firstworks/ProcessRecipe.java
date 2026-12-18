@@ -1,0 +1,144 @@
+package com.nstut.firstworks;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import java.util.*;
+import java.util.function.Supplier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.level.Level;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+
+final class ProcessRecipe implements Recipe<Container> {
+    private static final Map<String, Supplier<RecipeType<ProcessRecipe>>> TYPES = new HashMap<>();
+    private static final Map<String, Supplier<RecipeSerializer<ProcessRecipe>>> SERIALIZERS = new HashMap<>();
+    private static final Gson GSON = new Gson();
+    final ProcessSpec spec;
+    private final ResourceLocation id;
+
+    static void register(IEventBus bus) {
+        DeferredRegister<RecipeSerializer<?>> serializers =
+                DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, "firstworks");
+        DeferredRegister<RecipeType<?>> types = DeferredRegister.create(Registries.RECIPE_TYPE, "firstworks");
+        for (String kind : ProcessSpec.TYPES) {
+            TYPES.put(kind, types.register(kind, () -> new RecipeType<ProcessRecipe>() {
+                @Override public String toString() { return "firstworks:" + kind; }
+            }));
+            SERIALIZERS.put(kind, serializers.register(kind, () -> new Serializer(kind)));
+        }
+        types.register(bus);
+        serializers.register(bus);
+    }
+
+    private ProcessRecipe(ResourceLocation id, String kind, JsonObject data) {
+        this.id = id;
+        spec = new ProcessSpec(kind, data);
+        spec.identify(id.toString());
+        if (spec.barrel == null || !spec.barrel.brewsTannin) {
+            ItemStack output = result();
+            if (output.isEmpty() || output.getCount() > output.getMaxStackSize())
+                throw new com.google.gson.JsonParseException("Invalid processing result " + data);
+        }
+    }
+
+    static ItemStack stack(String item, int count) {
+        return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(item)), count);
+    }
+
+    boolean accepts(String item) {
+        if (!spec.tag) return spec.ingredient.equals(item);
+        return stack(item, 1).is(TagKey.create(Registries.ITEM, new ResourceLocation(spec.ingredient)));
+    }
+
+    private ItemStack result() {
+        if (spec.barrel != null)
+            return spec.barrel.brewsTannin ? ItemStack.EMPTY : stack(spec.barrel.result, spec.barrel.yield);
+        return stack(spec.manual.result, spec.manual.yieldCount);
+    }
+
+    // Server resources own a new recipe manager after reload. Never retain the old world.
+    private static final Map<RecipeManager, List<ProcessRecipe>> CACHE = new WeakHashMap<>();
+
+    private static synchronized List<ProcessRecipe> recipes(Level level) {
+        if (level == null || level.getServer() == null) return Collections.emptyList();
+        return CACHE.computeIfAbsent(level.getServer().getRecipeManager(), manager -> {
+            Map<String, ProcessRecipe> sorted = new TreeMap<>();
+            for (Recipe<?> recipe : manager.getRecipes())
+                if (recipe instanceof ProcessRecipe) sorted.put(recipe.getId().toString(), (ProcessRecipe) recipe);
+            return new ArrayList<>(sorted.values());
+        });
+    }
+
+    static boolean catalyst(Level level, String item) {
+        for (ProcessRecipe recipe : recipes(level))
+            if (item.equals(recipe.spec.catalyst)) return true;
+        return false;
+    }
+
+    static ManualRecipe spin(Level level, ItemStack input) {
+        if (input.isEmpty()) return null;
+        return select(level, "hand_spindle", ForgeRegistries.ITEMS.getKey(input.getItem()).toString(), input.getCount());
+    }
+
+    static BarrelRule find(Level level, String item) {
+        for (ProcessRecipe recipe : recipes(level))
+            if (recipe.spec.barrel != null && recipe.accepts(item)) return recipe.spec.barrel;
+        return null;
+    }
+
+    static int capacity(Level level, String item) {
+        int longest = 0;
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate != null && candidate.heatTicks > longest && recipe.accepts(item))
+                longest = candidate.heatTicks;
+        }
+        if (longest > 0) return longest;
+        return stack(item, 1).is(TagKey.create(Registries.ITEM, new ResourceLocation("firstworks:heatable_items"))) ? 3600 : 0;
+    }
+
+    static ManualRecipe select(Level level, String station, String item, int available) {
+        ManualRecipe best = null;
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate != null && candidate.station.equals(station) && candidate.required <= available
+                    && candidate.preferredTo(best) && recipe.accepts(item)) best = candidate;
+        }
+        return best;
+    }
+
+    @Override public RecipeSerializer<ProcessRecipe> getSerializer() { return SERIALIZERS.get(spec.kind).get(); }
+    @Override public RecipeType<ProcessRecipe> getType() { return TYPES.get(spec.kind).get(); }
+    @Override public boolean isSpecial() { return true; }
+    @Override public boolean matches(Container input, Level level) {
+        if (input.getContainerSize() == 0 || input.getItem(0).isEmpty()) return false;
+        return accepts(ForgeRegistries.ITEMS.getKey(input.getItem(0).getItem()).toString())
+                && input.getItem(0).getCount() >= (spec.barrel != null ? spec.barrel.count : spec.manual.required);
+    }
+    @Override public ResourceLocation getId() { return id; }
+    @Override public ItemStack assemble(Container input, RegistryAccess access) { return result(); }
+    @Override public ItemStack getResultItem(RegistryAccess access) { return result(); }
+    @Override public boolean canCraftInDimensions(int width, int height) { return false; }
+
+    private static final class Serializer implements RecipeSerializer<ProcessRecipe> {
+        private final String kind;
+        Serializer(String kind) { this.kind = kind; }
+        @Override public ProcessRecipe fromJson(ResourceLocation id, JsonObject data) {
+            return new ProcessRecipe(id, kind, data);
+        }
+        @Override public ProcessRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
+            return fromJson(id, GSON.fromJson(buffer.readUtf(), JsonObject.class));
+        }
+        @Override public void toNetwork(FriendlyByteBuf buffer, ProcessRecipe recipe) {
+            buffer.writeUtf(recipe.spec.data.toString());
+        }
+    }
+}

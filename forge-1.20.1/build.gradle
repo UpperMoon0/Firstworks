@@ -12,11 +12,89 @@ minecraft {
             workingDirectory project.file('run')
             mods { firstworks { source sourceSets.main } }
         }
-        client {}
+        client {
+            if (project.hasProperty("testViewer")) {
+                workingDirectory project.file("build/viewer-run")
+                property "firstworks.testViewer", "true"
+                property "mixin.env.remapRefMap", "true"
+                property "mixin.env.refMapRemappingFile", project.file("build/createSrgToMcp/output.srg").absolutePath
+                mods { firstworks { source sourceSets.test } }
+            }
+        }
         server {}
+        gameTestServer {
+            if (project.hasProperty("testSettings")) property 'firstworks.testSettings', 'true'
+            if (project.hasProperty("testJade")) property 'firstworks.testJade', 'true'
+            workingDirectory project.file(project.hasProperty("testJade") ? "build/jade-run" :
+                    project.hasProperty("testSettings") ? "build/settings-run" :
+                    project.hasProperty("testScripts") ? "build/script-run" :
+                    project.hasProperty("testBuckets") ? "build/bucket-run" : "build/gametest-run")
+            if (project.hasProperty("testScripts") || project.hasProperty("testJade")) {
+                if (project.hasProperty("testScripts")) property 'firstworks.testScripts', 'true'
+                property 'mixin.env.remapRefMap', 'true'
+                property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
+            }
+            if (project.hasProperty("testBuckets")) property 'firstworks.testBuckets', 'true'
+            property 'forge.enabledGameTestNamespaces', 'firstworks'
+            mods { firstworks { source sourceSets.test } }
+        }
     }
 }
 dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.0' }
 jar.finalizedBy 'reobfJar'
 
 apply from: '../gradle/port.gradle'
+
+dependencies { testCompileOnly files('.gradle/firstworks-api/jade.jar') }
+
+processTestResources {
+    from('../src/test/resources/data/firstworks/structure') {
+        include 'empty.nbt'
+        into 'data/firstworks/structures'
+    }
+}
+
+if (project.hasProperty("testBuckets")) {
+    repositories { flatDir { dirs layout.buildDirectory.dir("bucket-libs") } }
+    dependencies {
+        runtimeOnly fg.deobf("local:bucketlib:1.20.1-2.3.8.0")
+        runtimeOnly fg.deobf("local:woodenbucket:1.20.1-2.1.2.0")
+        runtimeOnly fg.deobf("local:ceramicbucket:1.20.1-4.1.1.0")
+    }
+}
+
+if (project.hasProperty("testScripts")) {
+    repositories { flatDir { dirs file(".gradle/firstworks-api") } }
+    dependencies {
+        for (String mod in ["kubejs", "architectury", "rhino"]) runtimeOnly fg.deobf("local:${mod}:pinned")
+    }
+    tasks.matching { it.name == "runGameTestServer" }.configureEach {
+        dependsOn "prepareFirstworksApis", "createSrgToMcp"
+        doFirst {
+            copy {
+                from "../shared/script-tests"
+                into "build/script-run/kubejs/server_scripts"
+            }
+        }
+    }
+}
+
+if (project.hasProperty("testJade") || project.hasProperty("testViewer")) {
+    repositories { flatDir { dirs file(".gradle/firstworks-api") } }
+    dependencies { runtimeOnly fg.deobf("local:jade:pinned") }
+    tasks.matching { it.name == "runGameTestServer" }.configureEach {
+        dependsOn "prepareFirstworksApis", "createSrgToMcp"
+    }
+}
+
+if (project.hasProperty("testViewer")) {
+    sourceSets.test.java.srcDir 'src/viewer/java'
+    dependencies {
+        testCompileOnly files('.gradle/firstworks-api/jei.jar')
+        runtimeOnly fg.deobf("local:jei:pinned")
+        runtimeOnly fg.deobf("local:mezz_config:pinned")
+    }
+    tasks.matching { it.name == "runClient" }.configureEach {
+        dependsOn "prepareFirstworksApis", "createSrgToMcp"
+    }
+}

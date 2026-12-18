@@ -1,0 +1,183 @@
+package com.nstut.firstworks;
+
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraft.tags.ItemTags;
+
+final class HotItems {
+    static boolean hasHeat(ItemStack stack) {
+        return !stack.isEmpty() && stack.getTag() != null && stack.getTag().contains("FirstworksCelsius");
+    }
+
+    static long heatedAt(ItemStack stack) {
+        return stack.getTag().getLong("FirstworksHeated");
+    }
+
+    static void clear(ItemStack stack) {
+        stack.getTag().remove("FirstworksCelsius");
+        stack.getTag().remove("FirstworksHeated");
+        stack.getTag().remove("FirstworksMaximum");
+        stack.getTag().remove("FirstworksCapacity");
+        stack.getTag().remove("FirstworksRate");
+        stack.getTag().remove("FirstworksEndpoint");
+        stack.getTag().remove("FirstworksDimension");
+        if (stack.getTag().isEmpty()) stack.setTag(null);
+    }
+
+    static int capacity(ItemStack stack) {
+        int saved = hasHeat(stack) ? stack.getTag().getInt("FirstworksCapacity") : 0;
+        return HeatInventory.validCapacity(saved);
+    }
+
+    static int maximum(ItemStack stack) {
+        int saved = hasHeat(stack) ? stack.getTag().getInt("FirstworksMaximum") : 0;
+        return saved > 20 && saved <= 5000 ? saved : PortSettings.active.maximum(WorkshopItems.INSTANCE.id(stack));
+    }
+
+    static HeatReadout readout(ItemStack stack, ManualRecipe forge, double degrees) {
+        CompoundNBT tag = stack.getTag();
+        double multiplier = tag == null ? 1 : tag.getDouble("FirstworksRate");
+        double endpoint = tag == null ? 20 : tag.getDouble("FirstworksEndpoint");
+        if (multiplier <= 0 || !Double.isFinite(multiplier) || multiplier > 200) multiplier = 1;
+        double rate = hasHeat(stack) ? (maximum(stack) - 20.0) / capacity(stack) * multiplier : 0;
+        return new HeatReadout(WorkshopItems.INSTANCE.id(stack), forge, degrees, rate, Math.max(20, endpoint));
+    }
+
+    static double heat(ItemStack stack, long now) {
+        if (stack.isEmpty()) return 20;
+        CompoundNBT tag = stack.getTag();
+        return tag == null ? 20 : HeatInventory.cooled(tag.getDouble("FirstworksCelsius"), tag.getLong("FirstworksHeated"), now, maximum(stack), capacity(stack),
+                tag.getDouble("FirstworksRate"), tag.getDouble("FirstworksEndpoint"));
+    }
+    static void heat(ItemStack stack, double value, long now) {
+        heat(stack, value, now, PortSettings.active.maximum(WorkshopItems.INSTANCE.id(stack)));
+    }
+
+    static void heat(ItemStack stack, double value, long now, int maximum) {
+        heat(stack, value, now, maximum, capacity(stack));
+    }
+
+    static void heat(ItemStack stack, double value, long now, int maximum, int capacity) {
+        heat(stack, value, now, maximum, capacity, 1, 20, "");
+    }
+
+    static void carried(ItemStack stack, long now, String dimension, double biome, boolean checkpoint) {
+        if (!hasHeat(stack)) return;
+        CompoundNBT tag = stack.getTag();
+        String previous = tag.getString("FirstworksDimension");
+        boolean changed = !previous.isEmpty() && !dimension.equals(previous);
+        // A departure checkpoint stores the source temperature. Never subtract two different world clocks.
+        double temperature = heat(stack, changed ? heatedAt(stack) : now);
+        if (temperature <= 20) {
+            clear(stack);
+            return;
+        }
+        if (!checkpoint && dimension.equals(previous)) return;
+        CoolingProfiles.Profile air = CoolingProfiles.active.medium(CoolingProfiles.AIR);
+        double rate = air.multiplier * Exposure.multiplier(false, biome);
+        heat(stack, temperature, now, maximum(stack), capacity(stack), rate, air.endpoint, dimension);
+    }
+
+    private static void heat(ItemStack stack, double value, long now, int maximum, int capacity,
+                             double rate, double endpoint, String dimension) {
+        if (stack.isEmpty() || !Double.isFinite(value)) return;
+        double actual = Math.max(20, Math.min(maximum, value));
+        CompoundNBT tag = stack.getOrCreateTag();
+        tag.putDouble("FirstworksCelsius", actual);
+        tag.putLong("FirstworksHeated", now);
+        tag.putInt("FirstworksMaximum", maximum);
+        tag.putInt("FirstworksCapacity", capacity);
+        if (dimension.isEmpty()) {
+            tag.remove("FirstworksRate");
+            tag.remove("FirstworksEndpoint");
+            tag.remove("FirstworksDimension");
+        } else {
+            tag.putDouble("FirstworksRate", rate);
+            tag.putDouble("FirstworksEndpoint", endpoint);
+            tag.putString("FirstworksDimension", dimension);
+        }
+    }
+
+    private static boolean tongs(ItemStack stack) {
+        return !stack.isEmpty() && "firstworks:primitive_tongs".equals(ForgeRegistries.ITEMS.getKey(stack.getItem()).toString());
+    }
+
+    private static boolean protects(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        net.minecraft.tags.ITag<net.minecraft.item.Item> tag = ItemTags.getAllTags()
+                .getTag(new ResourceLocation("firstworks", "heat_protection"));
+        return tag != null && tag.contains(stack.getItem());
+    }
+
+    static boolean protectedByEquipment(PlayerEntity player) {
+        if (protects(player.getOffhandItem())) return true;
+        for (ItemStack stack : player.getArmorSlots()) if (protects(stack)) return true;
+        return false;
+    }
+
+    static void wear(PlayerEntity player) {
+        ItemStack stack = player.getOffhandItem();
+        if (!tongs(stack) || !protects(stack)) return;
+        if (!player.isCreative()) stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(stack == player.getOffhandItem() ? net.minecraft.util.Hand.OFF_HAND : net.minecraft.util.Hand.MAIN_HAND));
+    }
+
+    private static boolean hazardous(PlayerEntity player, ItemStack stack) {
+        return !player.isCreative() && heat(stack, player.level.getGameTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
+    }
+
+    static void register() {
+        MinecraftForge.EVENT_BUS.addListener(HotItems::tick);
+        MinecraftForge.EVENT_BUS.addListener(HotItems::arrived);
+        MinecraftForge.EVENT_BUS.addListener(HotItems::departing);
+        MinecraftForge.EVENT_BUS.addListener(HotItems::before);
+        MinecraftForge.EVENT_BUS.addListener(HotItems::after);
+        MinecraftForge.EVENT_BUS.addListener(DroppedHeat::tick);
+        MinecraftForge.EVENT_BUS.addListener(DroppedHeat::join);
+    }
+
+    public static void before(EntityItemPickupEvent event) {
+        PlayerEntity player = event.getPlayer();
+        if (hazardous(player, event.getItem().getItem()) && !protectedByEquipment(player)) event.setCanceled(true);
+    }
+
+    public static void after(PlayerEvent.ItemPickupEvent event) {
+        PlayerEntity player = event.getPlayer();
+        if (!event.getStack().isEmpty() && hazardous(player, event.getStack())) wear(player);
+        if (hasHeat(event.getStack())) observe(player, false);
+    }
+
+    static void observe(PlayerEntity player, boolean checkpoint) {
+        if (player.level.isClientSide()) return;
+        String dimension = null;
+        double biome = 0;
+        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+            ItemStack stack = player.inventory.getItem(i);
+            if (!hasHeat(stack)) continue;
+            if (dimension == null) {
+                dimension = player.level.dimension().location().toString();
+                biome = player.level.getBiome(player.blockPosition()).getBaseTemperature();
+            }
+            carried(stack, player.level.getGameTime(), dimension, biome, checkpoint);
+        }
+    }
+
+    public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+        if (event.phase == net.minecraftforge.event.TickEvent.Phase.END && event.player.tickCount % 20 == 0)
+            observe(event.player, false);
+    }
+
+    public static void arrived(PlayerEvent.PlayerChangedDimensionEvent event) {
+        observe(event.getPlayer(), false);
+    }
+
+    public static void departing(net.minecraftforge.event.entity.EntityTravelToDimensionEvent event) {
+        if (!event.isCanceled() && event.getEntity() instanceof PlayerEntity)
+            observe((PlayerEntity) event.getEntity(), true);
+    }
+}

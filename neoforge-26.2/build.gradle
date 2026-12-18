@@ -7,11 +7,42 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 neoForge {
     version = '26.2.0.93'
     runs {
-        client { client() }
+        client {
+            client()
+            if (project.hasProperty("testViewer")) {
+                gameDirectory = layout.buildDirectory.dir('viewer-run').get().asFile
+                systemProperty "firstworks.testViewer", "true"
+            }
+        }
         server { server() }
+        gameTestServer {
+            type = 'gameTestServer'
+            def buckets = project.hasProperty("testBuckets")
+            def overrides = project.hasProperty("testSettings")
+            if (overrides) systemProperty "firstworks.testSettings", "true"
+            def jade = project.hasProperty("testJade")
+            if (jade) systemProperty "firstworks.testJade", "true"
+            gameDirectory = layout.buildDirectory.dir(jade ? 'jade-run' : overrides ? 'settings-run' : buckets ? 'bucket-run' : 'gametest-run').get().asFile
+            if (buckets) systemProperty "firstworks.testBuckets", "true"
+        }
     }
-    mods { firstworks { sourceSet(sourceSets.main) } }
+    mods {
+        firstworks {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.test)
+        }
+    }
 }
 sourceSets.main.java.srcDir '../shared/neoforge/java'
+
+configurations {
+    testCompileClasspath.extendsFrom compileClasspath
+    testRuntimeClasspath.extendsFrom runtimeClasspath
+}
+sourceSets.test.java.srcDir '../shared/neoforge/test'
+sourceSets.test.resources.srcDir '../shared/neoforge/testResources'
+processTestResources {
+    from('../src/test/resources') { include 'data/firstworks/structure/empty.nbt' }
+}
 
 apply from: '../gradle/port.gradle'

@@ -1,0 +1,167 @@
+package com.nstut.firstworks;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import java.util.*;
+import java.util.function.Supplier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.level.Level;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import com.mojang.serialization.*;
+import java.util.stream.Stream;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.Identifier;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+final class ProcessRecipe implements Recipe<RecipeInput> {
+    private static final Map<String, Supplier<RecipeType<ProcessRecipe>>> TYPES = new HashMap<>();
+    private static final Map<String, Supplier<RecipeSerializer<ProcessRecipe>>> SERIALIZERS = new HashMap<>();
+    private static final Gson GSON = new Gson();
+    final ProcessSpec spec;
+
+    static void register(IEventBus bus) {
+        DeferredRegister<RecipeSerializer<?>> serializers =
+                DeferredRegister.create(Registries.RECIPE_SERIALIZER, "firstworks");
+        DeferredRegister<RecipeType<?>> types = DeferredRegister.create(Registries.RECIPE_TYPE, "firstworks");
+        for (String kind : ProcessSpec.TYPES) {
+            TYPES.put(kind, types.register(kind, () -> new RecipeType<ProcessRecipe>() {
+                @Override public String toString() { return "firstworks:" + kind; }
+            }));
+            SERIALIZERS.put(kind, serializers.register(kind, () -> new RecipeSerializer<>(codec(kind),
+                    ByteBufCodecs.STRING_UTF8.map(json -> new ProcessRecipe(kind, GSON.fromJson(json, JsonObject.class)),
+                            (ProcessRecipe recipe) -> recipe.spec.data.toString()).cast())));
+        }
+        types.register(bus);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ProcessRecipe::sync);
+        serializers.register(bus);
+    }
+
+    private static void sync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
+        for (Supplier<RecipeType<ProcessRecipe>> type : TYPES.values()) event.sendRecipes(type.get());
+    }
+
+    private ProcessRecipe(String kind, JsonObject data) {
+        spec = new ProcessSpec(kind, data);
+    }
+
+    // Item components are bound after the asynchronous recipe decoding phase.
+    private boolean usable() {
+        if (spec.barrel != null && spec.barrel.brewsTannin) return true;
+        ItemStack output = result();
+        return !output.isEmpty() && output.getCount() <= output.getMaxStackSize();
+    }
+
+    static ItemStack stack(String item, int count) {
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(item)), count);
+    }
+
+    boolean accepts(String item) {
+        if (!spec.tag) return spec.ingredient.equals(item);
+        return stack(item, 1).is(TagKey.create(Registries.ITEM, Identifier.parse(spec.ingredient)));
+    }
+
+    private ItemStack result() {
+        if (spec.barrel != null)
+            return spec.barrel.brewsTannin ? ItemStack.EMPTY : stack(spec.barrel.result, spec.barrel.yield);
+        return stack(spec.manual.result, spec.manual.yieldCount);
+    }
+
+    // Server resources own a new recipe manager after reload. Never retain the old world.
+    private static final Map<RecipeManager, List<ProcessRecipe>> CACHE = new WeakHashMap<>();
+
+    private static synchronized List<ProcessRecipe> recipes(Level level) {
+        if (level == null || level.getServer() == null) return Collections.emptyList();
+        return CACHE.computeIfAbsent(level.getServer().getRecipeManager(), manager -> {
+            Map<String, ProcessRecipe> sorted = new TreeMap<>();
+            for (RecipeHolder<?> holder : manager.getRecipes())
+                if (holder.value() instanceof ProcessRecipe recipe && recipe.usable()) {
+                    String id = holder.id().identifier().toString();
+                    recipe.spec.identify(id);
+                    sorted.put(id, recipe);
+                }
+            return new ArrayList<>(sorted.values());
+        });
+    }
+
+    static boolean catalyst(Level level, String item) {
+        for (ProcessRecipe recipe : recipes(level))
+            if (item.equals(recipe.spec.catalyst)) return true;
+        return false;
+    }
+
+    static ManualRecipe spin(Level level, ItemStack input) {
+        if (input.isEmpty()) return null;
+        return select(level, "hand_spindle", BuiltInRegistries.ITEM.getKey(input.getItem()).toString(), input.getCount());
+    }
+
+    static BarrelRule find(Level level, String item) {
+        for (ProcessRecipe recipe : recipes(level))
+            if (recipe.spec.barrel != null && recipe.accepts(item)) return recipe.spec.barrel;
+        return null;
+    }
+
+    static int capacity(Level level, String item) {
+        int longest = 0;
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate != null && candidate.heatTicks > longest && recipe.accepts(item))
+                longest = candidate.heatTicks;
+        }
+        if (longest > 0) return longest;
+        return stack(item, 1).is(TagKey.create(Registries.ITEM, Identifier.parse("firstworks:heatable_items"))) ? 3600 : 0;
+    }
+
+    static ManualRecipe select(Level level, String station, String item, int available) {
+        ManualRecipe best = null;
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate != null && candidate.station.equals(station) && candidate.required <= available
+                    && candidate.preferredTo(best) && recipe.accepts(item)) best = candidate;
+        }
+        return best;
+    }
+
+    @Override public RecipeSerializer<ProcessRecipe> getSerializer() { return SERIALIZERS.get(spec.kind).get(); }
+    @Override public RecipeType<ProcessRecipe> getType() { return TYPES.get(spec.kind).get(); }
+    @Override public boolean isSpecial() { return true; }
+    @Override public boolean matches(RecipeInput input, Level level) {
+        if (input.size() == 0 || input.getItem(0).isEmpty()) return false;
+        return accepts(BuiltInRegistries.ITEM.getKey(input.getItem(0).getItem()).toString())
+                && input.getItem(0).getCount() >= (spec.barrel != null ? spec.barrel.count : spec.manual.required);
+    }
+    @Override public ItemStack assemble(RecipeInput input) { return result(); }
+    @Override public boolean showNotification() { return false; }
+    @Override public String group() { return ""; }
+    @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
+    @Override public RecipeBookCategory recipeBookCategory() { return RecipeBookCategories.CRAFTING_MISC; }
+
+    private static MapCodec<ProcessRecipe> codec(String kind) {
+        return new MapCodec<>() {
+            @Override public <T> DataResult<ProcessRecipe> decode(DynamicOps<T> ops, MapLike<T> input) {
+                try {
+                    JsonObject data = ops.convertTo(JsonOps.INSTANCE, ops.createMap(input.entries())).getAsJsonObject();
+                    data.remove("type");
+                    return DataResult.success(new ProcessRecipe(kind, data));
+                } catch (RuntimeException ex) {
+                    return DataResult.error(() -> "Invalid " + kind + " recipe " + ex);
+                }
+            }
+
+            @Override public <T> RecordBuilder<T> encode(ProcessRecipe recipe, DynamicOps<T> ops, RecordBuilder<T> out) {
+                recipe.spec.data.entrySet().forEach(e -> out.add(e.getKey(), JsonOps.INSTANCE.convertTo(ops, e.getValue())));
+                return out;
+            }
+
+            @Override public <T> Stream<T> keys(DynamicOps<T> ops) {
+                return Stream.of("ingredient", "input_count", "result", "station", "work", "duration", "presses",
+                        "catalyst", "catalyst_count", "consume_catalyst", "required_temperature", "forge", "strokes",
+                        "processing", "fluid", "fluid_amount", "output_fluid", "output_fluid_amount", "sealed")
+                        .map(ops::createString);
+            }
+        };
+    }
+}

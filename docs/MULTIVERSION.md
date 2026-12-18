@@ -2,6 +2,10 @@
 
 Choose the exact loader and Minecraft pair below. Forge covers the three versions below 1.21.1. NeoForge covers 1.21.1 and both 26.x releases. There are no Fabric targets.
 
+See [the 0.0.19 audit](validation/PR50.md) for source references, dependency checks and release blockers.
+
+Forge 1.12.2 and 1.16.5 use Firstworks copper ore, raw copper and copper ingots. Generate fresh terrain to test the ore. Newer targets use native copper.
+
 ## Building from a checkout
 
 Use Python 3.10+ and point `JAVA8_HOME`, `JAVA17_HOME`, `JAVA21_HOME` and `JAVA25_HOME`
@@ -14,7 +18,7 @@ matching variable is unset, the wrapper uses `JAVA_HOME` or Java on `PATH`.
 | forge-1.16.5 | forge-1.16.5 | 8.8 | 17 | 8 | Forge 36.2.42 |
 | forge-1.20.1 | forge-1.20.1 | 8.8 | 17 | 17 | Forge 47.4.0 |
 | neoforge-1.21.1 | repository root | 9.2.1 | 21 | 21 | NeoForge 21.1.238 |
-| neoforge-26.1.2 | neoforge-26.1.2 | 9.5.1 | 25 | 25 | NeoForge 26.1.2.76 |
+| neoforge-26.1.2 | neoforge-26.1.2 | 9.5.1 | 25 | 25 | NeoForge 26.1.2.110 |
 | neoforge-26.2 | neoforge-26.2 | 9.5.1 | 25 | 25 | NeoForge 26.2.0.93 |
 
 Use the **Build JDK** for Gradle. The Game Java column gives the target Java version. Forge 1.16.5 uses JDK 17 with `--release 8`. The full mod also requires Patchouli 1.21.1-93+ at runtime. Its Gradle build resolves the development dependency.
@@ -36,14 +40,14 @@ for the affected invocation.
 
 ### Outputs and checks
 
-| Build | Jar path for 0.0.18 |
+| Build | Jar path for 0.0.19 |
 | --- | --- |
-| Full | `build/libs/firstworks-0.0.18.jar` |
-| Experimental | `<target>/build/libs/firstworks-<target>-0.0.18-experimental.jar` |
+| Full | `build/libs/firstworks-0.0.19.jar` |
+| Experimental | `<target>/build/libs/firstworks-<target>-0.0.19-experimental.jar` |
 
 Substitute the complete target name from the table, such as `neoforge-26.2`. The version comes from [gradle.properties](../gradle.properties). The [matrix runner](../scripts/matrix.py) runs each selected wrapper’s `build` task, then reads the jar. `--verify-only` reads existing jars without compiling or running tests. It can pass on stale files. Rebuild after editing code or resources.
 
-The runner checks the entry class Java version, selected metadata, item models and material textures. It checks the root spinning resource, the port spindle class and seven port recipes, and 26.x item model references. It does not launch Minecraft, fully decode recipes or compare every metadata field. See the [verification record](validation/PR49.md) for the separate version checks.
+The runner checks the entry class Java version, selected metadata, item models and material textures. It checks the root spinning resource, the port spindle class and 14 port recipes, and 26.x item model references. It does not launch Minecraft, fully decode recipes or compare every metadata field. See the [verification record](validation/PR49.md) for the separate version checks.
 
 To run just the Forge regressions, enter `forge-1.12.2`, set `JAVA_HOME` to JDK 8 and run `sh gradlew test -Ppython=python --tests com.nstut.firstworks.HandSpindleTest`. On Windows use `.\gradlew.bat` in place of `sh gradlew`. The matrix-specific JDK environment variables apply only through the Python runner.
 
@@ -57,11 +61,11 @@ keep incompatible Gradle plugins in isolated builds. Firstworks retains its
 root. Only that build has the full mod. New builds read the root version and add
 an experimental suffix. No release jobs have been added.
 
-The five ports register 31 materials and a hand spindle. The two 26.x builds
+The five ports register materials, ceramics, water barrels, looms, plaster blocks, four manual stations, a spindle, bone and flint tools, a fire starter and primitive tongs. The two 26.x builds
 share Java under `shared/neoforge`. Forge has separate adapters for MCP, the
 1.16.5 Forge packages and the 1.20.1 API. The shared Gradle script runs
 `scripts/port.py` to generate a Java material list, spin counts and duration,
-English names, models, textures and seven shapeless recipes under `build/generated/port/`.
+English names, models, textures and native recipes under `build/generated/port/`.
 Edit the source resources or the allowlist in the script, never the generated files.
 Spinning uses the default recipe at build time. Rope accepts three vanilla strings
 or three twine, without mixed stacks or third-party tags. The spindle accepts rope
@@ -69,9 +73,14 @@ or crude cordage. Its model is static.
 
 ## Testing the experimental ports
 
-Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The ports omit the guide, stations, config, integrations, custom recipe types and progression changes. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+Test the first furnace from a fresh world. Fire molded clay bricks on a campfire, grind brick into grog and fire refractory parts. Stoke the crucible furnace with an adjacent bellows pointing into it. Cast three raw copper with a reusable mold and collect hot output with offhand tongs. Anneal the billet on a campfire, heat it in the kiln and use a stone hammer on the anvil. Flatten at the center, draw on the surrounding face, bend on the horn and flatten again. Repeat the first three actions on an ingot to make eight fasteners. Put one in the center of the furnace recipe.
 
-All five ports share the [31 material IDs](../scripts/port.py) under the `firstworks` namespace. Many have no survival source. The seven crafting recipes are shapeless. Use the following IDs with the same namespace.
+For charcoal, surround four connected logs with dirt except for one face. Use a fire starter on the exposed log. Seal the opening within 1,200 ticks, then wait 6,000 ticks. Check for three charcoal, or one after an early shell breach.
+
+
+Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. The [validation record](validation/PR50.md) lists tested integrations and limitations. Physical input, rendering, world restarts, multiplayer and live reload still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+
+All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. See the survival routes below, including craftable wood substitutes where the tree is absent. The following table lists a selection of early crafting recipes.
 
 | Recipe ID | Inputs | Output |
 | --- | --- | --- |
@@ -82,12 +91,59 @@ All five ports share the [31 material IDs](../scripts/port.py) under the `firstw
 | `hand_spindle_from_crude_cordage` | Stick, Flint, Crude Cordage | 1 Hand Spindle |
 | `hafting_compound` | Resin, Charcoal Powder, Twine | 2 Hafting Compound |
 | `refractory_clay` | 2 Clay Balls, Grog | 2 Refractory Clay |
+| `fire_starter` | Flint, Plant Fibre, Rope | 1 Fire Starter |
+| `fire_starter_from_crude_cordage` | Flint, Plant Fibre, Crude Cordage | 1 Fire Starter |
+| `bone_knife`, `flint_knife` | Bone or Flint above Rope above Stick | 1 matching Knife |
+| `bone_knife_from_crude_cordage`, `flint_knife_from_crude_cordage` | Bone or Flint above Crude Cordage above Stick | 1 matching Knife |
+| `primitive_tongs` | Sticks at top left and right, Twine in the center below | 1 Primitive Tongs |
+
+Break short grass or ferns for one fibre, tall grass or large ferns for two. The default chance is 30%. Bone and flint knives guarantee the drop and take one point of damage. Adjust plantFibreHandChance in [firstworks.properties](firstworks.properties). Tools have native combat and repair behavior. All five ports include copper knives and hot-item pickup protection. The fire starter uses vanilla ignition behavior with four uses.
 
 Hand spinning is a separate item interaction. The generator reads [spin_twine.json](../src/main/resources/data/firstworks/recipe/spin_twine.json) during the build. Reloading a world cannot change those compiled values.
 
+### Barrels and hides
+
+Craft the barrel with four matching planks in the middle of each edge, matching slabs in the corners and the middle empty. All targets have eleven finishes. Use matching native wood where available.
+
+Use water buckets or rain to fill the open barrel up to 4,000 mB. Insert one ingredient per use. Use an empty hand to seal, then use again to open. Opening resets progress. Collect finished items with an empty hand or sneak with an empty hand to retrieve leftover input. Empty buckets drain 1,000 mB. The barrel processes as many batches as fit at once. Uncollected output blocks the next batch.
+
+| Input | Water per batch | Sealed ticks | Output |
+| --- | --- | --- | --- |
+| 4 Plant Fibre | 250 mB | 1,200 | 4 Retted Fibre |
+| 2 Sand | 250 mB | 1,200 | 4 Mortar |
+| 8 Rotten Flesh | 1,000 mB | 6,000 | 1 Raw Fleece | 250 mB | 600 | 1 Clean Wool of the same color |
+| 1 Raw Hide |
+| 1 Raw Fleece | 250 mB | 600 | 1 Clean Wool of the same color |
+| 1 Raw Hide | 250 mB | 2,400 | 1 Soaked Hide |
+| 4 matching Tree Bark | 1,000 mB | 6,000 | 1,000 mB Tannin Solution |
+
+Strip oak or other supported logs with an axe. The 1.12.2 port adds stripped logs because vanilla has no stripping interaction. Scrape a Soaked Hide with a primitive knife in the crafting grid. Empty the brewed tannin into a metal or clay bucket, then pour it into a barrel with an empty input tank. Each Scraped Hide uses 250 mB of tannin. Two Leather use 500 mB to make one Heavy Leather. Both recipes take 12,000 sealed ticks. A plain water bottle adds 250 mB of water and returns glass. The output tank drains first and shares the 4,000 mB limit with the input.
+
+Baskets have nine slots and comparator output. Test them with an item in the final slot before breaking or reloading the world.
+
+These defaults come from the reference recipes. Forge 1.16.5 and later load processing recipes through the native recipe manager. Forge 1.12.2 reads indexed JSON at startup. See [automation and cooking](#port-automation-and-cooking) for sided transfers.
+
+### Manual station checks
+
+- Insert one Clay Ball or Refractory Clay in the Brick Mold. Use twice, then collect the unfired brick with an empty hand. With clay still held, pressing must leave the remaining stack intact.
+- Insert one, two or three Refractory Clay in the Pottery Wheel for an unfired tuyere, casting mold or crucible. Use an empty hand six, eight or eight times respectively. Changing the input count resets work. Sneak with an empty hand to withdraw it.
+- Insert four Wheat in the Quern and crank it twelve times for four Flour.
+- Insert one Bone in the Mortar and Pestle. Use the center twice at least four ticks apart, then the outer top surface 32 times to make three Bone Meal. Check that releasing use stops work. Live packet verification and moving station parts are pending.
+- Fire an unfired clay bucket, then transfer water to and from an open barrel. Forge 1.12.2 uses the furnace registry and Firstworks campfire and smoker blocks.
+
+### Textile checks
+
+Shear a grown sheep with a primitive knife for one Raw Fleece at eight durability, or with shears for three to five at one durability. Washing preserves color. Dye one to eight slots of the same material with one dye. Four matching Clean Wool craft one wool block. For beds, place Cloth across the top, three matching Clean Wool in the middle and planks below. Textile progression replaces vanilla string-to-wool and bed routes by default. Disable enableTextileProgression to restore vanilla crafting and sheep drops.
+
+### Loom checks
+
+Insert String or Twine, at least four of one type. Start with an empty hand on the shuttle. Repeatedly use the horizontal track toward the far end, then reverse after packing. Each crossing requires at least eight movement samples and six packing ticks. After four crossings, take one Cloth with an empty hand. Sneak with an empty hand to retrieve unused input. Try unloading and reloading during a crossing. The saved fractional position should persist even on 1.12.2, which uses four visual positions instead of nine.
+
+The ports send held-use updates to the server and expose loom inventory automation. Set loomInputAssistance=true in the client’s firstworks.properties to move automatically toward the opposite end after gripping. The client sends its preference with held input. The server still checks reach, aim, permission, ownership and timing. Animated fabric and physical aiming need verification. The GameTest invokes the guide handler directly.
+
 ### Manual spindle checks
 
-1. Craft a spindle from the table and run `/give @p firstworks:retted_fibre 2` in a test world with commands enabled.
+1. Craft a spindle from the table and ret four Plant Fibre in a barrel.
 2. In survival, put the spindle in the main hand and the fibre in the offhand. Release Use early and check that the fibre and tool remain intact. Hold Use for 32 ticks and check that the player receives two Twine, consumes two fibres and loses one point of spindle durability.
 3. Repeat in creative. The output should appear without fibre consumption or tool damage.
 4. On Forge 1.12.2, use `/give @p firstworks:hand_spindle 1 127` to prepare the last use. Equip it, fill every other main inventory slot with unrelated items, remove any Twine and put two Retted Fibre in the offhand. Spin once. The tool should break and two Twine should drop for pickup. Check the ground and inventory together because the empty hand can accept the drop shortly afterward. Legacy damage breaks above 127, giving 128 uses.
@@ -115,6 +171,45 @@ was inspected per version. No vanilla source is bundled.
 - Run the [manual spindle checks](#manual-spindle-checks) on each port, including the 1.12.2 final-use case.
 - Port the remaining survival inputs, blocks and block entities, fluids, automation,
   thermal processing, tools, networking, rendering, configuration, guide and integrations.
-  Many materials currently require commands. Existing worlds are unsafe to migrate.
-- Add per-version gameplay tests and qualify CI and publishing separately. Jar
-  checks cover packaging only. The root GameTests exercise 1.21.1 alone.
+  Keep existing worlds separate until migration has been tested.
+- Expand gameplay tests and qualify CI and publishing separately. The three newer ports run native GameTests. Forge 1.12.2 and 1.16.5 use an integrated survival world for barrel interactions.
+
+### Port automation and cooking
+
+Barrels share 4,000 mB between both tanks. The top exposes input, the bottom exposes output and side faces expose both. Seal the lid to lock item and fluid transfers. On querns, supply ingredients from above and collect products below. Thermal machines expose input, catalyst, fuel and output in that order. See the [test record](validation/PR50.md) for the bucket mod fixtures.
+
+On Forge 1.12.2 surround a furnace with four logs, one on each edge, to craft a smoker. Dough cooks in 100 ticks. Use the four-slot campfire for open-fire cooking. Pack authors can override individual workshop recipes at startup under `config/firstworks/processing/`.
+
+### Legacy wood finishes
+
+Place four planks around a dye in a cross for four Firstworks boards. Cut three matching boards in a row for six slats. Use boards in the plank positions and slats in the slab positions of barrels and looms.
+
+| Finish | Dye | Versions with board recipes |
+| --- | --- | --- |
+| Cherry | Pink | 1.12.2 and 1.16.5 |
+| Mangrove | Red | 1.12.2 and 1.16.5 |
+| Bamboo | Yellow | 1.12.2 and 1.16.5 |
+| Crimson | Purple | 1.12.2 |
+| Warped | Cyan | 1.12.2 |
+
+Pack makers can add compatible planks and slabs to the Forge 1.16.5 item tags `firstworks:wood/cherry_planks` and `firstworks:wood/cherry_slabs`, substituting the relevant wood family. The corresponding 1.12.2 Ore Dictionary names are `firstworksCherryPlanks` and `firstworksCherrySlabs`. The legacy adapter recognizes exact registry paths such as `cherry_planks` and `cherry_slab` plus the Biomes O’ Plenty metadata variants.
+
+### Gameplay settings on the five ports
+
+Copy [firstworks.properties](firstworks.properties) into the instance config directory and restart. Use matching files on server and client. The ports read this file once on startup. The reference 1.21.1 mod retains its own config format. A malformed value rejects the file as a whole and logs a warning. Defaults remain active.
+
+The 33 options cover animal leather and bones, tool bindings, textile, masonry, grain and copper progression, barrel rainfall, charcoal mound size and yield, fibre gathering, quern work, furnace temperature and rates, bellows, kiln timing and hot handling. The tool master switch governs both tier switches. Lowering the maximum mound size limits new charges and preserves active charges. The assisted heat ceiling cannot fall below the base temperature.
+
+### Animal material overrides
+
+On 1.16.5 and later, use `data/<namespace>/firstworks/animal_materials/<name>.json` in a data pack. Forge 1.12.2 reads `config/firstworks/animal_materials/<name>.json` at startup. The [test profile](../shared/neoforge/testResources/data/firstworks/firstworks/animal_materials/pig.json) shows both ranges. Either range can be omitted to keep the default tag behavior. Set min and max to zero and looting_bonus to zero to suppress that material from the profile. An omitted looting_bonus defaults to one. Config switches and exclusion tags take precedence. Forge 1.12.2 uses its generated entity lists and matches the Firstworks hide directly.
+
+### Cooling on the five ports
+
+Set defaultMaxHeatCelsius and the comma-separated itemMaxHeatCelsius overrides in firstworks.properties. The last matching entry wins. On older versions, a Firstworks copper ingot uses the vanilla copper entry unless explicitly overridden. A forged product inherits its source metal's maximum. The default cooling time is 3,600 ticks from maximum to ambient.
+
+Dropped workpieces use profiles from `data/<namespace>/firstworks/cooling_profiles/<name>.json`, or `config/firstworks/cooling_profiles/<name>.json` on 1.12.2. Set medium to air, firstworks:snow, firstworks:ice or a fluid tag. The 1.12.2 adapter recognizes minecraft:water directly and lacks arbitrary fluid tags. Multiplier accepts 0.01 through 100 and endpoint accepts 20 through 5,000 degrees Celsius. Higher priority wins, followed by ascending resource ID. Lava always falls back to air. Carried heat uses the air profile and checkpoints temperature before player dimension changes. Live portal transfers and custom treatment recipes remain open.
+
+### Heat display
+
+Set `heatTemperatureUnit` in the client’s firstworks.properties to CELSIUS, FAHRENHEIT or KELVIN. Temperatures round down to one tenth of a degree Celsius before conversion. Workable items show the approximate number of seconds before cooling below their recipe threshold. If the active cooling endpoint keeps the metal workable, the countdown is omitted.

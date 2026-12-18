@@ -1,0 +1,131 @@
+package com.nstut.firstworks;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+
+final class ProcessSpec {
+    static final String[] TYPES = {"barrel_processing", "mortar_grinding", "brick_molding",
+            "quern_grinding", "workshop_processing", "loom_weaving", "spinning"};
+    final String kind;
+    final JsonObject data;
+    final String ingredient;
+    final boolean tag;
+    final BarrelRule barrel;
+    final ManualRecipe manual;
+    String catalyst;
+    int minimum;
+    String[] actions;
+
+    ProcessSpec(String kind, JsonObject data) {
+        this.kind = kind;
+        this.data = data;
+        JsonObject input = data.getAsJsonObject("ingredient");
+        tag = input.has("tag");
+        if (tag == input.has("item")) throw new JsonParseException("Specify one item or tag");
+        ingredient = id(input, tag ? "tag" : "item");
+        int cost = number(data, "input_count", 1, 64);
+        boolean brew = data.has("output_fluid");
+        JsonObject output = data.getAsJsonObject("result");
+        if (brew == (output != null)) throw new JsonParseException("Specify one output");
+        String result = brew ? id(data, "output_fluid") : id(output, "id");
+        int amount = brew ? number(data, "output_fluid_amount", 0, 4000) : number(output, "count", 1, 64);
+        if (kind.equals("barrel_processing")) {
+            boolean tannin = id(data, "fluid").equals("firstworks:tannin_solution");
+            int volume = number(data, "fluid_amount", 0, 4000);
+            if ((!tannin && !id(data, "fluid").equals("minecraft:water")) || !data.get("sealed").getAsBoolean()
+                    || (brew && (tannin || amount != volume || !result.equals("firstworks:tannin_solution"))))
+                throw new JsonParseException("Unsupported barrel fluid conversion");
+            barrel = new BarrelRule(ingredient, cost, volume, tannin, result, amount, ticks(data, "duration"), brew);
+            manual = null;
+            return;
+        }
+        barrel = null;
+        if (brew) throw new JsonParseException("Only barrels produce fluid");
+        String station;
+        int work;
+        int crushes = 0;
+        switch (kind) {
+            case "loom_weaving":
+                station = "loom";
+                work = ticks(data, "strokes");
+                break;
+            case "spinning":
+                station = "hand_spindle";
+                work = ticks(data, "duration");
+                break;
+            case "brick_molding":
+                station = "brick_mold";
+                work = ticks(data, "presses");
+                break;
+            case "quern_grinding":
+                station = "quern";
+                work = ticks(data, "work");
+                break;
+            case "workshop_processing":
+                station = data.get("station").getAsString();
+                if (station.equals("crucible_furnace")) {
+                    catalyst = id(data.getAsJsonObject("catalyst"), "item");
+                    minimum = ticks(data, "required_temperature");
+                    if (number(data, "catalyst_count", 1, 1) != 1 || data.get("consume_catalyst").getAsBoolean())
+                        throw new JsonParseException("Casting requires one reusable mold");
+                } else if (station.equals("stone_anvil")) {
+                    JsonObject forge = data.getAsJsonObject("forge");
+                    minimum = bounded(forge, "minimum_temperature", 500, 0, 5000);
+                    JsonArray sequence = forge.getAsJsonArray("actions");
+                    if (cost != 1 || sequence.size() == 0 || sequence.size() > 64)
+                        throw new JsonParseException("Invalid anvil recipe");
+                    actions = new String[sequence.size()];
+                    for (int i = 0; i < sequence.size(); ++i) {
+                        actions[i] = sequence.get(i).getAsString();
+                        if (!actions[i].matches("flatten|draw|bend")) throw new JsonParseException("Invalid action");
+                    }
+                } else if (!station.equals("pottery_wheel")) throw new JsonParseException("Unknown workshop " + station);
+                work = ticks(data, "work");
+                break;
+            case "mortar_grinding":
+                station = "mortar_and_pestle";
+                JsonArray steps = data.getAsJsonArray("processing");
+                if (steps.size() != 2 || !"crush".equals(steps.get(0).getAsJsonObject().get("action").getAsString())
+                        || !"grind".equals(steps.get(1).getAsJsonObject().get("action").getAsString()))
+                    throw new JsonParseException("Expected crush followed by grind");
+                crushes = ticks(steps.get(0).getAsJsonObject(), "count");
+                work = ticks(steps.get(1).getAsJsonObject(), "duration");
+                break;
+            default: throw new JsonParseException("Unknown processing type " + kind);
+        }
+        manual = new ManualRecipe(station, ingredient, cost, result, amount, crushes, work);
+        manual.catalyst = catalyst;
+        manual.minimum = minimum;
+        if (kind.equals("quern_grinding") || kind.equals("workshop_processing"))
+            manual.priority = bounded(data, "priority", 0, Integer.MIN_VALUE, Integer.MAX_VALUE);
+        manual.actions = actions;
+        if (actions != null) manual.heatTicks = bounded(data.getAsJsonObject("forge"), "heat_ticks", 3600, 0, 72000);
+    }
+
+    void identify(String id) {
+        if (barrel != null) barrel.recipeId = id;
+        else manual.recipeId = id;
+    }
+
+    private static String id(JsonObject object, String key) {
+        String value = object.get(key).getAsString();
+        if (!value.matches("[a-z0-9_.-]+:[a-z0-9_/.-]+") || value.equals("minecraft:air"))
+            throw new JsonParseException("Invalid resource " + value);
+        return value;
+    }
+
+    private static int ticks(JsonObject object, String key) {
+        return number(object, key, 0, 10000000);
+    }
+
+    private static int number(JsonObject object, String key, int fallback, int max) {
+        return bounded(object, key, fallback, 1, max);
+    }
+
+    private static int bounded(JsonObject object, String key, int fallback, int min, int max) {
+        int value = object.has(key) ? object.get(key).getAsBigDecimal().intValueExact() : fallback;
+        if (value < min || value > max) throw new JsonParseException("Out of range " + key);
+        return value;
+    }
+}

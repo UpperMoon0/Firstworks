@@ -1,24 +1,87 @@
 package com.nstut.firstworks;
 
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.FlintAndSteelItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.function.Supplier;
+
 @Mod("firstworks")
 public final class Firstworks {
+    static Supplier<Item> CLAY_BUCKET;
+    static Supplier<Item> WATER_CLAY_BUCKET;
+
     public Firstworks() {
+        PortSettings.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, "firstworks");
-        java.util.function.Supplier<Item> fibre = items.register("retted_fibre", () -> new Item(new Item.Properties()));
-        java.util.function.Supplier<Item> twine = items.register("twine", () -> new Item(new Item.Properties()));
-        items.register("hand_spindle", () -> new HandSpindle(fibre, twine));
+        CLAY_BUCKET = items.register("clay_bucket", () -> new ClayBucket(false, new Item.Properties()));
+        WATER_CLAY_BUCKET = items.register("water_clay_bucket",
+                () -> new ClayBucket(true, new Item.Properties().craftRemainder(CLAY_BUCKET.get())));
+        Supplier<Item> plant = items.register("plant_fibre", () -> new Item(new Item.Properties()));
+        PrimitiveTier.BONE.register(items, "bone");
+        PrimitiveTier.FLINT.register(items, "flint");
+        Supplier<Item> flint = items.register("flint_knife", () -> PrimitiveTier.FLINT.knife(-1.8F));
+        Supplier<Item> bone = items.register("bone_knife", () -> PrimitiveTier.BONE.knife(-2.0F));
+        Supplier<Item> copper = items.register("copper_knife", () -> PrimitiveTier.COPPER.knife(-1.8F));
+        items.register("primitive_tongs", () -> new Item(new Item.Properties().durability(64)));
+        items.register("stone_hammer", () -> new Item(new Item.Properties().durability(192)));
+        items.register("fire_starter", () -> new FlintAndSteelItem(new Item.Properties().durability(4)));
+        items.register("retted_fibre", () -> new Item(new Item.Properties()));
+        items.register("twine", () -> new Item(new Item.Properties()));
+        items.register("hand_spindle", () -> new HandSpindle());
         for (String id : Materials.IDS) {
-            if (id.equals("retted_fibre") || id.equals("twine")) {
+            if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
             }
             items.register(id, () -> new Item(new Item.Properties()));
         }
+        DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
+        Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.CALCITE)));
+        items.register("plaster_block", () -> new BlockItem(plaster.get(), new Item.Properties()));
+        blocks.register(FMLJavaModLoadingContext.get().getModEventBus());
+        WorkshopBarrel.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
+        HeatStation.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
+        ManualStation.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
+        WeavingLoom.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
+        ResinScar.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
+        CharcoalPile.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
+        Tannin.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
+        BasketBlock.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
+        FleeceDrops.register();
+        HeldWork.register();
+        HotItems.register();
+        RecipeProgression.register();
+        Ochre.register(FMLJavaModLoadingContext.get().getModEventBus());
+        BarkHarvest.register();
+        WorkshopRecipe.register(FMLJavaModLoadingContext.get().getModEventBus());
+        ProcessRecipe.register(FMLJavaModLoadingContext.get().getModEventBus());
         items.register(FMLJavaModLoadingContext.get().getModEventBus());
+
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent event) -> {
+            if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel)
+                    || event.getPlayer().isCreative()) return;
+            ServerLevel level = (ServerLevel) event.getLevel();
+            Block block = event.getState().getBlock();
+            int amount;
+            if (block == Blocks.TALL_GRASS || block == Blocks.LARGE_FERN) amount = 2;
+            else if (block == Blocks.GRASS || block == Blocks.FERN) amount = 1;
+            else return;
+            ItemStack held = event.getPlayer().getMainHandItem();
+            boolean knife = held.getItem() == bone.get() || held.getItem() == flint.get() || held.getItem() == copper.get();
+            if (!FibreHarvest.succeeds(knife, level.getRandom()::nextDouble)) return;
+            Block.popResource(level, event.getPos(), new ItemStack(plant.get(), amount));
+            if (knife) held.hurtAndBreak(1, event.getPlayer(), p -> p.broadcastBreakEvent(net.minecraft.world.InteractionHand.MAIN_HAND));
+        });
     }
 }

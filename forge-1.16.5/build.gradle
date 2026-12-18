@@ -12,7 +12,18 @@ minecraft {
             workingDirectory project.file('run')
             mods { firstworks { source sourceSets.main } }
         }
-        client {}
+        client {
+            if (project.hasProperty("testViewer")) {
+                workingDirectory project.file('build/viewer-run')
+                property 'firstworks.testViewer', 'true'
+                if (project.hasProperty("testScripts")) {
+                    property 'firstworks.testScripts', 'true'
+                    property 'mixin.env.remapRefMap', 'true'
+                    property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
+                }
+                mods { firstworks { source sourceSets.test } }
+            }
+        }
         server {}
     }
 }
@@ -20,3 +31,30 @@ dependencies { minecraft 'net.minecraftforge:forge:1.16.5-36.2.42' }
 jar.finalizedBy 'reobfJar'
 
 apply from: '../gradle/port.gradle'
+
+if (project.hasProperty("testViewer")) {
+    sourceSets.test.java.srcDir 'src/viewer/java'
+    repositories { flatDir { dirs file(".gradle/firstworks-api") } }
+    dependencies {
+        testCompileOnly files('.gradle/firstworks-api/jei.jar')
+        runtimeOnly fg.deobf("local:jei:pinned")
+        if (project.hasProperty("testScripts")) {
+            runtimeOnly fg.deobf("local:kubejs:pinned")
+            runtimeOnly fg.deobf("local:architectury:pinned")
+            runtimeOnly fg.deobf("local:rhino:pinned")
+        }
+        runtimeOnly fg.deobf("local:jade:pinned")
+    }
+}
+
+if (project.hasProperty("testViewer") && project.hasProperty("testScripts")) {
+    tasks.matching { it.name == "runClient" }.configureEach {
+        dependsOn "createSrgToMcp"
+        doFirst {
+            copy {
+                from "src/viewer/firstworks-smoke.js"
+                into "build/viewer-run/kubejs/server_scripts"
+            }
+        }
+    }
+}

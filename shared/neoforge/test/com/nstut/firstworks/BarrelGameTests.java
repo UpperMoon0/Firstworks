@@ -1,0 +1,943 @@
+package com.nstut.firstworks;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+@EventBusSubscriber(modid = "firstworks")
+public final class BarrelGameTests {
+    private static Identifier id(String path) { return Identifier.fromNamespaceAndPath("firstworks", path); }
+
+    @SubscribeEvent
+    public static void functions(RegisterEvent event) {
+        event.register(Registries.TEST_FUNCTION, registry -> {
+            registry.register(id("carried"), BarrelGameTests::carried);
+            registry.register(id("priority"), BarrelGameTests::priority);
+            registry.register(id("windows"), BarrelGameTests::windows);
+            registry.register(id("heating"), BarrelGameTests::heating);
+            registry.register(id("casting"), BarrelGameTests::casting);
+            registry.register(id("ochre"), BarrelGameTests::ochre);
+            registry.register(id("charcoal"), BarrelGameTests::charcoal);
+            registry.register(id("animals"), BarrelGameTests::animals);
+            registry.register(id("progression"), BarrelGameTests::progression);
+            registry.register(id("resin"), BarrelGameTests::resin);
+            registry.register(id("tannin"), BarrelGameTests::tannin);
+            registry.register(id("scrape"), BarrelGameTests::scrape);
+            registry.register(id("basket"), BarrelGameTests::basket);
+            registry.register(id("fleece"), BarrelGameTests::fleece);
+            registry.register(id("loom"), BarrelGameTests::loom);
+            registry.register(id("manual_stations"), BarrelGameTests::stations);
+            registry.register(id("tool_materials"), BarrelGameTests::tools);
+            registry.register(id("clay_bucket"), BarrelGameTests::clayBucket);
+            registry.register(id("held_work"), BarrelGameTests::heldWork);
+            registry.register(id("station_automation"), BarrelGameTests::stationAutomation);
+            registry.register(id("automation"), BarrelGameTests::automation);
+            registry.register(id("quench"), BarrelGameTests::quench);
+            registry.register(id("hot_pickup"), BarrelGameTests::hotPickup);
+            registry.register(id("spindle"), BarrelGameTests::spindle);
+            registry.register(id("datapack"), BarrelGameTests::datapack);
+            registry.register(id("retting"), BarrelGameTests::retting);
+            registry.register(id("barrel_variants"), BarrelGameTests::variants);
+        });
+    }
+
+    @SubscribeEvent
+    public static void tests(RegisterGameTestsEvent event) {
+        var environment = event.registerEnvironment(id("workshop"));
+        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "priority", "carried", "windows", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "held_work", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
+            event.registerTest(id(name), new FunctionGameTestInstance(
+                    ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
+                    new TestData<>(environment, id("empty"), 1250, 0, true)));
+        }
+    }
+
+    private static void variants(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        for (String name : BarrelData.BLOCKS) {
+            var block = BuiltInRegistries.BLOCK.getValue(id(name));
+            helper.assertTrue(block instanceof WorkshopBarrel, name);
+            helper.setBlock(pos, block);
+            helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+            helper.assertTrue(block.asItem() != Items.AIR, "missing block item " + name);
+        }
+        helper.succeed();
+    }
+
+    private static void retting(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("barrel")));
+        var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+        helper.useBlock(pos, player);
+        helper.assertTrue(barrel.slots.process.water == 1000, "water transfer failed");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(
+                BuiltInRegistries.ITEM.getValue(id("plant_fibre")), 4));
+        for (int i = 0; i < 4; i++) helper.useBlock(pos, player);
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "fibre not consumed");
+        helper.useBlock(pos, player);
+        helper.assertTrue(helper.getBlockState(pos).getValue(WorkshopBarrel.SEALED), "lid did not seal");
+        helper.runAfterDelay(1198, () -> helper.assertTrue(barrel.slots.output.isEmpty(), "finished early"));
+        helper.runAfterDelay(1202, () -> {
+            helper.assertTrue(barrel.slots.process.water == 750, "wrong fluid cost");
+            helper.assertTrue(barrel.slots.input.isEmpty(), "input still present");
+            helper.assertTrue(barrel.slots.output.getCount() == 4 &&
+                    barrel.slots.output.getItem() == BuiltInRegistries.ITEM.getValue(id("retted_fibre")), "wrong output");
+            helper.useBlock(pos, player);
+            helper.useBlock(pos, player);
+            helper.assertTrue(barrel.slots.output.isEmpty(), "failed to collect");
+            helper.succeed();
+        });
+    }
+
+    private static void tools(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String material : new String[]{"bone", "flint", "copper"}) {
+            int durability = material.equals("bone") ? 250 : material.equals("flint") ? 150 : 220;
+            ItemStack repair = new ItemStack(material.equals("bone") ? Items.BONE :
+                    material.equals("flint") ? Items.FLINT : Items.COPPER_INGOT);
+            for (String tool : new String[]{"knife", "hoe", "axe", "sword", "pickaxe", "shovel"}) {
+                if (material.equals("copper") && !tool.equals("knife")) continue;
+                String name = material + "_" + tool;
+                var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(id(name)));
+                helper.assertTrue(stack.getMaxDamage() == durability, name + " durability");
+                helper.assertTrue(stack.isValidRepairItem(repair), name + " repair");
+                helper.assertTrue(!stack.isValidRepairItem(new ItemStack(Items.STICK)), name + " invalid repair");
+                String binding = material.equals("copper") ? "hafting_compound" : "crude_cordage";
+                for (String recipe : new String[]{name, name + "_from_" + binding}) {
+                    helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(recipe))).isPresent(), recipe);
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    private static void clayBucket(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String recipe : new String[]{"unfired_clay_bucket", "fire_clay_bucket", "fire_clay_bucket_from_smelting",
+                "dough_from_clay_water", "mortar_bound_brick_block", "smelt_lime_from_large_shell", "smelt_crucible"}) {
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(recipe))).isPresent(), recipe);
+        }
+        var pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("barrel")));
+        var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var full = Firstworks.WATER_CLAY_BUCKET.get();
+        var empty = Firstworks.CLAY_BUCKET.get();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(full));
+        helper.useBlock(pos, player);
+        helper.assertTrue(barrel.slots.process.water == 1000, "failed to fill from clay bucket");
+        helper.assertTrue(player.getInventory().countItem(empty) == 1, "did not return clay bucket");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(empty));
+        helper.useBlock(pos, player);
+        helper.assertTrue(barrel.slots.process.water == 0, "failed to drain into clay bucket");
+        helper.assertTrue(player.getInventory().countItem(full) == 1, "lost water clay bucket");
+        helper.succeed();
+    }
+
+    private static void stations(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var plaster = BuiltInRegistries.BLOCK.getValue(id("plaster_block"));
+        helper.assertTrue(plaster.asItem() != Items.AIR, "missing plaster block");
+        helper.setBlock(pos, plaster);
+        helper.assertTrue(helper.getBlockState(pos).is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE),
+                "plaster mining tag");
+        for (String recipe : new String[]{"plaster_block", "plaster_from_block"}) {
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(recipe))).isPresent(), recipe);
+        }
+        for (String name : ManualData.BLOCKS) {
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(name))).isPresent(), name);
+            var block = BuiltInRegistries.BLOCK.getValue(id(name));
+            helper.setBlock(pos, block);
+            var station = helper.getBlockEntity(pos, ManualStationEntity.class);
+            var player = helper.makeMockPlayer(GameType.SURVIVAL);
+            var ingredient = switch (name) {
+                case "brick_mold" -> Items.CLAY_BALL;
+                case "quern" -> Items.WHEAT;
+                case "pottery_wheel" -> BuiltInRegistries.ITEM.getValue(id("refractory_clay"));
+                default -> Items.BONE;
+            };
+            int count = name.equals("quern") ? 4 : name.equals("pottery_wheel") ? 3 : 1;
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ingredient, count));
+            for (int i = 0; i < count; i++) helper.useBlock(pos, player);
+            helper.assertTrue(player.getMainHandItem().isEmpty(), "input consumption " + name);
+            helper.assertTrue(station.slots.input.getCount() == count, "input count " + name);
+            if (name.equals("mortar_and_pestle")) continue;
+            int actions = name.equals("quern") ? 12 : name.equals("pottery_wheel") ? 8 : 2;
+            for (int i = 1; i < actions; i++) helper.useBlock(pos, player);
+            helper.assertTrue(station.slots.output.isEmpty(), "finished early " + name);
+            helper.useBlock(pos, player);
+            String result = name.equals("quern") ? "flour" : name.equals("pottery_wheel")
+                    ? "unfired_crucible" : "unfired_clay_brick";
+            helper.assertTrue(station.slots.output.getItem() == BuiltInRegistries.ITEM.getValue(id(result)), name);
+            helper.assertTrue(station.slots.output.getCount() == (name.equals("quern") ? 4 : 1), result);
+            helper.useBlock(pos, player);
+            helper.assertTrue(station.slots.input.isEmpty() && station.slots.output.isEmpty(), "collection " + name);
+        }
+        helper.succeed();
+    }
+
+    private static void loom(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String name : LoomData.BLOCKS) {
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(name))).isPresent(), name);
+            var block = BuiltInRegistries.BLOCK.getValue(id(name));
+            helper.assertTrue(block instanceof WeavingLoom && block.asItem() != Items.AIR, name);
+            helper.setBlock(pos, block);
+            helper.getBlockEntity(pos, WeavingLoomEntity.class);
+        }
+        var loom = helper.getBlockEntity(pos, WeavingLoomEntity.class);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STRING, 5));
+        helper.useBlock(pos, player);
+        helper.assertTrue(loom.slots.input.getCount() == 5 && player.getMainHandItem().isEmpty(), "loom insertion");
+        // Drive the server handler directly. Physical aim and the client use key are separate client checks.
+        loom.guide(player, 0, .3, .55, .28);
+        for (int pass = 0; pass < 4; pass++) {
+            double end = pass % 2 == 0 ? .7 : .3;
+            for (int i = 1; i <= 8; i++) {
+                int sample = pass * 15 + i;
+                helper.runAfterDelay(sample, () -> loom.guide(player, sample, end, .55, .28));
+            }
+        }
+        helper.runAfterDelay(56, () -> helper.assertTrue(loom.slots.output.isEmpty(), "finished before packing"));
+        helper.runAfterDelay(61, () -> {
+            helper.assertTrue(loom.slots.output.getItem() == BuiltInRegistries.ITEM.getValue(id("cloth")), "cloth");
+            helper.assertTrue(loom.slots.input.getCount() == 1, "wrong string cost");
+            helper.useBlock(pos, player);
+            helper.assertTrue(loom.slots.output.isEmpty(), "cloth collection");
+            helper.succeed();
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void fleece(GameTestHelper helper) {
+        var sheepType = (EntityType<net.minecraft.world.entity.animal.sheep.Sheep>)
+                BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:sheep"));
+        var itemType = (EntityType<net.minecraft.world.entity.item.ItemEntity>)
+                BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:item"));
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var sheep = helper.spawn(sheepType, pos);
+        sheep.setColor(DyeColor.RED);
+        var knife = new ItemStack(BuiltInRegistries.ITEM.getValue(id("flint_knife")));
+        player.setItemInHand(InteractionHand.MAIN_HAND, knife);
+        player.interactOn(sheep, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+        helper.assertTrue(sheep.isSheared() && knife.getDamageValue() == 8, "knife shearing cost");
+        player.interactOn(sheep, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+        helper.assertTrue(knife.getDamageValue() == 8, "duplicate shearing");
+        var drops = helper.getEntities(itemType, pos, 2);
+        helper.assertTrue(drops.size() == 1, "expected one fleece drop");
+        var raw = drops.get(0).getItem();
+        var items = WorkshopItems.INSTANCE;
+        helper.assertTrue(items.id(raw).equals(WorkshopCraft.RAW) && raw.getCount() == 1
+                && items.color(raw) == DyeColor.RED.getId(), "red fleece");
+        drops.get(0).discard();
+        sheep.setSheared(false);
+        var shears = new ItemStack(Items.SHEARS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, shears);
+        player.interactOn(sheep, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+        helper.assertTrue(sheep.isSheared() && shears.getDamageValue() == 1, "shears cost");
+        var stack = helper.getEntities(itemType, pos, 2).get(0).getItem();
+        helper.assertTrue(items.id(stack).equals(WorkshopCraft.RAW)
+                && stack.getCount() >= 3 && stack.getCount() <= 5, "shears yield");
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (WorkshopCraft kind : WorkshopCraft.values()) {
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(kind.recipeId()))).isPresent(), kind.id);
+        }
+        var red = items.fleece(WorkshopCraft.CLEAN, 1, DyeColor.RED.getId());
+        var grid = net.minecraft.world.item.crafting.CraftingInput.of(2, 2,
+                java.util.List.of(red, red.copy(), red.copy(), red.copy()));
+        var recipe = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid,
+                helper.getLevel()).orElseThrow().value();
+        helper.assertTrue(recipe.assemble(grid).getItem() == BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:red_wool")), "assembled wool");
+        helper.succeed();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void basket(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var level = helper.getLevel();
+        var block = (BasketBlock) BuiltInRegistries.BLOCK.getValue(id("basket"));
+        helper.setBlock(pos, block);
+        var basket = helper.getBlockEntity(pos, BasketEntity.class);
+        helper.assertTrue(basket.getContainerSize() == 9 && basket.isEmpty(), "new basket");
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = basket.createMenu(1, player.getInventory(), player);
+        helper.assertTrue(menu != null && menu.slots.size() == 45, "single row plus player inventory");
+        for (int i = 0; i < 9; i++) basket.setItem(i, new ItemStack(Items.STICK, 64));
+        int signal = block.getAnalogOutputSignal(helper.getBlockState(pos), level, helper.absolutePos(pos),
+                net.minecraft.core.Direction.NORTH);
+        helper.assertTrue(signal == 15, "full comparator");
+        basket.clearContent();
+        basket.setItem(8, new ItemStack(Items.STICK, 45));
+        helper.destroyBlock(pos);
+        var itemType = (EntityType<net.minecraft.world.entity.item.ItemEntity>)
+                BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:item"));
+        int drops = helper.getEntities(itemType, pos, 2).stream().map(e -> e.getItem())
+                .filter(stack -> stack.getItem() == Items.STICK).mapToInt(ItemStack::getCount).sum();
+        helper.assertTrue(drops == 45, "basket removal dropped " + drops);
+        helper.succeed();
+    }
+
+    private static void scrape(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var items = WorkshopItems.INSTANCE;
+        var knife = items.create("firstworks:bone_knife");
+        var hide = items.create("firstworks:soaked_hide");
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var type = net.minecraft.world.item.crafting.RecipeType.CRAFTING;
+        var grid = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(hide, knife));
+        var scrape = recipes.getRecipeFor(type, grid, helper.getLevel()).orElseThrow().value();
+        helper.assertTrue(items.id(scrape.assemble(grid)).equals("firstworks:scraped_hide"), "scraping result");
+        var remaining = scrape.getRemainingItems(grid);
+        helper.assertTrue(remaining.get(0).isEmpty() && remaining.get(1).getDamageValue() == 1
+                && knife.getDamageValue() == 0, "knife remainder");
+        knife.setDamageValue(knife.getMaxDamage() - 1);
+        helper.assertTrue(scrape.getRemainingItems(grid).get(1).isEmpty(), "last use should break knife");
+        var water = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION,
+                net.minecraft.world.item.alchemy.Potions.WATER);
+        var potion = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION,
+                net.minecraft.world.item.alchemy.Potions.HEALING);
+        var flour = items.create("firstworks:flour");
+        var mix = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(water, flour));
+        var dough = recipes.getRecipeFor(type, mix, helper.getLevel()).orElseThrow().value();
+        helper.assertTrue(items.id(dough.assemble(mix)).equals("firstworks:dough"), "water bottle dough");
+        var invalid = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(potion, flour));
+        helper.assertTrue(!dough.matches(invalid, helper.getLevel()), "healing potion accepted");
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("barrel")));
+        var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+        player.setItemInHand(InteractionHand.MAIN_HAND, potion);
+        helper.useBlock(pos, player);
+        helper.assertTrue(barrel.slots.process.water == 0, "healing potion added water");
+        player.setItemInHand(InteractionHand.MAIN_HAND, water);
+        helper.useBlock(pos, player);
+        helper.assertTrue(barrel.slots.process.water == 250 && water.isEmpty(), "water bottle transfer");
+        helper.succeed();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void tannin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var items = WorkshopItems.INSTANCE;
+        helper.setBlock(pos, net.minecraft.world.level.block.Blocks.OAK_LOG);
+        var actual = helper.absolutePos(pos);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(actual),
+                net.minecraft.core.Direction.NORTH, actual, false);
+        var axe = items.create("firstworks:flint_axe");
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
+        axe.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(helper.getBlockState(pos).getBlock() == net.minecraft.world.level.block.Blocks.STRIPPED_OAK_LOG,
+                "axe did not strip oak");
+        helper.runAfterDelay(2, () -> {
+            var itemType = (EntityType<net.minecraft.world.entity.item.ItemEntity>)
+                    BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:item"));
+            var drops = helper.getEntities(itemType, pos, 2);
+            helper.assertTrue(drops.size() == 1, "expected one bark stack, got " + drops.size());
+            var bark = drops.get(0).getItem().copy();
+            helper.assertTrue(items.id(bark).equals("firstworks:tree_bark") && bark.getCount() >= 1
+                    && bark.getCount() <= 3, "wrong bark drop");
+            drops.get(0).discard();
+            helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("barrel")));
+            var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+            helper.useBlock(pos, player);
+            bark.setCount(4);
+            player.setItemInHand(InteractionHand.MAIN_HAND, bark);
+            for (int i = 0; i < 4; i++) helper.useBlock(pos, player);
+            helper.useBlock(pos, player);
+            helper.assertTrue(helper.getBlockState(pos).getValue(WorkshopBarrel.SEALED), "open brewing barrel");
+            for (int i = 0; i < 6000; i++) barrel.slots.tick(true);
+            helper.assertTrue(barrel.slots.process.brewed == 1000 && barrel.slots.process.water == 0, "brewing");
+            helper.useBlock(pos, player);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Firstworks.CLAY_BUCKET.get()));
+            helper.useBlock(pos, player);
+            helper.assertTrue(barrel.slots.process.brewed == 0, "could not drain tannin");
+            helper.assertTrue(player.getInventory().contains(new ItemStack(Tannin.clay.get())), "clay tannin bucket");
+            helper.assertTrue(Tannin.source.get().getBucket() == Tannin.bucket.get(), "native fluid bucket");
+            helper.assertTrue(Tannin.source.get().defaultFluidState().createLegacyBlock().getFluidState().isSource(),
+                    "source block");
+            helper.succeed();
+        });
+    }
+
+    private static void resin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var tap = WorkshopItems.INSTANCE.create("firstworks:resin_tap");
+        player.setItemInHand(InteractionHand.MAIN_HAND, tap);
+        helper.setBlock(pos, net.minecraft.world.level.block.Blocks.SPRUCE_LOG);
+        var actual = helper.absolutePos(pos);
+        var south = net.minecraft.core.Direction.SOUTH;
+        var scar = actual.relative(south);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(actual),
+                south, actual, false);
+        Runnable use = () -> net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
+                        player, InteractionHand.MAIN_HAND, actual, hit));
+        use.run();
+        helper.assertTrue(tap.getDamageValue() == 0, "bare log accepted");
+        var persistent = net.minecraft.world.level.block.state.properties.BlockStateProperties.PERSISTENT;
+        var leaves = net.minecraft.world.level.block.Blocks.SPRUCE_LEAVES.defaultBlockState();
+        helper.setBlock(pos.above(), leaves.setValue(persistent, true));
+        use.run();
+        helper.assertTrue(tap.getDamageValue() == 0, "persistent leaves accepted");
+        helper.setBlock(pos.above(), leaves.setValue(persistent, false));
+        use.run();
+        var state = level.getBlockState(scar);
+        helper.assertTrue(state.getBlock() instanceof ResinScar && tap.getDamageValue() == 1, "living tree rejected");
+        helper.assertTrue(state.getValue(ResinScar.FACING) == south.getOpposite(), "scar support");
+        level.setBlock(scar, state.setValue(ResinScar.AGE, 3), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.assertTrue(helper.absolutePos(pos.south()).equals(scar), "unexpected test rotation");
+        helper.useBlock(pos.south(), player);
+        helper.assertTrue(level.getBlockState(scar).getValue(ResinScar.AGE) == 0, "resin did not reset");
+        helper.destroyBlock(pos);
+        helper.assertTrue(level.getBlockState(scar).isAir(), "unsupported scar");
+        helper.setBlock(pos, net.minecraft.world.level.block.Blocks.STONE);
+        helper.setBlock(pos.above(), BuiltInRegistries.BLOCK.getValue(id("standing_torch")));
+        var torch = helper.getBlockState(pos.above());
+        var top = actual.above();
+        var y = net.minecraft.core.Direction.Axis.Y;
+        helper.assertTrue(torch.getLightEmission(level, top) == 14, "standing torch light");
+        helper.assertTrue(torch.getShape(level, top).max(y) == 1.625, "torch outline");
+        helper.assertTrue(torch.getCollisionShape(level, top).max(y) == 1.0, "torch collision");
+        helper.destroyBlock(pos);
+        helper.assertTrue(level.getBlockState(top).isAir(), "unsupported torch");
+        helper.succeed();
+    }
+
+    private static void priority(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var wheel = ProcessRecipe.select(level, "pottery_wheel", "minecraft:gold_nugget", 1);
+        helper.assertTrue(wheel != null && "minecraft:diamond".equals(wheel.result), "workshop priority");
+        var quern = ProcessRecipe.select(level, "quern", "minecraft:quartz", 1);
+        helper.assertTrue(quern != null && "minecraft:emerald".equals(quern.result), "quern priority tie");
+        helper.succeed();
+    }
+
+    private static void windows(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("kiln")));
+        var kiln = helper.getBlockEntity(pos, HeatStationEntity.class);
+        ItemStack gold = new ItemStack(Items.GOLD_INGOT);
+        helper.assertTrue(kiln.slots.capacity(gold) == 240, "longest matching window");
+        helper.assertTrue(kiln.slots.capacity(new ItemStack(Items.BRICK)) == 0, "cold-only kiln input");
+        kiln.slots.heat(gold, 500, 10);
+        ItemStack result = new ItemStack(Items.GOLD_NUGGET);
+        kiln.slots.copyHeat(gold.copy(), result, 10);
+        helper.assertTrue(HotItems.capacity(result) == 240, "lost forged heat window");
+        helper.assertTrue(HotItems.heat(result, 250) == 20, "forged stack did not cool");
+        helper.assertTrue(kiln.slots.insert(HeatInventory.Station.STONE_ANVIL, new ItemStack(Items.BRICK), false)
+                && kiln.slots.strike("draw", 10), "cold forging blocked");
+        helper.assertTrue(!HotItems.hasHeat(kiln.slots.output), "cold forge output carries heat");
+        helper.succeed();
+    }
+
+    private static void heating(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("kiln")));
+        var kiln = helper.getBlockEntity(pos, HeatStationEntity.class);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack fuel = new ItemStack(Items.LAVA_BUCKET);
+        player.setItemInHand(InteractionHand.MAIN_HAND, fuel);
+        helper.useBlock(pos, player);
+        helper.assertTrue(fuel.isEmpty() && kiln.slots.burn == 0, "fuel auto-lit");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FIRE_CHARGE, 2));
+        helper.useBlock(pos, player);
+        helper.useBlock(pos, player);
+        helper.assertTrue(kiln.slots.burn == 20000 && kiln.slots.fuel.getItem() == Items.BUCKET,
+                "lava fuel or container lost");
+        helper.assertTrue(player.getMainHandItem().getCount() == 1, "second ignition consumed charge");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COPPER_INGOT, 2));
+        helper.useBlock(pos, player);
+        helper.useBlock(pos, player);
+        helper.assertTrue(player.getMainHandItem().getCount() == 1, "kiln exceeded one workpiece");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.runAfterDelay(601, () -> {
+            helper.assertTrue(helper.getBlockState(pos).getValue(HeatStation.LIGHT) == 12, "kiln heat light");
+            helper.useBlock(pos, player);
+            helper.assertTrue(!kiln.slots.input.isEmpty(), "unprotected hot collection");
+            ItemStack tongs = new ItemStack(BuiltInRegistries.ITEM.getValue(id("primitive_tongs")));
+            player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+            helper.useBlock(pos, player);
+            helper.assertTrue(kiln.slots.input.isEmpty() && kiln.slots.burn > 0 && tongs.getDamageValue() == 1,
+                    "tongs or fuel lifetime");
+            helper.succeed();
+        });
+    }
+
+    private static void casting(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("crucible_furnace")));
+        var furnace = helper.getBlockEntity(pos, HeatStationEntity.class);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        for (ItemStack stack : new ItemStack[]{new ItemStack(Items.RAW_COPPER, 3),
+                new ItemStack(BuiltInRegistries.ITEM.getValue(id("casting_mold"))),
+                new ItemStack(Items.COAL), new ItemStack(Items.FLINT_AND_STEEL)}) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            int count = stack.getCount();
+            for (int i = 0; i < count; i++) helper.useBlock(pos, player);
+        }
+        helper.assertTrue(furnace.slots.burn == 1600 && player.getMainHandItem().getDamageValue() == 1,
+                "coal duration or striker damage");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var bellows = BuiltInRegistries.BLOCK.getValue(id("bellows")).defaultBlockState();
+        int food = player.getFoodData().getFoodLevel();
+        helper.setBlock(pos.south(), bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.SOUTH));
+        helper.useBlock(pos.south(), player);
+        helper.assertTrue(furnace.slots.boost == 0 && player.getFoodData().getFoodLevel() == food, "backwards bellows");
+        helper.setBlock(pos.south(), bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.NORTH));
+        helper.useBlock(pos.south(), player);
+        helper.useBlock(pos.south(), player);
+        helper.assertTrue(furnace.slots.boost == 900 && player.getFoodData().getFoodLevel() == food - 1, "bellows cooldown");
+        furnace.slots.temperature = 1084;
+        helper.runAfterDelay(241, () -> {
+            helper.assertTrue(furnace.slots.input.isEmpty() && furnace.slots.mold.getCount() == 1
+                    && furnace.slots.output.getItem() == BuiltInRegistries.ITEM.getValue(id("cast_copper_billet")),
+                    "cast did not consume exactly three raw copper and preserve the mold");
+            helper.assertTrue(furnace.slots.heat(furnace.slots.output, helper.getLevel().getGameTime()) > 1085,
+                    "cold casting");
+            helper.succeed();
+        });
+    }
+
+    private static void ochre(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack knife = new ItemStack(BuiltInRegistries.ITEM.getValue(id("copper_knife")));
+        var clay = net.minecraft.world.level.block.Blocks.CLAY;
+        player.setItemInHand(InteractionHand.MAIN_HAND, knife);
+        var ochre = BuiltInRegistries.ITEM.getValue(id("raw_ochre"));
+        clay.playerDestroy(helper.getLevel(), player, helper.absolutePos(pos), clay.defaultBlockState(), null, knife.copy());
+        helper.assertItemEntityCountIs(ochre, pos, 2, 1);
+        helper.assertItemEntityNotPresent(Items.CLAY_BALL, pos, 2);
+        helper.assertTrue(knife.getDamageValue() == 1, "missing knife wear");
+        knife.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+        clay.playerDestroy(helper.getLevel(), player, helper.absolutePos(pos), clay.defaultBlockState(), null, knife.copy());
+        helper.assertItemEntityCountIs(ochre, pos, 2, 1);
+        helper.assertItemEntityCountIs(Items.CLAY, pos, 2, 1);
+        helper.assertTrue(knife.getDamageValue() == 1, "silk touch knife wear");
+        helper.succeed();
+    }
+
+    private static void charcoal(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var level = helper.getLevel();
+        var logs = net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState();
+        var dirt = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+        for (int x = 0; x <= 3; x++) {
+            for (int z = 0; z <= 3; z++) {
+                for (int y = 0; y <= 2; y++) {
+                    boolean log = y == 1 && x >= 1 && x <= 2 && z >= 1 && z <= 2;
+                    helper.setBlock(new BlockPos(x, y, z), log ? logs : dirt);
+                }
+            }
+        }
+        helper.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.AIR);
+        var world = MoundData.view(level);
+        BlockPos origin = helper.absolutePos(pos);
+        var data = new CharcoalMounds();
+        var start = new CharcoalMounds.Pos(origin.getX(), origin.getY(), origin.getZ());
+        var opening = new CharcoalMounds.Pos(origin.getX(), origin.getY() + 1, origin.getZ());
+        helper.assertTrue(data.ignite(world, start, opening, 0) == CharcoalMounds.Probe.LIT, "mound shell");
+        helper.setBlock(pos.above(), dirt);
+        data.tick(world, 1);
+        data.tick(world, 6001);
+        BlockPos pile = null;
+        for (int x = 1; x <= 2; x++) {
+            for (int z = 1; z <= 2; z++) {
+                BlockPos candidate = new BlockPos(x, 1, z);
+                if (helper.getBlockState(candidate).getBlock() instanceof CharcoalPile) pile = candidate;
+                else helper.assertTrue(helper.getBlockState(candidate).isAir(), "unconsumed log");
+            }
+        }
+        helper.assertTrue(pile != null && helper.getBlockState(pile).getValue(CharcoalPile.AMOUNT) == 3, "charcoal yield");
+        helper.setBlock(pile.above(), net.minecraft.world.level.block.Blocks.AIR);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHARCOAL, 2));
+        helper.useBlock(pile, player);
+        helper.useBlock(pile, player);
+        helper.assertTrue(helper.getBlockState(pile).getValue(CharcoalPile.AMOUNT) == 4
+                && player.getMainHandItem().getCount() == 1, "pile capacity");
+        level.destroyBlock(helper.absolutePos(pile), true, player);
+        helper.assertItemEntityCountIs(Items.CHARCOAL, pile, 2, 4);
+        helper.succeed();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void animals(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var cowType = (EntityType<net.minecraft.world.entity.animal.cow.Cow>)
+                BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:cow"));
+        var cow = helper.spawn(cowType, new BlockPos(1, 1, 1));
+        var drops = new java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity>();
+        drops.add(new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(Items.LEATHER, 2)));
+        var event = new net.neoforged.neoforge.event.entity.living.LivingDropsEvent(
+                cow, cow.damageSources().generic(), drops, false);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        helper.assertTrue(drops.size() == 2, "cow loot count");
+        var hide = drops.get(0).getItem();
+        helper.assertTrue(hide.getItem() == BuiltInRegistries.ITEM.getValue(id("raw_hide")) && hide.getCount() == 2,
+                "cow leather stack replacement");
+        var bones = drops.get(1).getItem();
+        helper.assertTrue(bones.getItem() == Items.BONE && bones.getCount() >= 1 && bones.getCount() <= 2, "cow bones");
+        var pig = (net.minecraft.world.entity.LivingEntity) helper.spawn(BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:pig")), new BlockPos(2, 1, 1));
+        drops.clear();
+        drops.add(new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(Items.LEATHER)));
+        drops.add(new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, hide.copy()));
+        event = new net.neoforged.neoforge.event.entity.living.LivingDropsEvent(
+                pig, pig.damageSources().generic(), drops, false);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        helper.assertTrue(drops.size() == 2 && drops.get(0).getItem().getItem() == hide.getItem()
+                && drops.get(0).getItem().getCount() == 4 && drops.get(1).getItem().getItem() == Items.BONE
+                && drops.get(1).getItem().getCount() == 6, "profile must replace leather and existing hides");
+        helper.succeed();
+    }
+
+    private static void progression(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String name : new String[]{"brick", "bricks", "white_bed", "black_bed", "white_wool_from_string",
+                "copper_ingot_from_smelting_raw_copper", "copper_ingot_from_blasting_deepslate_copper_ore"}) {
+            helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.parse("minecraft:" + name))).isEmpty(), name);
+        }
+        helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id("smelt_lime_from_small_shell"))).isEmpty(),
+                "empty shell tag must not register a recipe");
+        if (net.minecraft.SharedConstants.getCurrentVersion().name().equals("26.2")) {
+            var bookGrid = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(
+                    new ItemStack(Items.BOOK), WorkshopItems.INSTANCE.create("firstworks:plant_fibre")));
+            var book = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                    bookGrid, helper.getLevel()).orElseThrow().value().assemble(bookGrid);
+            var content = book.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
+            helper.assertTrue(book.getItem() == Items.WRITTEN_BOOK && content != null && content.pages().size() >= 298,
+                    "field guide content");
+        }
+        String rock = "minecraft:cobblestone";
+        String stick = "minecraft:stick";
+        String air = "minecraft:air";
+        String cord = "firstworks:crude_cordage";
+        String dough = "firstworks:dough";
+        String wheat = "minecraft:wheat";
+        String iron = "minecraft:iron_ingot";
+        craft(helper, null, rock, rock, rock, rock, air, rock, rock, rock, rock);
+        craft(helper, "minecraft:furnace", rock, rock, rock, rock, "firstworks:copper_fasteners", rock, rock, rock, rock);
+        if (Boolean.getBoolean("firstworks.testSettings")) {
+            craft(helper, "minecraft:stone_pickaxe", rock, rock, rock, air, stick, air, air, stick, air);
+            craft(helper, null, rock, rock, rock, cord, stick, air, air, stick, air);
+            craft(helper, "minecraft:bread", wheat, wheat, wheat, air, air, air, air, air, air);
+            craft(helper, "minecraft:iron_pickaxe", iron, iron, iron, "firstworks:rope", stick, air, air, stick, air);
+            helper.succeed();
+            return;
+        }
+        craft(helper, null, rock, rock, rock, air, stick, air, air, stick, air);
+        craft(helper, "minecraft:stone_pickaxe", rock, rock, rock, cord, stick, air, air, stick, air);
+        craft(helper, null, iron, iron, iron, cord, stick, air, air, stick, air);
+        craft(helper, "minecraft:iron_pickaxe", iron, iron, iron, "firstworks:rope", stick, air, air, stick, air);
+        craft(helper, null, wheat, wheat, wheat, air, air, air, air, air, air);
+        craft(helper, "minecraft:bread", dough, dough, dough, air, air, air, air, air, air);
+        helper.succeed();
+    }
+
+    private static void craft(GameTestHelper helper, String result, String... names) {
+        var level = helper.getLevel();
+        var recipes = level.getServer().getRecipeManager();
+        var stacks = java.util.Arrays.stream(names).map(name -> new ItemStack(
+                BuiltInRegistries.ITEM.getValue(Identifier.parse(name)))).toList();
+        var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, stacks);
+        var match = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level);
+        if (result == null) helper.assertTrue(match.isEmpty(), "unexpected recipe " + match);
+        else {
+            var output = match.orElseThrow().value().assemble(grid);
+            helper.assertTrue(output.getItem() == BuiltInRegistries.ITEM.getValue(Identifier.parse(result)), result);
+        }
+    }
+
+    private static void datapack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("barrel")));
+        var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+        var slots = barrel.slots;
+        ItemStack input = new ItemStack(Items.DIRT, 2);
+        helper.assertTrue(slots.insert(input, false) && slots.insert(input, false), "test recipe was ignored");
+        helper.assertTrue(input.isEmpty() && slots.process.fill(1000), "failed to load test ingredients");
+        slots.tick(true);
+        helper.assertTrue(slots.output.isEmpty(), "test recipe finished early");
+        if (Boolean.getBoolean("firstworks.testJade")) {
+            var data = new net.minecraft.nbt.CompoundTag();
+            JadePlugin.collect(data, barrel);
+            helper.assertTrue(data.getStringOr("firstworksLine0", "").equals("jade.firstworks.barrel.fluid_capacity|1000|4000"),
+                    "Jade server data should include shared fluid capacity");
+        }
+        slots.tick(true);
+        helper.assertTrue(slots.output.getItem() == Items.GRAVEL && slots.output.getCount() == 3
+                && slots.process.water == 875 && slots.input.isEmpty(), "datapack recipe did not control processing");
+        if (Boolean.getBoolean("firstworks.testScripts")) {
+            var data = barrel.getPersistentData();
+            helper.assertTrue(data.getBooleanOr("FirstworksScriptStarted", false)
+                    && data.getBooleanOr("FirstworksScriptCompleted", false), "missing script callbacks");
+            slots.output = ItemStack.EMPTY;
+            slots.input = new ItemStack(Items.SAND, 2);
+            slots.tick(true);
+            slots.tick(true);
+            helper.assertTrue(data.getBooleanOr("FirstworksScriptCancelled", false), "missing cancellation callback");
+            helper.assertTrue(slots.cancelled && slots.output.isEmpty() && slots.input.getCount() == 2
+                    && slots.process.water == 875, "script cancellation consumed ingredients");
+        }
+        helper.succeed();
+    }
+
+    private static void spindle(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var tool = BuiltInRegistries.ITEM.getValue(id("hand_spindle"));
+        var fibre = BuiltInRegistries.ITEM.getValue(id("retted_fibre"));
+        var twine = BuiltInRegistries.ITEM.getValue(id("twine"));
+        var stack = new ItemStack(tool);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(fibre, 2));
+        tool.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.isUsingItem(), "spindle refused valid input");
+        int remaining = tool.getUseDuration(stack, player);
+        for (int i = 0; i < 31; i++) tool.onUseTick(helper.getLevel(), player, stack, remaining--);
+        helper.assertTrue(player.getOffhandItem().getCount() == 2 && stack.getDamageValue() == 0, "spun early");
+        tool.onUseTick(helper.getLevel(), player, stack, remaining);
+        helper.assertTrue(player.getOffhandItem().isEmpty() && player.getInventory().countItem(twine) == 2
+                && stack.getDamageValue() == 1 && !player.isUsingItem(), "spinning cost or output mismatch");
+        helper.succeed();
+    }
+
+    private static void carried(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var level = helper.getLevel();
+        var billet = BuiltInRegistries.ITEM.getValue(id("cast_copper_billet"));
+        var stack = new ItemStack(billet);
+        HotItems.heat(stack, 500, 100, 1100, 3600);
+        HotItems.carried(stack, 100, "minecraft:overworld", -.5, false);
+        HotItems.carried(stack, 110, "minecraft:overworld", .5, false);
+        helper.assertTrue(HotItems.heatedAt(stack) == 100, "unchanged inventory observation reset clock");
+        HotItems.carried(stack, 120, "minecraft:overworld", -.5, true);
+        var moved = stack.copy();
+        HotItems.carried(moved, 90000, "minecraft:the_nether", 2, false);
+        helper.assertTrue(Math.abs(HotItems.heat(moved, 90000) - 488) < .001, "world clock leaked across transfer");
+        helper.assertTrue(Math.abs(HotItems.heat(moved, 90020) - 485) < .001, "new biome rate");
+        HotItems.carried(moved, 95000, "minecraft:the_nether", 2, false);
+        helper.assertTrue(!HotItems.hasHeat(moved), "stale carried heat");
+        HotItems.heat(stack, 20, level.getGameTime());
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        HotItems.observe(player, false);
+        helper.assertTrue(!HotItems.hasHeat(player.getMainHandItem()), "cold inventory entry retained heat");
+        helper.succeed();
+    }
+
+    private static void hotPickup(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var level = helper.getLevel();
+        var billet = BuiltInRegistries.ITEM.getValue(id("cast_copper_billet"));
+        var stack = new ItemStack(billet);
+        HotItems.heat(stack, 500, level.getGameTime());
+        var drop = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, stack);
+        drop.setNoPickUpDelay();
+        drop.playerTouch(player);
+        helper.assertTrue(!drop.isRemoved() && player.getInventory().countItem(billet) == 0, "unsafe pickup");
+        var tongs = new ItemStack(BuiltInRegistries.ITEM.getValue(id("primitive_tongs")));
+        player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+        drop.playerTouch(player);
+        helper.assertTrue(drop.isRemoved() && player.getInventory().countItem(billet) == 1, "protected pickup failed");
+        helper.assertTrue(tongs.getDamageValue() == 1, "wrong hot pickup wear");
+        var cold = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(billet));
+        cold.setNoPickUpDelay();
+        cold.playerTouch(player);
+        helper.assertTrue(cold.isRemoved() && tongs.getDamageValue() == 1, "cold pickup wore tongs");
+        helper.succeed();
+    }
+
+    private static void quench(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var billet = BuiltInRegistries.ITEM.getValue(id("cast_copper_billet"));
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var at = helper.absolutePos(pos);
+        long now = level.getGameTime();
+        for (var medium : new net.minecraft.world.level.block.Block[]{net.minecraft.world.level.block.Blocks.WATER, net.minecraft.world.level.block.Blocks.ICE,
+                net.minecraft.world.level.block.Blocks.SNOW_BLOCK, net.minecraft.world.level.block.Blocks.POWDER_SNOW, net.minecraft.world.level.block.Blocks.WATER_CAULDRON, net.minecraft.world.level.block.Blocks.POWDER_SNOW_CAULDRON}) {
+            helper.setBlock(pos, medium);
+            boolean solid = medium == net.minecraft.world.level.block.Blocks.ICE || medium == net.minecraft.world.level.block.Blocks.SNOW_BLOCK;
+            var stack = new ItemStack(billet);
+            HotItems.heat(stack, 500, now - 1);
+            var drop = new net.minecraft.world.entity.item.ItemEntity(level,
+                    at.getX() + .5, at.getY() + (solid ? 1 : .4), at.getZ() + .5, stack);
+            DroppedHeat.observe(drop);
+            DroppedHeat.observe(drop);
+            double expected = medium == net.minecraft.world.level.block.Blocks.WATER ? 495.5 : 497;
+            helper.assertTrue(Math.abs(HotItems.heat(drop.getItem(), now) - expected) < .001, "cooling mismatch " + medium);
+            HotItems.heat(drop.getItem(), 21, now - 1);
+            DroppedHeat.observe(drop);
+            helper.assertTrue(!HotItems.hasHeat(drop.getItem()), "expired heat retained " + medium);
+        }
+        helper.succeed();
+    }
+
+    private static void automation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("barrel")));
+        var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
+        var process = barrel.slots.process;
+        if (Boolean.getBoolean("firstworks.testBuckets")) {
+            optionalBuckets(helper, pos, barrel);
+            process.restore(0, 0);
+        }
+        process.restoreTannin(0, 1000);
+        var plant = BuiltInRegistries.ITEM.getValue(id("plant_fibre"));
+        var retted = BuiltInRegistries.ITEM.getValue(id("retted_fibre"));
+        barrel.slots.output = new ItemStack(retted, 4);
+        process.progress = 47;
+        var capability = net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK;
+        var at = helper.absolutePos(pos);
+        var level = helper.getLevel();
+        var top = level.getCapability(capability, at, net.minecraft.core.Direction.UP);
+        var bottom = level.getCapability(capability, at, net.minecraft.core.Direction.DOWN);
+        var side = level.getCapability(capability, at, net.minecraft.core.Direction.WEST);
+        var items = net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK;
+        var in = level.getCapability(items, at, net.minecraft.core.Direction.UP);
+        var out = level.getCapability(items, at, net.minecraft.core.Direction.DOWN);
+        var raw = net.neoforged.neoforge.transfer.item.ItemResource.of(plant);
+        var product = net.neoforged.neoforge.transfer.item.ItemResource.of(retted);
+        var water = net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.WATER);
+        var tannin = net.neoforged.neoforge.transfer.fluid.FluidResource.of(Tannin.source.get());
+        helper.assertTrue(top.size() == 1 && bottom.size() == 1 && side.size() == 2, "wrong exposed tanks");
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(in.insert(0, raw, 4, tx) == 4 && in.insert(1, raw, 1, tx) == 0, "input routing");
+            helper.assertTrue(out.extract(0, raw, 1, tx) == 0 && out.insert(0, raw, 1, tx) == 0, "bottom routing");
+            helper.assertTrue(in.extract(1, product, 1, tx) == 0 && out.extract(1, product, 2, tx) == 2, "output routing");
+            helper.assertTrue(top.insert(0, water, 4000, tx) == 3000, "capacity");
+            helper.assertTrue(bottom.insert(0, water, 1, tx) == 0, "output accepted fluid");
+            helper.assertTrue(bottom.extract(0, tannin, 1000, tx) == 1000, "missing output");
+        }
+        helper.assertTrue(barrel.slots.input.isEmpty() && barrel.slots.output.getCount() == 4, "item rollback");
+        helper.assertTrue(process.progress == 47 && process.water == 0 && process.brewed == 1000, "rollback failed");
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(in.insert(0, raw, 4, tx) == 4 && out.extract(1, product, 2, tx) == 2, "item transfer");
+            helper.assertTrue(side.insert(0, water, 4000, tx) == 3000, "side insert");
+            tx.commit();
+        }
+        level.setBlockAndUpdate(at, level.getBlockState(at).setValue(WorkshopBarrel.SEALED, true));
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(in.insert(0, raw, 1, tx) == 0 && out.extract(1, product, 1, tx) == 0, "sealed item transfer");
+            helper.assertTrue(side.extract(0, water, 1, tx) == 0 && bottom.extract(0, tannin, 1, tx) == 0, "sealed drain");
+            tx.commit();
+        }
+        helper.assertTrue(barrel.slots.input.getCount() == 4 && barrel.slots.output.getCount() == 2, "lost items");
+        helper.assertTrue(process.water == 3000 && process.brewed == 1000 && process.progress == 0, "lost fluid");
+        helper.succeed();
+    }
+
+    private static void optionalBuckets(GameTestHelper helper, BlockPos pos, WorkshopBarrelEntity barrel) {
+        for (String name : new String[]{"woodenbucket:wooden_bucket", "ceramicbucket:ceramic_bucket"}) {
+            var bucket = BuiltInRegistries.ITEM.getValue(Identifier.parse(name));
+            helper.assertTrue(bucket != null && bucket != Items.AIR, "required integration fixture missing " + name);
+            var player = helper.makeMockPlayer(GameType.SURVIVAL);
+            barrel.slots.process.restore(1000, 0);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(bucket));
+            helper.useBlock(pos, player);
+            helper.assertTrue(barrel.slots.process.water == 0, "could not fill " + name);
+            helper.assertTrue(player.getMainHandItem().getItem() == bucket, "lost filled " + name);
+            helper.useBlock(pos, player);
+            helper.assertTrue(barrel.slots.process.water == 1000, "could not empty " + name);
+            helper.assertTrue(player.getInventory().countItem(bucket) == 1, "bucket count changed " + name);
+            System.out.println("Verified Firstworks barrel round trip with " + name);
+        }
+    }
+
+    private static void stationAutomation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var level = helper.getLevel();
+        var at = helper.absolutePos(pos);
+        for (String name : new String[]{"quern", "brick_mold", "mortar_and_pestle", "pottery_wheel", "loom",
+                "kiln", "stone_anvil", "crucible_furnace"}) {
+            helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id(name)));
+            int expected = switch (name) {
+                case "kiln", "stone_anvil", "crucible_furnace" -> 4;
+                default -> 2;
+            };
+            var cap = net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK;
+            var top = level.getCapability(cap, at, net.minecraft.core.Direction.UP);
+            helper.assertTrue(top != null && top.size() == expected, "station slots " + name);
+            if (!name.equals("quern")) continue;
+            var wheat = net.neoforged.neoforge.transfer.item.ItemResource.of(Items.WHEAT);
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                helper.assertTrue(top.insert(0, wheat, 64, tx) == 4, "wrong quern capacity");
+            }
+            helper.assertTrue(top.getAmountAsLong(0) == 0, "quern rollback");
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                helper.assertTrue(top.insert(0, wheat, 64, tx) == 4, "quern insertion");
+                tx.commit();
+            }
+            helper.assertTrue(top.getAmountAsLong(0) == 4, "quern commit");
+        }
+        helper.succeed();
+    }
+
+    private static void heldWork(GameTestHelper helper) {
+        var pos = new BlockPos(1, 1, 1);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("mortar_and_pestle")));
+        var at = helper.absolutePos(pos);
+        var mortar = (ManualStationEntity) helper.getLevel().getBlockEntity(at);
+        mortar.slots.input = new ItemStack(Items.BONE);
+        mortar.slots.progress = 2;
+        var sample = new HeldWork(at, true);
+        player.setPos(at.getX() + .75, at.getY() + 12, at.getZ() + .5);
+        player.setXRot(90);
+        sample.apply(player);
+        helper.assertTrue(mortar.slots.progress == 2, "distant operation");
+        player.setPos(at.getX() + .75, at.getY() + .5, at.getZ() + .5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        sample.apply(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        new HeldWork(at, false).apply(player);
+        helper.assertTrue(mortar.slots.progress == 2, "occupied hand or release progressed");
+        sample.apply(player);
+        sample.apply(player);
+        helper.assertTrue(mortar.slots.progress == 3, "held sample should earn one tick");
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id(LoomData.BLOCKS[0])));
+        var loom = (WeavingLoomEntity) helper.getLevel().getBlockEntity(at);
+        loom.slots.input = new ItemStack(Items.STRING, 4);
+        player.setXRot(0);
+        player.setYRot(0);
+        player.setPos(at.getX() + .3, at.getY() + .55 - player.getEyeHeight(), at.getZ() + .01);
+        new HeldWork(at, true, true).apply(player);
+        helper.assertTrue(loom.slots.shuttle == .125F, "assisted grip did not advance one step");
+        new HeldWork(at, true, true).apply(player);
+        helper.assertTrue(loom.slots.shuttle == .125F, "assistance bypassed tick limit");
+        helper.runAfterDelay(1, () -> {
+            player.setPos(at.getX() + .7, at.getY() + .75 - player.getEyeHeight(), at.getZ() + .01);
+            new HeldWork(at, true, false).apply(player);
+            helper.assertTrue(loom.slots.shuttle == .25F, "grip lost through open loom frame");
+            new HeldWork(at, false).apply(player);
+            helper.runAfterDelay(1, () -> {
+                new HeldWork(at, true, true).apply(player);
+                helper.assertTrue(loom.slots.shuttle == .25F, "gap alone should not acquire grip");
+                helper.succeed();
+            });
+        });
+    }
+}

@@ -1,0 +1,61 @@
+package com.nstut.firstworks;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+@Mod.EventBusSubscriber(modid = "firstworks", value = Side.CLIENT)
+public final class HeldWorkClient {
+    private static BlockPos previous;
+    private static java.lang.ref.WeakReference<Object> connection = new java.lang.ref.WeakReference<>(null);
+
+    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.getConnection() != connection.get()) {
+            connection = new java.lang.ref.WeakReference<>(mc.getConnection());
+            previous = null;
+        }
+        if (mc.getConnection() == null) return;
+        BlockPos current = null;
+        if (mc.player != null && mc.world != null && mc.currentScreen == null && !mc.isGamePaused() && mc.gameSettings.keyBindUseItem.isKeyDown()
+                && mc.player.getHeldItemMainhand().isEmpty() && !mc.player.isSneaking()) {
+            if (previous != null && mc.world.getTileEntity(previous) instanceof WeavingLoomEntity
+                    && WeavingLoom.track(mc.world, previous, mc.world.getBlockState(previous), mc.player) != null) {
+                current = previous;
+            } else if (mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == RayTraceResult.Type.BLOCK) {
+                BlockPos pos = mc.objectMouseOver.getBlockPos();
+                Object target = mc.world.getTileEntity(pos);
+                if (target instanceof WeavingLoomEntity || target instanceof ManualStationEntity
+                        && ((ManualStation) mc.world.getBlockState(pos).getBlock()).name().equals("mortar_and_pestle"))
+                    current = pos;
+            }
+        }
+        if (previous != null && !previous.equals(current)) HeldWork.CHANNEL.sendToServer(new HeldWork(previous, false));
+        if (current != null) HeldWork.CHANNEL.sendToServer(new HeldWork(current, true, PortSettings.active.loomInputAssistance));
+        previous = current;
+    }
+
+    @SubscribeEvent public static void tooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+        if (event.getEntityPlayer() == null) return;
+        net.minecraft.item.ItemStack stack = event.getItemStack();
+        net.minecraft.world.World level = event.getEntityPlayer().world;
+        if (stack.isEmpty() || level == null) return;
+        String id = WorkshopItems.INSTANCE.id(stack);
+        ManualRecipe forge = LegacyProcesses.active.select("stone_anvil", id, stack.getCount());
+        boolean heatable = LegacyProcesses.active.capacity(id) > 0;
+        if (!heatable && !HotItems.hasHeat(stack)) return;
+        double degrees = HotItems.heat(stack, level.getTotalWorldTime());
+        HeatReadout reading = HotItems.readout(stack, forge, degrees);
+        String text = net.minecraft.client.resources.I18n.format("heat.firstworks.tooltip", PortSettings.active.heatTemperatureUnit.format(degrees),
+                net.minecraft.client.resources.I18n.format("heat.firstworks.status." + reading.state));
+        if (reading.seconds >= 0) text += net.minecraft.client.resources.I18n.format("heat.firstworks.window", reading.seconds);
+        net.minecraft.util.text.TextFormatting color = "workable".equals(reading.state) ? net.minecraft.util.text.TextFormatting.GOLD
+                : degrees > 20 ? net.minecraft.util.text.TextFormatting.RED : net.minecraft.util.text.TextFormatting.GRAY;
+        event.getToolTip().add(color + text);
+    }
+}

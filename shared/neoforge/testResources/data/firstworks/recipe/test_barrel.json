@@ -1,0 +1,10 @@
+{
+  "type": "firstworks:barrel_processing",
+  "ingredient": {"item": "minecraft:dirt"},
+  "input_count": 2,
+  "fluid": "minecraft:water",
+  "fluid_amount": 125,
+  "result": {"id": "minecraft:gravel", "count": 3},
+  "duration": 2,
+  "sealed": true
+}

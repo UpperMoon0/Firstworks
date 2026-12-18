@@ -1,0 +1,115 @@
+package com.nstut.firstworks;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.*;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+
+/** Minecraft 1.12 has no server datapacks. Load indexed defaults plus server config at startup. */
+final class LegacyProcesses {
+    private static final Gson GSON = new Gson();
+    static LegacyProcesses active = new LegacyProcesses(null);
+    private final Map<String, ProcessSpec> entries = new TreeMap<>();
+
+    private static <T> T read(String name, Class<T> type) throws IOException {
+        String path = "/assets/firstworks/processing/" + name + ".json";
+        try (Reader reader = new InputStreamReader(Objects.requireNonNull(
+                LegacyProcesses.class.getResourceAsStream(path), path), StandardCharsets.UTF_8)) {
+            return GSON.fromJson(reader, type);
+        }
+    }
+
+    LegacyProcesses(File folder) {
+        try {
+            for (String name : read("index", String[].class)) add(name, read(name, JsonObject.class));
+            if (folder == null || !folder.exists()) return;
+            File[] files = folder.listFiles((dir, name) -> name.endsWith(".json"));
+            if (files == null) throw new IOException("Cannot read " + folder);
+            for (File file : files) {
+                try (Reader input = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
+                    String name = file.getName().substring(0, file.getName().length() - 5);
+                    JsonObject data = GSON.fromJson(input, JsonObject.class);
+                    if (data.has("disabled") && data.get("disabled").getAsBoolean()) entries.remove(name);
+                    else add(name, data);
+                } catch (RuntimeException ex) {
+                    throw new IllegalArgumentException("Invalid Firstworks recipe " + file, ex);
+                }
+            }
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+    }
+
+    private void add(String name, JsonObject data) {
+        String type = data.get("type").getAsString();
+        if (!type.startsWith("firstworks:")) throw new IllegalArgumentException(type);
+        ProcessSpec spec = new ProcessSpec(type.substring("firstworks:".length()), data);
+        if (spec.kind.equals("spinning") && (!name.equals("spin_twine") || spec.tag
+                || !spec.ingredient.equals("firstworks:retted_fibre") || !spec.manual.result.equals("firstworks:twine")))
+            throw new IllegalArgumentException("Legacy spindles require retted fibre and twine");
+        if (PortSettings.active.disabledRecipe(name)) return;
+        spec.identify("firstworks:" + name);
+        entries.put(name, spec);
+    }
+
+    void validateOutputs() {
+        for (Map.Entry<String, ProcessSpec> entry : entries.entrySet()) {
+            ProcessSpec spec = entry.getValue();
+            if (spec.barrel != null && spec.barrel.brewsTannin) continue;
+            String output = spec.manual != null ? spec.manual.result : spec.barrel.result;
+            if (!output.equals("minecraft:bone_meal") && !ForgeRegistries.ITEMS.containsKey(new ResourceLocation(output)))
+                throw new IllegalArgumentException("Unknown output " + output + " in " + entry.getKey());
+        }
+    }
+
+    java.util.Collection<ProcessSpec> displays() {
+        return java.util.Collections.unmodifiableCollection(entries.values());
+    }
+
+    boolean matches(ProcessSpec spec, String item) {
+        if (!spec.tag) return spec.ingredient.equals(item);
+        switch (spec.ingredient) {
+            case "c:strings": return item.equals("minecraft:string") || item.equals("firstworks:twine");
+            case "firstworks:lime_sources/eggs": return item.equals("minecraft:egg");
+            case "firstworks:tree_bark": return item.equals("firstworks:tree_bark");
+            case "firstworks:raw_hides": return item.equals("firstworks:raw_hide");
+            default: return false;
+        }
+    }
+
+    BarrelRule barrel(String item) {
+        for (ProcessSpec spec : entries.values())
+            if (spec.barrel != null && matches(spec, item)) return spec.barrel;
+        return null;
+    }
+
+    boolean catalyst(String item) {
+        for (ProcessSpec spec : entries.values()) if (item.equals(spec.catalyst)) return true;
+        return false;
+    }
+
+    int capacity(String item) {
+        int longest = 0;
+        for (ProcessSpec spec : entries.values()) {
+            if (spec.manual != null && spec.manual.heatTicks > longest && matches(spec, item))
+                longest = spec.manual.heatTicks;
+        }
+        if (longest > 0) return longest;
+        return item.equals(HeatData.INGOT) || item.equals("firstworks:cast_copper_billet")
+                || item.equals("firstworks:annealed_copper_billet") ? 3600 : 0;
+    }
+
+    ManualRecipe select(String station, String item, int count) {
+        ManualRecipe best = null;
+        for (ProcessSpec spec : entries.values()) {
+            ManualRecipe recipe = spec.manual;
+            if (recipe != null && recipe.station.equals(station) && count >= recipe.required
+                    && recipe.preferredTo(best) && matches(spec, item)) best = recipe;
+        }
+        return best;
+    }
+}

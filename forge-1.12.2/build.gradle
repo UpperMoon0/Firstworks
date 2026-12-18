@@ -10,17 +10,92 @@ apply plugin: 'java'
 
 sourceCompatibility = targetCompatibility = '1.8'
 minecraft {
+    if (project.hasProperty("testViewer")) {
+        // JEI needs its own access transformer applied to the mapped development client.
+        def jei = file(".gradle/firstworks-api/jei.jar")
+        if (!jei.isFile()) throw new GradleException("Run prepareFirstworksApis first")
+        project.copy {
+            from project.zipTree(jei)
+            include "META-INF/jei_at.cfg"
+            into project.file("build/jei-access")
+        }
+        accessTransformer = project.file("build/jei-access/META-INF/jei_at.cfg")
+    }
     mappings channel: 'stable', version: '39-1.12'
     runs {
-        client { workingDirectory project.file('run') }
+        client {
+            // ForgeGradle 3 otherwise calls System.exit(0) inside Gradle after the client returns.
+            forceExit = false
+            if (project.hasProperty("testViewer")) {
+                workingDirectory project.file('build/viewer-run')
+                property 'firstworks.testViewer', 'true'
+                if (project.hasProperty("testScripts")) property 'firstworks.testScripts', 'true'
+                mods { firstworks { source sourceSets.main; source sourceSets.test } }
+            } else workingDirectory project.file('run')
+        }
         server { workingDirectory project.file('run') }
     }
 }
 dependencies {
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2864'
-    testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.mockito:mockito-core:4.11.0'
 }
 jar.finalizedBy 'reobfJar'
 
 apply from: '../gradle/port.gradle'
+
+if (project.hasProperty("testViewer")) {
+    sourceSets.test.java.srcDir 'src/viewer/java'
+    repositories { flatDir { dirs file(".gradle/firstworks-api") } }
+    dependencies {
+        testCompileOnly files('.gradle/firstworks-api/jei.jar')
+        runtimeOnly fg.deobf("local:jei:pinned")
+        if (project.hasProperty("testScripts")) {
+            runtimeOnly fg.deobf("local:kubejs:pinned")
+        }
+    }
+}
+
+// MCP's 1.12.2 merge tool contributes a Side enum with BUKKIT. The pinned Forge
+// runtime creates network maps only for CLIENT and SERVER. Use Forge's own enum
+// on development runs only. Neither the shared Gradle cache nor the mod JAR changes.
+def runtimeSide = file("build/forge-runtime-side")
+def prepareSide = tasks.register("prepareForgeRuntimeSide", Copy) {
+    dependsOn compileJava
+    def forge = file("${gradle.gradleUserHomeDir}/caches/forge_gradle/maven_downloader/net/minecraftforge/forge/1.12.2-14.23.5.2864/forge-1.12.2-14.23.5.2864-universal.jar")
+    from { zipTree(forge) }
+    include "net/minecraftforge/fml/relauncher/Side.class"
+    into runtimeSide
+    doFirst {
+        def sha = java.security.MessageDigest.getInstance("SHA-256").digest(forge.bytes).encodeHex().toString()
+        if (sha != "ff578d670d2c720a72f8fff31ea3d6868595c7e980ecdecba3254f307ef2c2a9")
+            throw new GradleException("Unexpected Forge 2864 universal JAR")
+    }
+}
+// 1.12 FML searches the mod class directory for mcmod.info, models and recipes.
+def devMod = file("build/dev-mod")
+def assembleDev = tasks.register("assembleDevMod", Sync) {
+    dependsOn classes
+    from sourceSets.main.output
+    into devMod
+}
+tasks.withType(JavaExec).matching { it.name in ["runClient", "runServer"] }.configureEach {
+    dependsOn prepareSide, assembleDev
+    doFirst {
+        classpath = files(runtimeSide, devMod) + classpath.filter {
+            !sourceSets.main.output.files.contains(it) && !it.name.startsWith("byte-buddy") &&
+                    !it.name.startsWith("mockito-") && !it.name.matches("asm(-[a-z]+)?-6[.].*")
+        }
+    }
+}
+
+if (project.hasProperty("testViewer") && project.hasProperty("testScripts")) {
+    tasks.matching { it.name == "runClient" }.configureEach {
+        doFirst {
+            copy {
+                from "src/viewer/firstworks-smoke.js"
+                into "build/viewer-run/kubejs"
+            }
+        }
+    }
+}
