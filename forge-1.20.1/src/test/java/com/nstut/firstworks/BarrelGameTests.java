@@ -225,4 +225,28 @@ public final class BarrelGameTests {
         helper.assertTrue(recipe.assemble(grid, helper.getLevel().registryAccess()).getItem() == Items.RED_WOOL, "assembled wool");
         helper.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void basket(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var level = helper.getLevel();
+        var block = (BasketBlock) BuiltInRegistries.BLOCK.get(id("basket"));
+        helper.setBlock(pos, block);
+        var basket = (BasketEntity) helper.getBlockEntity(pos);
+        helper.assertTrue(basket.getContainerSize() == 9 && basket.isEmpty(), "new basket");
+        var player = helper.makeMockSurvivalPlayer();
+        var menu = basket.createMenu(1, player.getInventory(), player);
+        helper.assertTrue(menu != null && menu.slots.size() == 45, "single row plus player inventory");
+        for (int i = 0; i < 9; i++) basket.setItem(i, new ItemStack(Items.STICK, 64));
+        int signal = block.getAnalogOutputSignal(helper.getBlockState(pos), level, helper.absolutePos(pos));
+        helper.assertTrue(signal == 15, "full comparator");
+        basket.clearContent();
+        basket.setItem(8, new ItemStack(Items.STICK, 45));
+        helper.destroyBlock(pos);
+        var itemType = EntityType.ITEM;
+        int drops = helper.getEntities(itemType, pos, 2).stream().map(e -> e.getItem())
+                .filter(stack -> stack.getItem() == Items.STICK).mapToInt(ItemStack::getCount).sum();
+        helper.assertTrue(drops == 45, "basket removal dropped " + drops);
+        helper.succeed();
+    }
 }

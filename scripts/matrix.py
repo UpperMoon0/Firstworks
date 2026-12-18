@@ -62,9 +62,10 @@ def check_jar(path, target, release, version):
         for cls in ("WorkshopBarrel", "WorkshopBarrelEntity", "BarrelInventory", "BarrelData",
                     "ManualStation", "ManualStationEntity", "ManualInventory", "ManualData",
                     "WeavingLoom", "WeavingLoomEntity", "LoomData", "LoomInventory",
-                    "TextileRecipe", "TextileItems", "TextileCraft", "FleeceDrops", "WorkshopColors"):
+                    "TextileRecipe", "TextileItems", "TextileCraft", "FleeceDrops", "WorkshopColors",
+                    "BasketBlock", "BasketEntity"):
             jar.getinfo(f"com/nstut/firstworks/{cls}.class")
-        for station in STATIONS:
+        for station in (*STATIONS, "plaster_block", "basket"):
             for path in ("blockstates", "models/item", "models/block"):
                 json.loads(jar.read(f"{assets}/{path}/{station}.json"))
         for wood in woods_for(target):

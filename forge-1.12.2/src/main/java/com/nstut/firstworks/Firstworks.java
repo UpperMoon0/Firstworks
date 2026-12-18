@@ -117,6 +117,7 @@ public final class Firstworks {
             registerModels(BarrelData.BLOCKS);
             registerModels(ManualData.BLOCKS);
             registerModels(LoomData.BLOCKS);
+            registerModels(new String[]{"basket"});
             registerModels(new String[]{"plaster_block"});
             registerModels(Materials.MODEL_IDS);
         }

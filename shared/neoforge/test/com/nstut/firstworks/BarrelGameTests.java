@@ -26,6 +26,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void functions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, registry -> {
+            registry.register(id("basket"), BarrelGameTests::basket);
             registry.register(id("fleece"), BarrelGameTests::fleece);
             registry.register(id("loom"), BarrelGameTests::loom);
             registry.register(id("manual_stations"), BarrelGameTests::stations);
@@ -39,7 +40,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"basket", "fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -248,6 +249,32 @@ public final class BarrelGameTests {
         var recipe = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid,
                 helper.getLevel()).orElseThrow().value();
         helper.assertTrue(recipe.assemble(grid).getItem() == BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:red_wool")), "assembled wool");
+        helper.succeed();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void basket(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var level = helper.getLevel();
+        var block = (BasketBlock) BuiltInRegistries.BLOCK.getValue(id("basket"));
+        helper.setBlock(pos, block);
+        var basket = helper.getBlockEntity(pos, BasketEntity.class);
+        helper.assertTrue(basket.getContainerSize() == 9 && basket.isEmpty(), "new basket");
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = basket.createMenu(1, player.getInventory(), player);
+        helper.assertTrue(menu != null && menu.slots.size() == 45, "single row plus player inventory");
+        for (int i = 0; i < 9; i++) basket.setItem(i, new ItemStack(Items.STICK, 64));
+        int signal = block.getAnalogOutputSignal(helper.getBlockState(pos), level, helper.absolutePos(pos),
+                net.minecraft.core.Direction.NORTH);
+        helper.assertTrue(signal == 15, "full comparator");
+        basket.clearContent();
+        basket.setItem(8, new ItemStack(Items.STICK, 45));
+        helper.destroyBlock(pos);
+        var itemType = (EntityType<net.minecraft.world.entity.item.ItemEntity>)
+                BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:item"));
+        int drops = helper.getEntities(itemType, pos, 2).stream().map(e -> e.getItem())
+                .filter(stack -> stack.getItem() == Items.STICK).mapToInt(ItemStack::getCount).sum();
+        helper.assertTrue(drops == 45, "basket removal dropped " + drops);
         helper.succeed();
     }
 }

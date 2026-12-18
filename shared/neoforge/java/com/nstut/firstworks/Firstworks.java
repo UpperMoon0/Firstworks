@@ -49,6 +49,7 @@ public final class Firstworks {
         WorkshopBarrel.register(bus, items);
         ManualStation.register(bus, items);
         WeavingLoom.register(bus, items);
+        BasketBlock.register(bus, items);
         FleeceDrops.register();
         TextileRecipe.register(bus);
         items.register(bus);

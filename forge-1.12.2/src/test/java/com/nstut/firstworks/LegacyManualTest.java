@@ -13,6 +13,7 @@ import static org.junit.Assert.*;
 public class LegacyManualTest {
     @BeforeClass public static void bootstrap() {
         Bootstrap.register();
+        GameRegistry.registerTileEntity(BasketEntity.class, new ResourceLocation("firstworks", "basket"));
         GameRegistry.registerTileEntity(WeavingLoomEntity.class, new ResourceLocation("firstworks", "loom"));
         GameRegistry.registerTileEntity(ManualStationEntity.class, new ResourceLocation("firstworks", "manual_station"));
     }
@@ -54,5 +55,17 @@ public class LegacyManualTest {
         assertEquals(7, restored.slots.input.getCount());
         assertTrue(restored.slots.started);
         assertFalse(restored.slots.guide(player, 3, .7, .55, .28));
+    }
+
+    @Test public void basketRestoresLastSlotAndCustomStackName() {
+        BasketEntity basket = new BasketEntity();
+        assertEquals(9, basket.getSizeInventory());
+        assertTrue(basket.isEmpty());
+        basket.setInventorySlotContents(8, new ItemStack(Items.STICK, 45).setStackDisplayName("sample"));
+        BasketEntity restored = new BasketEntity();
+        restored.readFromNBT(basket.writeToNBT(new NBTTagCompound()));
+        assertEquals(45, restored.getStackInSlot(8).getCount());
+        assertEquals("sample", restored.getStackInSlot(8).getDisplayName());
+        assertFalse(restored.isEmpty());
     }
 }
