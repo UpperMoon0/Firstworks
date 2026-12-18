@@ -80,6 +80,7 @@ public final class Firstworks {
         registerTool(event, "bone_knife", BONE);
         registerTool(event, "flint_knife", FLINT);
         registerTool(event, "primitive_tongs", new Item().setMaxStackSize(1).setMaxDamage(63));
+        registerTool(event, "stone_hammer", new Item().setMaxStackSize(1).setMaxDamage(191));
         event.getRegistry().register(SPINDLE.setTranslationKey("firstworks.hand_spindle")
                 .setRegistryName("firstworks", "hand_spindle"));
     }
@@ -126,6 +127,7 @@ public final class Firstworks {
             registerModels(BarrelData.BLOCKS);
             registerModels(ManualData.BLOCKS);
             registerModels(LoomData.BLOCKS);
+            registerModels(HeatStation.NAMES);
             for (String wood : Materials.WOODS) registerModels(new String[]{"stripped_" + wood + "_log"});
             registerModels(new String[]{"basket"});
             registerModels(new String[]{"plaster_block", "standing_torch"});

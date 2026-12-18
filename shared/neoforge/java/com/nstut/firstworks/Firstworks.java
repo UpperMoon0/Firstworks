@@ -32,6 +32,7 @@ public final class Firstworks {
         Supplier<Item> flint = items.registerItem("flint_knife", props -> PrimitiveTools.knife(props, PrimitiveTools.FLINT, -1.8F));
         Supplier<Item> bone = items.registerItem("bone_knife", props -> PrimitiveTools.knife(props, PrimitiveTools.BONE, -2.0F));
         items.registerItem("primitive_tongs", props -> new Item(props.durability(64)));
+        items.registerItem("stone_hammer", props -> new Item(props.durability(192)));
         items.registerItem("fire_starter", props -> new FlintAndSteelItem(props.durability(4)));
         Supplier<Item> fibre = items.registerSimpleItem("retted_fibre");
         Supplier<Item> twine = items.registerSimpleItem("twine");
@@ -47,6 +48,7 @@ public final class Firstworks {
                 () -> Block.Properties.ofFullCopy(Blocks.CALCITE)));
         blocks.register(bus);
         WorkshopBarrel.register(bus, items);
+        HeatStation.register(bus, items);
         ManualStation.register(bus, items);
         WeavingLoom.register(bus, items);
         ResinScar.register(bus, items);

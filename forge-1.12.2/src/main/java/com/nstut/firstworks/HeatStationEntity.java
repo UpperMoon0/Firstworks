@@ -1,0 +1,145 @@
+package com.nstut.firstworks;
+
+import java.util.function.Consumer;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ITickable;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+
+public final class HeatStationEntity extends TileEntity implements ITickable {
+    final HeatInventory<ItemStack> slots = new HeatInventory<ItemStack>(ItemStack.EMPTY) {
+        int count(ItemStack stack) { return stack.getCount(); }
+        int limit(ItemStack stack) { return stack.getMaxStackSize(); }
+        ItemStack copy(ItemStack stack, int count) {
+            ItemStack result = stack.copy();
+            result.setCount(count);
+            return result;
+        }
+        String id(ItemStack stack) { return stack.getItem().getRegistryName().toString(); }
+        boolean same(ItemStack a, ItemStack b) { return ItemStack.areItemsEqual(a, b) && ItemStack.areItemStackTagsEqual(a, b); }
+        ItemStack create(String id, int count) {
+            return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);
+        }
+        void consume(ItemStack stack, int amount) { stack.shrink(amount); }
+        int duration(ItemStack stack) { return net.minecraft.tileentity.TileEntityFurnace.getItemBurnTime(stack); }
+        ItemStack remainder(ItemStack stack) { return stack.getItem().getContainerItem(stack); }
+        void drop(ItemStack stack) { net.minecraft.block.Block.spawnAsEntity(world, pos, stack); }
+        double heat(ItemStack stack, long now) {
+            if (stack.isEmpty()) return 20;
+            NBTTagCompound tag = stack.getTagCompound();
+            return tag == null ? 20 : cooled(tag.getDouble("FirstworksCelsius"), tag.getLong("FirstworksHeated"), now);
+        }
+        void heat(ItemStack stack, double value, long now) {
+            if (!stack.hasTagCompound()) stack.setTagCompound(new NBTTagCompound());
+            NBTTagCompound tag = stack.getTagCompound();
+            tag.setDouble("FirstworksCelsius", value);
+            tag.setLong("FirstworksHeated", now);
+        }
+        int worked(ItemStack stack) {
+            NBTTagCompound tag = stack.getTagCompound();
+            return tag == null ? 0 : tag.getInteger("FirstworksWorked");
+        }
+        void worked(ItemStack stack, int steps) {
+            if (!stack.hasTagCompound()) stack.setTagCompound(new NBTTagCompound());
+            NBTTagCompound tag = stack.getTagCompound();
+            tag.setInteger("FirstworksWorked", steps);
+        }
+    };
+
+    private void wear(ItemStack stack, EntityPlayer player) {
+        if (!player.isCreative()) stack.damageItem(1, player);
+    }
+
+    void blow(EntityPlayer player) {
+        boolean creative = player.isCreative();
+        if (!creative && player.getFoodStats().getFoodLevel() < 1) return;
+        if (!slots.blow(world.getTotalWorldTime())) return;
+        if (!creative) {
+            int food = player.getFoodStats().getFoodLevel() - 1;
+            player.getFoodStats().setFoodLevel(food);
+            player.getFoodStats().setFoodSaturationLevel(Math.min(food, player.getFoodStats().getSaturationLevel()));
+        }
+        markDirty();
+    }
+
+    void interact(EntityPlayer player, HeatInventory.Station station, String action) {
+        ItemStack held = player.getHeldItemMainhand();
+        ItemStack off = player.getHeldItemOffhand();
+        boolean creative = player.isCreative();
+        long now = world.getTotalWorldTime();
+        String key = slots.id(held);
+        if (station == HeatInventory.Station.STONE_ANVIL && !"none".equals(action)
+                && ("firstworks:stone_hammer".equals(key) || "firstworks:stone_hammer".equals(slots.id(off)))
+                && slots.strike(action, now)) {
+            wear("firstworks:stone_hammer".equals(key) ? held : off, player);
+        } else if (held.isEmpty()) {
+            ItemStack next = slots.next();
+            if (next.isEmpty()) return;
+            boolean hot = !creative && slots.heat(next, now) >= 500;
+            if (hot && !"firstworks:primitive_tongs".equals(slots.id(off))) return;
+            Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(world, stack);
+            give.accept(slots.take());
+            if (hot) wear(off, player);
+        } else if (held.getItem() == Items.FLINT_AND_STEEL || held.getItem() == Items.FIRE_CHARGE
+                || "firstworks:fire_starter".equals(key)) {
+            if (!slots.ignite()) return;
+            if (held.getItem() != Items.FIRE_CHARGE) wear(held, player);
+            else if (!creative) held.shrink(1);
+        } else if (!slots.insert(station, held, creative)) return;
+        markDirty();
+    }
+
+    void advance() {
+        HeatInventory.Station station = HeatStation.kind(world.getBlockState(pos));
+        if (station == null) return;
+        long now = world.getTotalWorldTime();
+        if (slots.burn > 0 || slots.boost > 0 || slots.temperature > 20) {
+            slots.tick(station, now);
+            markDirty();
+        }
+        int light = slots.light(station, now);
+        int step = light == 0 ? 0 : Math.min(3, (light + 3) / 4);
+        if (step != world.getBlockState(pos).getValue(HeatStation.LIGHT))
+            world.setBlockState(pos, world.getBlockState(pos).withProperty(HeatStation.LIGHT, step), 2);
+    }
+
+    @Override public boolean shouldRefresh(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos,
+            net.minecraft.block.state.IBlockState oldState, net.minecraft.block.state.IBlockState newState) {
+        return oldState.getBlock() != newState.getBlock();
+    }
+
+    @Override public void update() {
+        if (!world.isRemote) advance();
+    }
+
+    @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
+        super.writeToNBT(tag);
+        tag.setInteger("progress", slots.progress);
+        tag.setInteger("burn", slots.burn);
+        tag.setInteger("boost", slots.boost);
+        tag.setDouble("temperature", slots.temperature);
+        tag.setLong("lastBlow", slots.lastBlow);
+        tag.setTag("Ingredient", slots.input.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Output", slots.output.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Fuel", slots.fuel.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Mold", slots.mold.writeToNBT(new NBTTagCompound()));
+        return tag;
+    }
+
+    @Override public void readFromNBT(NBTTagCompound tag) {
+        super.readFromNBT(tag);
+        slots.progress = Math.max(0, tag.getInteger("progress"));
+        slots.burn = Math.max(0, tag.getInteger("burn"));
+        slots.boost = Math.max(0, tag.getInteger("boost"));
+        slots.temperature = Math.max(20, Math.min(1150, tag.getDouble("temperature")));
+        slots.lastBlow = tag.getLong("lastBlow");
+        slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));
+        slots.output = new ItemStack(tag.getCompoundTag("Output"));
+        slots.fuel = new ItemStack(tag.getCompoundTag("Fuel"));
+        slots.mold = new ItemStack(tag.getCompoundTag("Mold"));
+    }
+}

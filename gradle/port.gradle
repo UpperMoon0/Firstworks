@@ -7,6 +7,7 @@ repositories { mavenCentral() }
 def generated = file("$buildDir/generated/port")
 def generatePort = tasks.register('generatePort', Exec) {
     inputs.file '../scripts/port.py'
+    inputs.file '../src/main/java/com/nstut/firstworks/content/workshop/ThermalModel.java'
     inputs.dir '../src/main/resources/assets/firstworks'
     inputs.dir '../src/main/resources/data/firstworks/recipe'
     inputs.dir '../src/main/resources/data/firstworks/tags/item'

@@ -1,0 +1,154 @@
+package com.nstut.firstworks;
+
+import java.util.function.Consumer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+public final class HeatStationEntity extends BlockEntity {
+    public HeatStationEntity(BlockPos pos, BlockState state) {
+        super(HeatStation.TYPE.get(), pos, state);
+    }
+
+    final HeatInventory<ItemStack> slots = new HeatInventory<ItemStack>(ItemStack.EMPTY) {
+        int count(ItemStack stack) { return stack.getCount(); }
+        int limit(ItemStack stack) { return stack.getMaxStackSize(); }
+        ItemStack copy(ItemStack stack, int count) {
+            ItemStack result = stack.copy();
+            result.setCount(count);
+            return result;
+        }
+        String id(ItemStack stack) { return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(); }
+        boolean same(ItemStack a, ItemStack b) { return ItemStack.isSameItemSameComponents(a, b); }
+        ItemStack create(String id, int count) {
+            return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)), count);
+        }
+        void consume(ItemStack stack, int amount) { stack.shrink(amount); }
+        int duration(ItemStack stack) { return stack.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING, level.fuelValues()); }
+        ItemStack remainder(ItemStack stack) { return stack.getItem().getCraftingRemainder() == null ? ItemStack.EMPTY : stack.getItem().getCraftingRemainder().create(); }
+        void drop(ItemStack stack) { Block.popResource(level, worldPosition, stack); }
+        double heat(ItemStack stack, long now) {
+            if (stack.isEmpty()) return 20;
+            CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+            return tag == null ? 20 : cooled(tag.getDoubleOr("FirstworksCelsius", 20), tag.getLongOr("FirstworksHeated", now), now);
+        }
+        void heat(ItemStack stack, double value, long now) {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+                tag.putDouble("FirstworksCelsius", value);
+                tag.putLong("FirstworksHeated", now);
+            });
+        }
+        int worked(ItemStack stack) {
+            CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+            return tag == null ? 0 : tag.getIntOr("FirstworksWorked", 0);
+        }
+        void worked(ItemStack stack, int steps) {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+                tag.putInt("FirstworksWorked", steps);
+            });
+        }
+    };
+
+    private void wear(ItemStack stack, Player player) {
+        if (!player.hasInfiniteMaterials()) stack.hurtAndBreak(1, player, stack == player.getOffhandItem() ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
+    void blow(Player player) {
+        boolean creative = player.hasInfiniteMaterials();
+        if (!creative && player.getFoodData().getFoodLevel() < 1) return;
+        if (!slots.blow(level.getGameTime())) return;
+        if (!creative) {
+            int food = player.getFoodData().getFoodLevel() - 1;
+            player.getFoodData().setFoodLevel(food);
+            player.getFoodData().setSaturation(Math.min(food, player.getFoodData().getSaturationLevel()));
+        }
+        setChanged();
+    }
+
+    void interact(Player player, HeatInventory.Station station, String action) {
+        ItemStack held = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
+        boolean creative = player.hasInfiniteMaterials();
+        long now = level.getGameTime();
+        String key = slots.id(held);
+        if (station == HeatInventory.Station.STONE_ANVIL && !"none".equals(action)
+                && ("firstworks:stone_hammer".equals(key) || "firstworks:stone_hammer".equals(slots.id(off)))
+                && slots.strike(action, now)) {
+            wear("firstworks:stone_hammer".equals(key) ? held : off, player);
+        } else if (held.isEmpty()) {
+            ItemStack next = slots.next();
+            if (next.isEmpty()) return;
+            boolean hot = !creative && slots.heat(next, now) >= 500;
+            if (hot && !"firstworks:primitive_tongs".equals(slots.id(off))) return;
+            Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
+            give.accept(slots.take());
+            if (hot) wear(off, player);
+        } else if (held.getItem() == Items.FLINT_AND_STEEL || held.getItem() == Items.FIRE_CHARGE
+                || "firstworks:fire_starter".equals(key)) {
+            if (!slots.ignite()) return;
+            if (held.getItem() != Items.FIRE_CHARGE) wear(held, player);
+            else if (!creative) held.shrink(1);
+        } else if (!slots.insert(station, held, creative)) return;
+        setChanged();
+    }
+
+    void advance() {
+        HeatInventory.Station station = HeatStation.kind(getBlockState());
+        if (station == null) return;
+        long now = level.getGameTime();
+        if (slots.burn > 0 || slots.boost > 0 || slots.temperature > 20) {
+            slots.tick(station, now);
+            setChanged();
+        }
+        int light = slots.light(station, now);
+        if (light != getBlockState().getValue(HeatStation.LIGHT))
+            level.setBlock(worldPosition, getBlockState().setValue(HeatStation.LIGHT, light), 2);
+    }
+
+    @Override protected void saveAdditional(ValueOutput tag) {
+        super.saveAdditional(tag);
+        tag.putInt("progress", slots.progress);
+        tag.putInt("burn", slots.burn);
+        tag.putInt("boost", slots.boost);
+        tag.putDouble("temperature", slots.temperature);
+        tag.putLong("lastBlow", slots.lastBlow);
+        tag.store("Ingredient", ItemStack.OPTIONAL_CODEC, slots.input);
+        tag.store("Output", ItemStack.OPTIONAL_CODEC, slots.output);
+        tag.store("Fuel", ItemStack.OPTIONAL_CODEC, slots.fuel);
+        tag.store("Mold", ItemStack.OPTIONAL_CODEC, slots.mold);
+    }
+
+    @Override protected void loadAdditional(ValueInput tag) {
+        super.loadAdditional(tag);
+        slots.progress = Math.max(0, tag.getIntOr("progress", 0));
+        slots.burn = Math.max(0, tag.getIntOr("burn", 0));
+        slots.boost = Math.max(0, tag.getIntOr("boost", 0));
+        slots.temperature = Math.max(20, Math.min(1150, tag.getDoubleOr("temperature", 20)));
+        slots.lastBlow = tag.getLongOr("lastBlow", Long.MIN_VALUE);
+        slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        slots.output = tag.read("Output", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        slots.fuel = tag.read("Fuel", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        slots.mold = tag.read("Mold", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+    }
+
+    @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level != null && !level.isClientSide()) {
+            Block.popResource(level, pos, slots.input);
+            Block.popResource(level, pos, slots.output);
+            Block.popResource(level, pos, slots.fuel);
+            Block.popResource(level, pos, slots.mold);
+        }
+        super.preRemoveSideEffects(pos, state);
+    }
+}

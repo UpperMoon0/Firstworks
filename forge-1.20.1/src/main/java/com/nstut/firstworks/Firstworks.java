@@ -34,6 +34,7 @@ public final class Firstworks {
         Supplier<Item> bone = items.register("bone_knife", () -> PrimitiveTier.BONE.knife(-2.0F));
         Supplier<Item> copper = items.register("copper_knife", () -> PrimitiveTier.COPPER.knife(-1.8F));
         items.register("primitive_tongs", () -> new Item(new Item.Properties().durability(64)));
+        items.register("stone_hammer", () -> new Item(new Item.Properties().durability(192)));
         items.register("fire_starter", () -> new FlintAndSteelItem(new Item.Properties().durability(4)));
         Supplier<Item> fibre = items.register("retted_fibre", () -> new Item(new Item.Properties()));
         Supplier<Item> twine = items.register("twine", () -> new Item(new Item.Properties()));
@@ -49,6 +50,7 @@ public final class Firstworks {
         items.register("plaster_block", () -> new BlockItem(plaster.get(), new Item.Properties()));
         blocks.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorkshopBarrel.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
+        HeatStation.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         ManualStation.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         WeavingLoom.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         ResinScar.register(FMLJavaModLoadingContext.get().getModEventBus(), items);

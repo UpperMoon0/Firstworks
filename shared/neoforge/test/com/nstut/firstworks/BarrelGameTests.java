@@ -26,6 +26,8 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void functions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, registry -> {
+            registry.register(id("heating"), BarrelGameTests::heating);
+            registry.register(id("casting"), BarrelGameTests::casting);
             registry.register(id("resin"), BarrelGameTests::resin);
             registry.register(id("tannin"), BarrelGameTests::tannin);
             registry.register(id("scrape"), BarrelGameTests::scrape);
@@ -43,7 +45,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -409,5 +411,73 @@ public final class BarrelGameTests {
         helper.destroyBlock(pos);
         helper.assertTrue(level.getBlockState(top).isAir(), "unsupported torch");
         helper.succeed();
+    }
+
+    private static void heating(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("kiln")));
+        var kiln = helper.getBlockEntity(pos, HeatStationEntity.class);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack fuel = new ItemStack(Items.LAVA_BUCKET);
+        player.setItemInHand(InteractionHand.MAIN_HAND, fuel);
+        helper.useBlock(pos, player);
+        helper.assertTrue(fuel.isEmpty() && kiln.slots.burn == 0, "fuel auto-lit");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FIRE_CHARGE, 2));
+        helper.useBlock(pos, player);
+        helper.useBlock(pos, player);
+        helper.assertTrue(kiln.slots.burn == 20000 && kiln.slots.fuel.getItem() == Items.BUCKET,
+                "lava fuel or container lost");
+        helper.assertTrue(player.getMainHandItem().getCount() == 1, "second ignition consumed charge");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COPPER_INGOT, 2));
+        helper.useBlock(pos, player);
+        helper.useBlock(pos, player);
+        helper.assertTrue(player.getMainHandItem().getCount() == 1, "kiln exceeded one workpiece");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.runAfterDelay(601, () -> {
+            helper.assertTrue(helper.getBlockState(pos).getValue(HeatStation.LIGHT) == 12, "kiln heat light");
+            helper.useBlock(pos, player);
+            helper.assertTrue(!kiln.slots.input.isEmpty(), "unprotected hot collection");
+            ItemStack tongs = new ItemStack(BuiltInRegistries.ITEM.getValue(id("primitive_tongs")));
+            player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+            helper.useBlock(pos, player);
+            helper.assertTrue(kiln.slots.input.isEmpty() && kiln.slots.burn > 0 && tongs.getDamageValue() == 1,
+                    "tongs or fuel lifetime");
+            helper.succeed();
+        });
+    }
+
+    private static void casting(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("crucible_furnace")));
+        var furnace = helper.getBlockEntity(pos, HeatStationEntity.class);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        for (ItemStack stack : new ItemStack[]{new ItemStack(Items.RAW_COPPER, 3),
+                new ItemStack(BuiltInRegistries.ITEM.getValue(id("casting_mold"))),
+                new ItemStack(Items.COAL), new ItemStack(Items.FLINT_AND_STEEL)}) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            int count = stack.getCount();
+            for (int i = 0; i < count; i++) helper.useBlock(pos, player);
+        }
+        helper.assertTrue(furnace.slots.burn == 1600 && player.getMainHandItem().getDamageValue() == 1,
+                "coal duration or striker damage");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var bellows = BuiltInRegistries.BLOCK.getValue(id("bellows")).defaultBlockState();
+        int food = player.getFoodData().getFoodLevel();
+        helper.setBlock(pos.south(), bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.SOUTH));
+        helper.useBlock(pos.south(), player);
+        helper.assertTrue(furnace.slots.boost == 0 && player.getFoodData().getFoodLevel() == food, "backwards bellows");
+        helper.setBlock(pos.south(), bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.NORTH));
+        helper.useBlock(pos.south(), player);
+        helper.useBlock(pos.south(), player);
+        helper.assertTrue(furnace.slots.boost == 900 && player.getFoodData().getFoodLevel() == food - 1, "bellows cooldown");
+        furnace.slots.temperature = 1084;
+        helper.runAfterDelay(241, () -> {
+            helper.assertTrue(furnace.slots.input.isEmpty() && furnace.slots.mold.getCount() == 1
+                    && furnace.slots.output.getItem() == BuiltInRegistries.ITEM.getValue(id("cast_copper_billet")),
+                    "cast did not consume exactly three raw copper and preserve the mold");
+            helper.assertTrue(furnace.slots.heat(furnace.slots.output, helper.getLevel().getGameTime()) > 1085,
+                    "cold casting");
+            helper.succeed();
+        });
     }
 }

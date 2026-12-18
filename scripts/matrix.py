@@ -7,7 +7,7 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
-from port import STATIONS, CERAMICS, BUCKETS, EXTRA_CRAFTS, MATERIALS, RECIPES, TOOLS, TIERED, copper_tools, woods_for
+from port import STATIONS, THERMAL, CERAMICS, BUCKETS, EXTRA_CRAFTS, MATERIALS, RECIPES, TOOLS, TIERED, copper_tools, woods_for
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "neoforge-1.21.1"
@@ -66,9 +66,9 @@ def check_jar(path, target, release, version):
                     "WeavingLoom", "WeavingLoomEntity", "LoomData", "LoomInventory",
                     "WorkshopRecipe", "WorkshopItems", "WorkshopCraft", "FleeceDrops", "WorkshopColors",
                     "BasketBlock", "BasketEntity", "Tannin", "BarkHarvest",
-                    "ResinScar", "StandingTorch", "ResinSupport"):
+                    "ResinScar", "StandingTorch", "ResinSupport", "HeatStation", "HeatStationEntity", "HeatInventory"):
             jar.getinfo(f"com/nstut/firstworks/{cls}.class")
-        for station in (*STATIONS, "plaster_block", "basket", "standing_torch"):
+        for station in (*STATIONS, *THERMAL, "plaster_block", "basket", "standing_torch"):
             for path in ("blockstates", "models/item", "models/block"):
                 json.loads(jar.read(f"{assets}/{path}/{station}.json"))
         for wood in woods_for(target):
@@ -97,13 +97,17 @@ def check_jar(path, target, release, version):
             jar.getinfo(f"{directory}/fire_clay_bucket_from_smelting.json")
         copper = ("copper_knife", "copper_knife_from_hafting_compound") if copper_tools(target) else ()
         secondary = [name + "_from_crude_cordage" for name in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)]
-        for name in (*RECIPES, *secondary, *copper, "rope_from_twine"):
+        for name in (*RECIPES, *secondary, *copper, "stone_hammer_from_hafting_compound", "rope_from_twine"):
             recipe = json.loads(jar.read(f"{directory}/{name}.json"))
             output = recipe["result"]["id" if modern else "item"]
             if output != "firstworks:" + name.split("_from_")[0]:
                 raise ValueError(output)
             inputs = recipe["key"].values() if "pattern" in recipe else recipe["ingredients"]
             for ingredient in inputs:
+                if name.startswith("stone_hammer") and ingredient == (
+                    "#minecraft:stone_crafting_materials" if modern else {"tag": "minecraft:stone_crafting_materials"}
+                ):
+                    continue
                 item = ingredient if modern else ingredient["item"]
                 if not isinstance(item, str) or (
                     item.startswith("firstworks:") and item.split(":")[1] not in MATERIALS

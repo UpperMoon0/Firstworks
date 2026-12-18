@@ -16,11 +16,12 @@ heavy_leather cast_copper_billet annealed_copper_billet crushed_eggshells lime p
 CERAMICS = ("unfired_crucible", "crucible", "unfired_tuyere", "tuyere", "unfired_casting_mold", "casting_mold")
 BUCKETS = ("clay_bucket", "water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket")
 STATIONS = ("brick_mold", "pottery_wheel", "mortar_and_pestle", "quern")
-EXTRA_CRAFTS = (*STATIONS, "basket", "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
+THERMAL = ("kiln", "crucible_furnace", "stone_anvil", "bellows")
+EXTRA_CRAFTS = (*STATIONS, *THERMAL, "basket", "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
                 "dough_from_water_bucket", "dough_from_clay_water")
 TIERED = tuple(f"{material}_{tool}" for material in ("bone", "flint")
                for tool in ("axe", "hoe", "pickaxe", "shovel", "sword", "knife"))
-TOOLS = ("resin_tap", "fire_starter", "primitive_tongs", *TIERED)
+TOOLS = ("stone_hammer", "resin_tap", "fire_starter", "primitive_tongs", *TIERED)
 RECIPES = (*TOOLS, "standing_torch", "crude_cordage", "hafting_compound", "refractory_clay", "rope", "hand_spindle")
 
 
@@ -276,9 +277,17 @@ def generate_stations(target, out, names, lang):
     assets = out / "resources/assets/firstworks"
     textures = {"oak_planks": "planks_oak", "oak_log": "log_oak", "stripped_oak_log": "log_oak",
                 "andesite": "stone_andesite", "smooth_stone": "stone_slab_top"}
-    for station in STATIONS:
+    textures.update(bricks="brick", mud_bricks="brick", terracotta="hardened_clay", blackstone="coal_block",
+                    copper_block="hardened_clay_stained_orange", gray_concrete_powder="concrete_powder_gray",
+                    brown_wool="wool_colored_brown")
+    for station in (*STATIONS, *THERMAL):
         names[("tile." if legacy else "block.") + "firstworks." + station] = lang["block.firstworks." + station]
         state = read(ASSETS / f"blockstates/{station}.json")
+        if station in THERMAL:
+            model_id = "firstworks:" + ("" if legacy else "block/") + station
+            state = {"variants": {f"facing={side},heat_light={n}": {"model": model_id, "y": i * 90}
+                                  for i, side in enumerate(("north", "east", "south", "west"))
+                                  for n in range(4 if legacy else 13)}}
         if station == "quern":
             state["variants"] = {f"facing={side}": {"model": "firstworks:block/quern"}
                                  for side in ("north", "east", "south", "west")}
@@ -286,6 +295,12 @@ def generate_stations(target, out, names, lang):
         for kind in ("item", "block"):
             model = read(ASSETS / f"models/{kind}/{station}.json")
             # Use complete models until the loader has a renderer for the rotating parts.
+            if station == "bellows":
+                model = (read(ASSETS / "models/block/bellows_inventory.json") if kind == "block"
+                         else {"parent": "firstworks:block/bellows"})
+            if station == "crucible_furnace" and target.endswith("1.16.5") and kind == "block":
+                model["textures"].update(brick="minecraft:block/bricks", particle="minecraft:block/bricks",
+                                         copper="minecraft:block/orange_terracotta")
             if station == "pottery_wheel":
                 model = (read(ASSETS / "models/block/pottery_wheel_inventory.json") if kind == "block"
                          else {"parent": "firstworks:block/pottery_wheel"})
@@ -398,7 +413,43 @@ final class FurnaceRecipes {{
 """)
 
 
+def generate_heat(target, out):
+    package = Path("com/nstut/firstworks")
+    model = package / "content/workshop/ThermalModel.java"
+    write(out / "java" / model, (RESOURCES.parent / "java" / model).read_text(encoding="utf8"))
+    recipes = RESOURCES / "data/firstworks/recipe"
+    cast = read(recipes / "furnace_cast_copper.json")
+    ingot = read(recipes / "anvil_work_copper.json")
+    parts = read(recipes / "copper_fasteners.json")
+    if (cast["catalyst"] != {"item": "firstworks:casting_mold"} or cast["consume_catalyst"]
+            or cast["catalyst_count"] != 1 or cast["result"] != {"id": "firstworks:cast_copper_billet"}
+            or cast["ingredient"] != {"item": "minecraft:raw_copper"}
+            or ingot["ingredient"] != {"item": "firstworks:annealed_copper_billet"}
+            or ingot["result"] != {"id": "minecraft:copper_ingot"} or parts["ingredient"] != {"item": "minecraft:copper_ingot"}
+            or parts["result"]["id"] != "firstworks:copper_fasteners"
+            or any(r["forge"]["minimum_temperature"] != 500 or r["forge"]["heat_ticks"] != 3600
+                   or r.get("input_count", 1) != 1 for r in (ingot, parts))):
+        raise ValueError("Check the default copper processing rules")
+    prefix = "minecraft" if copper_tools(target) else "firstworks"
+    def sequence(recipe):
+        return ", ".join(map(json.dumps, recipe["forge"]["actions"]))
+    write(out / "java" / package / "HeatData.java", f"""package com.nstut.firstworks;
+
+final class HeatData {{
+    static final String RAW = "{prefix}:raw_copper";
+    static final String INGOT = "{prefix}:copper_ingot";
+    static final int BATCH = {cast["input_count"]};
+    static final int WORK = {cast["work"]};
+    static final int MINIMUM = {cast["required_temperature"]};
+    static final int FASTENERS = {parts["result"]["count"]};
+    static final String[] INGOT_ACTIONS = {{{sequence(ingot)}}};
+    static final String[] FASTENER_ACTIONS = {{{sequence(parts)}}};
+}}
+""")
+
+
 def generate(target, out):
+    generate_heat(target, out)
     legacy = target == "firstworks-forge-1.12.2"
     modern = target.startswith("firstworks-neoforge-26.")
     resources = out / "resources"
@@ -524,7 +575,8 @@ final class Materials {{
         tag, variants = {
             "dough_from_water_bucket": ("c:flours/wheat", ("firstworks:flour",)),
             "dough_from_clay_water": ("c:flours/wheat", ("firstworks:flour",)),
-            "copper_knife": ("firstworks:strong_bindings", ("firstworks:rope", "firstworks:hafting_compound")),
+            **{tool: ("firstworks:strong_bindings", ("firstworks:rope", "firstworks:hafting_compound"))
+               for tool in ("copper_knife", "stone_hammer", "bellows")},
             "basket": ("c:strings", ("minecraft:string", "firstworks:twine")),
             "rope": ("c:strings", ("minecraft:string", "firstworks:twine")),
             **{tool: ("firstworks:primitive_bindings", ("firstworks:rope", "firstworks:crude_cordage"))
