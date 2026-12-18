@@ -56,13 +56,100 @@ def tool_tags(resources, target, modern):
                  {"values": ["minecraft:" + item]})
 
 
-def woods_for(target):
+def native_woods(target):
     woods = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak"]
     if not target.endswith("1.12.2"):
         woods.extend(["crimson", "warped"])
         if not target.endswith("1.16.5"):
             woods.extend(["bamboo", "cherry", "mangrove"])
     return woods
+
+
+def woods_for(target):
+    return native_woods("1.21.1")
+
+
+# Finishes for wood families absent from legacy vanilla. Never map these to invalid log metadata.
+FINISHES = {
+    "crimson": ("purple", 5, (125, 53, 83)), "warped": ("cyan", 6, (42, 125, 117)),
+    "bamboo": ("yellow", 11, (199, 174, 88)), "cherry": ("pink", 9, (226, 163, 153)),
+    "mangrove": ("red", 1, (144, 65, 55)),
+}
+
+
+def board_ids(target):
+    return [f"{wood}_{part}" for wood in woods_for(target) if wood not in native_woods(target)
+            for part in ("boards", "slats")]
+
+
+def wood_texture(path, wood, kind):
+    """Draw original 16 px boards, grain and end rings without a new build dependency."""
+    import struct
+    import zlib
+    base = FINISHES[wood][2]
+    pixels = bytearray()
+    for y in range(16):
+        pixels.append(0)
+        for x in range(16):
+            grain = (x * 23 + y * 13 + x * y * 7) % 15 - 7
+            if kind == "boards":
+                shift = [-19, 11, 1, -7][y % 4] + (y // 4 % 2) * 4
+                if (x + y // 4 * 7) % 16 == 0:
+                    shift -= 22
+            elif kind == "edge":
+                shift = [-19, -39, -12, -22][x % 4] - (y + x * 3) % 8
+            else:
+                ring = max(abs(x - 7.5), abs(y - 7.5))
+                shift = -36 if ring > 6 else 5 - int(ring) % 3 * 8
+            pixels.extend(max(0, min(255, c + grain + shift)) for c in base)
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(bytes.fromhex("89504e470d0a1a0a") +
+                     chunk(b"IHDR", struct.pack(">IIBBBBB", 16, 16, 8, 2, 0, 0, 0)) +
+                     chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b""))
+
+
+def wood_key(wood, legacy):
+    if legacy:
+        return {key: {"type": "forge:ore_dict", "ore": "firstworks" + wood.title() + part}
+                for key, part in (("P", "Planks"), ("S", "Slabs"))}
+    return {key: {"tag": f"firstworks:wood/{wood}_{part}"} for key, part in (("P", "planks"), ("S", "slabs"))}
+
+
+def generate_boards(target, assets, recipes, names):
+    legacy = target.endswith("1.12.2")
+    for wood in woods_for(target):
+        if wood in native_woods(target):
+            continue
+        color, meta, _ = FINISHES[wood]
+        for texture in ("boards", "edge", "end"):
+            wood_texture(assets / f"textures/block/{wood}_{texture}.png", wood, texture)
+        for part in ("boards", "slats"):
+            name = f"{wood}_{part}"
+            names["item.firstworks." + name] = f"{wood.title()} Finish {part.title()}"
+            emit(assets / f"models/item/{name}.json", {
+                "parent": "minecraft:block/cube_all" if part == "boards" else "minecraft:block/half_slab" if legacy else "minecraft:block/slab",
+                "textures": {key: f"firstworks:block/{wood}_boards" for key in
+                             (("all",) if part == "boards" else ("bottom", "top", "side"))}})
+        plank = {"type": "forge:ore_dict", "ore": "plankWood"} if legacy else {"tag": "minecraft:planks"}
+        dye = {"item": "minecraft:dye", "data": meta} if legacy else {"item": "minecraft:" + color + "_dye"}
+        emit(recipes / f"{wood}_boards.json", {"type": "minecraft:crafting_shaped",
+             "pattern": [" P ", "PDP", " P "], "key": {"P": plank, "D": dye},
+             "result": {"item": f"firstworks:{wood}_boards", "count": 4}})
+        emit(recipes / f"{wood}_slats.json", {"type": "minecraft:crafting_shaped",
+             "pattern": ["PPP"], "key": {"P": {"item": f"firstworks:{wood}_boards"}},
+             "result": {"item": f"firstworks:{wood}_slats", "count": 6}})
+        if not legacy:
+            for key, part, material in (("P", "planks", "boards"), ("S", "slab", "slats")):
+                tag = wood_key(wood, False)[key]["tag"].split(":")[1]
+                values = [f"firstworks:{wood}_{material}"]
+                if wood == "cherry":
+                    for prefix in ("futurecherry:cherry", "biomesoplenty:cherry", "cherryblossomgrotto:cherry_blossom"):
+                        values.append({"id": f"{prefix}_{part}", "required": False})
+                emit(recipes.parent / "tags/items" / (tag + ".json"), {"replace": False, "values": values})
 
 
 def generate_barrels(target, out, names, lang, recipes):
@@ -81,7 +168,11 @@ def generate_barrels(target, out, names, lang, recipes):
         for file in (f"blockstates/{name}.json", f"models/item/{name}.json",
                      f"models/block/{name}_open.json", f"models/block/{name}_sealed.json"):
             obj = read(ASSETS / file)
-            if legacy and "textures" in obj:
+            if wood not in native_woods(target) and "textures" in obj:
+                for key, suffix in (("wood", "boards"), ("log", "edge"), ("log_top", "end")):
+                    if key in obj["textures"]:
+                        obj["textures"][key] = f"firstworks:block/{wood}_{suffix}"
+            elif legacy and "textures" in obj:
                 obj["textures"]["wood"] = "minecraft:blocks/planks_" + wood
                 if "log" in obj["textures"]:
                     obj["textures"]["log"] = "minecraft:blocks/log_" + wood
@@ -92,7 +183,9 @@ def generate_barrels(target, out, names, lang, recipes):
                 "model": {"type": "minecraft:model", "model": f"firstworks:item/{name}"}
             })
         source = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
-        if legacy:
+        if wood not in native_woods(target):
+            source["key"] = wood_key(wood, legacy)
+        elif legacy:
             source["key"] = {"S": {"item": "minecraft:wooden_slab", "data": index},
                              "P": {"item": "minecraft:planks", "data": index}}
         if modern:
@@ -228,7 +321,9 @@ def generate_looms(target, out, names, lang, recipes):
         blocks.append(name)
         names[("tile." if legacy else "block.") + "firstworks." + name] = lang["block.firstworks." + name]
         model = read(ASSETS / f"models/block/{name}.json")
-        if legacy:
+        if wood not in native_woods(target):
+            model["textures"] = {"wood": f"firstworks:block/{wood}_boards", "log": f"firstworks:block/{wood}_edge"}
+        elif legacy:
             model["textures"] = {"wood": "minecraft:blocks/planks_" + wood, "log": "minecraft:blocks/log_" + wood}
         model["textures"]["thread"] = "minecraft:blocks/wool_colored_white" if legacy else "minecraft:block/white_wool"
         variants = {}
@@ -250,7 +345,9 @@ def generate_looms(target, out, names, lang, recipes):
             emit(out / "resources/data/firstworks" / ("loot_table" if modern else "loot_tables")
                  / f"blocks/{name}.json", loot)
         craft = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
-        if legacy:
+        if wood not in native_woods(target):
+            craft["key"] = wood_key(wood, legacy)
+        elif legacy:
             craft["key"] = {"S": {"item": "minecraft:wooden_slab", "data": index},
                             "P": {"item": "minecraft:planks", "data": index}}
         if modern:
@@ -725,11 +822,11 @@ def generate(target, out):
         raise ValueError("Update the hand spindle adapter for this spinning recipe")
     tool_ids = ", ".join(map(json.dumps, (*TOOLS, *BUCKETS)))
     extra = () if native_copper(target) else ("raw_copper", "copper_ingot")
-    ids = ",\n        ".join(map(json.dumps, (*MATERIALS, *CERAMICS, *extra)))
+    ids = ",\n        ".join(map(json.dumps, (*MATERIALS, *CERAMICS, *extra, *board_ids(target))))
     write(out / "java/com/nstut/firstworks/Materials.java", f"""package com.nstut.firstworks;
 
 final class Materials {{
-    static final String[] WOODS = {{{", ".join(map(json.dumps, woods_for(target)))}}};
+    static final String[] WOODS = {{{", ".join(map(json.dumps, native_woods(target)))}}};
     static final int SPIN_TICKS = {spin["duration"]};
     static final int FIBRE_COUNT = {spin["input_count"]};
     static final int TWINE_COUNT = {spin["result"]["count"]};
@@ -811,7 +908,7 @@ final class Materials {{
         emit(recipes / "_factories.json", {"recipes": {
             spec["type"].split(":")[1]: "com.nstut.firstworks.WorkshopRecipe$Factory"
             for spec in special.values()}})
-        for index, wood in enumerate(woods_for(target)):
+        for index, wood in enumerate(native_woods(target)):
             block = f"stripped_{wood}_log"
             names[f"tile.firstworks.{block}"] = "Stripped " + wood.replace("_", " ").title() + " Log"
             emit(assets / f"blockstates/{block}.json", {"variants": {
@@ -828,6 +925,7 @@ final class Materials {{
         generate_copper(assets, resources, names, legacy)
     generate_animals(target, out, resources, legacy, modern)
     generate_mounds(target, assets, resources, names, lang, legacy, modern)
+    generate_boards(target, assets, recipes, names)
     generate_barrels(target, out, names, lang, recipes)
     if legacy:
         generate_campfire(out, assets, recipes, names)

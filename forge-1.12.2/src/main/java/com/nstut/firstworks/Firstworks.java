@@ -37,6 +37,7 @@ public final class Firstworks {
 
     @Mod.EventHandler
     public void init(net.minecraftforge.fml.common.event.FMLInitializationEvent event) {
+        WoodCompatibility.registerBackports();
         PrimitiveTools.COPPER.setRepairItem(new net.minecraft.item.ItemStack(COPPER_INGOT));
         net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new CopperOre.Generator(), 0);
         net.minecraftforge.oredict.OreDictionary.registerOre("ingotCopper", COPPER_INGOT);
@@ -108,6 +109,7 @@ public final class Firstworks {
             }
             event.getRegistry().register(item.setTranslationKey("firstworks." + id)
                     .setRegistryName("firstworks", id));
+            WoodCompatibility.registerMaterial(id, item);
         }
         PrimitiveTools.register((id, item) -> registerTool(event, id, item), "bone", PrimitiveTools.BONE);
         PrimitiveTools.register((id, item) -> registerTool(event, id, item), "flint", PrimitiveTools.FLINT);

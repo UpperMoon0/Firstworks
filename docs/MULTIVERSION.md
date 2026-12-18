@@ -103,7 +103,7 @@ Hand spinning is a separate item interaction. The generator reads [spin_twine.js
 
 ### Barrels and hides
 
-Craft the barrel with four matching planks in the middle of each edge, matching slabs in the corners and the middle empty. Six overworld woods are available on Forge 1.12.2. Forge 1.16.5 adds crimson and warped. The three newer ports also support bamboo, cherry and mangrove.
+Craft the barrel with four matching planks in the middle of each edge, matching slabs in the corners and the middle empty. All targets have eleven finishes. Use matching native wood where available.
 
 Use water buckets or rain to fill the open barrel up to 4,000 mB. Insert one ingredient per use. Use an empty hand to seal, then use again to open. Opening resets progress. Collect finished items with an empty hand or sneak with an empty hand to retrieve leftover input. Empty buckets drain 1,000 mB. The barrel processes as many batches as fit at once. Uncollected output blocks the next batch.
 
@@ -180,3 +180,17 @@ was inspected per version. No vanilla source is bundled.
 Barrels share 4,000 mB between both tanks. The top exposes input, the bottom exposes output and side faces expose both. Seal the lid to lock item and fluid transfers. On querns, supply ingredients from above and collect products below. Thermal machines expose input, catalyst, fuel and output in that order. See the [test record](validation/PR50.md) for the bucket mod fixtures.
 
 On Forge 1.12.2 surround a furnace with four logs, one on each edge, to craft a smoker. Dough cooks in 100 ticks. Use the four-slot campfire for open-fire cooking. Pack authors can override individual workshop recipes at startup under `config/firstworks/processing/`.
+
+### Legacy wood finishes
+
+Place four planks around a dye in a cross for four Firstworks boards. Cut three matching boards in a row for six slats. Use boards in the plank positions and slats in the slab positions of barrels and looms.
+
+| Finish | Dye | Versions with board recipes |
+| --- | --- | --- |
+| Cherry | Pink | 1.12.2 and 1.16.5 |
+| Mangrove | Red | 1.12.2 and 1.16.5 |
+| Bamboo | Yellow | 1.12.2 and 1.16.5 |
+| Crimson | Purple | 1.12.2 |
+| Warped | Cyan | 1.12.2 |
+
+Pack makers can add compatible planks and slabs to the Forge 1.16.5 item tags `firstworks:wood/cherry_planks` and `firstworks:wood/cherry_slabs`, substituting the relevant wood family. The corresponding 1.12.2 Ore Dictionary names are `firstworksCherryPlanks` and `firstworksCherrySlabs`. The legacy adapter recognizes exact registry paths such as `cherry_planks` and `cherry_slab` plus the Biomes O’ Plenty metadata variants.
