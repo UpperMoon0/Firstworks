@@ -9,6 +9,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.*;
@@ -38,5 +40,15 @@ public class LegacyHarvestTest {
             assertEquals(expected, Firstworks.fibreCount(lower, world, BlockPos.ORIGIN));
             assertEquals(expected, Firstworks.fibreCount(upper, world, BlockPos.ORIGIN.up()));
         }
+    }
+
+    @Test public void ochreUsesOnlyCorrectMetadata() {
+        assertTrue(Ochre.source(Blocks.CLAY.getDefaultState()));
+        assertTrue(Ochre.source(Blocks.HARDENED_CLAY.getDefaultState()));
+        assertTrue(Ochre.source(Blocks.DIRT.getStateFromMeta(1)));
+        assertTrue(Ochre.source(Blocks.SAND.getStateFromMeta(1)));
+        assertFalse(Ochre.source(Blocks.DIRT.getDefaultState()));
+        assertFalse(Ochre.source(Blocks.SAND.getDefaultState()));
+        assertFalse(Ochre.source(Blocks.DIRT.getStateFromMeta(2)));
     }
 }

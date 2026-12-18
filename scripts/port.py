@@ -181,13 +181,19 @@ def generate_simple_blocks(target, out, names, lang):
     path = "textures/block/resin_scar_overlay.png"
     shutil.copyfile(ASSETS / path, assets / path)
     if not legacy:
+        if not modern:
+            emit(out / "resources/data/forge/loot_modifiers/global_loot_modifiers.json",
+                 {"replace": False, "entries": ["firstworks:ochre"]})
+            emit(out / "resources/data/firstworks/loot_modifiers/ochre.json", {"type": "firstworks:ochre", "conditions": []})
+        path = "data/firstworks/tags/block/ochre_sources.json"
+        emit(out / "resources" / (path if modern else path.replace("/block/", "/blocks/")), read(RESOURCES / path))
         path = "data/firstworks/tags/block/resin_trees.json"
         emit(out / "resources" / (path if modern else path.replace("/block/", "/blocks/")), read(RESOURCES / path))
     texture = "textures/block/plaster_block.png"
     (assets / texture).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ASSETS / texture, assets / texture)
     if not legacy and not target.endswith("1.16.5"):
-        available = set(STATIONS) | {"plaster_block", "basket", "standing_torch"}
+        available = set(STATIONS) | set(THERMAL) | {"plaster_block", "basket", "standing_torch"}
         for wood in woods_for(target):
             for base in ("barrel", "loom"):
                 available.add(base if wood == "oak" else wood + "_" + base)

@@ -62,6 +62,7 @@ public final class Firstworks {
         Tannin.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         BasketBlock.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         FleeceDrops.register();
+        Ochre.register(FMLJavaModLoadingContext.get().getModEventBus());
         BarkHarvest.register();
         WorkshopRecipe.register(FMLJavaModLoadingContext.get().getModEventBus());
         items.register(FMLJavaModLoadingContext.get().getModEventBus());

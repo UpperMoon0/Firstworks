@@ -11,6 +11,7 @@ def generatePort = tasks.register('generatePort', Exec) {
     inputs.dir '../src/main/resources/assets/firstworks'
     inputs.dir '../src/main/resources/data/firstworks/recipe'
     inputs.dir '../src/main/resources/data/firstworks/tags/item'
+    inputs.dir '../src/main/resources/data/firstworks/tags/block'
     inputs.dir '../src/main/resources/data/minecraft/tags/item'
     inputs.dir '../src/main/resources/data/firstworks/loot_table/blocks'
     outputs.dir generated

@@ -28,6 +28,7 @@ public final class BarrelGameTests {
         event.register(Registries.TEST_FUNCTION, registry -> {
             registry.register(id("heating"), BarrelGameTests::heating);
             registry.register(id("casting"), BarrelGameTests::casting);
+            registry.register(id("ochre"), BarrelGameTests::ochre);
             registry.register(id("resin"), BarrelGameTests::resin);
             registry.register(id("tannin"), BarrelGameTests::tannin);
             registry.register(id("scrape"), BarrelGameTests::scrape);
@@ -45,7 +46,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"ochre", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -479,5 +480,25 @@ public final class BarrelGameTests {
                     "cold casting");
             helper.succeed();
         });
+    }
+
+    private static void ochre(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack knife = new ItemStack(BuiltInRegistries.ITEM.getValue(id("copper_knife")));
+        var clay = net.minecraft.world.level.block.Blocks.CLAY;
+        player.setItemInHand(InteractionHand.MAIN_HAND, knife);
+        var ochre = BuiltInRegistries.ITEM.getValue(id("raw_ochre"));
+        clay.playerDestroy(helper.getLevel(), player, helper.absolutePos(pos), clay.defaultBlockState(), null, knife.copy());
+        helper.assertItemEntityCountIs(ochre, pos, 2, 1);
+        helper.assertItemEntityNotPresent(Items.CLAY_BALL, pos, 2);
+        helper.assertTrue(knife.getDamageValue() == 1, "missing knife wear");
+        knife.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+        clay.playerDestroy(helper.getLevel(), player, helper.absolutePos(pos), clay.defaultBlockState(), null, knife.copy());
+        helper.assertItemEntityCountIs(ochre, pos, 2, 1);
+        helper.assertItemEntityCountIs(Items.CLAY, pos, 2, 1);
+        helper.assertTrue(knife.getDamageValue() == 1, "silk touch knife wear");
+        helper.succeed();
     }
 }

@@ -55,6 +55,7 @@ public final class Firstworks {
         Tannin.register(bus, items);
         BasketBlock.register(bus, items);
         FleeceDrops.register();
+        Ochre.register();
         BarkHarvest.register();
         WorkshopRecipe.register(bus);
         items.register(bus);

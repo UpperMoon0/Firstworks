@@ -459,4 +459,24 @@ public final class BarrelGameTests {
             helper.succeed();
         });
     }
+
+    @GameTest(template = "empty")
+    public static void ochre(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var player = helper.makeMockSurvivalPlayer();
+        ItemStack knife = new ItemStack(BuiltInRegistries.ITEM.get(id("copper_knife")));
+        var clay = net.minecraft.world.level.block.Blocks.CLAY;
+        player.setItemInHand(InteractionHand.MAIN_HAND, knife);
+        var ochre = BuiltInRegistries.ITEM.get(id("raw_ochre"));
+        clay.playerDestroy(helper.getLevel(), player, helper.absolutePos(pos), clay.defaultBlockState(), null, knife.copy());
+        helper.assertItemEntityCountIs(ochre, pos, 2, 1);
+        helper.assertItemEntityNotPresent(Items.CLAY_BALL, pos, 2);
+        helper.assertTrue(knife.getDamageValue() == 1, "missing knife wear");
+        knife.enchant(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH, 1);
+        clay.playerDestroy(helper.getLevel(), player, helper.absolutePos(pos), clay.defaultBlockState(), null, knife.copy());
+        helper.assertItemEntityCountIs(ochre, pos, 2, 1);
+        helper.assertItemEntityCountIs(Items.CLAY, pos, 2, 1);
+        helper.assertTrue(knife.getDamageValue() == 1, "silk touch knife wear");
+        helper.succeed();
+    }
 }
