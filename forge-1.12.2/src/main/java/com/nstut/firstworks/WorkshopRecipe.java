@@ -14,6 +14,13 @@ import net.minecraftforge.registries.IForgeRegistryEntry;
 @Mod.EventBusSubscriber(modid = "firstworks")
 public final class WorkshopRecipe extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
     @SubscribeEvent public static void register(RegistryEvent.Register<IRecipe> event) {
+        net.minecraftforge.registries.IForgeRegistryModifiable<IRecipe> registry =
+                (net.minecraftforge.registries.IForgeRegistryModifiable<IRecipe>) event.getRegistry();
+        for (String name : Progression.REPLACE.keySet()) {
+            if (registry.containsKey(new net.minecraft.util.ResourceLocation("firstworks", "progression/" + name)))
+                registry.remove(new net.minecraft.util.ResourceLocation("minecraft", name));
+        }
+        for (String name : Progression.REMOVE) registry.remove(new net.minecraft.util.ResourceLocation("minecraft", name));
         for (WorkshopCraft kind : WorkshopCraft.values()) {
             event.getRegistry().register(new WorkshopRecipe(kind).setRegistryName("firstworks", kind.recipeId()));
         }

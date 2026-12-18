@@ -67,7 +67,7 @@ def check_jar(path, target, release, version):
                     "WorkshopRecipe", "WorkshopItems", "WorkshopCraft", "FleeceDrops", "WorkshopColors",
                     "BasketBlock", "BasketEntity", "Tannin", "BarkHarvest",
                     "ResinScar", "StandingTorch", "ResinSupport", "HeatStation", "HeatStationEntity", "HeatInventory",
-                    "MoundData", "CharcoalMounds", "CharcoalPile", "Ochre"):
+                    "MoundData", "CharcoalMounds", "CharcoalPile", "Ochre", "AnimalDrops", "Progression"):
             jar.getinfo(f"com/nstut/firstworks/{cls}.class")
         piles = json.loads(jar.read(f"{assets}/blockstates/charcoal_pile.json"))["variants"]
         for amount in range(1, 5):
@@ -98,7 +98,9 @@ def check_jar(path, target, release, version):
         for name in EXTRA_CRAFTS:
             json.loads(jar.read(f"{directory}/{name}.json"))
         if old:
-            jar.getinfo("com/nstut/firstworks/FurnaceRecipes.class")
+            for cls in ("FurnaceRecipes", "Campfire", "CampfireEntity", "CampfireData"):
+                jar.getinfo(f"com/nstut/firstworks/{cls}.class")
+            jar.getinfo(f"{directory}/progression/furnace.json")
         else:
             jar.getinfo(f"{directory}/fire_clay_bucket.json")
             jar.getinfo(f"{directory}/fire_clay_bucket_from_smelting.json")

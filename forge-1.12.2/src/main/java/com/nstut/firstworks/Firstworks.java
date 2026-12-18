@@ -36,6 +36,9 @@ public final class Firstworks {
         net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new CopperOre.Generator(), 0);
         net.minecraftforge.oredict.OreDictionary.registerOre("ingotCopper", COPPER_INGOT);
         net.minecraftforge.oredict.OreDictionary.registerOre("oreCopper", COPPER_ORE);
+        net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList().entrySet().removeIf(entry ->
+                entry.getKey().getItem() == net.minecraft.init.Items.CLAY_BALL
+                        && entry.getValue().getItem() == net.minecraft.init.Items.BRICK);
         FurnaceRecipes.register();
     }
 
@@ -52,6 +55,7 @@ public final class Firstworks {
 
     static final ResinScar SCAR = new ResinScar();
     private static final Item COPPER = PrimitiveTools.knife(PrimitiveTools.COPPER, -1.8F);
+    static final Campfire CAMPFIRE = new Campfire();
     static final CharcoalPile PILE = new CharcoalPile();
     private static final StandingTorch TORCH = new StandingTorch();
     private static final Block PLASTER = new Block(Material.ROCK).setHardness(.75F).setResistance(1.25F)
@@ -65,6 +69,8 @@ public final class Firstworks {
         event.getRegistry().register(SCAR);
         event.getRegistry().register(TORCH);
         event.getRegistry().register(PILE);
+        event.getRegistry().register(CAMPFIRE);
+        net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(CampfireEntity.class, CAMPFIRE.getRegistryName());
     }
 
     @SubscribeEvent
@@ -72,6 +78,7 @@ public final class Firstworks {
         event.getRegistry().register(new ItemBlock(COPPER_ORE).setRegistryName(COPPER_ORE.getRegistryName()));
         registerTool(event, "copper_knife", COPPER);
         registerTool(event, "resin_tap", ResinScar.TAP);
+        event.getRegistry().register(new ItemBlock(CAMPFIRE).setRegistryName(CAMPFIRE.getRegistryName()));
         event.getRegistry().register(new ItemBlock(PILE).setRegistryName(PILE.getRegistryName()));
         event.getRegistry().register(new ItemBlock(TORCH).setRegistryName(TORCH.getRegistryName()));
         event.getRegistry().register(new ItemBlock(PLASTER).setRegistryName(PLASTER.getRegistryName()));
@@ -146,7 +153,7 @@ public final class Firstworks {
             registerModels(HeatStation.NAMES);
             for (String wood : Materials.WOODS) registerModels(new String[]{"stripped_" + wood + "_log"});
             registerModels(new String[]{"basket"});
-            registerModels(new String[]{"plaster_block", "standing_torch", "charcoal_pile", "copper_ore", "copper_knife"});
+            registerModels(new String[]{"plaster_block", "standing_torch", "campfire", "charcoal_pile", "copper_ore", "copper_knife"});
             registerModels(Materials.MODEL_IDS);
         }
 

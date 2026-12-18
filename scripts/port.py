@@ -362,6 +362,61 @@ final class ManualData {{
 """)
 
 
+def generate_campfire(out, assets, recipes, names):
+    names["tile.firstworks.campfire"] = "Campfire"
+    emit(recipes / "campfire.json", {"type": "minecraft:crafting_shaped", "pattern": [" S ", "SCS", "LLL"],
+         "key": {"S": {"item": "minecraft:stick"}, "C": {"item": "minecraft:coal", "data": 32767},
+                 "L": [{"item": "minecraft:" + log, "data": 32767} for log in ("log", "log2")]},
+         "result": {"item": "firstworks:campfire"}})
+    emit(assets / "blockstates/campfire.json", {"variants": {"lit=true": {"model": "firstworks:campfire"},
+         "lit=false": {"model": "firstworks:campfire_off"}}})
+    emit(assets / "models/item/campfire.json", {"parent": "firstworks:block/campfire"})
+    def box(start, end, texture):
+        return {"from": start, "to": end, "faces": {
+            f: {"texture": "#" + texture} for f in ("down", "up", "north", "south", "east", "west")}}
+    for lit in (True, False):
+        model = {"textures": {"particle": "minecraft:blocks/log_oak", "log": "minecraft:blocks/log_oak",
+                              "coal": "minecraft:blocks/" + ("magma" if lit else "coal_block")},
+                 "elements": [box([2, 0, 2], [14, 4, 14], "coal"),
+                              *(box([i, 0, 0], [i + 3, 4, 16], "log") for i in (1, 12)),
+                              *(box([0, 4, i], [16, 7, i + 3], "log") for i in (1, 12))]}
+        emit(assets / ("models/block/campfire.json" if lit else "models/block/campfire_off.json"), model)
+    cooking = {"minecraft:" + name: ("minecraft:cooked_" + name, 600)
+               for name in ("beef", "chicken", "mutton", "porkchop", "rabbit", "fish")}
+    cooking["minecraft:potato"] = ("minecraft:baked_potato", 600)
+    for path in sorted((RESOURCES / "data/firstworks/recipe").glob("*.json")):
+        spec = read(path)
+        if spec["type"] != "minecraft:campfire_cooking":
+            continue
+        ingredient = spec["ingredient"]
+        if ingredient.get("tag", "").startswith("firstworks:lime_sources/"):
+            continue
+        item = "firstworks:dough" if ingredient.get("tag") == "c:doughs/wheat" else ingredient["item"]
+        if spec["result"].get("count", 1) != 1:
+            raise ValueError("Check legacy campfire yield")
+        cooking[item] = (spec["result"]["id"], spec["cookingtime"])
+    durations = "\n".join(f'            case "{item}": return {ticks};' for item, (_, ticks) in cooking.items())
+    results = "\n".join(f'            case "{item}": return "{output}";' for item, (output, _) in cooking.items())
+    write(out / "java/com/nstut/firstworks/CampfireData.java", f"""package com.nstut.firstworks;
+
+final class CampfireData {{
+    static int duration(String item) {{
+        switch (item) {{
+{durations}
+            default: return 0;
+        }}
+    }}
+
+    static String result(String item) {{
+        switch (item) {{
+{results}
+            default: return null;
+        }}
+    }}
+}}
+""")
+
+
 def generate_cooking(target, out, recipes):
     legacy = target.endswith("1.12.2")
     modern = "neoforge-26." in target
@@ -425,19 +480,42 @@ final class FurnaceRecipes {{
 
 
 def generate_progression(target, out, resources, modern):
-    """Default ToolBindingRecipes routes for versions with data-driven recipes."""
+    """Default ToolBindingRecipes routes and legacy registry replacements."""
+    legacy = target.endswith("1.12.2")
     replacements = {}
     tags = "tags/item" if modern else "tags/items"
-    for binding in ("primitive_bindings", "strong_bindings"):
-        name = binding + ".json"
-        emit(resources / "data/firstworks" / tags / name, read(RESOURCES / "data/firstworks/tags/item" / name))
-    for kind, item in (("doughs", "dough"), ("flours", "flour")):
-        emit(resources / "data/c" / tags / kind / "wheat.json", {"values": ["firstworks:" + item]})
+    if not legacy:
+        for binding in ("primitive_bindings", "strong_bindings"):
+            name = binding + ".json"
+            emit(resources / "data/firstworks" / tags / name, read(RESOURCES / "data/firstworks/tags/item" / name))
+        for kind, item in (("doughs", "dough"), ("flours", "flour")):
+            emit(resources / "data/c" / tags / kind / "wheat.json", {"values": ["firstworks:" + item]})
+
+    def old_key(item):
+        if item == "#minecraft:planks":
+            return {"item": "minecraft:planks", "data": 32767}
+        if item in ("#minecraft:stone_tool_materials", "#minecraft:stone_crafting_materials"):
+            return {"item": "minecraft:cobblestone"}
+        if item.startswith("#firstworks:"):
+            path = RESOURCES / "data/firstworks/tags/item" / (item.split(":")[1] + ".json")
+            return [{"item": value} for value in read(path)["values"]]
+        if item == "minecraft:cocoa_beans":
+            return {"item": "minecraft:dye", "data": 3}
+        if item == "#c:flours/wheat":
+            return {"item": "firstworks:flour"}
+        if item == "#c:doughs/wheat":
+            return {"item": "firstworks:dough"}
+        if item.startswith("#"):
+            raise ValueError(item)
+        return {"item": item}
 
     def shaped(name, rows, ingredients, result=None, count=1):
         keys = {}
         for symbol, item in ingredients.items():
-            keys[symbol] = item if modern else ({"tag": item[1:]} if item.startswith("#") else {"item": item})
+            if legacy:
+                keys[symbol] = old_key(item)
+            else:
+                keys[symbol] = item if modern else ({"tag": item[1:]} if item.startswith("#") else {"item": item})
         output = {"id" if modern else "item": result or "minecraft:" + name, "count": count}
         replacements[name] = {"type": "minecraft:crafting_shaped", "pattern": rows, "key": keys, "result": output}
 
@@ -456,12 +534,15 @@ def generate_progression(target, out, resources, modern):
     shaped("cookie", ["#X#"], {"#": "#c:doughs/wheat", "X": "minecraft:cocoa_beans"}, count=8)
     shaped("cake", ["AAA", "BCB", "###"], {"A": "minecraft:milk_bucket", "B": "minecraft:sugar",
                                           "C": "minecraft:egg", "#": "#c:flours/wheat"})
-    remove = ["brick", "bricks", "white_wool_from_string"]
+    remove = ["brick_block", "string_to_wool"] if legacy else ["brick", "bricks", "white_wool_from_string"]
     colors = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black"
     remove.extend(color + "_bed" for color in colors.split())
     if native_copper(target):
         remove.extend(f"copper_ingot_from_{method}_{ore}" for method in ("blasting", "smelting")
                       for ore in ("raw_copper", "copper_ore", "deepslate_copper_ore"))
+    if legacy:
+        for name, spec in replacements.items():
+            emit(resources / f"assets/firstworks/recipes/progression/{name}.json", spec)
     routes = "\n".join(f'        REPLACE.put("{name}", {json.dumps(json.dumps(recipe))});'
                        for name, recipe in replacements.items())
     disabled = ", ".join(map(json.dumps, remove))
@@ -610,7 +691,7 @@ def generate(target, out):
     names = {}
     if not legacy:
         tool_tags(resources, target, modern)
-        generate_progression(target, out, resources, modern)
+    generate_progression(target, out, resources, modern)
     spin = read(RESOURCES / "data/firstworks/recipe/spin_twine.json")
     if spin["ingredient"] != {"item": "firstworks:retted_fibre"} or spin["result"]["id"] != "firstworks:twine":
         raise ValueError("Update the hand spindle adapter for this spinning recipe")
@@ -716,6 +797,8 @@ final class Materials {{
     generate_animals(target, out, resources, legacy, modern)
     generate_mounds(target, assets, resources, names, lang, legacy, modern)
     generate_barrels(target, out, names, lang, recipes)
+    if legacy:
+        generate_campfire(out, assets, recipes, names)
     generate_cooking(target, out, recipes)
     generate_stations(target, out, names, lang)
     generate_looms(target, out, names, lang, recipes)

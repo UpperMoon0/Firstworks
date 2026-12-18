@@ -14,6 +14,7 @@ public class LegacyManualTest {
     @BeforeClass public static void bootstrap() {
         Bootstrap.register();
         GameRegistry.registerTileEntity(HeatStationEntity.class, new ResourceLocation("firstworks", "thermal_station"));
+        GameRegistry.registerTileEntity(CampfireEntity.class, new ResourceLocation("firstworks", "campfire"));
         GameRegistry.registerTileEntity(BasketEntity.class, new ResourceLocation("firstworks", "basket"));
         GameRegistry.registerTileEntity(WeavingLoomEntity.class, new ResourceLocation("firstworks", "loom"));
         GameRegistry.registerTileEntity(ManualStationEntity.class, new ResourceLocation("firstworks", "manual_station"));
@@ -51,6 +52,26 @@ public class LegacyManualTest {
         java.util.Set<Integer> values = new java.util.TreeSet<>();
         for (int n = 0; n < 100; n++) values.add(ore.quantityDropped(rng));
         assertEquals(java.util.Arrays.asList(2, 3, 4, 5), new java.util.ArrayList<>(values));
+    }
+
+    @Test public void campfireRetainsFourSlotsAndCoolsWhileExtinguished() {
+        CampfireEntity fire = new CampfireEntity();
+        ItemStack held = new ItemStack(Items.POTATO, 5);
+        for (int i = 0; i < 4; i++) assertTrue(fire.insert(held, false));
+        assertFalse(fire.insert(held, false));
+        assertEquals(1, held.getCount());
+        for (int i = 0; i < 599; i++) assertTrue(fire.advance(3, true).isEmpty());
+        fire.advance(3, false);
+        CampfireEntity restored = new CampfireEntity();
+        restored.readFromNBT(fire.writeToNBT(new NBTTagCompound()));
+        assertEquals(597, restored.progress[3]);
+        assertTrue(restored.advance(3, true).isEmpty());
+        assertTrue(restored.advance(3, true).isEmpty());
+        assertSame(Items.BAKED_POTATO, restored.advance(3, true).getItem());
+        assertTrue(restored.advance(3, true).isEmpty());
+        assertSame(Items.POTATO, restored.slots.get(0).getItem());
+        assertEquals(400, CampfireData.duration("firstworks:unfired_clay_brick"));
+        assertEquals("minecraft:brick", CampfireData.result("firstworks:unfired_clay_brick"));
     }
 
     @Test public void mortarRestoresProgressAndUsesLegacyMetadata() {

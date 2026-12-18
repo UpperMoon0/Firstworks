@@ -81,6 +81,27 @@ class PortTest(unittest.TestCase):
                 self.assertEqual(raw["name"], "firstworks:raw_copper")
                 self.assertEqual(raw["functions"][0]["count"], {"type": "minecraft:uniform", "min": 2, "max": 5})
 
+    def test_progression(self):
+        for target, root in self.targets.items():
+            package = root.parent / "java/com/nstut/firstworks"
+            routes = (package / "Progression.java").read_text()
+            self.assertEqual(routes.count('REPLACE.put("'), 30)
+            self.assertIn('"black_bed"', routes)
+            self.assertIn('"white_bed"', routes)
+            self.assertEqual("copper_ingot_from_smelting_raw_copper" in routes, port.native_copper(target))
+            if target == "forge-1.12.2":
+                folder = root / "assets/firstworks/recipes/progression"
+                self.assertIn('"string_to_wool"', routes)
+                self.assertEqual(len(list(folder.glob("*.json"))), 30)
+                self.assertEqual(port.read(folder / "furnace.json")["key"]["F"], {"item": "firstworks:copper_fasteners"})
+                self.assertEqual(port.read(folder / "cookie.json")["key"]["X"], {"item": "minecraft:dye", "data": 3})
+                self.assertEqual(port.read(folder / "stone_pickaxe.json")["key"]["B"],
+                                 [{"item": "firstworks:crude_cordage"}, {"item": "firstworks:rope"}])
+            else:
+                self.assertIn("white_wool_from_string", routes)
+                self.assertIn("firstworks:primitive_bindings", routes)
+                self.assertIn("firstworks:strong_bindings", routes)
+
     def test_recipes(self):
         for target, root in self.targets.items():
             modern = target.startswith("neoforge-26.")
@@ -91,7 +112,7 @@ class PortTest(unittest.TestCase):
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
             cooking = 0 if target == "forge-1.12.2" else 25 if target == "forge-1.16.5" else 27
-            self.assertEqual(len(recipes), (66 if target == "forge-1.12.2" else 65) + 2 * len(metal) + 2 * len(port.woods_for(target)) + cooking, target)
+            self.assertEqual(len(recipes), (67 if target == "forge-1.12.2" else 65) + 2 * len(metal) + 2 * len(port.woods_for(target)) + cooking, target)
             for name in (*tools, *metal, "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
