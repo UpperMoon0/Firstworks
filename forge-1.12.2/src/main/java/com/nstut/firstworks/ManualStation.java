@@ -70,7 +70,7 @@ public final class ManualStation extends BlockContainer {
         if (!world.isRemote) {
             ManualStationEntity station = (ManualStationEntity) world.getTileEntity(pos);
             station.interact(player, player.getHeldItem(hand), name(),
-                    ManualInventory.action(face == EnumFacing.UP, hitX, hitZ), world.getTotalWorldTime());
+                    ManualInventory.action(name(), face == EnumFacing.UP, hitX, hitZ), world.getTotalWorldTime());
         }
         return true;
     }

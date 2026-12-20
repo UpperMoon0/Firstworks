@@ -136,10 +136,16 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     }
 
     boolean insert(Station station, S held, boolean creative) {
+        return insert(station, held, creative, false);
+    }
+
+    boolean insert(Station station, S held, boolean creative, boolean preferFuel) {
         if (count(held) == 0) return false;
         String key = id(held);
         boolean cast = station == Station.CRUCIBLE_FURNACE;
-        if (cast && catalyst("crucible_furnace", key) && count(mold) == 0) {
+        if (preferFuel && station != Station.STONE_ANVIL && duration(held) > 0 && fits(fuel, held)) {
+            fuel = copy(held, count(fuel) + 1);
+        } else if (cast && catalyst("crucible_furnace", key) && count(mold) == 0) {
             mold = copy(held, 1);
         } else if (cast && recipe("crucible_furnace", key) != null && fits(input, held)) {
             input = copy(held, count(input) + 1);
@@ -222,6 +228,34 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         if (recipe.consumeCatalyst) consume(mold, recipe.catalystCount);
         if (count(mold) == 0) mold = empty;
         event("workshopProcessing", false, recipe.recipeId, consumed, output, extra);
+    }
+
+    /** Consult the same server recipe, catalyst and saved sequence used by strike(). */
+    <T> T anvilHint(String action, boolean hammer, long now, boolean locked,
+                    java.util.function.ToIntFunction<ManualRecipe> seconds,
+                    java.util.function.BiFunction<String, Object[], T> text) {
+        Object[] none = {};
+        if (count(output) > 0) return text.apply("hint.firstworks.collect", none);
+        if (count(input) == 0) return text.apply("jade.firstworks.workshop.empty", none);
+        ManualRecipe recipe = anvilRecipe(input);
+        if (recipe == null) recipe = recipe("stone_anvil", id(input));
+        if (recipe == null) return text.apply("hint.firstworks.unsupported", none);
+        if (count(input) != recipe.required)
+            return text.apply("hint.firstworks.input_count", new Object[]{count(input), recipe.required});
+        if (!recipe.acceptsCatalyst(count(mold) == 0 ? "" : id(mold), count(mold)))
+            return text.apply("hint.firstworks.catalyst", new Object[]{recipe.catalystCount});
+        if (worked(input) != 0 && !matchesProgress(input, recipe))
+            return text.apply("hint.firstworks.unsupported", none);
+        if (!hammer) return text.apply("hint.firstworks.anvil.hammer", none);
+        if (cancelled) return text.apply("hint.firstworks.cancelled", none);
+        if (recipe.actions == null) return text.apply("hint.firstworks.anvil.smash", none);
+        if (recipe.heatTicks > 0 && heat(input, now) < recipe.minimum)
+            return text.apply(locked ? "hint.firstworks.anvil.locked" : "hint.firstworks.anvil.reheat", none);
+        T aimed = text.apply("action.firstworks." + action, none);
+        T next = text.apply("action.firstworks." + recipe.actions[worked(input)], none);
+        int remaining = recipe.heatTicks == 0 ? -1 : seconds.applyAsInt(recipe);
+        return remaining < 0 ? text.apply("hint.firstworks.anvil.action_cold", new Object[]{aimed, next})
+                : text.apply("hint.firstworks.anvil.action", new Object[]{aimed, next, remaining});
     }
 
     boolean strike(String action, long now) {

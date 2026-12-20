@@ -35,6 +35,32 @@ public class ManualInventoryTest {
         return slots.interact(station, stack, false, false, action, time, returned::add);
     }
 
+    @Test public void wheelRingsChooseBatchOnlyOnAnEmptyWheel() {
+        String wheel = "pottery_wheel";
+        Stack clay = new Stack("firstworks:refractory_clay", 8, 42);
+        int expected = 0;
+        for (double x : new double[]{.5, .75, .91}) {
+            ManualInventory.Action hit = ManualInventory.action(wheel, true, x, .5);
+            assertTrue(slots.interact(wheel, clay, false, true, hit, 0, returned::add));
+            assertEquals(++expected, slots.input.size);
+            assertEquals(42, slots.input.component);
+            slots.input = empty;
+        }
+        assertEquals(2, clay.size);
+        ManualInventory.Action rim = ManualInventory.action(wheel, true, .5, .1);
+        assertTrue(slots.interact(wheel, clay, false, true, rim, 0, returned::add));
+        assertEquals(1, slots.input.size);
+        assertTrue(slots.interact(wheel, clay, true, true, rim, 0, returned::add));
+        assertEquals(2, slots.input.size);
+        assertEquals(1, clay.size);
+        slots.input = empty;
+        assertTrue(slots.interact(wheel, clay, true, true, rim, 0, returned::add));
+        assertEquals(3, slots.input.size);
+        assertEquals(1, clay.size);
+        assertEquals(ManualInventory.Action.NONE, ManualInventory.action(wheel, false, .5, .1));
+        assertEquals(ManualInventory.Action.GRIND, ManualInventory.action("mortar_and_pestle", true, .5, .1));
+    }
+
     @Test public void everyDefaultRecipeConsumesOneBatchAndPaysOnce() {
         assertTrue(ManualData.RECIPES.length == 13 || ManualData.RECIPES.length == 15);
         long start = 0;

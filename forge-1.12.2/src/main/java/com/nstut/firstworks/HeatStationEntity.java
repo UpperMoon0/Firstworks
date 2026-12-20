@@ -114,20 +114,37 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         return true;
     }
 
+    private static void feedback(EntityPlayer player, net.minecraft.util.text.ITextComponent message) {
+        player.sendStatusMessage(message, true);
+    }
+
+    private void guide(EntityPlayer player, String action, boolean hammer, long now) {
+        feedback(player, slots.anvilHint(action, hammer, now, Treatments.locked(slots.input),
+                recipe -> HotItems.readout(slots.input, recipe, slots.heat(slots.input, now)).seconds,
+                (key, args) -> new net.minecraft.util.text.TextComponentTranslation(key, args)));
+    }
+
     void interact(EntityPlayer player, HeatInventory.Station station, String action) {
         ItemStack held = player.getHeldItemMainhand();
         ItemStack off = player.getHeldItemOffhand();
         boolean creative = player.isCreative();
         long now = world.getTotalWorldTime();
-        if (station == HeatInventory.Station.STONE_ANVIL && !"none".equals(action)
-                && (WorkshopItems.tagged(held, "hammers") || WorkshopItems.tagged(off, "hammers"))) {
-            if (!slots.strike(action, now)) return;
+        boolean anvil = station == HeatInventory.Station.STONE_ANVIL;
+        boolean hammer = anvil && (WorkshopItems.tagged(held, "hammers") || WorkshopItems.tagged(off, "hammers"));
+        if (hammer && (!"none".equals(action) || WorkshopItems.tagged(held, "hammers"))) {
+            if ("none".equals(action) || !slots.strike(action, now)) {
+                guide(player, action, true, now);
+                return;
+            }
             wear(WorkshopItems.tagged(held, "hammers") ? held : off, player);
         } else if (held.isEmpty()) {
             ItemStack next = slots.next();
             if (next.isEmpty()) return;
             boolean hot = !creative && slots.heat(next, now) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
-            if (hot && !HotItems.protectedByEquipment(player)) return;
+            if (hot && !HotItems.protectedByEquipment(player)) {
+                feedback(player, new net.minecraft.util.text.TextComponentTranslation("hint.firstworks.heat_protection"));
+                return;
+            }
             Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(world, stack);
             give.accept(slots.take());
             if (hot) HotItems.wear(player);
@@ -135,7 +152,11 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
             if (!slots.ignite()) return;
             if (held.isItemStackDamageable()) wear(held, player);
             else if (!creative) held.shrink(1);
-        } else if (!slots.insert(station, held, creative)) return;
+        } else if (!slots.insert(station, held, creative, player.isSneaking())) {
+            if (anvil) guide(player, action, hammer, now);
+            return;
+        }
+        if (anvil && (!slots.input.isEmpty() || !slots.output.isEmpty())) guide(player, action, hammer, now);
         inventoryChanged();
     }
 

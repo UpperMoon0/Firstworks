@@ -25,7 +25,15 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
         return ManualRecipe.select(station, item, count);
     }
 
-    enum Action { NONE, CRUSH, GRIND }
+    enum Action { NONE, CRUSH, GRIND, LOAD_ONE, LOAD_TWO, LOAD_THREE }
+
+    static Action action(String station, boolean top, double x, double z) {
+        if (!top || !"pottery_wheel".equals(station)) return action(top, x, z);
+        double dx = x - .5, dz = z - .5;
+        double radiusSq = dx * dx + dz * dz;
+        return radiusSq <= .18 * .18 ? Action.LOAD_ONE
+                : radiusSq <= .36 * .36 ? Action.LOAD_TWO : Action.LOAD_THREE;
+    }
 
     static Action action(boolean top, double x, double z) {
         if (!top) return Action.NONE;
@@ -57,14 +65,21 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
         if (cancelled) return false;
         ManualRecipe recipe = count(input) == 0 ? null : active(station, id(input), count(input));
         if (!bare && !(station.equals("brick_mold") && recipe != null)) {
+            int offered = 1;
+            if (sneak && count(input) == 0 && station.equals("pottery_wheel")) {
+                int batch = action == Action.LOAD_THREE ? 3 : action == Action.LOAD_TWO ? 2 : 1;
+                if (creative || count(held) >= batch) offered = batch;
+            }
             ManualRecipe largest = select(station, id(held), limit(held));
             if (largest != null && count(input) < largest.required && (count(input) == 0 || same(input, held))) {
-                input = copy(held, count(input) + 1);
+                offered = Math.min(offered, largest.required - count(input));
+                input = copy(held, count(input) + offered);
             } else if (station.equals("pottery_wheel") && acceptsCatalyst(id(held))
                     && (count(catalyst) == 0 || same(catalyst, held)) && count(catalyst) < limit(held)) {
+                offered = 1;
                 catalyst = copy(held, count(catalyst) + 1);
             } else return false;
-            if (!creative) consume(held, 1);
+            if (!creative) consume(held, offered);
             progress = 0;
             return true;
         }

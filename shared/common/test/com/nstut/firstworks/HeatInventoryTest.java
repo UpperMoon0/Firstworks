@@ -5,6 +5,40 @@ import static org.junit.Assert.*;
 import static com.nstut.firstworks.HeatInventory.Station.*;
 
 public class HeatInventoryTest {
+    private String hint(boolean hammer, boolean locked, int seconds) {
+        return slots.anvilHint("draw", hammer, 5L, locked, recipe -> seconds,
+                (key, args) -> key + java.util.Arrays.toString(args));
+    }
+
+    @Test public void guidanceFollowsSuccessfulStrikesAndRejectsStaleProgress() {
+        assertEquals("jade.firstworks.workshop.empty[]", hint(true, false, 0));
+        slots.input = new Stack(HeatData.INGOT, 1);
+        assertEquals("hint.firstworks.anvil.hammer[]", hint(false, false, 0));
+        assertEquals("hint.firstworks.anvil.reheat[]", hint(true, false, 0));
+        assertEquals("hint.firstworks.anvil.locked[]", hint(true, true, 0));
+        slots.heat(slots.input, 900, 5);
+        String[] actions = HeatData.FASTENER_ACTIONS;
+        assertEquals("hint.firstworks.anvil.action[action.firstworks.draw[], action.firstworks."
+                + actions[0] + "[], 12]", hint(true, false, 12));
+        assertFalse(slots.strike("none", 5));
+        assertTrue(hint(true, false, -1).startsWith("hint.firstworks.anvil.action_cold["));
+        assertTrue(slots.strike(actions[0], 5));
+        assertTrue(hint(true, false, 5).contains("action.firstworks." + actions[1]));
+        slots.cancelled = true;
+        assertEquals("hint.firstworks.cancelled[]", hint(true, false, 2));
+        slots.input.steps = actions.length;
+        assertEquals("hint.firstworks.unsupported[]", hint(true, false, 2));
+        slots.output = new Stack("firstworks:copper_fasteners", 1);
+        assertEquals("hint.firstworks.collect[]", hint(false, false, 2));
+    }
+
+    @Test public void guidanceChecksInputBeforeSuggestingTools() {
+        slots.input = new Stack("minecraft:dirt", 1);
+        assertEquals("hint.firstworks.unsupported[]", hint(false, false, -1));
+        slots.input = new Stack(HeatData.INGOT, 2);
+        assertEquals("hint.firstworks.input_count[2, 1]", hint(false, false, -1));
+    }
+
     @Test public void visibleHeatUpdatesOnlyWhenGlowChanges() {
         assertSame(StationView.EMPTY, StationView.thermal(KILN, slots, 0));
         slots.input = slots.create(HeatData.INGOT, 1);
@@ -94,6 +128,9 @@ public class HeatInventoryTest {
     }
 
     private final HeatInventory<Stack> slots = new HeatInventory<Stack>(new Stack("", 0)) {
+        @Override boolean catalyst(String station, String item) {
+            return item.equals("example:dual") || super.catalyst(station, item);
+        }
         int count(Stack stack) { return stack.count; }
         int limit(Stack stack) { return 64; }
         String id(Stack stack) { return stack.item; }
@@ -106,7 +143,7 @@ public class HeatInventoryTest {
         boolean same(Stack a, Stack b) { return a.item.equals(b.item); }
         Stack create(String item, int size) { return new Stack(item, size); }
         void consume(Stack stack, int amount) { stack.count -= amount; }
-        int duration(Stack stack) { return "coal".equals(stack.item) ? 1600 : 0; }
+        int duration(Stack stack) { return "coal".equals(stack.item) || "example:dual".equals(stack.item) ? 1600 : 0; }
         Stack remainder(Stack stack) { return create("", 0); }
         void drop(Stack stack) { fail("unexpected spill"); }
         double heat(Stack stack, long now) { return cooled(stack.degrees, stack.time, now, maximum(stack)); }
@@ -125,6 +162,16 @@ public class HeatInventoryTest {
         void remember(Stack stack, ManualRecipe recipe, int steps) { stack.steps = steps; }
         void eraseHeat(Stack stack) { stack.degrees = 20; }
     };
+
+    @Test public void sneakInsertionDisambiguatesCrucibleFuelFromCatalyst() {
+        Stack dual = new Stack("example:dual", 2);
+        assertTrue(slots.insert(CRUCIBLE_FURNACE, dual, false, true));
+        assertEquals(1, slots.fuel.count);
+        assertEquals(0, slots.mold.count);
+        assertTrue(slots.insert(CRUCIBLE_FURNACE, dual, false, false));
+        assertEquals(1, slots.mold.count);
+        assertEquals(0, dual.count);
+    }
 
     @Test public void fuelRollsOverOnLastTickAndNeedsManualRestart() {
         Stack coal = new Stack("coal", 3);

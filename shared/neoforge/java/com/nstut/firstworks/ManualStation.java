@@ -92,7 +92,7 @@ final class ManualStation extends BaseEntityBlock {
         if (!level.isClientSide()) {
             ManualStationEntity station = (ManualStationEntity) level.getBlockEntity(pos);
             station.interact(player, player.getItemInHand(hand), name(),
-                    ManualInventory.action(hit.getDirection() == Direction.UP,
+                    ManualInventory.action(name(), hit.getDirection() == Direction.UP,
                             hit.getLocation().x - pos.getX(), hit.getLocation().z - pos.getZ()), level.getGameTime());
         }
         return InteractionResult.SUCCESS;
