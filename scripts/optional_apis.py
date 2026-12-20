@@ -10,13 +10,18 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def stage(target, cache=None, offline=False):
+def stage(target, cache=None, offline=False, guide=False):
     version = target.split("-")[-1]
     rows = json.loads((ROOT / "docs/validation/port-dependencies.json").read_text())
     folder = ROOT / target / ".gradle/firstworks-api"
     folder.mkdir(parents=True, exist_ok=True)
+    projects = {"kubejs", "rhino", "architectury", "better-advanced-tooltips", "jade", "jei", "mezz_config"}
+    if guide:
+        if not any(row["minecraft"] == version and row["project"] == "patchouli" for row in rows):
+            raise ValueError(f"No pinned Patchouli release for {version}")
+        projects.add("patchouli")
     for row in rows:
-        if row["minecraft"] != version or row["project"] not in {"kubejs", "rhino", "architectury", "better-advanced-tooltips", "jade", "jei", "mezz_config"}:
+        if row["minecraft"] != version or row["project"] not in projects:
             continue
         file = folder / (row["project"] + ".jar")
         def valid(data):
@@ -43,5 +48,6 @@ if __name__ == "__main__":
     parser.add_argument("target")
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--guide", action="store_true")
     args = parser.parse_args()
-    stage(args.target, args.cache, args.offline)
+    stage(args.target, args.cache, args.offline, args.guide)

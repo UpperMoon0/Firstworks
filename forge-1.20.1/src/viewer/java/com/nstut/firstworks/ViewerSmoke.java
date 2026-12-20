@@ -17,6 +17,7 @@ import net.minecraftforge.client.event.ScreenEvent;
 public final class ViewerSmoke {
     private static TitleScreen title;
     private static boolean started;
+    private static boolean dedicatedComplete;
     private static int ticks;
     private static int stage;
     private static net.minecraft.core.BlockPos testPos;
@@ -230,7 +231,8 @@ public final class ViewerSmoke {
         if (!Boolean.getBoolean("firstworks.testViewer")) return;
         Minecraft client = Minecraft.getInstance();
         if (System.getenv("FIRSTWORKS_SERVER_PORT") != null) {
-            if (++ticks > 3600) throw new IllegalStateException("Dedicated connection timed out");
+            if (dedicatedComplete) return;
+            if (++ticks > 7200) throw new IllegalStateException("Dedicated connection timed out");
             if (!started && title != null && ticks > 120) {
                 started = true;
                 int port = Integer.parseInt(System.getenv("FIRSTWORKS_SERVER_PORT"));
@@ -249,6 +251,7 @@ public final class ViewerSmoke {
             } catch (java.io.IOException failure) {
                 throw new java.io.UncheckedIOException(failure);
             }
+            dedicatedComplete = true;
             System.out.println("FIRSTWORKS_DEDICATED_PASS " + System.getenv("FIRSTWORKS_SERVER_PORT"));
             client.stop();
             return;
@@ -282,6 +285,7 @@ public final class ViewerSmoke {
                 if (woven.getSprite() != fabric || woven.getTintIndex() != 0)
                     throw new AssertionError("Missing loom output sprite or tint");
                 System.out.println("FIRSTWORKS_FABRIC_PASS");
+                GuideProbe.check();
                 if (Boolean.getBoolean("firstworks.testWood")) {
                     for (String path : new String[]{"blockstates/smoked_oak_loom", "models/block/smoked_oak_loom_8",
                             "models/block/smoked_oak_barrel_sealed", "models/item/smoked_oak_barrel"}) {

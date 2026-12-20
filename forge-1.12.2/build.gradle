@@ -35,7 +35,7 @@ minecraft {
             // ForgeGradle 3 otherwise calls System.exit(0) inside Gradle after the client returns.
             forceExit = false
             if (project.hasProperty("testViewer")) {
-                workingDirectory project.file('build/viewer-run')
+                workingDirectory project.file(project.hasProperty("testPeer") ? "build/peer-run" : 'build/viewer-run')
                 property 'firstworks.testViewer', 'true'
                 if (project.hasProperty("testBackports")) property 'firstworks.testBackports', 'true'
                 if (project.hasProperty("testScripts")) property 'firstworks.testScripts', 'true'

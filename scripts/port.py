@@ -457,19 +457,10 @@ def generate_stations(target, out, names, lang):
             model = partials[part]
         elif part.startswith("barrel_"):
             # Baked top surface, centered vertically so the renderer can place it at the exact fill level.
-            color = (107, 63, 34) if part == "barrel_tannin" else (63, 118, 228)
-            pixels = bytearray()
-            for y in range(16):
-                pixels.append(0)
-                for x in range(16):
-                    value = (x * 13 + y * 21 + x * y) % 17 - 8
-                    if (x + 2 * y) % 13 < 3 and y % 5 == 1:
-                        value += 26
-                    pixels.extend(min(255, c + value) for c in color)
-            write_sprite(assets / f"textures/block/{part}.png", pixels)
-            model = {"parent": "minecraft:block/block", "textures": {"particle": f"firstworks:block/{part}"},
+            model = {"parent": "minecraft:block/block", "textures": {"particle": "minecraft:block/water_still"},
                      "elements": [{"from": [3.05, 8, 3.05], "to": [12.95, 8, 12.95],
-                                   "faces": {"up": {"texture": "#particle", "uv": [0, 0, 16, 16]}}}]}
+                                   "faces": {"up": {"texture": "#particle", "uv": [0, 0, 16, 16],
+                                                    "tintindex": 1 if legacy else 0}}}]}
         elif part == "pestle":
             model = {"parent": "minecraft:block/block", "textures": {"particle": "minecraft:block/stone",
                      "stone": "minecraft:block/stone"}, "elements": [{"from": [6.5, 3, 6.5], "to": [9.5, 13, 9.5],
@@ -489,8 +480,11 @@ def generate_stations(target, out, names, lang):
         if legacy:
             emit(assets / f"models/item/{part}.json", {"parent": f"firstworks:block/{part}"})
         if modern:
-            emit(assets / f"items/{part}.json", {
-                "model": {"type": "minecraft:model", "model": f"firstworks:block/{part}"}})
+            item_model = {"type": "minecraft:model", "model": f"firstworks:block/{part}"}
+            if part.startswith("barrel_"):
+                rgb = 0x6B3F22 if part == "barrel_tannin" else 0x3F76E4
+                item_model["tints"] = [{"type": "minecraft:constant", "value": rgb}]
+            emit(assets / f"items/{part}.json", {"model": item_model})
     for station in (*STATIONS, *THERMAL):
         names[("tile." if legacy else "block.") + "firstworks." + station] = lang["block.firstworks." + station]
         state = read(ASSETS / f"blockstates/{station}.json")

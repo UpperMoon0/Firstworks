@@ -27,7 +27,7 @@ compileJava.dependsOn generatePort
 processResources {
     dependsOn generatePort
     inputs.property 'version', project.version
-    filesMatching(['mcmod.info', 'META-INF/*mods.toml']) { expand version: project.version }
+    filesMatching(['mcmod.info', 'version.properties', 'META-INF/*mods.toml']) { expand version: project.version }
 }
 
 sourceSets.main.java.srcDir '../shared/common/java'
@@ -40,6 +40,7 @@ project.with {
     def prepareApis = tasks.register('prepareFirstworksApis', Exec) {
         inputs.files '../scripts/optional_apis.py', '../docs/validation/port-dependencies.json'
         commandLine(project.findProperty('python') ?: 'python3', '../scripts/optional_apis.py', project.projectDir.name)
+        if (project.hasProperty('testGuide')) args '--guide'
         if (gradle.startParameter.offline) args '--offline'
     }
     compileJava.dependsOn prepareApis
@@ -76,12 +77,24 @@ if (project.hasProperty("testDedicated")) {
 }
 
 if (project.hasProperty("testViewer")) {
+    sourceSets.test.java.srcDir '../shared/viewer'
+    if (project.hasProperty("testGuide") && !project.name.contains("neoforge")) {
+        dependencies { runtimeOnly fg.deobf("local:patchouli:pinned") }
+    }
     def woodTest = project.hasProperty("testScripts") && (project.name.endsWith("26.1.2") || project.name.endsWith("1.20.1"))
-    def viewerDir = project.hasProperty("testConfiguredWood") ? "build/configured-viewer-run" : woodTest ? "build/wood-viewer-run" : "build/viewer-run"
+    def viewerDir = project.hasProperty("testGuide") && project.name.contains("neoforge") ? "build/guide-run" : project.hasProperty("testPeer") ? "build/peer-run" : project.hasProperty("testConfiguredWood") ? "build/configured-viewer-run" : woodTest ? "build/wood-viewer-run" : "build/viewer-run"
     if (project.name.contains("neoforge")) sourceSets.test.java.srcDir '../shared/neoforge/viewer'
     tasks.matching { it.name == "runClient" }.configureEach {
         dependsOn "prepareFirstworksApis"
         doFirst {
+            if (project.hasProperty("testPeer") && !project.name.contains("neoforge")) {
+                def launch = new ArrayList(getArgs())
+                def index = launch.indexOf("--username")
+                if (index >= 0) launch.set(index + 1, "FirstworksPeer")
+                else launch.addAll(["--username", "FirstworksPeer"])
+                setArgs(launch)
+            }
+            if (project.hasProperty("testGuide")) systemProperty "firstworks.testGuide", "true"
             file(viewerDir).mkdirs()
             if (woodTest) {
                 copy {
@@ -97,6 +110,7 @@ if (project.hasProperty("testViewer")) {
             if (project.name.contains("neoforge")) copy {
                 from ".gradle/firstworks-api"
                 include "jei.jar", "jade.jar", "mezz_config.jar"
+                if (project.hasProperty("testGuide")) include "patchouli.jar"
                 into "$viewerDir/mods"
             }
             file("$viewerDir/viewer.result").text = "PENDING"

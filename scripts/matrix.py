@@ -32,6 +32,8 @@ def check_jar(path, target, release, version):
         if int.from_bytes(entry[6:8], "big") != release + 44:
             raise ValueError(f"Wrong Java release in {path}")
         if old:
+            if jar.read("version.properties").decode().strip() != f"firstworks.version={expected}":
+                raise ValueError(f"Inconsistent Forge version in {path}")
             meta = json.loads(jar.read("mcmod.info"))[0]
             if (meta["modid"], meta["mcversion"], meta["version"]) != ("firstworks", mc, expected):
                 raise ValueError(meta)
@@ -64,7 +66,7 @@ def check_jar(path, target, release, version):
             if "public net.minecraft.item.crafting.RecipeManager field_199522_d" not in {
                     line.partition("#")[0].strip() for line in rules.splitlines()}:
                 raise ValueError("Missing dedicated recipe index access")
-        if any(name.startswith(("com/nstut/firstworks/ViewerSmoke", "com/nstut/firstworks/ViewerProbe",
+        if any(name.startswith(("com/nstut/firstworks/ViewerSmoke", "com/nstut/firstworks/ViewerProbe", "com/nstut/firstworks/GuideProbe",
                                 "com/nstut/firstworks/BarrelGameTests"))
                for name in jar.namelist()):
             raise ValueError(f"Test code in {path}")
@@ -83,7 +85,9 @@ def check_jar(path, target, release, version):
             if modern:
                 jar.getinfo(f"{assets}/items/{part}.json")
         for surface in ("barrel_water", "barrel_tannin"):
-            jar.getinfo(f"{assets}/textures/block/{surface}.png")
+            liquid = json.loads(jar.read(f"{assets}/models/block/{surface}.json"))
+            if liquid["textures"]["particle"] != ("minecraft:blocks/water_still" if old else "minecraft:block/water_still"):
+                raise ValueError(f"Missing animated fluid texture for {surface}")
         directory = "assets/firstworks/recipes" if old else (
             "data/firstworks/recipe" if modern else "data/firstworks/recipes")
         for cls in ("VisibleStation", "StationRenderer", "StationView", "BarrelView", "LoomView",

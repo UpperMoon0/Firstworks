@@ -26,7 +26,7 @@ minecraft {
         client {
             if (project.hasProperty("testViewer")) {
                 def woodTest = project.hasProperty("testScripts")
-                workingDirectory project.file(woodTest ? "build/wood-viewer-run" : "build/viewer-run")
+                workingDirectory project.file(project.hasProperty("testPeer") ? "build/peer-run" : woodTest ? "build/wood-viewer-run" : "build/viewer-run")
                 if (woodTest) property "firstworks.testWood", "true"
                 property "firstworks.testViewer", "true"
                 property "mixin.env.remapRefMap", "true"

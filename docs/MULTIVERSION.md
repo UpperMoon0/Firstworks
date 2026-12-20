@@ -78,7 +78,7 @@ Test the first furnace from a fresh world. Fire molded clay bricks on a campfire
 For charcoal, surround four connected logs with dirt except for one face. Use a fire starter on the exposed log. Seal the opening within 1,200 ticks, then wait 6,000 ticks. Check for three charcoal, or one after an early shell breach.
 
 
-Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. The [validation record](validation/PR50.md) lists tested integrations and limitations. Physical input, visual inspection, dedicated server restarts, and multiplayer still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. The [validation record](validation/PR50.md) lists tested integrations and limitations. Dedicated server restarts and simultaneous player checks use the [loopback harness](../scripts/dedicated.py). Physical input and visual inspection still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
 All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. See the survival routes below, including craftable wood substitutes where the tree is absent. The following table lists a selection of early crafting recipes.
 
@@ -245,7 +245,7 @@ Copy [wood_families.json](../shared/neoforge/wood_families.json) to `config/firs
 
 Open barrels show the combined volume of their two tanks. Tannin takes color priority when it is present in the output tank. Sealing hides both items and liquid. Looms show up to twelve warp strands. Each completed pass changes which strands are raised and adds a row to the woven area. The loose thread moves into the cloth over six ticks.
 
-Loom threads use the output sprite and first tint layer. The ports still use generated liquid textures. Resource-pack fluid animations and exact visual matching with 1.21.1 remain open. The display packets carry item IDs, so custom stack components do not change a workpiece's appearance.
+Loom threads use the output sprite and first tint layer. Water and tannin surfaces use Minecraft’s animated still-water sprite and the corresponding fluid tint. Exact visual matching with 1.21.1 remains open. The display packets carry item IDs, so custom stack components do not change a workpiece's appearance.
 
 Use `python scripts/restart.py all --offline` to test reopening a disposable single-player save on each port. With Jade installed on supported ports, inspect bellows to check the target furnace and air reserve. Look at a charcoal pile for its count or a mound for the phase, time remaining and expected yield. Use matching builds on the server and client. The Forge 1.16.5 and 1.20.1 network protocol changed to include mound information.
 

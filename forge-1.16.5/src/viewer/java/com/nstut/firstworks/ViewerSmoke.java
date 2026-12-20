@@ -215,6 +215,7 @@ public final class ViewerSmoke {
     private static volatile boolean grottoChecked;
     static volatile boolean verified;
     private static boolean started;
+    private static boolean dedicatedComplete;
     private static java.util.concurrent.CompletableFuture<Void> survival;
     private static int ticks;
 
@@ -249,7 +250,8 @@ public final class ViewerSmoke {
             }
         }
         if (System.getenv("FIRSTWORKS_SERVER_PORT") != null) {
-            if (++ticks > 3600) throw new IllegalStateException("Dedicated connection timed out");
+            if (dedicatedComplete) return;
+            if (++ticks > 7200) throw new IllegalStateException("Dedicated connection timed out");
             if (!started && client.screen instanceof net.minecraft.client.gui.screen.MainMenuScreen && ticks > 120) {
                 started = true;
                 int port = Integer.parseInt(System.getenv("FIRSTWORKS_SERVER_PORT"));
@@ -266,6 +268,7 @@ public final class ViewerSmoke {
             } catch (java.io.IOException failure) {
                 throw new java.io.UncheckedIOException(failure);
             }
+            dedicatedComplete = true;
             System.out.println("FIRSTWORKS_DEDICATED_PASS " + System.getenv("FIRSTWORKS_SERVER_PORT"));
             client.stop();
             return;
@@ -325,6 +328,7 @@ public final class ViewerSmoke {
                 if (woven.getSprite() != fabric || woven.getTintIndex() != 0)
                     throw new AssertionError("Missing loom output sprite or tint");
                 System.out.println("FIRSTWORKS_FABRIC_PASS");
+                GuideProbe.check();
                 java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"), "PASS".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);

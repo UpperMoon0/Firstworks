@@ -42,6 +42,10 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
                     net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = client.getRenderItem()
                             .getItemModelWithOverrides(station.secondary, client.world, null).getParticleTexture();
                     client.getRenderItem().renderItem(station.secondary, new FabricModel(manager.getModel(key), sprite));
+                } else if (part.model.startsWith("barrel_")) {
+                    String fluid = part.model.equals("barrel_tannin") ? "tannin" : "water";
+                    client.getRenderItem().renderItem(WorkshopItems.INSTANCE.create("firstworks:" + fluid + "_clay_bucket"),
+                            manager.getModel(key));
                 } else client.getRenderItem().renderItem(new net.minecraft.item.ItemStack(net.minecraft.init.Items.STICK), manager.getModel(key));
             } finally {
                 OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, block, sky);

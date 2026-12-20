@@ -317,8 +317,14 @@ class PortTest(unittest.TestCase):
         for target, root in self.targets.items():
             assets = root / "assets/firstworks"
             for liquid in ("barrel_water", "barrel_tannin"):
-                self.assertTrue((assets / f"textures/block/{liquid}.png").is_file())
-                surface = port.read(assets / f"models/block/{liquid}.json")["elements"][0]
+                model = port.read(assets / f"models/block/{liquid}.json")
+                old = target.endswith("1.12.2")
+                self.assertEqual(model["textures"]["particle"], "minecraft:blocks/water_still" if old else "minecraft:block/water_still")
+                surface = model["elements"][0]
+                self.assertEqual(surface["faces"]["up"]["tintindex"], 1 if old else 0)
+                if target.startswith("neoforge-26"):
+                    tint = port.read(assets / f"items/{liquid}.json")["model"]["tints"][0]
+                    self.assertEqual(tint["value"], 0x6B3F22 if liquid == "barrel_tannin" else 0x3F76E4)
                 self.assertEqual(surface["from"], [3.05, 8, 3.05])
                 self.assertEqual(surface["to"], [12.95, 8, 12.95])
             for size in range(1, 13):

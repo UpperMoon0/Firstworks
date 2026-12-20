@@ -45,14 +45,20 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
             net.minecraft.util.ResourceLocation key =
                     new net.minecraft.util.ResourceLocation("firstworks", "block/" + part.model);
             net.minecraft.client.renderer.model.IBakedModel model = client.getModelManager().getModel(key);
+            boolean surface = part.model.startsWith("barrel_");
             int tint = -1;
+            if (surface) {
+                String fluid = part.model.equals("barrel_tannin") ? "tannin" : "water";
+                tint = client.getItemColors().getColor(WorkshopItems.INSTANCE.create("firstworks:" + fluid + "_clay_bucket"), 1);
+            }
             if (station.display instanceof LoomView && !station.secondary.isEmpty()) {
                 model = new FabricModel(model, client.getItemRenderer()
                         .getModel(station.secondary, client.level, null).getParticleIcon());
                 tint = client.getItemColors().getColor(station.secondary, 0);
             }
             client.getBlockRenderer().getModelRenderer().renderModel(matrices.last(),
-                    buffers.getBuffer(net.minecraft.client.renderer.Atlases.cutoutBlockSheet()), station.getBlockState(),
+                    buffers.getBuffer(surface ? net.minecraft.client.renderer.Atlases.translucentCullBlockSheet()
+                            : net.minecraft.client.renderer.Atlases.cutoutBlockSheet()), station.getBlockState(),
                     model, ((tint >> 16) & 255) / 255F, ((tint >> 8) & 255) / 255F, (tint & 255) / 255F,
                     part.emissive ? 15728880 : light, overlay);
             matrices.popPose();
