@@ -97,7 +97,10 @@ if (project.hasProperty("testViewer")) {
             file("$viewerDir/options.txt").text = "onboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nmaxFps:30\nsoundCategory_master:0.0\n"
         }
         doLast {
-            if (file("$viewerDir/viewer.result").text != "PASS")
+            if (project.name.endsWith("1.16.5") && project.hasProperty("testGrotto")) {
+                if (file("$viewerDir/viewer.result").text != "GROTTO_RECIPES")
+                    throw new GradleException("Client stopped before verifying Grotto recipes")
+            } else if (file("$viewerDir/viewer.result").text != "PASS")
                 throw new GradleException("Client stopped before verifying the JEI categories in a world")
         }
     }

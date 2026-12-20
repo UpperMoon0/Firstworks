@@ -17,8 +17,10 @@ minecraft {
             if (project.hasProperty("testViewer")) {
                 workingDirectory project.file('build/viewer-run')
                 property 'firstworks.testViewer', 'true'
-                if (project.hasProperty("testScripts")) {
-                    property 'firstworks.testScripts', 'true'
+                if (project.hasProperty("testBackports")) property 'firstworks.testBackports', 'true'
+                if (project.hasProperty("testGrotto")) property 'firstworks.testGrotto', 'true'
+                if (project.hasProperty("testScripts")) property 'firstworks.testScripts', 'true'
+                if (project.hasProperty("testScripts") || project.hasProperty("testBackports")) {
                     property 'mixin.env.remapRefMap', 'true'
                     property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
                 }
@@ -40,6 +42,24 @@ if (project.hasProperty("testViewer")) {
     dependencies {
         testCompileOnly files('.gradle/firstworks-api/jei.jar')
         runtimeOnly fg.deobf("local:jei:pinned")
+        if (project.hasProperty("testBackports")) {
+            [
+                "BiomesOPlenty-1.16.5-13.1.0.488-universal.jar": "2806139055dc330a1e8f7a4324a68b6305a9eb67cc132ef09b81bdec5e89d9bb",
+                "futurecherry-0.0.3.jar": "dcf9f1ad7a680b7ae8da63e73adc78f295ac6a02a08c99a737353d43bfd6b5d6",
+                "cherryblossomgrotto-0.4.1.jar": "24564ccf31c2245d405bd6e8e4e43840d068a321afbcedc685a64cb207d3a1c7",
+            ].each { name, digest ->
+                if (name.startsWith("cherryblossomgrotto") && !project.hasProperty("testGrotto")) return
+                def jarFile = file(".gradle/firstworks-api/$name")
+                if (java.security.MessageDigest.getInstance("SHA-256").digest(jarFile.bytes).encodeHex().toString() != digest)
+                    throw new GradleException("Unexpected backport fixture $name")
+                project.copy {
+                    from jarFile
+                    into file(".gradle/firstworks-api")
+                    rename { "wood${digest}-pinned.jar" }
+                }
+                runtimeOnly fg.deobf("local:wood${digest}:pinned")
+            }
+        }
         if (project.hasProperty("testScripts")) {
             runtimeOnly fg.deobf("local:kubejs:pinned")
             runtimeOnly fg.deobf("local:architectury:pinned")
@@ -49,10 +69,11 @@ if (project.hasProperty("testViewer")) {
     }
 }
 
-if (project.hasProperty("testViewer") && project.hasProperty("testScripts")) {
+if (project.hasProperty("testViewer") && (project.hasProperty("testScripts") || project.hasProperty("testBackports"))) {
     tasks.matching { it.name == "runClient" }.configureEach {
         dependsOn "createSrgToMcp"
         doFirst {
+            if (!project.hasProperty("testScripts")) return
             copy {
                 from "src/viewer/wood.js"
                 into "build/viewer-run/kubejs/startup_scripts"

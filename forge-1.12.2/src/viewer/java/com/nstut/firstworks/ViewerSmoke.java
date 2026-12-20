@@ -267,6 +267,48 @@ public final class ViewerSmoke {
         }
     }
 
+    private static void checkFinish(net.minecraft.entity.player.EntityPlayerMP player, String wood, ItemStack dye) {
+        ItemStack material = new ItemStack(net.minecraft.init.Blocks.PLANKS);
+        for (String part : new String[]{"boards", "slats"}) {
+            ResourceLocation id = new ResourceLocation("firstworks", wood + "_" + part);
+            net.minecraft.inventory.InventoryCrafting grid = new net.minecraft.inventory.InventoryCrafting(player.inventoryContainer, 3, 3);
+            boolean boards = part.equals("boards");
+            for (int slot : boards ? new int[]{1, 3, 5, 7} : new int[]{0, 1, 2})
+                grid.setInventorySlotContents(slot, material.copy());
+            if (boards) grid.setInventorySlotContents(4, dye);
+            net.minecraft.item.crafting.IRecipe recipe = net.minecraft.item.crafting.CraftingManager.getRecipe(id);
+            if (!recipe.matches(grid, player.world)) throw new AssertionError("Cannot craft " + id);
+            material = recipe.getCraftingResult(grid);
+            if (!id.equals(material.getItem().getRegistryName()) || material.getCount() != (boards ? 4 : 6))
+                throw new AssertionError("Wrong yield for " + id);
+            material.setCount(1);
+        }
+        checkWood(player, wood, "firstworks:" + wood + "_boards", "firstworks:" + wood + "_slats", 0);
+    }
+
+    private static void checkWood(net.minecraft.entity.player.EntityPlayerMP player, String wood, String boards, String slats, int meta) {
+        ItemStack plank = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(boards)), 1, meta);
+        ItemStack slab = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(slats)), 1, meta);
+        if (plank.isEmpty() || slab.isEmpty()) throw new AssertionError(boards + " / " + slats);
+        for (String kind : new String[]{"barrel", "loom"}) {
+            ResourceLocation id = new ResourceLocation("firstworks", wood + "_" + kind);
+            net.minecraft.inventory.InventoryCrafting grid = new net.minecraft.inventory.InventoryCrafting(player.inventoryContainer, 3, 3);
+            String pattern = kind.equals("barrel") ? "SPSP PSPS" : "P PSPSP P";
+            for (int i = 0; i < pattern.length(); i++) {
+                char c = pattern.charAt(i);
+                if (c != ' ') grid.setInventorySlotContents(i, (c == 'P' ? plank : slab).copy());
+            }
+            net.minecraft.item.crafting.IRecipe recipe = net.minecraft.item.crafting.CraftingManager.getRecipe(id);
+            if (!recipe.matches(grid, player.world) || !id.equals(recipe.getCraftingResult(grid).getItem().getRegistryName()))
+                throw new AssertionError(boards + " did not craft " + id);
+            grid.setInventorySlotContents(pattern.indexOf('P'), new ItemStack(net.minecraft.init.Blocks.PLANKS));
+            if (recipe.matches(grid, player.world)) throw new AssertionError("Wrong plank accepted by " + id);
+            grid.setInventorySlotContents(pattern.indexOf('P'), plank.copy());
+            grid.setInventorySlotContents(pattern.indexOf('S'), new ItemStack(net.minecraft.init.Blocks.WOODEN_SLAB));
+            if (recipe.matches(grid, player.world)) throw new AssertionError("Wrong slab accepted by " + id);
+        }
+    }
+
     private static void checkSurvival(net.minecraft.server.MinecraftServer server) {
         net.minecraft.entity.player.EntityPlayerMP player = server.getPlayerList().getPlayers().get(0);
         ItemStack extraHammer = new ItemStack(net.minecraft.init.Items.IRON_AXE);
@@ -280,6 +322,17 @@ public final class ViewerSmoke {
         if (player.isCreative()) throw new AssertionError("Expected survival");
         net.minecraft.world.WorldServer level = server.getWorld(0);
         BlockPos pos = player.getPosition().up(3);
+        checkFinish(player, "bamboo", new ItemStack(net.minecraft.init.Items.DYE, 1, 11));
+        checkFinish(player, "cherry", new ItemStack(net.minecraft.init.Items.DYE, 1, 9));
+        checkFinish(player, "mangrove", new ItemStack(net.minecraft.init.Items.DYE, 1, 1));
+        checkFinish(player, "crimson", new ItemStack(net.minecraft.init.Items.DYE, 1, 5));
+        checkFinish(player, "warped", new ItemStack(net.minecraft.init.Items.DYE, 1, 6));
+        if (Boolean.getBoolean("firstworks.testBackports")) {
+            checkWood(player, "cherry", "biomesoplenty:planks_0", "biomesoplenty:wood_slab_0", 1);
+            checkWood(player, "mangrove", "biomesoplenty:planks_0", "biomesoplenty:wood_slab_0", 6);
+            checkWood(player, "cherry", "suikecherry:cherry_planks", "suikecherry:cherry_slab", 0);
+            System.out.println("FIRSTWORKS_BACKPORTS_PASS");
+        }
         for (String name : BarrelData.BLOCKS) {
             net.minecraft.block.Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", name));
             level.setBlockState(pos, block.getDefaultState(), 3);

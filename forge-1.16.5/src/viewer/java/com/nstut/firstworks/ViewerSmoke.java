@@ -114,6 +114,7 @@ public final class ViewerSmoke {
         server.execute(() -> {
             try {
                 net.minecraft.world.server.ServerWorld level = server.overworld();
+
                 if (reopening) {
                     ManualStationEntity mold = (ManualStationEntity) level.getBlockEntity(testPos);
                     HeatStationEntity kiln = (HeatStationEntity) level.getBlockEntity(testPos.east());
@@ -209,6 +210,7 @@ public final class ViewerSmoke {
         return false;
     }
 
+    private static volatile boolean grottoChecked;
     static volatile boolean verified;
     private static boolean started;
     private static java.util.concurrent.CompletableFuture<Void> survival;
@@ -217,7 +219,34 @@ public final class ViewerSmoke {
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !Boolean.getBoolean("firstworks.testViewer")) return;
         Minecraft client = Minecraft.getInstance();
-        if (++ticks > 3600) throw new IllegalStateException("JEI world check timed out");
+        if (grottoChecked) {
+            // clearLevel only waits for server shutdown once a player level exists.
+            grottoChecked = false;
+            client.getSingleplayerServer().halt(true);
+            client.clearLevel();
+            try {
+                java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"),
+                        "GROTTO_RECIPES".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException failure) {
+                throw new java.io.UncheckedIOException(failure);
+            }
+            client.stop();
+            return;
+        }
+        // Worldgen mods can trigger vanilla's experimental settings prompt on a new test save.
+        if (started && !reopening && Boolean.getBoolean("firstworks.testBackports")
+                && client.screen instanceof net.minecraft.client.gui.screen.ConfirmScreen
+                && client.screen.getTitle() instanceof net.minecraft.util.text.TranslationTextComponent
+                && "selectWorld.backupQuestion.experimental".equals(
+                    ((net.minecraft.util.text.TranslationTextComponent) client.screen.getTitle()).getKey())) {
+            for (net.minecraft.client.gui.IGuiEventListener child : client.screen.children()) {
+                if (child instanceof net.minecraft.client.gui.widget.button.Button) {
+                    ((net.minecraft.client.gui.widget.button.Button) child).onPress();
+                    return;
+                }
+            }
+        }
+        if (++ticks > 3600) throw new IllegalStateException("JEI world check timed out at " + client.screen);
         if (verified && client.player != null && client.player.tickCount > 40) {
             if (survival == null) {
                 survival = new java.util.concurrent.CompletableFuture<>();
@@ -292,6 +321,65 @@ public final class ViewerSmoke {
         }
     }
 
+    private static void checkFinish(net.minecraft.entity.player.ServerPlayerEntity player, String wood, ItemStack dye) {
+        ItemStack material = new ItemStack(net.minecraft.item.Items.OAK_PLANKS);
+        for (String part : new String[]{"boards", "slats"}) {
+            ResourceLocation id = new ResourceLocation("firstworks", wood + "_" + part);
+            net.minecraft.inventory.CraftingInventory grid = new net.minecraft.inventory.CraftingInventory(player.inventoryMenu, 3, 3);
+            boolean boards = part.equals("boards");
+            for (int slot : boards ? new int[]{1, 3, 5, 7} : new int[]{0, 1, 2})
+                grid.setItem(slot, material.copy());
+            if (boards) grid.setItem(4, dye);
+            net.minecraft.item.crafting.ICraftingRecipe recipe = (net.minecraft.item.crafting.ICraftingRecipe)
+                    player.getServer().getRecipeManager().byKey(id).get();
+            if (!recipe.matches(grid, player.level)) throw new AssertionError("Cannot craft " + id);
+            material = recipe.assemble(grid);
+            if (!id.equals(material.getItem().getRegistryName()) || material.getCount() != (boards ? 4 : 6))
+                throw new AssertionError("Wrong yield for " + id);
+            material.setCount(1);
+        }
+        checkWood(player.getServer().overworld(), player.inventoryMenu, wood, "firstworks:" + wood + "_boards", "firstworks:" + wood + "_slats");
+    }
+
+    // Grotto 0.4.1 reflects SRG fields on every player tick. Test its actual registered
+    // materials on the integrated server before the mapped development player joins.
+    @SubscribeEvent public static void checkGrotto(net.minecraftforge.fml.event.server.FMLServerStartedEvent event) {
+        if (!Boolean.getBoolean("firstworks.testGrotto")) return;
+        net.minecraft.inventory.container.Container menu = new net.minecraft.inventory.container.Container(null, 0) {
+            @Override public boolean stillValid(net.minecraft.entity.player.PlayerEntity player) { return false; }
+        };
+        checkWood(event.getServer().overworld(), menu, "cherry",
+                "cherryblossomgrotto:cherry_blossom_planks", "cherryblossomgrotto:cherry_blossom_slab");
+        System.out.println("FIRSTWORKS_GROTTO_RECIPES_PASS");
+        grottoChecked = true;
+    }
+
+    private static void checkWood(net.minecraft.world.server.ServerWorld level,
+                                  net.minecraft.inventory.container.Container menu,
+                                  String wood, String boards, String slats) {
+        ItemStack plank = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(boards)));
+        ItemStack slab = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(slats)));
+        if (plank.isEmpty() || slab.isEmpty()) throw new AssertionError(boards + " / " + slats);
+        for (String kind : new String[]{"barrel", "loom"}) {
+            ResourceLocation id = new ResourceLocation("firstworks", wood + "_" + kind);
+            net.minecraft.inventory.CraftingInventory grid = new net.minecraft.inventory.CraftingInventory(menu, 3, 3);
+            String pattern = kind.equals("barrel") ? "SPSP PSPS" : "P PSPSP P";
+            for (int i = 0; i < pattern.length(); i++) {
+                char c = pattern.charAt(i);
+                if (c != ' ') grid.setItem(i, (c == 'P' ? plank : slab).copy());
+            }
+            net.minecraft.item.crafting.ICraftingRecipe recipe = (net.minecraft.item.crafting.ICraftingRecipe)
+                    level.getServer().getRecipeManager().byKey(id).get();
+            if (!recipe.matches(grid, level) || !id.equals(recipe.assemble(grid).getItem().getRegistryName()))
+                throw new AssertionError(boards + " did not craft " + id);
+            grid.setItem(pattern.indexOf('P'), new ItemStack(net.minecraft.item.Items.OAK_PLANKS));
+            if (recipe.matches(grid, level)) throw new AssertionError("Wrong plank accepted by " + id);
+            grid.setItem(pattern.indexOf('P'), plank.copy());
+            grid.setItem(pattern.indexOf('S'), new ItemStack(net.minecraft.item.Items.OAK_SLAB));
+            if (recipe.matches(grid, level)) throw new AssertionError("Wrong slab accepted by " + id);
+        }
+    }
+
     private static void checkSurvival(net.minecraft.server.MinecraftServer server) {
         net.minecraft.entity.player.ServerPlayerEntity player = server.getPlayerList().getPlayers().get(0);
         ItemStack extraHammer = new ItemStack(net.minecraft.item.Items.IRON_AXE);
@@ -302,6 +390,14 @@ public final class ViewerSmoke {
         System.out.println("FIRSTWORKS_TOOL_ROLES_PASS");
         if (player.isCreative()) throw new AssertionError("Expected survival");
         net.minecraft.world.server.ServerWorld level = server.overworld();
+        checkFinish(player, "bamboo", new ItemStack(net.minecraft.item.Items.YELLOW_DYE));
+        checkFinish(player, "cherry", new ItemStack(net.minecraft.item.Items.PINK_DYE));
+        checkFinish(player, "mangrove", new ItemStack(net.minecraft.item.Items.RED_DYE));
+        if (Boolean.getBoolean("firstworks.testBackports")) {
+            checkWood(player.getServer().overworld(), player.inventoryMenu, "cherry", "biomesoplenty:cherry_planks", "biomesoplenty:cherry_slab");
+            checkWood(player.getServer().overworld(), player.inventoryMenu, "cherry", "futurecherry:cherry_planks", "futurecherry:cherry_slab");
+            System.out.println("FIRSTWORKS_BACKPORTS_PASS");
+        }
         BlockPos pos = player.blockPosition().above(3);
         for (String name : BarrelData.BLOCKS) {
             net.minecraft.block.Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", name));
