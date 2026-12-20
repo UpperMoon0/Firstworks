@@ -827,10 +827,13 @@ def generate_mounds(target, assets, resources, names, lang, legacy, modern):
 
 
 def generate_copper(assets, resources, names, legacy):
-    for item, texture in (("raw_copper", "cast_copper_billet"), ("copper_ingot", "annealed_copper_billet")):
+    # Before vanilla copper, all four stages need independent inventory sprites.
+    copper = Path(__file__).resolve().parents[1] / "shared/legacy/textures/item"
+    for item in ("raw_copper", "copper_ingot"):
+        shutil.copyfile(copper / f"{item}.png", assets / f"textures/item/{item}.png")
         names["item.firstworks." + item] = item.replace("_", " ").title()
         emit(assets / f"models/item/{item}.json", {"parent": "minecraft:item/generated",
-             "textures": {"layer0": "firstworks:item/" + texture}})
+             "textures": {"layer0": "firstworks:item/" + item}})
     names[("tile." if legacy else "block.") + "firstworks.copper_ore"] = "Copper Ore"
     emit(assets / "blockstates/copper_ore.json", {"variants": {"normal" if legacy else "": {
         "model": "firstworks:copper_ore" if legacy else "firstworks:block/copper_ore"}}})

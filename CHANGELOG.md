@@ -1,5 +1,7 @@
 ## 0.0.19
 
+- Distinguish the squat cast copper billet, round annealed billet and flat finished ingot in inventory. Forge 1.12.2 and 1.16.5 also have separate raw copper and ingot sprites.
+
 - Redraw 16 textures on a 16x16 grid, including the Field Guide, copper tools and billets, resin, leather, powders and refractory materials.
 
 - Browse Firstworks materials, wood variants and colored fleece in a dedicated creative tab. See wood names on bark, dye colors on fleece and use instructions on materials and stations.

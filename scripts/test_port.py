@@ -126,6 +126,15 @@ class PortTest(unittest.TestCase):
                         self.assertTrue(state["model"].endswith(station))
             for item in ("copper_ingot", "raw_copper", "copper_ore"):
                 self.assertEqual((assets / f"models/item/{item}.json").exists(), not native)
+            stages = ["cast_copper_billet", "annealed_copper_billet"]
+            if not native:
+                stages.extend(("raw_copper", "copper_ingot"))
+            sprites = set()
+            for stage in stages:
+                model = port.read(assets / f"models/item/{stage}.json")
+                self.assertEqual(model["textures"]["layer0"], f"firstworks:item/{stage}")
+                sprites.add((assets / f"textures/item/{stage}.png").read_bytes())
+            self.assertEqual(len(sprites), len(stages), target)
             if target == "forge-1.16.5":
                 loot = port.read(root / "data/firstworks/loot_tables/blocks/copper_ore.json")
                 silk, raw = loot["pools"][0]["entries"][0]["children"]
