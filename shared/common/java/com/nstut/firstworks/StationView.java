@@ -44,7 +44,7 @@ class StationView {
         if (slots.count(slots.output) > 0) return new StationView(station, slots.id(slots.output), 1, 1, 0);
         if (slots.count(slots.input) == 0) return EMPTY;
         String id = slots.id(slots.input);
-        ManualRecipe recipe = slots.active(station, id, slots.count(slots.input));
+        ManualRecipe recipe = slots.readyRecipe(station);
         int work = recipe == null ? 1 : recipe.work + recipe.crushes;
         if (recipe != null && "pottery_wheel".equals(station)) id = recipe.result;
         return new StationView(station, id, slots.progress, work, 0, recipe == null ? 0 : recipe.mortarStages == null ? recipe.crushes

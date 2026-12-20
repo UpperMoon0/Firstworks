@@ -586,7 +586,7 @@ public final class BarrelGameTests {
         BlockPos wheelPos = new BlockPos(1, 1, 2);
         helper.setBlock(wheelPos, BuiltInRegistries.BLOCK.getValue(id("pottery_wheel")));
         var coolingWheel = helper.getBlockEntity(wheelPos, ManualStationEntity.class);
-        checkProtectedUse(helper, wheelPos);
+        checkProtectedUse(helper, wheelPos, coolingWheel);
         coolingWheel.slots.input = selected.copy();
         HotItems.heat(coolingWheel.slots.input, 790, level.getGameTime());
         coolingWheel.coolWheel();
@@ -735,7 +735,7 @@ public final class BarrelGameTests {
         helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("crucible_furnace")));
         var furnace = helper.getBlockEntity(pos, HeatStationEntity.class);
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
-        checkProtectedUse(helper, pos);
+        checkProtectedUse(helper, pos, null);
         for (ItemStack stack : new ItemStack[]{new ItemStack(Items.RAW_COPPER, 3),
                 new ItemStack(BuiltInRegistries.ITEM.getValue(id("casting_mold"))),
                 new ItemStack(Items.COAL), new ItemStack(Items.FLINT_AND_STEEL)}) {
@@ -942,7 +942,7 @@ public final class BarrelGameTests {
         helper.succeed();
     }
 
-    private static void checkProtectedUse(GameTestHelper helper, BlockPos pos) {
+    private static void checkProtectedUse(GameTestHelper helper, BlockPos pos, ManualStationEntity wheel) {
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setShiftKeyDown(true);
         player.setItemInHand(InteractionHand.OFF_HAND, WorkshopItems.INSTANCE.create("firstworks:primitive_tongs"));
@@ -952,6 +952,19 @@ public final class BarrelGameTests {
         var retrieve = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, target, click);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(retrieve);
         helper.assertTrue(retrieve.getUseBlock() == net.minecraft.util.TriState.TRUE, "sneak retrieval with tongs");
+        if (wheel != null) {
+            var clay = WorkshopItems.INSTANCE.create("firstworks:refractory_clay");
+            player.setItemInHand(InteractionHand.MAIN_HAND, clay);
+            for (int attempt = 0; attempt < 3; attempt++) {
+                var hit = attempt == 0 ? click.withDirection(net.minecraft.core.Direction.NORTH) : click;
+                if (attempt == 2) wheel.slots.input = clay.copy();
+                var load = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, target, hit);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(load);
+                helper.assertTrue((load.getUseBlock() == net.minecraft.util.TriState.TRUE) == (attempt == 1), "wheel sneak load " + attempt);
+            }
+            wheel.slots.input = ItemStack.EMPTY;
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }
         var denied = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, target, click);
         denied.setUseBlock(net.minecraft.util.TriState.FALSE);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(denied);
@@ -1292,6 +1305,17 @@ public final class BarrelGameTests {
             var cap = net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK;
             var top = level.getCapability(cap, at, net.minecraft.core.Direction.UP);
             helper.assertTrue(top != null && top.size() == expected, "station slots " + name);
+            var eggs = net.neoforged.neoforge.transfer.item.ItemResource.of(Items.EGG);
+            if (name.equals("mortar_and_pestle"))
+                helper.assertTrue(top.getCapacityAsLong(0, eggs) == 16, "mortar exceeds egg stack limit");
+            if (!name.equals("quern") && !name.equals("brick_mold")) continue;
+            helper.assertTrue(top.getCapacityAsLong(0, eggs) == 17, name + " advertised batch capacity");
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                helper.assertTrue(top.insert(0, eggs, 16, tx) == 16, "first egg stack");
+                helper.assertTrue(top.insert(0, eggs, 16, tx) == 1, "second egg stack");
+                helper.assertTrue(top.getAmountAsLong(0) == 17, name + " batch across stacks");
+            }
+            helper.assertTrue(top.getAmountAsLong(0) == 0, name + " egg rollback");
             if (!name.equals("quern")) continue;
             var wheat = net.neoforged.neoforge.transfer.item.ItemResource.of(Items.WHEAT);
             try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {

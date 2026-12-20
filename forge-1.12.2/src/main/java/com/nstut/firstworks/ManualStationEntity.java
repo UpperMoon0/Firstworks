@@ -20,7 +20,10 @@ public final class ManualStationEntity extends VisibleStation implements net.min
             StationEffects.play(world, pos, cue, input);
         }
         @Override ManualRecipe offered(String station, ItemStack stack) {
-            return LegacyProcesses.active.select(station, id(stack), limit(stack), null, 0, stack, null);
+            return LegacyProcesses.active.select(station, id(stack), selectionLimit(station, stack), null, 0, stack, null);
+        }
+        @Override ManualRecipe smallest(String station, ItemStack stack) {
+            return LegacyProcesses.active.select(station, id(stack), selectionLimit(station, stack), null, 0, stack, null, true);
         }
         @Override boolean prefersCatalyst(ItemStack held) {
             return LegacyProcesses.active.prefersCatalyst("pottery_wheel", input, held, count(catalyst));

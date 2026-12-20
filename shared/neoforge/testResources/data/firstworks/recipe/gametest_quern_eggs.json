@@ -1,0 +1,8 @@
+{
+  "type": "firstworks:quern_grinding",
+  "ingredient": {"item": "minecraft:egg"},
+  "input_count": 17,
+  "result": {"id": "minecraft:emerald"},
+  "work": 1,
+  "priority": 10
+}

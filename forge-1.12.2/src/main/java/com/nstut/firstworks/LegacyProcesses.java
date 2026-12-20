@@ -228,6 +228,11 @@ final class LegacyProcesses {
 
     ManualRecipe select(String station, String item, int count, String extra, int amount,
                                ItemStack input, ItemStack catalyst) {
+        return select(station, item, count, extra, amount, input, catalyst, false);
+    }
+
+    ManualRecipe select(String station, String item, int count, String extra, int amount,
+                               ItemStack input, ItemStack catalyst, boolean smallest) {
         String signature = input != null && "stone_anvil".equals(station) ? HotItems.forgeSignature(input) : "";
         ManualRecipe best = null;
         for (ProcessSpec spec : entries.values()) {
@@ -235,7 +240,7 @@ final class LegacyProcesses {
             if (spec.eligible(station, count, extra, amount, this::matchesTag,
                     catalyst == null ? null : condition -> StackPatch.matches(catalyst, condition))
                     && recipe.matchesWorkpiece(signature)
-                    && recipe.preferredTo(best, input == null ? count : input.getCount()) && matches(spec, item, input)) best = recipe;
+                    && (smallest ? recipe.smallerThan(best) : recipe.preferredTo(best, input == null ? count : input.getCount())) && matches(spec, item, input)) best = recipe;
         }
         return best;
     }

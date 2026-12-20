@@ -41,6 +41,15 @@ final class StationSlots<S> {
         throw new IndexOutOfBoundsException(Integer.toString(slot));
     }
 
+    int resourceLimit(int slot, S stack) {
+        if (slot == 0 && slots instanceof ManualInventory) {
+            String name = station.get();
+            if ("quern".equals(name) || "brick_mold".equals(name))
+                return ((ManualInventory<S>) slots).inputLimit(name, stack);
+        }
+        return Math.min(slotLimit(slot), slots.limit(stack));
+    }
+
     int slotLimit(int slot) {
         if (heat == null) return 64;
         String name = station.get();
@@ -94,7 +103,7 @@ final class StationSlots<S> {
             ManualInventory<S> manual = (ManualInventory<S>) slots;
             if (manual.progress > 0) return 0;
             if (slot == 1) return manual.offeredCatalyst(stack) ? limit : 0;
-            return Math.min(limit, manual.inputLimit(name, stack));
+            return Math.min(64, manual.inputLimit(name, stack));
         }
         if (slot == 1) {
             if ("stone_anvil".equals(name)) return Math.min(limit, heat.anvilCatalystLimit(stack));

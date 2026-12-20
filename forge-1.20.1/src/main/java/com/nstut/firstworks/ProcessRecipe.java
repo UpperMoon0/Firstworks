@@ -212,13 +212,18 @@ final class ProcessRecipe implements Recipe<Container> {
 
     static ManualRecipe select(Level level, String station, String item, int available, String extra, int amount,
                                ItemStack input, ItemStack catalyst) {
+        return select(level, station, item, available, extra, amount, input, catalyst, false);
+    }
+
+    static ManualRecipe select(Level level, String station, String item, int available, String extra, int amount,
+                               ItemStack input, ItemStack catalyst, boolean smallest) {
         String signature = input != null && "stone_anvil".equals(station) ? HotItems.forgeSignature(input) : "";
         ManualRecipe best = null;
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe candidate = recipe.spec.manual;
             if (recipe.eligible(station, available, extra, amount, catalyst)
                     && candidate.matchesWorkpiece(signature)
-                    && candidate.preferredTo(best, input == null ? available : input.getCount()) && recipe.accepts(item, input)) best = candidate;
+                    && (smallest ? candidate.smallerThan(best) : candidate.preferredTo(best, input == null ? available : input.getCount())) && recipe.accepts(item, input)) best = candidate;
         }
         return best;
     }

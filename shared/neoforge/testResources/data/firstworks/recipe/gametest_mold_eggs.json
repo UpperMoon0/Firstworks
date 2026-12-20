@@ -1,0 +1,7 @@
+{
+  "type": "firstworks:brick_molding",
+  "ingredient": {"item": "minecraft:egg"},
+  "input_count": 17,
+  "result": {"id": "minecraft:brick"},
+  "presses": 2
+}

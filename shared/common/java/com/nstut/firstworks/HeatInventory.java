@@ -83,6 +83,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     }
 
     boolean offeredCatalyst(String station, S stack) { return catalyst(station, id(stack)); }
+    ManualRecipe smallest(String station, S stack) { return offered(station, stack); }
     ManualRecipe offered(String station, S stack) { return recipe(station, id(stack)); }
 
     boolean catalyst(String station, String item) {
@@ -280,7 +281,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         if (count(output) > 0) return text.apply("hint.firstworks.collect", none);
         if (count(input) == 0) return text.apply("jade.firstworks.workshop.empty", none);
         ManualRecipe recipe = anvilRecipe(input);
-        if (recipe == null) recipe = offered("stone_anvil", input);
+        if (recipe == null) recipe = smallest("stone_anvil", input);
         if (recipe == null) return text.apply("hint.firstworks.unsupported", none);
         if (!validAnvilCount(recipe))
             return text.apply("hint.firstworks.input_count", new Object[]{count(input), recipe.required});

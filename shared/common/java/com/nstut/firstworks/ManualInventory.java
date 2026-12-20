@@ -11,11 +11,28 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
         return recipe != null && recipe.acceptsCatalyst(count(catalyst) == 0 ? "" : id(catalyst), count(catalyst))
                 ? recipe : null;
     }
-    ManualRecipe offered(String station, S stack) { return select(station, id(stack), limit(stack)); }
+    ManualRecipe smallest(String station, S stack) { return offered(station, stack); }
+    // Querns and brick molds can accumulate a recipe batch across multiple stacks.
+    int selectionLimit(String station, S stack) {
+        return station.equals("pottery_wheel") ? limit(stack) : 64;
+    }
+    ManualRecipe offered(String station, S stack) { return select(station, id(stack), selectionLimit(station, stack)); }
     int inputLimit(String station, S stack) {
         ManualRecipe recipe = offered(station, stack);
         if (recipe == null) return 0;
-        return station.equals("pottery_wheel") ? limit(stack) : recipe.required;
+        if (station.equals("pottery_wheel")) return limit(stack);
+        if (station.equals("mortar_and_pestle")) return Math.min(limit(stack), recipe.required);
+        return Math.min(64, recipe.required);
+    }
+
+    ManualRecipe readyRecipe(String station) {
+        if (count(input) == 0) return null;
+        // The quern and mold choose one recipe before checking the batch size.
+        if (station.equals("quern") || station.equals("brick_mold")) {
+            ManualRecipe selected = offered(station, input);
+            return selected != null && count(input) >= selected.required ? selected : null;
+        }
+        return active(station, id(input), count(input));
     }
 
     private String wheelRecipe() {
@@ -68,7 +85,8 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
         Object[] none = {};
         if (count(output) > 0) return text.apply("hint.firstworks.collect", none);
         if (count(input) == 0) return null;
-        ManualRecipe recipe = offered("mortar_and_pestle", input);
+        ManualRecipe recipe = active("mortar_and_pestle", id(input), count(input));
+        if (recipe == null) recipe = smallest("mortar_and_pestle", input);
         if (recipe == null) return text.apply("hint.firstworks.unsupported", none);
         if (count(input) < recipe.required)
             return text.apply("hint.firstworks.input_count", new Object[]{count(input), recipe.required});
@@ -121,13 +139,13 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
             if (station.equals("mortar_and_pestle")) cue(resultTaken ? StationCue.MORTAR_TAKE : StationCue.WITHDRAW);
             return true;
         }
-        ManualRecipe recipe = count(input) == 0 ? null : active(station, id(input), count(input));
+        ManualRecipe recipe = readyRecipe(station);
         if (changedRecipe(recipe)) {
             progress = 0;
             cancelled = false;
             lastWork = lastCrush = Long.MIN_VALUE;
         }
-        if (bare && cancelled && station.equals("mortar_and_pestle")) return false;
+        if (station.equals("mortar_and_pestle") && (bare ? cancelled : progress > 0)) return false;
         if (!bare && !(station.equals("brick_mold") && recipe != null)) {
             int offered = 1;
             boolean batchLoad = false;

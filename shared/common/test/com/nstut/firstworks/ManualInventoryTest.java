@@ -88,7 +88,7 @@ public class ManualInventoryTest {
             return override != null && item.equals(override.catalyst);
         }
         @Override ManualRecipe select(String station, String item, int count) {
-            if (override != null && override.ingredient.equals(item)) return override;
+            if (override != null && override.ingredient.equals(item) && count >= override.required) return override;
             return super.select(station, item, count);
         }
         @Override void cue(StationCue cue) { cues.add(cue); }
@@ -97,7 +97,7 @@ public class ManualInventoryTest {
             return start && veto;
         }
         int count(Stack stack) { return stack.size; }
-        int limit(Stack stack) { return 64; }
+        int limit(Stack stack) { return stack.item.equals("minecraft:egg") ? 16 : 64; }
         String id(Stack stack) { return stack.item; }
         Stack copy(Stack stack, int size) { return new Stack(stack.item, size, stack.component); }
         boolean same(Stack a, Stack b) { return a.item.equals(b.item) && a.component == b.component; }
@@ -342,6 +342,15 @@ public class ManualInventoryTest {
         assertEquals(7, clay.size);
         assertEquals("firstworks:unfired_clay_brick", slots.output.item);
         assertFalse(use("brick_mold", clay, ManualInventory.Action.NONE, 4));
+        assertTrue(use("brick_mold", empty, ManualInventory.Action.NONE, 5));
+        override = new ManualRecipe("brick_mold", clay.item, 2, "example:brick", 1, 0, 1);
+        assertFalse(new ManualRecipe("brick_mold", clay.item, 3, "example:other", 1, 0, 1).preferredTo(override));
+        assertTrue(use("brick_mold", clay, ManualInventory.Action.NONE, 6));
+        assertFalse(use("brick_mold", empty, ManualInventory.Action.NONE, 7));
+        assertTrue(use("brick_mold", clay, ManualInventory.Action.NONE, 8));
+        assertEquals(2, slots.input.size);
+        assertTrue(use("brick_mold", empty, ManualInventory.Action.NONE, 9));
+        assertEquals("example:brick", slots.output.item);
     }
 
     @Test public void mortarRequiresTopFaceAndSeparateZones() {
@@ -360,12 +369,33 @@ public class ManualInventoryTest {
         assertEquals(0, quern.insert(0, new Stack("minecraft:wheat", 1, 1), 1, false, false));
         assertEquals(2, quern.insert(0, wheat, 64, false, false));
         assertEquals(7, quern.get(0).component);
+        override = new ManualRecipe("quern", wheat.item, 8, "example:meal", 1, 0, 1);
+        override.priority = 10;
+        assertFalse(use("quern", empty, ManualInventory.Action.NONE, 1));
+        assertEquals(0, slots.rotationSteps);
+        assertEquals(4, quern.get(0).size);
+        override = null;
         assertEquals(0, quern.extract(0, 4, false, false));
         slots.output = new Stack("firstworks:flour", 4, 8);
         assertEquals(0, quern.extract(1, 4, true, false));
         assertEquals(3, quern.extract(1, 3, false, false));
         assertEquals(1, quern.get(1).size);
         assertEquals(8, quern.get(1).component);
+        slots.input = slots.create("minecraft:egg", 1);
+        override = new ManualRecipe("quern", "minecraft:egg", 17, "example:meal", 1, 0, 1);
+        assertSame(override, slots.offered("quern", slots.input));
+        assertEquals(17, slots.inputLimit("quern", slots.input));
+        assertNull(slots.readyRecipe("quern"));
+        slots.output = empty;
+        Stack eggs = slots.create("minecraft:egg", 16);
+        assertEquals(15, quern.insert(0, eggs, 15, false, false));
+        assertNull(slots.readyRecipe("quern"));
+        assertEquals(1, quern.insert(0, eggs, 16, false, true));
+        assertTrue(use("quern", eggs, ManualInventory.Action.NONE, 2));
+        assertEquals(17, slots.input.size);
+        assertSame(override, slots.readyRecipe("quern"));
+        assertTrue(use("quern", empty, ManualInventory.Action.NONE, 3));
+        assertEquals("example:meal", slots.output.item);
     }
 
     @Test public void jadeMortarFollowsActualStageWorkAndPausesWhenReleased() {
@@ -375,12 +405,21 @@ public class ManualInventoryTest {
         view.manual(slots, mortar, 0);
         assertArrayEquals(new String[]{"hint.firstworks.input_count", "1", "4"}, view.lines.get(0));
         slots.input = slots.create("minecraft:egg", 4);
+        override = new ManualRecipe(mortar, "minecraft:egg", 8, "example:powder", 1, 0, 1);
+        assertEquals(8, slots.inputLimit(mortar, slots.input));
+        assertEquals("hint.firstworks.mortar.crush", slots.mortarHint(ManualInventory.Action.CRUSH, (key, args) -> key));
         view.lines.clear();
         view.manual(slots, mortar, 0);
         assertArrayEquals(new String[]{"hint.firstworks.mortar.stage", "1", "2", "action.firstworks.crush", "0", "1"},
                 view.lines.get(0));
         assertTrue(use(mortar, empty, ManualInventory.Action.CRUSH, 1));
+        Stack extra = slots.create("minecraft:egg", 1);
+        assertFalse(use(mortar, extra, ManualInventory.Action.NONE, 2));
+        assertEquals(1, extra.size);
+        assertEquals(4, slots.input.size);
+        assertEquals(1, slots.progress);
         assertTrue(use(mortar, empty, ManualInventory.Action.GRIND, 2));
+        assertEquals(1, attemptsToStart);
         view.lines.clear();
         view.manual(slots, mortar, 3);
         assertArrayEquals(new String[]{"hint.firstworks.mortar.stage", "2", "2", "action.firstworks.grind", "1", "16"},

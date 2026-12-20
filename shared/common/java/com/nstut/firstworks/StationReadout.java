@@ -137,11 +137,11 @@ final class StationReadout {
         if (slots.count(slots.catalyst) > 0)
             line("workshop.catalyst", slots.count(slots.catalyst), slots.id(slots.catalyst));
         int count = slots.count(slots.input);
-        ManualRecipe recipe = count == 0 ? null : slots.active(station, slots.id(slots.input), count);
+        ManualRecipe recipe = slots.readyRecipe(station);
         if (count == 0) {
             line(mortar ? "mortar.empty" : brick ? "brick_mold.empty" : quern ? "quern.empty" : "workshop.empty");
         } else if (recipe == null) {
-            ManualRecipe offered = slots.offered(station, slots.input);
+            ManualRecipe offered = mortar ? slots.smallest(station, slots.input) : slots.offered(station, slots.input);
             if (brick && offered != null) line("brick_mold.filling", count, offered.required);
             else if (mortar && offered != null) hint("input_count", count, offered.required);
             else if (mortar || brick) hint("unsupported");

@@ -320,6 +320,8 @@ public class HeatInventoryTest {
         batch.heatTicks = 1800;
         batch.actions = new String[]{"draw", "flatten"};
         batch.priority = 100;
+        assertTrue(single.smallerThan(batch));
+        assertFalse(batch.smallerThan(single));
         assertTrue(batch.previewOver(null, 1, ""));
         assertTrue(single.previewOver(batch, 1, ""));
         assertFalse(batch.previewOver(single, 1, ""));

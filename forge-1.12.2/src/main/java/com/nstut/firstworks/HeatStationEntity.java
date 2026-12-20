@@ -28,6 +28,9 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         @Override ManualRecipe offered(String station, ItemStack stack) {
             return LegacyProcesses.active.select(station, id(stack), limit(stack), null, 0, stack, null);
         }
+        @Override ManualRecipe smallest(String station, ItemStack stack) {
+            return LegacyProcesses.active.select(station, id(stack), limit(stack), null, 0, stack, null, true);
+        }
         @Override boolean prefersMold(ItemStack held) {
             return LegacyProcesses.active.prefersCatalyst("crucible_furnace", input, held, count(mold));
         }

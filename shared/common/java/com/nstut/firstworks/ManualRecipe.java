@@ -79,8 +79,14 @@ final class ManualRecipe {
         return required > other.required;
     }
 
+    // When no recipe can run, show the smallest matching batch without reducing slot capacity.
+    boolean smallerThan(ManualRecipe other) {
+        return other == null || required < other.required || required == other.required && preferredTo(other);
+    }
+
     boolean preferredTo(ManualRecipe other) {
         if (other == null) return true;
+        if (station.equals("brick_mold")) return false; // First matching recipe in manager order.
         if (priority != other.priority) return priority > other.priority;
         // The reference quern takes max(priority, id), while workshops order IDs ascending.
         if (station.equals("quern")) return recipeId.compareTo(other.recipeId) > 0;

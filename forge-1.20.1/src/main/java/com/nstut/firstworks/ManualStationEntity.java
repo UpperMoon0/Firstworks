@@ -29,7 +29,10 @@ public final class ManualStationEntity extends VisibleStation {
             StationEffects.play(level, worldPosition, cue, input);
         }
         @Override ManualRecipe offered(String station, ItemStack stack) {
-            return ProcessRecipe.select(level, station, id(stack), limit(stack), null, 0, stack, null);
+            return ProcessRecipe.select(level, station, id(stack), selectionLimit(station, stack), null, 0, stack, null);
+        }
+        @Override ManualRecipe smallest(String station, ItemStack stack) {
+            return ProcessRecipe.select(level, station, id(stack), selectionLimit(station, stack), null, 0, stack, null, true);
         }
         @Override boolean prefersCatalyst(ItemStack held) {
             return ProcessRecipe.prefersCatalyst(level, "pottery_wheel", input, held, count(catalyst));

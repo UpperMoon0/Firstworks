@@ -112,7 +112,9 @@ public final class Firstworks {
             ManualStation block = (ManualStation) event.getWorld().getBlockState(event.getPos()).getBlock();
             allow = block.name().equals("pottery_wheel")
                     && (held.isEmpty() ? event.getHand() == net.minecraft.util.Hand.MAIN_HAND && HotItems.protects(event.getPlayer().getOffhandItem())
-                    : ((ManualStationEntity) tile).slots.offered("pottery_wheel", held) != null);
+                    : event.getFace() == net.minecraft.util.Direction.UP
+                    && ((ManualStationEntity) tile).slots.input.isEmpty()
+                    && ((ManualStationEntity) tile).slots.offered("pottery_wheel", held) != null);
         }
         if (allow) event.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
     }

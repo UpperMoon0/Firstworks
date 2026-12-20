@@ -535,7 +535,7 @@ public final class BarrelGameTests {
         BlockPos wheelPos = new BlockPos(1, 1, 2);
         helper.setBlock(wheelPos, BuiltInRegistries.BLOCK.get(id("pottery_wheel")));
         var coolingWheel = (ManualStationEntity) helper.getBlockEntity(wheelPos);
-        checkProtectedUse(helper, wheelPos);
+        checkProtectedUse(helper, wheelPos, coolingWheel);
         coolingWheel.slots.input = selected.copy();
         HotItems.heat(coolingWheel.slots.input, 790, level.getGameTime());
         coolingWheel.coolWheel();
@@ -681,7 +681,7 @@ public final class BarrelGameTests {
         helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("crucible_furnace")));
         var furnace = (HeatStationEntity) helper.getBlockEntity(pos);
         var player = helper.makeMockSurvivalPlayer();
-        checkProtectedUse(helper, pos);
+        checkProtectedUse(helper, pos, null);
         for (ItemStack stack : new ItemStack[]{new ItemStack(Items.RAW_COPPER, 3),
                 new ItemStack(BuiltInRegistries.ITEM.get(id("casting_mold"))),
                 new ItemStack(Items.COAL), new ItemStack(Items.FLINT_AND_STEEL)}) {
@@ -874,7 +874,7 @@ public final class BarrelGameTests {
         helper.succeed();
     }
 
-    private static void checkProtectedUse(GameTestHelper helper, BlockPos pos) {
+    private static void checkProtectedUse(GameTestHelper helper, BlockPos pos, ManualStationEntity wheel) {
         var player = helper.makeMockSurvivalPlayer();
         player.setShiftKeyDown(true);
         player.setItemInHand(InteractionHand.OFF_HAND, WorkshopItems.INSTANCE.create("firstworks:primitive_tongs"));
@@ -884,6 +884,19 @@ public final class BarrelGameTests {
         var retrieve = new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, target, click);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(retrieve);
         helper.assertTrue(retrieve.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.ALLOW, "sneak retrieval with tongs");
+        if (wheel != null) {
+            var clay = WorkshopItems.INSTANCE.create("firstworks:refractory_clay");
+            player.setItemInHand(InteractionHand.MAIN_HAND, clay);
+            for (int attempt = 0; attempt < 3; attempt++) {
+                var hit = attempt == 0 ? click.withDirection(net.minecraft.core.Direction.NORTH) : click;
+                if (attempt == 2) wheel.slots.input = clay.copy();
+                var load = new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, target, hit);
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(load);
+                helper.assertTrue((load.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.ALLOW) == (attempt == 1), "wheel sneak load " + attempt);
+            }
+            wheel.slots.input = ItemStack.EMPTY;
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }
         var denied = new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, target, click);
         denied.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.DENY);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(denied);

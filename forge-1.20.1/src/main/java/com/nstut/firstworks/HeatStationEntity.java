@@ -37,6 +37,9 @@ public final class HeatStationEntity extends VisibleStation {
         @Override ManualRecipe offered(String station, ItemStack stack) {
             return ProcessRecipe.select(level, station, id(stack), limit(stack), null, 0, stack, null);
         }
+        @Override ManualRecipe smallest(String station, ItemStack stack) {
+            return ProcessRecipe.select(level, station, id(stack), limit(stack), null, 0, stack, null, true);
+        }
         @Override boolean prefersMold(ItemStack held) {
             return ProcessRecipe.prefersCatalyst(level, "crucible_furnace", input, held, count(mold));
         }

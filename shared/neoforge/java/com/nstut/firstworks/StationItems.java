@@ -39,8 +39,8 @@ final class StationItems implements ResourceHandler<ItemResource> {
     @Override public ItemResource getResource(int index) { return ItemResource.of(journal.inventory.preview(index)); }
     @Override public long getAmountAsLong(int index) { return journal.inventory.preview(index).getCount(); }
     @Override public long getCapacityAsLong(int index, ItemResource resource) {
-        int limit = journal.inventory.slotLimit(index);
-        return resource.isEmpty() ? limit : Math.min(limit, resource.getMaxStackSize());
+        return resource.isEmpty() ? journal.inventory.slotLimit(index)
+                : journal.inventory.resourceLimit(index, resource.toStack());
     }
     @Override public boolean isValid(int index, ItemResource resource) {
         if (resource.isEmpty()) return false;
