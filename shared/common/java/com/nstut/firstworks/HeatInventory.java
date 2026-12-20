@@ -280,7 +280,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         if (count(output) > 0) return text.apply("hint.firstworks.collect", none);
         if (count(input) == 0) return text.apply("jade.firstworks.workshop.empty", none);
         ManualRecipe recipe = anvilRecipe(input);
-        if (recipe == null) recipe = recipe("stone_anvil", id(input));
+        if (recipe == null) recipe = offered("stone_anvil", input);
         if (recipe == null) return text.apply("hint.firstworks.unsupported", none);
         if (!validAnvilCount(recipe))
             return text.apply("hint.firstworks.input_count", new Object[]{count(input), recipe.required});

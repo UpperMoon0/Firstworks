@@ -244,6 +244,7 @@ public class HeatInventoryTest {
         unfinished.steps = 1;
         assertTrue(slots.insert(STONE_ANVIL, unfinished, false));
         assertEquals(1, slots.input.steps);
+        assertEquals("hint.firstworks.catalyst[1]", hint(true, false, 0));
         assertTrue(slots.insert(STONE_ANVIL, new Stack(HeatData.INGOT, 1), false));
         assertEquals(1, slots.take().count);
         StationSlots<Stack> automation = new StationSlots<>(slots, () -> "stone_anvil", () -> {});
