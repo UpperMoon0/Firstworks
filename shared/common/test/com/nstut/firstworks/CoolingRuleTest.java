@@ -25,6 +25,27 @@ public class CoolingRuleTest {
         return spec.cooling;
     }
 
+    @Test public void convertsPortableComponentsWithoutInjectingProgress() {
+        JsonObject values = new Gson().fromJson("{'minecraft:custom_name':'Tempered','minecraft:lore':['Forged'],"
+                + "'minecraft:damage':2,'minecraft:unbreakable':{},"
+                + "'minecraft:custom_data':{'FirstworksWorked':5,'batch':42}}", JsonObject.class);
+        CoolingPatch patch = new CoolingPatch(values);
+        assertEquals(2, patch.damage);
+        for (boolean legacy : new boolean[]{true, false}) {
+            JsonObject tag = new Gson().fromJson(patch.nbt(legacy), JsonObject.class);
+            assertFalse(tag.has("FirstworksWorked"));
+            assertEquals(42, tag.get("batch").getAsInt());
+            assertTrue(tag.get("Unbreakable").getAsBoolean());
+            JsonObject display = tag.getAsJsonObject("display");
+            assertEquals(legacy ? "Tempered" : "\"Tempered\"", display.get("Name").getAsString());
+            assertEquals(legacy ? "Forged" : "\"Forged\"", display.getAsJsonArray("Lore").get(0).getAsString());
+        }
+        values.addProperty("minecraft:custom_model_data", 42);
+        assertThrows(JsonParseException.class, () -> new CoolingPatch(values).nbt(true));
+        values.addProperty("unknown:component", true);
+        assertThrows(JsonParseException.class, () -> new CoolingPatch(values));
+    }
+
     @Test public void viewerIncludesLockOnlyAndChangingTreatments() throws Exception {
         assertTrue(Arrays.asList(ProcessDisplay.categories()).contains("cooling_treatment"));
         assertArrayEquals(new String[]{"primitive_tongs"}, ProcessDisplay.catalysts("cooling_treatment"));

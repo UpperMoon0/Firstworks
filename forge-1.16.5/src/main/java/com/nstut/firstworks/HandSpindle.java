@@ -9,7 +9,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.world.World;
 
-final class HandSpindle extends Item {
+final class HandSpindle extends Item implements SpindleWork<World, PlayerEntity, ItemStack> {
     HandSpindle() {
         super(new Properties().durability(128));
     }
@@ -17,16 +17,11 @@ final class HandSpindle extends Item {
     @Override
     public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (hand != Hand.MAIN_HAND || player.getOffhandItem().isEmpty()
-                || (!level.isClientSide() && ProcessRecipe.spin(level, player.getOffhandItem()) == null)) {
+        if (hand != Hand.MAIN_HAND || player.getOffhandItem().isEmpty()) {
             return ActionResult.fail(stack);
         }
-        if (!level.isClientSide()) {
-            ManualRecipe recipe = ProcessRecipe.spin(level, player.getOffhandItem());
-            ItemStack consumed = player.getOffhandItem().copy();
-            consumed.setCount(recipe.required);
-            if (ScriptHooks.fire(player, "spindleSpinning", true, recipe.recipeId, consumed,
-                    ProcessRecipe.stack(recipe.result, recipe.yieldCount), ItemStack.EMPTY)) return ActionResult.fail(stack);
+        if (!level.isClientSide() && !begin(level, player, player.getOffhandItem())) {
+            return ActionResult.fail(stack);
         }
         player.startUsingItem(hand);
         return ActionResult.consume(stack);
@@ -34,7 +29,7 @@ final class HandSpindle extends Item {
 
     @Override
     public int getUseDuration(ItemStack stack) {
-        return 10000001;
+        return USE_TICKS;
     }
 
     @Override
@@ -46,23 +41,47 @@ final class HandSpindle extends Item {
     public void onUseTick(World level, LivingEntity entity, ItemStack stack, int remaining) {
         if (!level.isClientSide() && entity instanceof PlayerEntity) {
             PlayerEntity player = (PlayerEntity) entity;
-            ItemStack input = player.getOffhandItem();
-            ManualRecipe recipe = ProcessRecipe.spin(level, input);
-            if (recipe == null) {
+            if (advance(level, player, stack, player.getOffhandItem(), remaining, !player.isCreative()))
                 player.stopUsingItem();
-            } else if (getUseDuration(stack) - remaining + 1 >= recipe.work) {
-                ItemStack consumed = input.copy();
-                consumed.setCount(recipe.required);
-                if (!player.isCreative()) {
-                    input.shrink(recipe.required);
-                    stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(Hand.MAIN_HAND));
-                }
-                ItemStack output = ProcessRecipe.stack(recipe.result, recipe.yieldCount);
-                player.inventory.placeItemBackInInventory(level, output);
-                ScriptHooks.fire(player, "spindleSpinning", false, recipe.recipeId, consumed,
-                        ProcessRecipe.stack(recipe.result, recipe.yieldCount), ItemStack.EMPTY);
-                player.stopUsingItem();
-            }
+        }
+    }
+
+    @Override public ManualRecipe spinning(World level, ItemStack input) {
+        return ProcessRecipe.spin(level, input);
+    }
+
+    @Override public ItemStack snapshot(ItemStack input, int count) {
+        ItemStack consumed = input.copy();
+        consumed.setCount(count);
+        return consumed;
+    }
+
+    @Override public boolean event(PlayerEntity player, ManualRecipe recipe, ItemStack input, boolean before) {
+        return ScriptHooks.fire(player, "spindleSpinning", before, recipe.recipeId,
+                before ? snapshot(input, recipe.required) : input, ProcessRecipe.stack(recipe.result, recipe.yieldCount), ItemStack.EMPTY);
+    }
+
+    @Override public void transfer(World level, PlayerEntity player, ItemStack input, ManualRecipe recipe, boolean survival) {
+        if (survival) input.shrink(recipe.required);
+        ItemStack output = ProcessRecipe.stack(recipe.result, recipe.yieldCount);
+        player.inventory.placeItemBackInInventory(level, output);
+    }
+
+    @Override public void wear(PlayerEntity player, ItemStack stack) {
+        stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(Hand.MAIN_HAND));
+    }
+
+    @Override public void feedback(World level, PlayerEntity player, boolean finished) {
+        if (finished) {
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    net.minecraft.util.SoundEvents.UI_LOOM_TAKE_RESULT, net.minecraft.util.SoundCategory.PLAYERS, .75F, 1.1F);
+            player.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(this));
+        } else {
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    net.minecraft.util.SoundEvents.UI_LOOM_SELECT_PATTERN, net.minecraft.util.SoundCategory.PLAYERS, .35F, 1.25F);
+            if (level instanceof net.minecraft.world.server.ServerWorld)
+                ((net.minecraft.world.server.ServerWorld) level).sendParticles(net.minecraft.particles.ParticleTypes.CLOUD,
+                        player.getX(), player.getEyeY() - .45, player.getZ(), 1, .08, .08, .08, .005);
         }
     }
 }

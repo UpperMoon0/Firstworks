@@ -66,6 +66,7 @@ public final class Firstworks {
         WoodCompatibility.registerBackports();
         PrimitiveTools.COPPER.setRepairItem(new net.minecraft.item.ItemStack(COPPER_INGOT));
         net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new CopperOre.Generator(), 0);
+        net.minecraftforge.oredict.OreDictionary.registerOre("string", TWINE);
         net.minecraftforge.oredict.OreDictionary.registerOre("ingotCopper", COPPER_INGOT);
         net.minecraftforge.oredict.OreDictionary.registerOre("oreCopper", COPPER_ORE);
         net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList().entrySet().removeIf(entry ->
@@ -88,7 +89,7 @@ public final class Firstworks {
     private static final Item FLINT = PrimitiveTools.knife(PrimitiveTools.FLINT, -1.8F);
     private static final Item FIBRE = new Item();
     private static final Item TWINE = new Item();
-    private static final Item SPINDLE = new HandSpindle(() -> FIBRE, () -> TWINE);
+    private static final Item SPINDLE = new HandSpindle();
 
     static final ResinScar SCAR = new ResinScar();
     private static final Item COPPER = PrimitiveTools.knife(PrimitiveTools.COPPER, -1.8F);

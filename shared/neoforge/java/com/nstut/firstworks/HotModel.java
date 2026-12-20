@@ -2,7 +2,13 @@ package com.nstut.firstworks;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.Sheets;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.item.CuboidItemModelWrapper;
 import net.minecraft.client.renderer.item.ItemModel;
@@ -22,6 +28,25 @@ import org.joml.Vector3fc;
 
 @EventBusSubscriber(modid = "firstworks", value = Dist.CLIENT)
 public final class HotModel implements ItemModel {
+    // Reuse vanilla's emissive depth state, including reversed depth in 26.2.
+    private static final RenderPipeline GLOW = HeatBindings.bind(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+            .withLocation(Identifier.parse("firstworks:pipeline/heat"))
+            .withVertexShader("core/entity").withFragmentShader("core/entity")
+            .withShaderDefine("EMISSIVE").withShaderDefine("NO_OVERLAY").withShaderDefine("NO_CARDINAL_LIGHTING")
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+            .withDepthStencilState(RenderPipelines.EYES.getDepthStencilState()).withCull(false)).build();
+    private static final RenderType BLOCKS = sheet(TextureAtlas.LOCATION_BLOCKS);
+    private static final RenderType ITEMS = sheet(TextureAtlas.LOCATION_ITEMS);
+
+    @SubscribeEvent public static void pipelines(net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(GLOW);
+    }
+
+    private static RenderType sheet(Identifier atlas) {
+        return RenderType.create("firstworks_heat", RenderSetup.builder(GLOW)
+                .withTexture("Sampler0", atlas).sortOnUpload().createRenderSetup());
+    }
+
     private final ItemModel base;
 
     private HotModel(ItemModel base) { this.base = base; }
@@ -53,7 +78,7 @@ public final class HotModel implements ItemModel {
             var q = quads.get(i);
             var sprite = q.materialInfo().sprite();
             var sheet = sprite.atlasLocation().equals(TextureAtlas.LOCATION_BLOCKS)
-                    ? Sheets.translucentBlockItemSheet() : Sheets.translucentItemSheet();
+                    ? BLOCKS : ITEMS;
             var material = new BakedQuad.MaterialInfo(sprite, ChunkSectionLayer.TRANSLUCENT,
                     sheet, tint, false, 15, false);
             quads.add(new BakedQuad(offset(q, 0), offset(q, 1), offset(q, 2), offset(q, 3),

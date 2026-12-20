@@ -445,7 +445,9 @@ public final class ViewerSmoke {
                     throw new AssertionError("Unexpected hot/cold model selection");
                 int[] vertices = hot.getQuads(null, null, new java.util.Random(0)).get(0).getVertices();
                 int[] plain = cold.getQuads(null, null, new java.util.Random(0)).get(0).getVertices();
-                if (vertices[3] == plain[3] || vertices[3] != HeatColor.blend(plain[3], 0x64ff8537))
+                if (!hot.isLayered() || hot.getLayerModels(ingot, true).size() != 2
+                        || hot.getLayerModels(ingot, true).get(0).getFirst() != cold
+                        || vertices[3] == plain[3] || vertices[3] != 0x643785ff)
                     throw new AssertionError("Missing heat tint");
                 System.out.println("FIRSTWORKS_HEAT_MODEL_PASS");
                 net.minecraft.client.renderer.model.IBakedModel partModel = client.getModelManager()
@@ -570,6 +572,21 @@ public final class ViewerSmoke {
         System.out.println("FIRSTWORKS_TOOL_ROLES_PASS");
         if (player.isCreative()) throw new AssertionError("Expected survival");
         net.minecraft.world.server.ServerWorld level = server.overworld();
+        ItemStack string = new ItemStack(net.minecraft.item.Items.STRING);
+        ItemStack twine = WorkshopItems.INSTANCE.create("firstworks:twine");
+        ItemStack stick = new ItemStack(net.minecraft.item.Items.STICK);
+        for (String key : new String[]{"basket", "rope"}) {
+            ResourceLocation id = new ResourceLocation("firstworks", key);
+            net.minecraft.inventory.CraftingInventory grid = new net.minecraft.inventory.CraftingInventory(player.inventoryMenu, 3, 3);
+            ItemStack[] ingredients = key.equals("basket")
+                    ? new ItemStack[]{stick, twine, stick, string, ItemStack.EMPTY, twine, stick, string, stick}
+                    : new ItemStack[]{string, twine, string};
+            for (int slot = 0; slot < ingredients.length; slot++) grid.setItem(slot, ingredients[slot].copy());
+            net.minecraft.item.crafting.ICraftingRecipe recipe = (net.minecraft.item.crafting.ICraftingRecipe)
+                    player.getServer().getRecipeManager().byKey(id).get();
+            if (!recipe.matches(grid, player.level))
+                throw new AssertionError("Mixed string recipe failed " + id);
+        }
         checkFinish(player, "bamboo", new ItemStack(net.minecraft.item.Items.YELLOW_DYE));
         checkFinish(player, "cherry", new ItemStack(net.minecraft.item.Items.PINK_DYE));
         checkFinish(player, "mangrove", new ItemStack(net.minecraft.item.Items.RED_DYE));

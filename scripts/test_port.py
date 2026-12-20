@@ -190,14 +190,12 @@ class PortTest(unittest.TestCase):
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
             cooking = 0 if target == "forge-1.12.2" else 27
-            self.assertEqual(len(recipes), (75 if target == "forge-1.12.2" else 92) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking, target)
+            self.assertEqual(len(recipes), (73 if target == "forge-1.12.2" else 90) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking, target)
             for name in (*tools, *metal, "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
-                         "hand_spindle", "crude_cordage", "hafting_compound", "rope", "refractory_clay"):
+                         "hand_spindle", "crude_cordage", "hafting_compound", "rope", "basket", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
                 variants = [("", "firstworks:rope")]
-                if name == "rope":
-                    variants = [("", "minecraft:string"), ("_from_twine", "firstworks:twine")]
-                elif name == "copper_knife":
+                if name == "copper_knife":
                     variants.append(("_from_hafting_compound", "firstworks:hafting_compound"))
                 elif name in (*tools, "fire_starter", "bone_knife", "flint_knife", "hand_spindle"):
                     variants.append(("_from_crude_cordage", "firstworks:crude_cordage"))
@@ -216,6 +214,11 @@ class PortTest(unittest.TestCase):
                         else:
                             pairs = zip(source["ingredients"], actual["ingredients"], strict=True)
                         for reference, value in pairs:
+                            if reference.get("tag") == "c:strings":
+                                expected = ({"type": "forge:ore_dict", "ore": "string"}
+                                            if target == "forge-1.12.2" else "#c:strings" if modern else reference)
+                                self.assertEqual(value, expected)
+                                continue
                             item = reference.get("item", binding)
                             if item == "minecraft:copper_ingot" and target in ("forge-1.12.2", "forge-1.16.5"):
                                 item = "firstworks:copper_ingot"

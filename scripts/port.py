@@ -392,7 +392,7 @@ def generate_looms(target, out, names, lang, recipes):
         emit(recipes / f"{name}.json", craft)
 
     spec = read(RESOURCES / "data/firstworks/recipe/weave_cloth_from_string.json")
-    if spec["ingredient"] != {"tag": "c:strings"} or "weaving" in spec or spec["strokes"] % 2:
+    if spec["ingredient"] != {"tag": "c:strings"}:
         raise ValueError("Check loom input, pattern and shuttle reset for this recipe")
     ids = ", ".join(map(json.dumps, blocks))
     write(out / "java/com/nstut/firstworks/LoomData.java", f"""package com.nstut.firstworks;
@@ -400,7 +400,8 @@ def generate_looms(target, out, names, lang, recipes):
 final class LoomData {{
     static final String[] BLOCKS = {{{ids}}};
     static final int COST = {spec["input_count"]};
-    static final int PASSES = {spec["strokes"]};
+    static final int PASSES = {spec.get("weaving", {}).get("passes", spec.get("strokes", 16))};
+    static final String PATTERN = {json.dumps("".join(spec.get("weaving", {}).get("pattern", "AB")))};
     static final String RESULT = "{spec["result"]["id"]}";
     static final int YIELD = {spec["result"].get("count", 1)};
 }}
@@ -917,7 +918,7 @@ def generate(target, out):
     resources = out / "resources"
     assets = resources / "assets/firstworks"
     lang = read(ASSETS / "lang/en_us.json")
-    names = {}
+    names = {"tooltip.firstworks.hand_spindle.use": lang["tooltip.firstworks.hand_spindle.use"]}
     if not legacy:
         tool_tags(resources, target, modern)
         # Preserve reference item tags including the pack extension points for workshop tools.
@@ -946,7 +947,10 @@ def generate(target, out):
             emit(recipes / path.name, spec)
             if spec["ingredient"] == {"tag": "c:strings"}:
                 tags = resources / "data/c" / ("tags/item" if modern else "tags/items")
-                emit(tags / "strings.json", {"replace": False, "values": ["minecraft:string", "firstworks:twine"]})
+                strings = ["minecraft:string", "firstworks:twine"]
+                if not modern:
+                    strings.append("#forge:string")
+                emit(tags / "strings.json", {"replace": False, "values": strings})
                 continue
             if "tag" in spec["ingredient"]:
                 name = spec["ingredient"]["tag"].split(":")[1] + ".json"
@@ -955,9 +959,6 @@ def generate(target, out):
     if legacy:
         emit(assets / "processing/index.json", index)
     generate_progression(target, out, resources, modern)
-    spin = read(RESOURCES / "data/firstworks/recipe/spin_twine.json")
-    if spin["ingredient"] != {"item": "firstworks:retted_fibre"} or spin["result"]["id"] != "firstworks:twine":
-        raise ValueError("Update the hand spindle adapter for this spinning recipe")
     tool_ids = ", ".join(map(json.dumps, (*TOOLS, *BUCKETS)))
     extra = () if native_copper(target) else ("raw_copper", "copper_ingot")
     ids = ",\n        ".join(map(json.dumps, (*MATERIALS, *CERAMICS, *extra, *board_ids(target))))
@@ -965,9 +966,6 @@ def generate(target, out):
 
 final class Materials {{
     static final String[] WOODS = {{{", ".join(map(json.dumps, native_woods(target)))}}};
-    static final int SPIN_TICKS = {spin["duration"]};
-    static final int FIBRE_COUNT = {spin["input_count"]};
-    static final int TWINE_COUNT = {spin["result"]["count"]};
     static final String[] MODEL_IDS = {{
         {ids}, {tool_ids}
     }};
@@ -1113,14 +1111,16 @@ final class Materials {{
             "dough_from_clay_water": ("c:flours/wheat", ("firstworks:flour",)),
             **{tool: ("firstworks:strong_bindings", ("firstworks:rope", "firstworks:hafting_compound"))
                for tool in ("copper_knife", "stone_hammer", "bellows")},
-            "basket": ("c:strings", ("minecraft:string", "firstworks:twine")),
-            "rope": ("c:strings", ("minecraft:string", "firstworks:twine")),
             **{tool: ("firstworks:primitive_bindings", ("firstworks:rope", "firstworks:crude_cordage"))
                for tool in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)},
         }.get(name, (None, (None,)))
         for index, replacement in enumerate(variants):
             def ingredient(entry):
                 key = entry.get("tag")
+                if key == "c:strings":
+                    if legacy:
+                        return {"type": "forge:ore_dict", "ore": "string"}
+                    return "#c:strings" if modern else entry
                 if key in ("c:stones", "c:cobblestones"):
                     if modern:
                         return "#" + key

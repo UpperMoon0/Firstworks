@@ -397,7 +397,9 @@ public final class ViewerSmoke {
                     if (quads.size() != base * 2) throw new AssertionError("Missing hot item geometry in " + context);
                     for (int i = 0; i < base; i++) {
                         var glow = quads.get(base + i).materialInfo();
-                        if (glow.lightEmission() != 15 || glow.sprite() != quads.get(i).materialInfo().sprite()
+                        if (glow.itemRenderType().pipeline().getColorTargetState().blendFunction().orElseThrow()
+                                != com.mojang.blaze3d.pipeline.BlendFunction.LIGHTNING
+                                || glow.lightEmission() != 15 || glow.sprite() != quads.get(i).materialInfo().sprite()
                                 || capture.layer.tintLayers().getInt(glow.tintIndex()) != 0x64ff8537)
                             throw new AssertionError("Invalid hot item layer in " + context);
                     }

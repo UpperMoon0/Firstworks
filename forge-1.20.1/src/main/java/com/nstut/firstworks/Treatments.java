@@ -35,17 +35,28 @@ final class Treatments {
 
     private static ItemStack candidate(Level level, ItemStack source, CoolingRule rule) {
         CompoundTag tag = data(source);
-        int count = rule.resultCount(source.getCount(), marker(source));
-        if (count <= 0 || rule.stackLimit > 0 && count > rule.stackLimit) return ItemStack.EMPTY;
         int steps = tag.getInt("FirstworksWorked");
+        int count = rule.candidateCount(source.getCount(), marker(source), steps);
+        if (count <= 0) return ItemStack.EMPTY;
         ItemStack output;
         if (rule.result == null) output = source.copy();
         else {
             ItemStack template = WorkshopItems.INSTANCE.create(rule.result);
-            if (template.isEmpty() || steps != 0 && (!rule.preserve || count != source.getCount())) return ItemStack.EMPTY;
+            if (template.isEmpty()) return ItemStack.EMPTY;
             output = template;
             output.setCount(count);
             write(output, tag.copy());
+        }
+        if (rule.patch != null) {
+            if (rule.patch.damage >= 0) {
+                if (rule.patch.damage >= output.getMaxDamage()) return ItemStack.EMPTY;
+                output.setDamageValue(rule.patch.damage);
+            }
+            try {
+                data(output).merge(net.minecraft.nbt.TagParser.parseTag(rule.patch.nbt(false)));
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException invalid) {
+                return ItemStack.EMPTY;
+            }
         }
         if (count > output.getMaxStackSize()) return ItemStack.EMPTY;
         if (steps != 0 && !ProcessRecipe.liveBatch(level, WorkshopItems.INSTANCE.id(source),
@@ -71,14 +82,11 @@ final class Treatments {
         state.recipe = tag.getString("FirstworksTreatment");
         state.finished = tag.getBoolean("FirstworksFinished");
         state.completion = tag.getDouble("FirstworksCompletion");
-        if (state.finished || state.recipe.isEmpty() && state.medium.equals(contact.id)
-                || !state.recipe.isEmpty() && degrees > state.completion) return stack;
+        if (!state.needsUpdate(contact, degrees)) return stack;
         String item = WorkshopItems.INSTANCE.id(stack);
         java.util.List<CoolingRule> rules = ProcessRecipe.treatments(level, item);
-        CoolingRule selected = state.advance(rules, contact, entry, degrees,
-                rule -> !candidate(level, stack, rule).isEmpty());
-        ItemStack updated = selected == null ? ItemStack.EMPTY : candidate(level, stack, selected);
-        if (updated.isEmpty() || updated.getCount() > slotLimit.applyAsInt(updated)) updated = stack.copy();
+        ItemStack updated = state.apply(rules, contact, entry, degrees,
+                rule -> candidate(level, stack, rule), ItemStack::getCount, slotLimit, stack::copy);
         tag = data(updated);
         tag.putString("FirstworksMedium", state.medium);
         tag.putString("FirstworksTreatment", state.recipe);

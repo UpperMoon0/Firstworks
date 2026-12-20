@@ -1,6 +1,6 @@
 package com.nstut.firstworks;
 
-/** A warp has up to twelve strands. Alternate the raised strands after each completed pass. */
+/** A warp has up to twelve strands. The shed and shuttle direction are independent. */
 final class LoomView extends StationView {
     static String[] models(String[] base) {
         java.util.List<String> names = new java.util.ArrayList<>(java.util.Arrays.asList(base));
@@ -20,6 +20,9 @@ final class LoomView extends StationView {
         if (recipe == null) return EMPTY;
         int strands = (int) Math.ceil(Math.min(1D, (double) count / recipe.required) * 12);
         int shuttle = Math.round(slots.shuttle * 4096);
+        // Low four bits carry the strand count, bit four the raised shed.
+        if ((slots.started || slots.passes > 0) && recipe.pattern.charAt(slots.passes % recipe.pattern.length()) == 'B')
+            strands |= 16;
         return new LoomView(slots.passes, recipe.work, strands, (shuttle << 3) | slots.packing, recipe.result);
     }
 
@@ -35,7 +38,7 @@ final class LoomView extends StationView {
         float width = Math.abs(end - start);
         boolean loose = width > .001F;
         Part[] result = new Part[1 + (step > 0 ? 1 : 0) + (loose ? 1 : 0)];
-        result[0] = new Part((right ? "warp_b_" : "warp_a_") + features, .5F, .5F, .5F, facing, 0, false);
+        result[0] = new Part(((features & 16) != 0 ? "warp_b_" : "warp_a_") + (features & 15), .5F, .5F, .5F, facing, 0, false);
         if (step > 0) {
             float fraction = Math.min(1F, step / (float) total);
             result[1] = new Part("woven_cloth", .5F, (6.75F + 2.375F * fraction) / 16F,

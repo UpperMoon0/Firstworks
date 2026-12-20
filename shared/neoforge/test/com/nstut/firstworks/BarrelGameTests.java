@@ -23,6 +23,16 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public final class BarrelGameTests {
     private static Identifier id(String path) { return Identifier.fromNamespaceAndPath("firstworks", path); }
 
+    // Two source sets in one mod share a pack. Only a separate pack exercises tag merging.
+    @SubscribeEvent
+    public static void strings(net.neoforged.neoforge.event.AddPackFindersEvent event) {
+        if (event.getPackType() == net.minecraft.server.packs.PackType.SERVER_DATA) {
+            GeneratedPack.add(event, "test/strings", "String tag extension", java.util.Map.of(
+                    Identifier.parse("c:tags/item/strings.json"),
+                    "{\"values\":[\"minecraft:rabbit_hide\"]}".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        }
+    }
+
     @SubscribeEvent
     public static void functions(RegisterEvent event) {
         event.register(Registries.TEST_FUNCTION, registry -> {
@@ -853,6 +863,9 @@ public final class BarrelGameTests {
         String dough = "firstworks:dough";
         String wheat = "minecraft:wheat";
         String iron = "minecraft:iron_ingot";
+        String string = "minecraft:string", twine = "firstworks:twine";
+        craft(helper, "firstworks:rope", string, twine, "minecraft:rabbit_hide", air, air, air, air, air, air);
+        craft(helper, "firstworks:basket", stick, string, stick, twine, air, string, stick, twine, stick);
         craft(helper, null, rock, rock, rock, rock, air, rock, rock, rock, rock);
         craft(helper, "minecraft:furnace", rock, rock, rock, rock, "firstworks:copper_fasteners", rock, rock, rock, rock);
         if (Boolean.getBoolean("firstworks.testSettings")) {
@@ -956,7 +969,7 @@ public final class BarrelGameTests {
         tool.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertTrue(player.isUsingItem(), "spindle refused valid input");
         int remaining = tool.getUseDuration(stack, player);
-        for (int i = 0; i < 31; i++) tool.onUseTick(helper.getLevel(), player, stack, remaining--);
+        for (int i = 0; i < 32; i++) tool.onUseTick(helper.getLevel(), player, stack, remaining--);
         helper.assertTrue(player.getOffhandItem().getCount() == 2 && stack.getDamageValue() == 0, "spun early");
         tool.onUseTick(helper.getLevel(), player, stack, remaining);
         helper.assertTrue(player.getOffhandItem().isEmpty() && player.getInventory().countItem(twine) == 2

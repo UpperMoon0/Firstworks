@@ -41,6 +41,8 @@ public final class HeldWorkClient {
     }
 
     @SubscribeEvent public static void tooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+        if (event.getItemStack().getItem() instanceof HandSpindle)
+            event.getToolTip().add(net.minecraft.util.text.TextFormatting.GRAY + net.minecraft.client.resources.I18n.format(SpindleWork.TIP));
         if (event.getEntityPlayer() == null) return;
         net.minecraft.item.ItemStack stack = event.getItemStack();
         net.minecraft.world.World level = event.getEntityPlayer().world;

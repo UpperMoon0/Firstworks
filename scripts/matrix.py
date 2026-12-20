@@ -159,13 +159,20 @@ def check_jar(path, target, release, version):
             jar.getinfo(f"{directory}/fire_clay_bucket_from_smelting.json")
         copper = ("copper_knife", "copper_knife_from_hafting_compound")
         secondary = [name + "_from_crude_cordage" for name in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)]
-        for name in (*RECIPES, *secondary, *copper, "stone_hammer_from_hafting_compound", "rope_from_twine"):
+        for name in (*RECIPES, *secondary, *copper, "stone_hammer_from_hafting_compound", "basket"):
             recipe = json.loads(jar.read(f"{directory}/{name}.json"))
             output = recipe["result"]["id" if modern else "item"]
             if output != "firstworks:" + name.split("_from_")[0]:
                 raise ValueError(output)
             inputs = recipe["key"].values() if "pattern" in recipe else recipe["ingredients"]
+            if name in ("rope", "basket"):
+                string = ({"type": "forge:ore_dict", "ore": "string"} if target == "forge-1.12.2"
+                          else "#c:strings" if modern else {"tag": "c:strings"})
+                if name == "rope" and inputs != [string] * 3 or name == "basket" and recipe["key"]["T"] != string:
+                    raise ValueError(f"{target} {name} must accept mixed string ingredients")
             for ingredient in inputs:
+                if name in ("rope", "basket") and ingredient == string:
+                    continue
                 if name.startswith("stone_hammer") and ingredient == (
                     "#minecraft:stone_crafting_materials" if modern else {"tag": "minecraft:stone_crafting_materials"}
                 ):

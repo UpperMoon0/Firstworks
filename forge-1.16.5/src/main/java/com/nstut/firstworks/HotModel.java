@@ -1,6 +1,10 @@
 package com.nstut.firstworks;
 
 import net.minecraft.client.Minecraft;
+import com.mojang.datafixers.util.Pair;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderTypeLookup;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.model.*;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.event.ModelBakeEvent;
@@ -45,6 +49,24 @@ public final class HotModel extends BakedModelWrapper<IBakedModel> {
         return this;
     }
 
+    private static final class HeatLayer extends RenderType {
+        static final RenderType GLOW = create("firstworks_heat", DefaultVertexFormats.NEW_ENTITY, 7, 1536,
+                false, true, State.builder().setTextureState(BLOCK_SHEET)
+                        .setTransparencyState(LIGHTNING_TRANSPARENCY).setCullState(NO_CULL)
+                        .setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+
+        private HeatLayer() {
+            super("firstworks_heat", DefaultVertexFormats.NEW_ENTITY, 7, 1536, false, true, () -> {}, () -> {});
+        }
+    }
+
+    @Override public boolean isLayered() { return color != 0; }
+
+    @Override public List<Pair<IBakedModel, RenderType>> getLayerModels(ItemStack stack, boolean direct) {
+        return java.util.Arrays.asList(Pair.of(originalModel, RenderTypeLookup.getRenderType(stack, direct)),
+                Pair.of(this, HeatLayer.GLOW));
+    }
+
     @Override public List<BakedQuad> getQuads(net.minecraft.block.BlockState state, net.minecraft.util.Direction side, java.util.Random seed) {
         List<BakedQuad> base = originalModel.getQuads(state, side, seed);
         if (color == 0 || base.isEmpty()) return base;
@@ -55,10 +77,10 @@ public final class HotModel extends BakedModelWrapper<IBakedModel> {
             int colorOffset = 3;
             for (int i = 0; i < 4; i++) {
                 int offset = i * stride + colorOffset;
-                data[offset] = HeatColor.blend(data[offset], color);
+                data[offset] = HeatColor.rgba(color);
                 data[i * stride + 6] = 0x00f000f0;
             }
-            result.add(new BakedQuad(data, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), false));
+            result.add(new BakedQuad(data, -1, quad.getDirection(), quad.getSprite(), false));
         }
         return result;
     }

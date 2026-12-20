@@ -46,9 +46,50 @@ public class LoomInventoryTest {
         }
     }
 
+    private ManualRecipe custom;
+
+    private ManualRecipe parse(String weaving) {
+        String json = "{\"ingredient\":{\"item\":\"minecraft:string\"},\"result\":{\"id\":\"firstworks:cloth\"},"
+                + "\"strokes\":7,\"weaving\":" + weaving + "}";
+        return new ProcessSpec("loom_weaving", new com.google.gson.Gson().fromJson(json,
+                com.google.gson.JsonObject.class)).manual;
+    }
+
+    @Test public void patternRepeatsIndependentlyOfShuttleAndSurvivesSync() {
+        custom = parse("{\"passes\":5,\"pattern\":[\"B\",\"B\",\"A\"]}");
+        assertEquals(5, custom.work);
+        slots.input = slots.create("minecraft:string", 1);
+        assertEquals("warp_a_12", LoomView.snapshot(slots).parts(0, 0)[0].model);
+        for (int pass = 0; pass < 5; pass++) {
+            slots.passes = pass;
+            slots.started = true;
+            slots.shuttle = .5F;
+            StationView view = LoomView.snapshot(slots);
+            StationView.Part[] parts = StationView.restore("loom", "", pass, view.total, 0,
+                    view.grindingStart, view.features, view.secondary).parts(0, 0);
+            assertEquals(pass == 2 ? "warp_a_12" : "warp_b_12", parts[0].model);
+            assertEquals(pass % 2 == 0 ? -.1F : .1F, parts[parts.length - 1].offsetX, .001F);
+        }
+        slots.restore(4, 1, 1, true);
+        assertTrue(slots.tick());
+        assertEquals(1, slots.output.size);
+        assertFalse(slots.started);
+        assertEquals(0F, slots.shuttle, 0F);
+        assertEquals(7, parse("{}").work);
+        assertEquals("AB", parse("{}").pattern);
+    }
+
+    @Test public void rejectsBadPatternsAndPassCounts() {
+        for (String value : new String[]{"{\"pattern\":[]}", "{\"pattern\":[\"AB\"]}",
+                "{\"passes\":0}", "{\"passes\":65}"}) {
+            try { parse(value); fail(value); } catch (com.google.gson.JsonParseException expected) {}
+        }
+    }
+
     private final LoomInventory<Stack> slots = new LoomInventory<Stack>(new Stack("", 0, 0)) {
         int count(Stack stack) { return stack.size; }
         int limit(Stack stack) { return 64; }
+        @Override ManualRecipe recipe(String id) { return custom == null ? super.recipe(id) : custom; }
         String id(Stack stack) { return stack.item; }
         Stack copy(Stack stack, int size) { return new Stack(stack.item, size, stack.component); }
         boolean same(Stack a, Stack b) { return a.item.equals(b.item) && a.component == b.component; }

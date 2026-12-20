@@ -2,6 +2,7 @@ package com.nstut.firstworks;
 
 final class ManualRecipe {
     String recipeId;
+    String pattern = "AB";
     String catalyst;
     int catalystCount = 1;
     boolean consumeCatalyst;

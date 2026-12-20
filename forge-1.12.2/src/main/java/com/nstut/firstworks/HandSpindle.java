@@ -10,40 +10,21 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.world.World;
 
-import java.util.function.Supplier;
-
-final class HandSpindle extends Item {
-    private final Supplier<Item> fibre;
-    private final Supplier<Item> twine;
-
-    HandSpindle(Supplier<Item> fibre, Supplier<Item> twine) {
+final class HandSpindle extends Item implements SpindleWork<World, EntityPlayer, ItemStack> {
+    HandSpindle() {
         setMaxStackSize(1);
         // 1.12.2 breaks a stack when damage exceeds the maximum.
         setMaxDamage(127);
-        this.fibre = fibre;
-        this.twine = twine;
-    }
-
-    private ManualRecipe recipe() {
-        return LegacyProcesses.active.select("hand_spindle", "firstworks:retted_fibre", 64);
-    }
-
-    private boolean canSpin(ItemStack input) {
-        return input.getItem() == fibre.get() && recipe() != null && input.getCount() >= recipe().required;
     }
 
     @Override
     public ActionResult<ItemStack> onItemRightClick(World level, EntityPlayer player, EnumHand hand) {
         ItemStack stack = player.getHeldItem(hand);
-        if (hand != EnumHand.MAIN_HAND || !canSpin(player.getHeldItemOffhand())) {
+        if (hand != EnumHand.MAIN_HAND || player.getHeldItemOffhand().isEmpty()) {
             return new ActionResult<>(EnumActionResult.FAIL, stack);
         }
-        if (!level.isRemote) {
-            ManualRecipe recipe = recipe();
-            ItemStack consumed = player.getHeldItemOffhand().copy();
-            consumed.setCount(recipe.required);
-            if (ScriptHooks.fire(player, "spindleSpinning", true, recipe.recipeId, consumed,
-                    new ItemStack(twine.get(), recipe.yieldCount), ItemStack.EMPTY)) return new ActionResult<>(EnumActionResult.FAIL, stack);
+        if (!level.isRemote && !begin(level, player, player.getHeldItemOffhand())) {
+            return new ActionResult<>(EnumActionResult.FAIL, stack);
         }
         player.setActiveHand(hand);
         return new ActionResult<>(EnumActionResult.SUCCESS, stack);
@@ -51,7 +32,7 @@ final class HandSpindle extends Item {
 
     @Override
     public int getMaxItemUseDuration(ItemStack stack) {
-        return recipe() == null ? 0 : recipe().work;
+        return USE_TICKS;
     }
 
     @Override
@@ -60,29 +41,62 @@ final class HandSpindle extends Item {
     }
 
     @Override
-    public ItemStack onItemUseFinish(ItemStack stack, World level, EntityLivingBase entity) {
+    public void onUsingTick(ItemStack stack, EntityLivingBase entity, int remaining) {
+        World level = entity.world;
         if (!level.isRemote && entity instanceof EntityPlayer) {
             EntityPlayer player = (EntityPlayer) entity;
-            ItemStack input = player.getHeldItemOffhand();
-            if (canSpin(input)) {
-                ManualRecipe recipe = recipe();
-                ItemStack consumed = input.copy();
-                consumed.setCount(recipe.required);
-                boolean survival = !player.isCreative();
-                if (survival) {
-                    input.shrink(recipe().required);
-                }
-                // Keep the hand occupied during insertion. Vanilla replaces it with
-                // the returned stack after this callback, even when the tool breaks.
-                ItemStack output = new ItemStack(twine.get(), recipe().yieldCount);
-                player.inventory.placeItemBackInInventory(level, output);
-                ScriptHooks.fire(player, "spindleSpinning", false, recipe.recipeId, consumed,
-                        new ItemStack(twine.get(), recipe.yieldCount), ItemStack.EMPTY);
-                if (survival) {
-                    stack.damageItem(1, player);
-                }
-            }
+            if (advance(level, player, stack, player.getHeldItemOffhand(), remaining, !player.isCreative()))
+                player.resetActiveHand();
         }
-        return stack;
+    }
+
+    @Override public ManualRecipe spinning(World level, ItemStack input) {
+        if (input.isEmpty()) return null;
+        ManualRecipe recipe = LegacyProcesses.active.select("hand_spindle", WorkshopItems.INSTANCE.id(input), input.getCount());
+        return recipe == null || output(recipe).isEmpty() ? null : recipe;
+    }
+
+    private ItemStack output(ManualRecipe recipe) {
+        if ("minecraft:bone_meal".equals(recipe.result))
+            return new ItemStack(net.minecraft.init.Items.DYE, recipe.yieldCount, 15);
+        ItemStack output = WorkshopItems.INSTANCE.create(recipe.result);
+        output.setCount(recipe.yieldCount);
+        return output;
+    }
+
+    @Override public ItemStack snapshot(ItemStack input, int count) {
+        ItemStack consumed = input.copy();
+        consumed.setCount(count);
+        return consumed;
+    }
+
+    @Override public boolean event(EntityPlayer player, ManualRecipe recipe, ItemStack input, boolean before) {
+        return ScriptHooks.fire(player, "spindleSpinning", before, recipe.recipeId,
+                before ? snapshot(input, recipe.required) : input, output(recipe), ItemStack.EMPTY);
+    }
+
+    @Override public void transfer(World level, EntityPlayer player, ItemStack input, ManualRecipe recipe, boolean survival) {
+        if (survival) input.shrink(recipe.required);
+        ItemStack output = output(recipe);
+        player.inventory.placeItemBackInInventory(level, output);
+    }
+
+    @Override public void wear(EntityPlayer player, ItemStack stack) {
+        stack.damageItem(1, player);
+    }
+
+    @Override public void feedback(World level, EntityPlayer player, boolean finished) {
+        if (finished) {
+            level.playSound(null, player.posX, player.posY, player.posZ,
+                    net.minecraft.init.SoundEvents.ENTITY_ITEM_PICKUP, net.minecraft.util.SoundCategory.PLAYERS, .75F, 1.1F);
+            net.minecraft.stats.StatBase stat = net.minecraft.stats.StatList.getObjectUseStats(this);
+            if (stat != null) player.addStat(stat);
+        } else {
+            level.playSound(null, player.posX, player.posY, player.posZ,
+                    net.minecraft.init.SoundEvents.BLOCK_CLOTH_HIT, net.minecraft.util.SoundCategory.PLAYERS, .35F, 1.25F);
+            if (level instanceof net.minecraft.world.WorldServer)
+                ((net.minecraft.world.WorldServer) level).spawnParticle(net.minecraft.util.EnumParticleTypes.CLOUD,
+                        player.posX, player.posY + player.getEyeHeight() - .45, player.posZ, 1, .08, .08, .08, .005);
+        }
     }
 }

@@ -37,14 +37,14 @@ final class Treatments {
 
     private static ItemStack candidate(Level level, ItemStack source, CoolingRule rule) {
         CompoundTag tag = data(source);
-        int count = rule.resultCount(source.getCount(), marker(source));
-        if (count <= 0 || rule.stackLimit > 0 && count > rule.stackLimit) return ItemStack.EMPTY;
         int steps = tag.getIntOr("FirstworksWorked", 0);
+        int count = rule.candidateCount(source.getCount(), marker(source), steps);
+        if (count <= 0) return ItemStack.EMPTY;
         ItemStack output;
         if (rule.result == null) output = source.copy();
         else {
             ItemStack template = WorkshopItems.INSTANCE.create(rule.result);
-            if (template.isEmpty() || steps != 0 && (!rule.preserve || count != source.getCount())) return ItemStack.EMPTY;
+            if (template.isEmpty()) return ItemStack.EMPTY;
             output = source.transmuteCopy(template.getItem(), count);
             if (rule.components != null) {
                 var ops = level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
@@ -84,14 +84,11 @@ final class Treatments {
         state.recipe = tag.getStringOr("FirstworksTreatment", "");
         state.finished = tag.getBooleanOr("FirstworksFinished", false);
         state.completion = tag.getDoubleOr("FirstworksCompletion", 20);
-        if (state.finished || state.recipe.isEmpty() && state.medium.equals(contact.id)
-                || !state.recipe.isEmpty() && degrees > state.completion) return stack;
+        if (!state.needsUpdate(contact, degrees)) return stack;
         String item = WorkshopItems.INSTANCE.id(stack);
         java.util.List<CoolingRule> rules = ProcessRecipe.treatments(level, item);
-        CoolingRule selected = state.advance(rules, contact, entry, degrees,
-                rule -> !candidate(level, stack, rule).isEmpty());
-        ItemStack updated = selected == null ? ItemStack.EMPTY : candidate(level, stack, selected);
-        if (updated.isEmpty() || updated.getCount() > slotLimit.applyAsInt(updated)) updated = stack.copy();
+        ItemStack updated = state.apply(rules, contact, entry, degrees,
+                rule -> candidate(level, stack, rule), ItemStack::getCount, slotLimit, stack::copy);
         tag = data(updated);
         tag.putString("FirstworksMedium", state.medium);
         tag.putString("FirstworksTreatment", state.recipe);

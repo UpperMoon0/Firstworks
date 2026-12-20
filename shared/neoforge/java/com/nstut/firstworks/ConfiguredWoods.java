@@ -4,27 +4,18 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
-import net.minecraft.SharedConstants;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.*;
-import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.server.packs.repository.Pack;
-import net.minecraft.server.packs.repository.PackSource;
-import net.minecraft.server.packs.resources.IoSupplier;
-import net.minecraft.util.InclusiveRange;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.resource.EmptyPackResources;
 
 /** Startup registration for packs that do not use KubeJS. */
 final class ConfiguredWoods {
@@ -89,37 +80,6 @@ final class ConfiguredWoods {
     private void packs(AddPackFindersEvent event) {
         PackType type = event.getPackType();
         var files = type == PackType.CLIENT_RESOURCES ? assets : data;
-        var title = Component.literal("Firstworks wood families");
-        var location = new PackLocationInfo("firstworks/wood_families", title, PackSource.BUILT_IN, Optional.empty());
-        var meta = new PackMetadataSection(title, new InclusiveRange<>(SharedConstants.getCurrentVersion().packVersion(type)));
-        var supplier = new Pack.ResourcesSupplier() {
-            @Override public PackResources openPrimary(PackLocationInfo info) {
-                return new EmptyPackResources(info, meta) {
-                    @Override public Set<String> getNamespaces(PackType requested) {
-                        if (type != requested) return Set.of();
-                        Set<String> result = new HashSet<>();
-                        files.keySet().forEach(id -> result.add(id.getNamespace()));
-                        return result;
-                    }
-
-                    @Override public IoSupplier<InputStream> getResource(PackType requested, Identifier id) {
-                        byte[] bytes = files.get(id);
-                        return requested != type || bytes == null ? null : () -> new ByteArrayInputStream(bytes);
-                    }
-
-                    @Override public void listResources(PackType requested, String ns, String folder, ResourceOutput output) {
-                        if (requested != type) return;
-                        files.forEach((id, bytes) -> {
-                            if (id.getNamespace().equals(ns) && (folder.isEmpty() || id.getPath().startsWith(folder + "/")))
-                                output.accept(id, () -> new ByteArrayInputStream(bytes));
-                        });
-                    }
-                };
-            }
-
-            @Override public PackResources openFull(PackLocationInfo info, Pack.Metadata metadata) { return openPrimary(info); }
-        };
-        event.addRepositorySource(consumer -> consumer.accept(Objects.requireNonNull(Pack.readMetaAndCreate(
-                location, supplier, type, new PackSelectionConfig(true, Pack.Position.BOTTOM, false)))));
+        GeneratedPack.add(event, "firstworks/wood_families", "Firstworks wood families", files);
     }
 }

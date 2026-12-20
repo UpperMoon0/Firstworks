@@ -54,10 +54,8 @@ final class LegacyProcesses {
         String type = data.get("type").getAsString();
         if (!type.startsWith("firstworks:")) throw new IllegalArgumentException(type);
         ProcessSpec spec = new ProcessSpec(type.substring("firstworks:".length()), data);
-        if (spec.kind.equals("spinning") && (!name.equals("spin_twine") || spec.tag
-                || !spec.ingredient.equals("firstworks:retted_fibre") || !spec.manual.result.equals("firstworks:twine")))
-            throw new IllegalArgumentException("Legacy spindles require retted fibre and twine");
         if (PortSettings.active.disabledRecipe(name)) return;
+        if (spec.cooling != null && spec.cooling.patch != null) spec.cooling.patch.nbt(true);
         if (spec.manual != null && spec.manual.catalystTag)
             spec.manual.catalystMatches = key -> matchesTag(spec.catalyst, key);
         spec.identify("firstworks:" + name);
@@ -105,7 +103,14 @@ final class LegacyProcesses {
 
     private boolean matchesTag(String tag, String item) {
         switch (tag) {
-            case "c:strings": return item.equals("minecraft:string") || item.equals("firstworks:twine");
+            case "c:strings":
+                if (item.equals("minecraft:string") || item.equals("firstworks:twine")) return true;
+                net.minecraft.item.Item candidate = net.minecraft.item.Item.getByNameOrId(item);
+                if (candidate == null) return false;
+                net.minecraft.item.ItemStack stack = new net.minecraft.item.ItemStack(candidate);
+                for (net.minecraft.item.ItemStack string : net.minecraftforge.oredict.OreDictionary.getOres("string"))
+                    if (net.minecraftforge.oredict.OreDictionary.itemMatches(string, stack, false)) return true;
+                return false;
             case "firstworks:lime_sources/eggs": return item.equals("minecraft:egg");
             case "firstworks:tree_bark": return item.equals("firstworks:tree_bark");
             case "firstworks:raw_hides": return item.equals("firstworks:raw_hide");

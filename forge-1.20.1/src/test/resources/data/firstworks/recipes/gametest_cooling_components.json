@@ -1,0 +1,15 @@
+{
+  "type": "firstworks:cooling_treatment",
+  "ingredient": {"item": "minecraft:quartz"},
+  "medium": "firstworks:water",
+  "minimum_entry_temperature": 900,
+  "completion_temperature": 899,
+  "result": {
+    "id": "minecraft:amethyst_shard",
+    "components": {
+      "minecraft:custom_name": "Tempered",
+      "minecraft:max_stack_size": 8,
+      "minecraft:custom_data": {"FirstworksWorked": 1}
+    }
+  }
+}

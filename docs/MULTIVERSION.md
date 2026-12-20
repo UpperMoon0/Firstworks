@@ -64,11 +64,12 @@ an experimental suffix. No release jobs have been added.
 The five ports register materials, ceramics, water barrels, looms, plaster blocks, four manual stations, a spindle, bone and flint tools, a fire starter and primitive tongs. The two 26.x builds
 share Java under `shared/neoforge`. Forge has separate adapters for MCP, the
 1.16.5 Forge packages and the 1.20.1 API. The shared Gradle script runs
-`scripts/port.py` to generate a Java material list, spin counts and duration,
+`scripts/port.py` to generate a Java material list,
 English names, models, textures and native recipes under `build/generated/port/`.
 Edit the source resources or the allowlist in the script, never the generated files.
-Spinning uses the default recipe at build time. Rope accepts three vanilla strings
-or three twine, without mixed stacks or third-party tags. The spindle accepts rope
+Rope and baskets accept mixed string ingredients. Packs can extend `c:strings`
+on datapack versions or use the Forge `string` ore dictionary on 1.12.2.
+Forge 1.16.5 and 1.20.1 also include `forge:string`. The spindle accepts rope
 or crude cordage. The spinning model advances one frame every two use ticks.
 
 ## Testing the experimental ports
@@ -85,8 +86,7 @@ All five ports share the [material IDs](../scripts/port.py) under the `firstwork
 | Recipe ID | Inputs | Output |
 | --- | --- | --- |
 | `crude_cordage` | 3 Plant Fibre | 1 Crude Cordage |
-| `rope` | 3 String | 1 Rope |
-| `rope_from_twine` | 3 Twine | 1 Rope |
+| `rope` | Any 3 string ingredients, including Twine | 1 Rope |
 | `hand_spindle` | Stick, Flint, Rope | 1 Hand Spindle |
 | `hand_spindle_from_crude_cordage` | Stick, Flint, Crude Cordage | 1 Hand Spindle |
 | `hafting_compound` | Resin, Charcoal Powder, Twine | 2 Hafting Compound |
@@ -99,7 +99,9 @@ All five ports share the [material IDs](../scripts/port.py) under the `firstwork
 
 Break short grass or ferns for one fibre, tall grass or large ferns for two. The default chance is 30%. Bone and flint knives guarantee the drop and take one point of damage. Adjust plantFibreHandChance in [firstworks.properties](firstworks.properties). Tools have native combat and repair behavior. All five ports include copper knives and hot-item pickup protection. The fire starter uses vanilla ignition behavior with four uses.
 
-Hand spinning is a separate item interaction. The generator reads [spin_twine.json](../src/main/resources/data/firstworks/recipe/spin_twine.json) during the build. Reloading a world cannot change those compiled values.
+The server selects a spinning recipe from the offhand stack on every use tick. See [spin_twine.json](../src/main/resources/data/firstworks/recipe/spin_twine.json) for the default. Add recipes through datapacks or restart 1.12.2 with a JSON file in `config/firstworks/processing/`. Spinning gives feedback every eight elapsed ticks. Version 1.12.2 uses cloth and pickup sounds because it lacks the loom sounds.
+
+Loom recipes accept an optional `"weaving": {"pattern": ["B", "B", "A"], "passes": 5}` object. This example raises B, B, A, B, B over five passes. The pattern may contain 1 to 16 A or B entries. The default alternates A and B. Passes override `strokes` and both accept 1 to 64. The default is 16 when neither field is set. Shuttle travel still alternates direction.
 
 ### Barrels and hides
 
@@ -154,7 +156,7 @@ Vanilla reference [MC-Modding-Src at 01087a39](https://github.com/UpperMoon0/MC-
 was inspected per version. No vanilla source is bundled.
 
 - 1.12.2 uses `item/Item` and `item/crafting/ShapelessRecipes`, with onItemRightClick,
-  onItemUseFinish and object ingredients. The Forge recipe directory is under assets.
+  the Forge onUsingTick hook and object ingredients. The Forge recipe directory is under assets.
 - 1.16.5 and 1.20.1 use `world/item/Item` and `world/item/crafting/ShapelessRecipe`. Forge 1.16.5
   retains legacy class packages. Some 1.20.1 decompiled method names are obfuscated.
   Check signatures against the mapped Forge classpath when changing adapters.
@@ -212,7 +214,7 @@ Dropped workpieces use profiles from `data/<namespace>/firstworks/cooling_profil
 
 Use `firstworks:cooling_treatment` to transform hot items. Set `medium` to the cooling profile ID, such as `firstworks:water`. Supply an ingredient object or list, an optional input_count, minimum_entry_temperature and completion_temperature in Celsius. A treatment starts on entering a matching profile. Higher priority wins, then ascending recipe ID. The selection stays with the stack when it moves to air. Changing or deleting a recipe during cooling can prevent completion.
 
-The optional result scales for whole batches. Omit it to keep the item. Use marker, excluded_marker and block_reheating to record treatment history. A worked batch can change item only with preserve_forge_progress and a matching live anvil recipe for both items. On 26.x the result accepts native item components. Older Forge targets use minecraft:max_stack_size as a treatment quantity check only and reject other component patches. See the [water treatment fixture](../src/test/resources/data/firstworks/recipe/gametest_cooling_priority_a.json). The default pack supplies no treatment recipes.
+The optional result scales for whole batches. Omit it to keep the item. Use marker, excluded_marker and block_reheating to record treatment history. A worked batch can change item only with preserve_forge_progress and a matching live anvil recipe for both items. On 26.x the result accepts native item components. Older Forge targets map plain-text `minecraft:custom_name`, `minecraft:lore`, integer `minecraft:damage`, `minecraft:unbreakable` with empty options and object `minecraft:custom_data` to stack NBT. Integer `minecraft:custom_model_data` is available from 1.16.5. Use NBT-compatible values. Custom data cannot overwrite Firstworks state. The `minecraft:max_stack_size` component bounds the treatment quantity only. Unsupported components are rejected. See the [water treatment fixture](../src/test/resources/data/firstworks/recipe/gametest_cooling_priority_a.json). The default pack supplies no treatment recipes.
 
 ### Heat display
 
@@ -243,7 +245,7 @@ Copy [wood_families.json](../shared/neoforge/wood_families.json) to `config/firs
 
 ### Station displays
 
-Open barrels show the combined volume of their two tanks. Tannin takes color priority when it is present in the output tank. Sealing hides both items and liquid. Looms show up to twelve warp strands. Each completed pass changes which strands are raised and adds a row to the woven area. The loose thread moves into the cloth over six ticks.
+Open barrels show the combined volume of their two tanks. Tannin takes color priority when it is present in the output tank. Sealing hides both items and liquid. Looms show up to twelve warp strands. Each completed pass advances the shed pattern and adds a row to the woven area. The loose thread moves into the cloth over six ticks.
 
 Loom threads use the output sprite and first tint layer. Water and tannin surfaces use Minecraft’s animated still-water sprite and the corresponding fluid tint. Exact visual matching with 1.21.1 remains open. Open barrels synchronize wood identity and fleece color alongside item IDs. Sealing the lid clears both item displays. Arbitrary stack data stays on the server.
 

@@ -6,7 +6,13 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import java.util.ArrayList;
-import java.util.List;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraftforge.client.model.pipeline.LightUtil;
+import org.lwjgl.opengl.GL11;
 
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = "firstworks", value = net.minecraftforge.fml.relauncher.Side.CLIENT)
 public final class HotModel extends BakedModelWrapper<IBakedModel> {
@@ -40,7 +46,13 @@ public final class HotModel extends BakedModelWrapper<IBakedModel> {
                 net.minecraft.world.World clock = world != null ? world : Minecraft.getMinecraft().world;
                 if (clock == null) return base;
                 int tint = HeatColor.color(HotItems.heat(stack, clock.getTotalWorldTime()), HotItems.maximum(stack));
-                return tint == 0 ? base : new HotModel(base, tint);
+                if (tint == 0) return base;
+                // 1.12 has one batch per baked model. Only wrap the default renderer.
+                TileEntityItemStackRenderer renderer = stack.getItem().getTileEntityItemStackRenderer();
+                if (renderer == TileEntityItemStackRenderer.instance)
+                    stack.getItem().setTileEntityItemStackRenderer(Emission.INSTANCE);
+                else if (renderer != Emission.INSTANCE) return base;
+                return new HotModel(base, tint);
             }
         };
     }
@@ -50,24 +62,57 @@ public final class HotModel extends BakedModelWrapper<IBakedModel> {
         return org.apache.commons.lang3.tuple.Pair.of(this, originalModel.handlePerspective(type).getRight());
     }
 
-    @Override public List<BakedQuad> getQuads(net.minecraft.block.state.IBlockState state, net.minecraft.util.EnumFacing side, long seed) {
-        List<BakedQuad> base = originalModel.getQuads(state, side, seed);
-        if (color == 0 || base.isEmpty()) return base;
-        List<BakedQuad> result = new ArrayList<>(base.size());
-        for (BakedQuad quad : base) {
-            if (!quad.getFormat().hasColor()) {
-                result.add(quad);
-                continue;
+    @Override public boolean isBuiltInRenderer() { return color != 0; }
+
+    private static final class Emission extends TileEntityItemStackRenderer {
+        static final Emission INSTANCE = new Emission();
+
+        @Override public void renderByItem(ItemStack stack) {
+            Minecraft client = Minecraft.getMinecraft();
+            IBakedModel model = client.getRenderItem().getItemModelWithOverrides(stack, client.world, null);
+            if (!(model instanceof HotModel) || !model.isBuiltInRenderer()) {
+                TileEntityItemStackRenderer.instance.renderByItem(stack);
+                return;
             }
-            int[] data = quad.getVertexData().clone();
-            int stride = quad.getFormat().getIntegerSize();
-            int colorOffset = quad.getFormat().getColorOffset() / 4;
-            for (int i = 0; i < 4; i++) {
-                int offset = i * stride + colorOffset;
-                data[offset] = HeatColor.blend(data[offset], color);
+            HotModel hot = (HotModel) model;
+            // RenderItem has already applied the -0.5 model translation before calling us.
+            GL11.glPushMatrix();
+            try {
+                GL11.glTranslatef(.5F, .5F, .5F);
+                client.getRenderItem().renderItem(stack, hot.originalModel);
+            } finally {
+                GL11.glPopMatrix();
             }
-            result.add(new BakedQuad(data, quad.getTintIndex(), quad.getFace(), quad.getSprite(), false, quad.getFormat()));
+            hot.emit();
         }
-        return result;
+    }
+
+    private void emit() {
+        float x = OpenGlHelper.lastBrightnessX, y = OpenGlHelper.lastBrightnessY;
+        // Scope raw fixed-function state so the Minecraft state cache stays valid.
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_CURRENT_BIT);
+        try {
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            GL11.glDisable(GL11.GL_LIGHTING);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            GL11.glDepthMask(false);
+            GL11.glDepthFunc(GL11.GL_LEQUAL);
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
+            Tessellator tessellator = Tessellator.getInstance();
+            BufferBuilder buffer = tessellator.getBuffer();
+            buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.ITEM);
+            for (net.minecraft.util.EnumFacing side : net.minecraft.util.EnumFacing.values()) draw(buffer, side);
+            draw(buffer, null);
+            tessellator.draw();
+        } finally {
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, x, y);
+            GL11.glPopAttrib();
+        }
+    }
+
+    private void draw(BufferBuilder buffer, net.minecraft.util.EnumFacing side) {
+        for (BakedQuad quad : originalModel.getQuads(null, side, 0L)) LightUtil.renderQuadColor(buffer, quad, color);
     }
 }

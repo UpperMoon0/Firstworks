@@ -1,5 +1,8 @@
 ## 0.0.19
 
+- Mix string, twine and pack-defined fibres in rope and basket recipes. Set loom shed patterns and pass counts per recipe. Add custom spinning recipes on 1.12.2.
+- Match spindle timing, feedback and usage statistics across the ports. Render heated items with additive light and preserve supported cooling recipe properties on older Forge versions.
+
 - Animate the hand spindle, shape hot metal with each strike and support custom forge stages. Open barrels show wood-specific bark and dyed fleece. KubeJS events expose the level, position, recipe and batch fluids.
 
 - Highlight the selected hammering surface. Support alternate hammers, resin tools and igniters. Show bellows direction, air reserve, mound progress and pile size on supported Jade versions.

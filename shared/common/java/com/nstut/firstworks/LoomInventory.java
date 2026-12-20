@@ -18,7 +18,9 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
 
     ManualRecipe recipe(String item) {
         if (!item.equals("minecraft:string") && !item.equals("firstworks:twine")) return null;
-        return new ManualRecipe("loom", item, LoomData.COST, LoomData.RESULT, LoomData.YIELD, 0, LoomData.PASSES);
+        ManualRecipe recipe = new ManualRecipe("loom", item, LoomData.COST, LoomData.RESULT, LoomData.YIELD, 0, LoomData.PASSES);
+        recipe.pattern = LoomData.PATTERN;
+        return recipe;
     }
 
     private boolean valid(S stack) {

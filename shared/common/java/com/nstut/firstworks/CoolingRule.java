@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 final class CoolingRule {
     String id;
@@ -17,6 +19,7 @@ final class CoolingRule {
     final boolean locked, preserve;
 
     final JsonObject components;
+    final CoolingPatch patch;
 
     CoolingRule(JsonObject data) {
         this(data, false);
@@ -39,8 +42,7 @@ final class CoolingRule {
         result = output == null ? null : ProcessSpec.id(output, "id");
         amount = output == null ? count : ProcessSpec.number(output, "count", 1, 64);
         components = output == null ? null : output.getAsJsonObject("components");
-        if (!nativeComponents && components != null && components.entrySet().stream().anyMatch(e -> !e.getKey().equals("minecraft:max_stack_size")))
-            throw new JsonParseException("Unsupported cooling result component");
+        patch = nativeComponents || components == null ? null : new CoolingPatch(components);
         stackLimit = components == null || !components.has("minecraft:max_stack_size") ? 0 : ProcessSpec.number(components, "minecraft:max_stack_size", 64, 99);
         if (items.isEmpty() && tags.isEmpty() || medium.trim().isEmpty()
                 || !Double.isFinite(minimum) || !Double.isFinite(completion)
@@ -67,10 +69,32 @@ final class CoolingRule {
         return total > Integer.MAX_VALUE ? 0 : (int) total;
     }
 
+    int candidateCount(int size, String currentMarker, int steps) {
+        int total = resultCount(size, currentMarker);
+        if (stackLimit > 0 && total > stackLimit) return 0;
+        if (result != null && steps != 0 && (!preserve || total != size)) return 0;
+        return total;
+    }
+
     static final class State {
         String medium = "", recipe = "";
         double completion;
         boolean finished;
+
+        boolean needsUpdate(CoolingProfiles.Profile contact, double degrees) {
+            return !finished && (recipe.isEmpty() ? !medium.equals(contact.id) : degrees <= completion);
+        }
+
+        // The caller persists this state on the returned stack, including rejected completions.
+        <S> S apply(Iterable<CoolingRule> rules, CoolingProfiles.Profile contact, double entry, double degrees,
+                    Function<CoolingRule, S> candidate, ToIntFunction<S> count, ToIntFunction<S> limit,
+                    java.util.function.Supplier<S> unchanged) {
+            CoolingRule selected = advance(rules, contact, entry, degrees, rule -> count.applyAsInt(candidate.apply(rule)) > 0);
+            if (selected == null) return unchanged.get();
+            S result = candidate.apply(selected);
+            int size = count.applyAsInt(result);
+            return size > 0 && size <= limit.applyAsInt(result) ? result : unchanged.get();
+        }
 
         // Choose once on entry. Completion always checks the original ID, even after a reload.
         CoolingRule advance(Iterable<CoolingRule> rules, CoolingProfiles.Profile contact, double entry, double degrees,

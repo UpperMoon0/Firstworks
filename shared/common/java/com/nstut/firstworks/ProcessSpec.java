@@ -62,7 +62,9 @@ final class ProcessSpec {
         switch (kind) {
             case "loom_weaving":
                 station = "loom";
-                work = ticks(data, "strokes");
+                work = number(data, "strokes", 16, 64);
+                if (data.has("weaving"))
+                    work = number(data.getAsJsonObject("weaving"), "passes", work, 64);
                 break;
             case "spinning":
                 station = "hand_spindle";
@@ -122,6 +124,21 @@ final class ProcessSpec {
                 manual.catalyst = catalyst;
             } else if (manual.consumeCatalyst || manual.catalystCount != 1)
                 throw new JsonParseException("Catalyst properties require a catalyst");
+        }
+        if (station.equals("loom") && data.has("weaving")) {
+            JsonObject weaving = data.getAsJsonObject("weaving");
+            if (weaving.has("pattern")) {
+                JsonArray pattern = weaving.getAsJsonArray("pattern");
+                if (pattern.size() < 1 || pattern.size() > 16)
+                    throw new JsonParseException("Expected 1 to 16 sheds");
+                StringBuilder sheds = new StringBuilder();
+                for (com.google.gson.JsonElement shed : pattern) {
+                    if (!shed.isJsonPrimitive() || !("A".equals(shed.getAsString()) || "B".equals(shed.getAsString())))
+                        throw new JsonParseException("Expected A or B");
+                    sheds.append(shed.getAsString());
+                }
+                manual.pattern = sheds.toString();
+            }
         }
         manual.stationHeat = !data.has("result_heat") || data.get("result_heat").getAsString().equals("station");
         manual.minimum = minimum;
