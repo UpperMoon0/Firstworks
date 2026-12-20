@@ -332,17 +332,8 @@ def generate_looms(target, out, names, lang, recipes):
     assets = out / "resources/assets/firstworks"
     template = read(ASSETS / "models/block/loom_frame_template.json")
     last = 3 if legacy else 8
-    for step in range(last + 1):
-        model = {**template, "elements": list(template["elements"])}
-        # The horizontal coordinate matches the server grip, from 30% to 70% across the frame.
-        center = 4.8 + 6.4 * step / last
-        for x1, x2, y1, y2, z1, z2, texture in (
-                (center - 3.5, center + 3.5, 8.1, 9.9, 4.45, 6.25, "#log"),
-                (center - 1, center + 1, 8, 10, 4.4, 6.3, "#thread")):
-            model["elements"].append({"from": [x1, y1, z1], "to": [x2, y2, z2],
-                                      "faces": {side: {"texture": texture}
-                                                for side in ("down", "up", "north", "south", "east", "west")}})
-        emit(assets / f"models/block/loom_frame_{step}.json", model)
+    # Retain the state keys for old saves. The moving assembly is drawn by the renderer.
+    emit(assets / "models/block/loom_frame_template.json", template)
     blocks = []
     for index, wood in enumerate(woods_for(target)):
         name = "loom" if wood == "oak" else wood + "_loom"
@@ -353,15 +344,10 @@ def generate_looms(target, out, names, lang, recipes):
             model["textures"] = {"wood": f"firstworks:block/{wood}_boards", "log": f"firstworks:block/{wood}_edge"}
         elif legacy:
             model["textures"] = {"wood": "minecraft:blocks/planks_" + wood, "log": "minecraft:blocks/log_" + wood}
-        model["textures"]["thread"] = "minecraft:blocks/wool_colored_white" if legacy else "minecraft:block/white_wool"
-        variants = {}
+        emit(assets / f"models/block/{name}.json", model)
         source = read(ASSETS / f"blockstates/{name}.json")["variants"]
-        for step in range(last + 1):
-            part = name if step == 0 else f"{name}_{step}"
-            model["parent"] = f"firstworks:block/loom_frame_{step}"
-            emit(assets / f"models/block/{part}.json", model)
-            for facing, variant in source.items():
-                variants[f"{facing},shuttle={step}"] = {**variant, "model": f"firstworks:block/{part}"}
+        variants = {f"{facing},shuttle={step}": {**variant, "model": f"firstworks:block/{name}"}
+                    for step in range(last + 1) for facing, variant in source.items()}
         emit(assets / f"blockstates/{name}.json", {"variants": variants})
         emit(assets / f"models/item/{name}.json", read(ASSETS / f"models/item/{name}.json"))
         if modern:
@@ -418,6 +404,13 @@ def loom_parts(legacy):
 
     parts = {"woven_cloth": model([strand(3.75, 5.625, 7.35, 8.5, 4.75, .04)]),
              "loose_weft": model([strand(0, 7.904, 7.2, 16, .192, .2)])}
+    # Dimensions in sixteenths from LoomBlockEntityRenderer.renderShuttle.
+    parts["shuttle_thread"] = model([strand(x, 8.1, 4.45, w, 1.8, 1.8, warp=True)
+                                      for x, w in ((7.2, .42), (7.78, .44), (8.38, .42))])
+    # The client substitutes the placed loom's particle sprite, including pack-defined woods.
+    parts["loom_shuttle"] = model([strand(5, 8.35, 4.7, 6, 1.3, 1.3), strand(4.5, 8.7, 5.05, .65, .6, .6),
+                                    strand(10.85, 8.7, 5.05, .65, .6, .6)])
+    parts["loom_beater"] = model([strand(3, 6.5, 6, 10, .5, .5)])
     for shed in ("a", "b"):
         strands = []
         for index in range(12):

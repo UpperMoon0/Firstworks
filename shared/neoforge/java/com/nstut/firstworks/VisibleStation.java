@@ -91,6 +91,7 @@ abstract class VisibleStation extends BlockEntity {
             if (!continuing) runner = new QuernMotion();
             runner.update(next.features, next.grindingStart, level == null ? 0 : level.getGameTime(), animate && continuing);
         }
+        if (animate && next instanceof LoomView) ((LoomView) next).transition(display);
         display = next;
     }
 
@@ -117,7 +118,7 @@ abstract class VisibleStation extends BlockEntity {
         return display.parts(facing(), age(partial));
     }
 
-    private float age(float partial) {
+    float age(float partial) {
         return changedAt == Long.MIN_VALUE || level == null ? 10F : level.getGameTime() - changedAt + partial;
     }
 

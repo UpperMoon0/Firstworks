@@ -45,7 +45,7 @@ public class WoodFamilyTest {
         for (int i = 0; i <= 8; i++) {
             JsonObject model = models.get("models/block/smoked_loom" + (i == 0 ? "" : "_" + i));
             assertEquals("pack:block/frame", model.getAsJsonObject("textures").get("log").getAsString());
-            assertEquals("firstworks:block/loom_frame_" + i, model.get("parent").getAsString());
+            assertEquals("firstworks:block/loom_frame_template", model.get("parent").getAsString());
         }
         assertTrue(models.containsKey("items/smoked_loom"));
         wood.assets("pack:smoked_barrel", false, false, models::put);

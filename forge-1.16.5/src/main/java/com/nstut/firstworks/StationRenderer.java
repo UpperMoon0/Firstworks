@@ -64,10 +64,12 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
                     tint = fluid.getAttributes().getColor(stack);
                 }
             }
-            if (station.display instanceof LoomView && !station.secondary.isEmpty()) {
+            if (part.woodenLoomPart()) {
+                model = new FabricModel(model, client.getBlockRenderer().getBlockModel(station.getBlockState()).getParticleIcon());
+            } else if (station.display instanceof LoomView && !station.secondary.isEmpty()) {
                 model = new FabricModel(model, client.getItemRenderer()
                         .getModel(station.secondary, client.level, null).getParticleIcon());
-                tint = client.getItemColors().getColor(station.secondary, 0);
+                tint = part.highlighted ? LoomView.GOLD : client.getItemColors().getColor(station.secondary, 0);
             }
             client.getBlockRenderer().getModelRenderer().renderModel(matrices.last(),
                     buffers.getBuffer(surface ? net.minecraft.client.renderer.Atlases.translucentCullBlockSheet()

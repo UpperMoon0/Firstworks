@@ -47,10 +47,16 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
                 GlStateManager.scale(part.scaleX, part.scaleY, part.scaleZ);
                 if (part.emissive) OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
                 client.getTextureManager().bindTexture(net.minecraft.client.renderer.texture.TextureMap.LOCATION_BLOCKS_TEXTURE);
-                if (station.display instanceof LoomView && !station.secondary.isEmpty()) {
+                if (part.woodenLoomPart()) {
+                    net.minecraft.client.renderer.texture.TextureAtlasSprite wood = client.getBlockRendererDispatcher()
+                            .getModelForState(client.world.getBlockState(station.getPos())).getParticleTexture();
+                    client.getRenderItem().renderItem(new net.minecraft.item.ItemStack(net.minecraft.init.Items.STICK),
+                            new FabricModel(manager.getModel(key), wood, -1));
+                } else if (station.display instanceof LoomView && !station.secondary.isEmpty()) {
                     net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = client.getRenderItem()
                             .getItemModelWithOverrides(station.secondary, client.world, null).getParticleTexture();
-                    client.getRenderItem().renderItem(station.secondary, new FabricModel(manager.getModel(key), sprite));
+                    client.getRenderItem().renderItem(station.secondary, new FabricModel(manager.getModel(key), sprite,
+                            part.highlighted ? LoomView.GOLD : null));
                 } else if (part.model.startsWith("barrel_")) {
                     net.minecraftforge.fluids.Fluid fluid = BarrelFluids.resolve(((BarrelView) station.display).fluid);
                     if (fluid != null) {

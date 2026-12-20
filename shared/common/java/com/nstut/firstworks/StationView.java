@@ -135,6 +135,11 @@ class StationView {
         final String model;
         final float x, y, z, rotation, tilt, scaleY, scaleX, offsetX, scaleZ;
         final boolean emissive;
+        boolean highlighted;
+
+        boolean woodenLoomPart() {
+            return model.equals("loom_beater") || model.equals("loom_shuttle");
+        }
 
         Part(String model, float x, float y, float z, float rotation, float tilt, boolean emissive) {
             this(model, x, y, z, rotation, tilt, emissive, 1F);

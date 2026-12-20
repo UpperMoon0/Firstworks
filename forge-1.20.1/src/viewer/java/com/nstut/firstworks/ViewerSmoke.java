@@ -145,6 +145,10 @@ public final class ViewerSmoke {
             }
         });
         if (weaving == 24) System.out.println("Firstworks cursor " + client.hitResult);
+        if (weaving == 14 && !MouseProbe.physical) {
+            WeavingLoomEntity loom = (WeavingLoomEntity) client.level.getBlockEntity(testPos.south().above(5));
+            MouseProbe.checkShuttle(loom);
+        }
         String name = JadeProbe.frame(MouseProbe.frame(inputTicks, releasedAt, weaving));
         if (name != null) {
             net.minecraft.client.Screenshot.grab(new java.io.File("."), name, client.getMainRenderTarget(), message -> {});
@@ -199,6 +203,8 @@ public final class ViewerSmoke {
             HeatStationEntity bellows = (HeatStationEntity) client.level.getBlockEntity(testPos.east().north());
             HeatStationEntity furnace = (HeatStationEntity) client.level.getBlockEntity(testPos.east().north().north());
             if (loom == null || loom.parts(0).length != (stage == 1 ? 1 : stage == 2 ? 3 : 0)) return false;
+            if (stage == 2 && HeldWorkClient.parts(loom, 1).length != 6)
+                throw new AssertionError("Missing cloth, weft, beater or shuttle");
             if (stage == 2 && !"warp_b_12".equals(loom.parts(0)[0].model)) return false;
             if (stage == 2 && !"firstworks:cloth".equals(WorkshopItems.INSTANCE.id(loom.secondary)))
                 throw new AssertionError("Missing woven output material");
@@ -445,6 +451,10 @@ public final class ViewerSmoke {
                 var partModel = client.getModelManager().getModel(new net.minecraft.resources.ResourceLocation("firstworks", "block/woven_cloth"));
                 var fabric = client.getItemRenderer().getModel(WorkshopItems.INSTANCE.create("firstworks:cloth"), client.level, null, 0).getParticleIcon();
                 var woven = new FabricModel(partModel, fabric).getQuads(null, null, random).get(0);
+                if (woven.getSprite() != fabric || woven.getTintIndex() != 0)
+                    throw new AssertionError("Missing vanilla loom output sprite or tint");
+                woven = new FabricModel(partModel, fabric).getQuads(null, null,
+                        random, net.minecraftforge.client.model.data.ModelData.EMPTY, null).get(0);
                 if (woven.getSprite() != fabric || woven.getTintIndex() != 0)
                     throw new AssertionError("Missing loom output sprite or tint");
                 System.out.println("FIRSTWORKS_FABRIC_PASS");

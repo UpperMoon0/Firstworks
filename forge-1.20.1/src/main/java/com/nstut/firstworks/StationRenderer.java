@@ -64,10 +64,12 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
                     tint = net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid).getTintColor(stack);
                 }
             }
-            if (station.display instanceof LoomView && !station.secondary.isEmpty()) {
+            if (part.woodenLoomPart()) {
+                model = new FabricModel(model, client.getBlockRenderer().getBlockModel(station.getBlockState()).getParticleIcon());
+            } else if (station.display instanceof LoomView && !station.secondary.isEmpty()) {
                 model = new FabricModel(model, client.getItemRenderer()
                         .getModel(station.secondary, client.level, null, 0).getParticleIcon());
-                tint = client.getItemColors().getColor(station.secondary, 0);
+                tint = part.highlighted ? LoomView.GOLD : client.getItemColors().getColor(station.secondary, 0);
             }
             client.getBlockRenderer().getModelRenderer().renderModel(matrices.last(),
                     buffers.getBuffer(surface ? net.minecraft.client.renderer.Sheets.translucentCullBlockSheet()

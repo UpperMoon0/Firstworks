@@ -1,5 +1,7 @@
 ## 0.0.19
 
+- Move the shuttle and loose thread together on all five ports. Highlight the thread when aiming at the shuttle and animate the beater at the end of each stroke.
+
 - Keep querns turning smoothly between batches and animate the pestle continuously while grinding. Show translated item and fluid names in Jade and add progress bars on Forge 1.20.1 and NeoForge 26.x.
 - Use Java 8 with the optional Cherry Blossom Grotto 0.4.1 integration on Forge 1.16.5.
 

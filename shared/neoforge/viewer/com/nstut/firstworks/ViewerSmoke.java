@@ -153,6 +153,10 @@ public final class ViewerSmoke {
         if (weaving == 24) System.out.println("Firstworks cursor " + client.hitResult);
         if (inputTicks == 30) System.out.println("Firstworks mortar hit " + client.hitResult
                 + " grabbed " + client.mouseHandler.isMouseGrabbed() + " hand " + client.player.getMainHandItem());
+        if (weaving == 14 && !MouseProbe.physical) {
+            WeavingLoomEntity loom = (WeavingLoomEntity) client.level.getBlockEntity(testPos.south().above(5));
+            MouseProbe.checkShuttle(loom);
+        }
         String name = JadeProbe.frame(MouseProbe.frame(inputTicks, releasedAt, weaving));
         if (name != null) {
             net.minecraft.client.Screenshot.grab(new java.io.File("."), name, ViewerClient.target(client), 1, message -> {});
@@ -207,6 +211,8 @@ public final class ViewerSmoke {
             HeatStationEntity bellows = (HeatStationEntity) client.level.getBlockEntity(testPos.east().north());
             HeatStationEntity furnace = (HeatStationEntity) client.level.getBlockEntity(testPos.east().north().north());
             if (loom == null || loom.parts(0).length != (stage == 1 ? 1 : stage == 2 ? 3 : 0)) return false;
+            if (stage == 2 && HeldWorkClient.parts(loom, 1).length != 6)
+                throw new AssertionError("Missing cloth, weft, beater or shuttle");
             if (stage == 2 && !"warp_b_12".equals(loom.parts(0)[0].model)) return false;
             if (stage == 2 && !"firstworks:cloth".equals(WorkshopItems.INSTANCE.id(loom.secondary)))
                 throw new AssertionError("Missing woven output material");

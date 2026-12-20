@@ -70,7 +70,9 @@ def verify(output, mode, expected=None):
     return worlds[0]
 
 
-def verify_input(output):
+def verify_input(output, physical=False):
+    if not physical and output.count("FIRSTWORKS_SHUTTLE_PASS") != 1:
+        raise ValueError("Missing or duplicate shuttle targeting check")
     samples = re.findall(r"FIRSTWORKS_INPUT_PASS grind=(\d+) loom=grip,move,release", output)
     if len(samples) != 1 or int(samples[0]) < 6:
         raise ValueError("Incomplete held-use fixture")
@@ -90,7 +92,7 @@ def main():
     args = parser.parse_args()
     for target in PORTS if args.target == "all" else [args.target]:
         if args.input_only or args.physical or args.capture:
-            verify_input(launch(target, "input", args.offline, args.physical, args.capture))
+            verify_input(launch(target, "input", args.offline, args.physical, args.capture), args.physical)
             print(f"Verified {target} held use and display", flush=True)
             continue
         world = verify(launch(target, "write", args.offline), "write")

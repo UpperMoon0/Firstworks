@@ -124,6 +124,10 @@ public final class ViewerSmoke {
             }
         });
         if (weaving == 24) System.out.println("Firstworks cursor " + client.objectMouseOver);
+        if (weaving == 14 && !MouseProbe.physical) {
+            WeavingLoomEntity loom = (WeavingLoomEntity) client.world.getTileEntity(testPos.south().up(5));
+            MouseProbe.checkShuttle(loom);
+        }
         String name = MouseProbe.frame(inputTicks, releasedAt, weaving);
         if (name != null) {
             net.minecraft.util.ScreenShotHelper.saveScreenshot(new java.io.File("."), name, client.displayWidth, client.displayHeight, client.getFramebuffer());
@@ -184,6 +188,8 @@ public final class ViewerSmoke {
             HeatStationEntity bellows = (HeatStationEntity) client.world.getTileEntity(testPos.east().north());
             HeatStationEntity furnace = (HeatStationEntity) client.world.getTileEntity(testPos.east().north().north());
             if (loom == null || loom.parts(0).length != (stage == 1 ? 1 : stage == 2 ? 3 : 0)) return false;
+            if (stage == 2 && HeldWorkClient.parts(loom, 1).length != 6)
+                throw new AssertionError("Missing cloth, weft, beater or shuttle");
             if (stage == 2 && !"warp_b_12".equals(loom.parts(0)[0].model)) return false;
             if (stage == 2 && !"firstworks:cloth".equals(WorkshopItems.INSTANCE.id(loom.secondary)))
                 throw new AssertionError("Missing woven output material");

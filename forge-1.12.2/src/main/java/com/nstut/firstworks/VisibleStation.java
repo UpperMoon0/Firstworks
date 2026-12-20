@@ -87,6 +87,7 @@ abstract class VisibleStation extends TileEntity {
             if (!continuing) runner = new QuernMotion();
             runner.update(next.features, next.grindingStart, world == null ? 0 : world.getTotalWorldTime(), animate && continuing);
         }
+        if (animate && next instanceof LoomView) ((LoomView) next).transition(display);
         display = next;
     }
 
@@ -113,7 +114,7 @@ abstract class VisibleStation extends TileEntity {
         return display.parts(facing(), age(partial));
     }
 
-    private float age(float partial) {
+    float age(float partial) {
         return changedAt == Long.MIN_VALUE || world == null ? 10F : world.getTotalWorldTime() - changedAt + partial;
     }
 

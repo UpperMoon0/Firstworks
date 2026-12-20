@@ -10,12 +10,16 @@ final class LoomView extends StationView {
         }
         names.add("woven_cloth");
         names.add("loose_weft");
+        names.add("shuttle_thread");
+        names.add("loom_shuttle");
+        names.add("loom_beater");
         return names.toArray(new String[0]);
     }
 
     static <S> StationView snapshot(LoomInventory<S> slots) {
         int count = slots.count(slots.input);
-        if (count <= 0) return EMPTY;
+        if (count <= 0) return slots.count(slots.output) == 0 ? EMPTY
+                : new LoomView(0, 1, 0, 0, slots.id(slots.output));
         ManualRecipe recipe = slots.forStack(slots.input);
         if (recipe == null) return EMPTY;
         int strands = (int) Math.ceil(Math.min(1D, (double) count / recipe.required) * 12);
@@ -26,14 +30,64 @@ final class LoomView extends StationView {
         return new LoomView(slots.passes, recipe.work, strands, (shuttle << 3) | slots.packing, recipe.result);
     }
 
+    static final int GOLD = 0xffffdf85;
+    private float previous;
+
     LoomView(int passes, int required, int strands, int motion, String fabric) {
         super("loom", "", passes, required, 0, motion, strands, fabric);
+        previous = center();
+    }
+
+    private float center() {
+        return .3F + .4F * (grindingStart >> 3) / 4096F;
+    }
+
+    void transition(StationView old) {
+        if (!(old instanceof LoomView) || (features & 15) == 0) return;
+        LoomView before = (LoomView) old;
+        // A block state update can repeat the entity packet in the same tick.
+        // Keep that tick's starting position, but never replay travel on a packing tick.
+        previous = before.grindingStart == grindingStart && before.step == step ? before.previous : before.center();
+    }
+
+    boolean targets(float facing, double x, double y, double z) {
+        double across = facing == -90 ? z : facing == 90 ? 1 - z : facing == 180 ? 1 - x : x;
+        double depth = facing == -90 ? 1 - x : facing == 90 ? x : facing == 180 ? 1 - z : z;
+        return Math.abs(across - center()) <= 3.6 / 16 && y >= .5 && y <= .625 && depth >= 0 && depth <= .4;
+    }
+
+    private float packingProgress(float elapsed) {
+        int remaining = grindingStart & 7;
+        return remaining == 0 ? 0 : Math.min(1, (6 - remaining + Math.max(0, elapsed)) / 6F);
+    }
+
+    Part[] render(float facing, float elapsed, boolean hover) {
+        float x = previous + (center() - previous) * Math.max(0, Math.min(1, elapsed));
+        Part[] threads = threads(facing, elapsed, x);
+        int i = threads.length;
+        Part[] all = java.util.Arrays.copyOf(threads, i + 3);
+        float beat = (float) Math.sin(Math.PI * packingProgress(elapsed)) / 16F;
+        float dx = facing == -90 ? beat : facing == 90 ? -beat : 0;
+        float dz = facing == 180 ? beat : facing == 0 ? -beat : 0;
+        all[i++] = new Part("loom_beater", .5F + dx, .5F, .5F + dz, facing, 0, false);
+        all[i++] = new Part("loom_shuttle", .5F, .5F, .5F, facing, 0, false, 1, 1, x - .5F);
+        all[i] = new Part("shuttle_thread", .5F, .5F, .5F, facing, 0, false, 1, 1, x - .5F);
+        if (hover) {
+            all[i].highlighted = true;
+            if (threads.length > 0 && threads[threads.length - 1].model.equals("loose_weft"))
+                threads[threads.length - 1].highlighted = true;
+        }
+        return all;
     }
 
     @Override Part[] parts(float facing, float elapsed) {
+        return threads(facing, elapsed, center());
+    }
+
+    private Part[] threads(float facing, float elapsed, float end) {
+        if ((features & 15) == 0) return NONE;
         boolean right = step % 2 != 0;
         float start = right ? .7F : .3F;
-        float end = .3F + .4F * (grindingStart >> 3) / 4096F;
         int packing = grindingStart & 7;
         float width = Math.abs(end - start);
         boolean loose = width > .001F;
@@ -48,7 +102,7 @@ final class LoomView extends StationView {
             float row = 9F;
             if (packing > 0) {
                 float target = 6.75F + 4.75F * (step + 1F) / total;
-                row += (target - row) * Math.min(1F, (6F - packing + Math.max(0, elapsed)) / 6F);
+                row += (target - row) * packingProgress(elapsed);
             }
             result[result.length - 1] = new Part("loose_weft", .5F, row / 16F, .5F, facing, 0, false,
                     1F, width, (start + end) / 2F - .5F);

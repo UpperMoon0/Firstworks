@@ -17,7 +17,16 @@ final class FabricModel extends BakedModelWrapper<IBakedModel> {
     }
 
     @Override public List<BakedQuad> getQuads(net.minecraft.block.BlockState state, net.minecraft.util.Direction side, java.util.Random random) {
-        List<BakedQuad> source = originalModel.getQuads(state, side, random);
+        return remap(originalModel.getQuads(state, side, random));
+    }
+
+    // Forge's block renderer calls this overload directly, bypassing the vanilla method.
+    @Override public List<BakedQuad> getQuads(net.minecraft.block.BlockState state, net.minecraft.util.Direction side, java.util.Random random,
+                                               net.minecraftforge.client.model.data.IModelData data) {
+        return remap(originalModel.getQuads(state, side, random, data));
+    }
+
+    private List<BakedQuad> remap(List<BakedQuad> source) {
         if (source.isEmpty()) return source;
         List<BakedQuad> mapped = new ArrayList<>(source.size());
         for (BakedQuad q : source) {

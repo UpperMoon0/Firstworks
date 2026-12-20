@@ -6,6 +6,16 @@ final class MouseProbe {
     private static boolean mortarDown, mortarUp, loomDown;
     private static String shown = "";
 
+    static void checkShuttle(WeavingLoomEntity loom) {
+        if (loom == null) throw new AssertionError("Missing aimed loom");
+        StationView.Part[] parts = HeldWorkClient.parts(loom, 1);
+        if (parts.length != 4 || !"loom_beater".equals(parts[1].model)
+                || !"loom_shuttle".equals(parts[2].model) || !"shuttle_thread".equals(parts[3].model)
+                || !parts[3].highlighted || parts[2].highlighted || Math.abs(parts[2].offsetX + .2F) > .001F)
+            throw new AssertionError("Incorrect aimed shuttle assembly");
+        System.out.println("FIRSTWORKS_SHUTTLE_PASS");
+    }
+
     static String frame(int ticks, int releasedAt, int weaving) {
         String prefix = System.getenv("FIRSTWORKS_CAPTURE");
         if (prefix == null || !prefix.matches("[a-f0-9]{12}")) return null;

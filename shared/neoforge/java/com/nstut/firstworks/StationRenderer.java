@@ -49,6 +49,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         StationView.Part[] parts;
         final ItemStackRenderState secondary = new ItemStackRenderState();
         final ItemStackRenderState[] models = {
+            new ItemStackRenderState(), new ItemStackRenderState(), new ItemStackRenderState(),
             new ItemStackRenderState(), new ItemStackRenderState(), new ItemStackRenderState()
         };
         float facing;
@@ -91,11 +92,21 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
                     int color = source == null ? -1 : source.colorAsStack(resource.toStack(view.surfaceAmount));
                     retexture(capture.layer, capture.layer.prepareQuadList().getFirst().materialInfo(), surface.stillMaterial().sprite(), color);
                 }
+            } else if (state.parts[i].woodenLoomPart()) {
+                part.clear();
+                var capture = new HotModel.LayerCapture(part);
+                resolver.updateForTopItem(capture, model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
+                if (capture.layer != null && !capture.layer.prepareQuadList().isEmpty()) {
+                    var client = net.minecraft.client.Minecraft.getInstance();
+                    var wood = client.getModelManager().getBlockStateModelSet()
+                            .getParticleMaterial(station.getBlockState(), client.level, station.getBlockPos());
+                    retexture(capture.layer, capture.layer.prepareQuadList().getFirst().materialInfo(), wood.sprite(), -1);
+                }
             } else if (loom && fabric.layer != null && !fabric.layer.prepareQuadList().isEmpty()) {
                 part.clear();
                 var capture = new HotModel.LayerCapture(part);
                 resolver.updateForTopItem(capture, model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
-                if (capture.layer != null) weave(capture.layer, fabric.layer);
+                if (capture.layer != null) weave(capture.layer, fabric.layer, state.parts[i].highlighted);
             } else resolver.updateForTopItem(part, model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
         }
         if (loom) state.secondary.clear();
@@ -107,8 +118,13 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
     }
 
     static void weave(ItemStackRenderState.LayerRenderState part, ItemStackRenderState.LayerRenderState fabric) {
+        weave(part, fabric, false);
+    }
+
+    private static void weave(ItemStackRenderState.LayerRenderState part, ItemStackRenderState.LayerRenderState fabric,
+                              boolean highlighted) {
         var source = fabric.prepareQuadList().getFirst().materialInfo();
-        retexture(part, source, source.sprite(), fabric.tintLayers().isEmpty() ? -1 : fabric.tintLayers().getInt(0) | 0xff000000);
+        retexture(part, source, source.sprite(), highlighted ? LoomView.GOLD : fabric.tintLayers().isEmpty() ? -1 : fabric.tintLayers().getInt(0) | 0xff000000);
     }
 
     private static void retexture(ItemStackRenderState.LayerRenderState part, BakedQuad.MaterialInfo source,

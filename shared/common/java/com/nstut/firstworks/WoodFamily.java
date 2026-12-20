@@ -133,7 +133,7 @@ final class WoodFamily {
         JsonObject variants = new JsonObject();
         for (int step = 0; step < (loom ? (legacy ? 4 : 9) : 2); step++) {
             String suffix = loom ? (step == 0 ? "" : "_" + step) : (step == 0 ? "_open" : "_sealed");
-            String template = loom ? "loom_frame_" + step : "barrel" + suffix + "_template";
+            String template = loom ? "loom_frame_template" : "barrel" + suffix + "_template";
             JsonObject model = property("parent", "firstworks:block/" + template);
             JsonObject textures = property("wood", wood);
             if (loom) {

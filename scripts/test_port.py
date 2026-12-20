@@ -40,8 +40,10 @@ class PortTest(unittest.TestCase):
                     if legacy:
                         model = "block/" + model
                     frame = port.read(assets / f"models/{model}.json")["parent"].split(":")[1]
-                    grip = port.read(assets / f"models/{frame}.json")["elements"][-1]
-                    self.assertAlmostEqual((grip["from"][0] + grip["to"][0]) / 32, .3 + .4 * n / (steps - 1))
+                    self.assertEqual(frame, "block/loom_frame_template")
+            for part, count in (("loom_shuttle", 3), ("loom_beater", 1), ("shuttle_thread", 3)):
+                geometry = port.read(assets / f"models/block/{part}.json")
+                self.assertEqual(len(geometry["elements"]), count)
 
     def test_spindle_frames_match_use_ticks(self):
         for target, root in self.targets.items():

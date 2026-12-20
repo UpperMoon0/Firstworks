@@ -90,7 +90,7 @@ def check_jar(path, target, release, version):
             jar.getinfo(f"{assets}/textures/item/{sprite}.png")
         parts = ["forge_billet", "quern_runner", "pottery_wheel_head", "pestle", "kiln_embers", "bellows_top", "bellows_bag",
                  "crucible_furnace_contents", "furnace_casting_mold", "furnace_casting_metal", "barrel_water",
-                 "barrel_tannin", "woven_cloth", "loose_weft", "anvil_draw", "anvil_flatten", "anvil_bend"]
+                 "barrel_tannin", "woven_cloth", "loose_weft", "loom_shuttle", "loom_beater", "shuttle_thread", "anvil_draw", "anvil_flatten", "anvil_bend"]
         parts.extend(f"warp_{shed}_{n}" for shed in ("a", "b") for n in range(1, 13))
         for part in parts:
             json.loads(jar.read(f"{assets}/models/block/{part}.json"))

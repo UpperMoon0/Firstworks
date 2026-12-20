@@ -7,6 +7,47 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LoomInventoryTest {
+    @Test public void shuttleAndWeftInterpolateTogetherAndHighlightOnlyOnTarget() {
+        LoomView loom = new LoomView(1, 4, 12, 2048 << 3, "firstworks:cloth");
+        loom.transition(new LoomView(1, 4, 12, 3072 << 3, "firstworks:cloth"));
+        StationView.Part[] parts = loom.render(0, .5F, true);
+        assertEquals(6, parts.length);
+        assertEquals(.05F, parts[4].offsetX, .0001F);
+        assertEquals(parts[4].offsetX, parts[5].offsetX, 0);
+        assertEquals(.15F, parts[2].scaleX, .0001F);
+        assertEquals("loom_shuttle", parts[4].model);
+        for (int i = 0; i < 6; i++) assertEquals(i == 2 || i == 5, parts[i].highlighted);
+        for (StationView.Part part : loom.render(0, 1, false)) assertFalse(part.highlighted);
+        assertTrue(loom.targets(0, .5, .55, .3));
+        assertTrue(loom.targets(180, .5, .55, .7));
+        assertTrue(loom.targets(-90, .7, .55, .5));
+        assertTrue(loom.targets(90, .3, .55, .5));
+        assertFalse(loom.targets(0, .8, .55, .3));
+        assertFalse(loom.targets(0, .5, .7, .3));
+        assertFalse(loom.targets(0, .5, .55, .5));
+    }
+
+    @Test public void repeatedSyncPreservesMotionButPackingAndReloadDoNotReplayIt() {
+        LoomView start = new LoomView(0, 4, 12, 3584 << 3, "firstworks:cloth");
+        LoomView end = new LoomView(0, 4, 12, (4096 << 3) | 6, "firstworks:cloth");
+        end.transition(start);
+        LoomView repeat = new LoomView(0, 4, 12, end.grindingStart, "firstworks:cloth");
+        assertEquals(.2F, repeat.render(0, 0, false)[3].offsetX, .0001F);
+        repeat.transition(end);
+        assertEquals(.175F, repeat.render(0, .5F, false)[3].offsetX, .0001F);
+        LoomView packing = new LoomView(0, 4, 12, (4096 << 3) | 5, "firstworks:cloth");
+        packing.transition(repeat);
+        assertEquals(.2F, packing.render(0, 0, false)[3].offsetX, .0001F);
+    }
+
+    @Test public void beaterMovesOnePixelTowardOperatorAtMidStroke() {
+        LoomView loom = new LoomView(0, 4, 12, (4096 << 3) | 6, "firstworks:cloth");
+        assertEquals(.5F, loom.render(0, 0, false)[2].z, 0);
+        assertEquals(.4375F, loom.render(0, 3, false)[2].z, .0001F);
+        assertEquals(.5625F, loom.render(-90, 3, false)[2].x, .0001F);
+        assertEquals(.5F, loom.render(0, 6, false)[2].z, .0001F);
+    }
+
     @Test public void warpFillShedAndPackingFollowWork() {
         assertSame(StationView.EMPTY, LoomView.snapshot(slots));
         slots.input = slots.create("minecraft:string", 1);

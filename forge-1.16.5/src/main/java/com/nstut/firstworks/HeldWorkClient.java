@@ -72,7 +72,21 @@ public final class HeldWorkClient {
         event.getToolTip().add(new net.minecraft.util.text.StringTextComponent(text).withStyle(color));
     }
 
+    private static boolean shuttleHit(VisibleStation station, LoomView loom) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || !(client.hitResult instanceof BlockRayTraceResult)) return false;
+        BlockRayTraceResult hit = (BlockRayTraceResult) client.hitResult;
+        BlockPos pos = station.getBlockPos();
+        if (hit.getType() != net.minecraft.util.math.RayTraceResult.Type.BLOCK || !pos.equals(hit.getBlockPos())) return false;
+        return loom.targets(station.facing(),
+                hit.getLocation().x - pos.getX(), hit.getLocation().y - pos.getY(), hit.getLocation().z - pos.getZ());
+    }
+
     static StationView.Part[] parts(VisibleStation station, float partial) {
+        if (station.display instanceof LoomView) {
+            LoomView loom = (LoomView) station.display;
+            return loom.render(station.facing(), station.age(partial), shuttleHit(station, loom));
+        }
         if (!(station instanceof HeatStationEntity)) return station.parts(partial);
         StationView.Part[] hint = anvilHint(station);
         if (station.display instanceof ForgeStage) {
