@@ -30,6 +30,8 @@ final class WorkshopBarrel extends BaseEntityBlock {
     static final BooleanProperty SEALED = BooleanProperty.create("sealed");
     static Supplier<BlockEntityType<WorkshopBarrelEntity>> TYPE;
 
+    static final List<Block> scripted = new ArrayList<>();
+
     static void register(IEventBus bus, DeferredRegister<Item> items) {
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
         DeferredRegister<BlockEntityType<?>> types = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, "firstworks");
@@ -40,7 +42,8 @@ final class WorkshopBarrel extends BaseEntityBlock {
             items.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
         }
         TYPE = types.register("barrel", () -> {
-            Block[] valid = variants.stream().map(Supplier::get).toArray(Block[]::new);
+            Block[] valid = java.util.stream.Stream.concat(variants.stream().map(Supplier::get), scripted.stream())
+                    .toArray(Block[]::new);
             return BlockEntityType.Builder.of(WorkshopBarrelEntity::new, valid).build(null);
         });
         blocks.register(bus);

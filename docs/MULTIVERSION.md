@@ -217,3 +217,20 @@ The optional result scales for whole batches. Omit it to keep the item. Use mark
 ### Heat display
 
 Set `heatTemperatureUnit` in the client’s firstworks.properties to CELSIUS, FAHRENHEIT or KELVIN. Temperatures round down to one tenth of a degree Celsius before conversion. Workable items show the approximate number of seconds before cooling below their recipe threshold. If the active cooling endpoint keeps the metal workable, the countdown is omitted.
+
+## Scripted wood families
+
+Forge 1.20.1 and NeoForge 26.1.2 support `Firstworks.registerWoodType` in a KubeJS startup script. Use the same script on the server and clients, then restart. The [test script](../shared/startup-tests/wood.js) registers a matching pair with recipes and a second pair without them.
+
+```js
+StartupEvents.registry('block', event => {
+    Firstworks.registerWoodType(event, 'kubejs:smoked_oak', {
+        planks: 'minecraft:oak_planks',
+        slab: 'minecraft:spruce_slab',
+        log: 'minecraft:oak_log',
+        strippedLog: 'minecraft:stripped_oak_log'
+    })
+})
+```
+
+The family above creates `kubejs:smoked_oak_barrel` and `kubejs:smoked_oak_loom`. Supply a displayName to override the generated title. Texture overrides are plankTexture, logTexture, logTopTexture and strippedLogTexture. Set recipes to false to supply your own crafting recipes. A registered log pair identifies the bark family when an axe successfully strips the block. The script does not add axe behavior to a block.

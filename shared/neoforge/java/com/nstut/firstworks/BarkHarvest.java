@@ -29,9 +29,7 @@ final class BarkHarvest {
         if (!(event.getLevel() instanceof ServerLevel)) return;
         ServerLevel level = (ServerLevel) event.getLevel();
         String key = BuiltInRegistries.BLOCK.getKey(event.getState().getBlock()).toString();
-        String path = key.substring(key.indexOf(':') + 1);
-        if (path.startsWith("stripped_") || !(path.endsWith("_log") || path.endsWith("_wood")
-                || path.endsWith("_stem") || path.endsWith("_hyphae") || path.equals("bamboo_block"))) return;
+        if (!WoodFamily.canStrip(key)) return;
         pending.computeIfAbsent(level, ignored -> new HashMap<>()).put(event.getPos().immutable(), key);
     }
 
@@ -44,11 +42,8 @@ final class BarkHarvest {
         actions.forEach((pos, original) -> {
             if (!level.hasChunkAt(pos)) return;
             String current = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString();
-            int split = original.indexOf(':') + 1;
-            String namespace = original.substring(0, split);
-            String path = original.substring(split);
-            if (!current.equals(namespace + "stripped_" + path)) return;
-            String wood = (namespace.equals("minecraft:") ? "" : namespace) + path.substring(0, path.lastIndexOf('_'));
+            String wood = WoodFamily.bark(original, current);
+            if (wood == null) return;
             ItemStack bark = WorkshopItems.INSTANCE.create("firstworks:tree_bark");
             bark.setCount(1 + level.getRandom().nextInt(3));
             CustomData.update(DataComponents.CUSTOM_DATA, bark, tag -> tag.putString("FirstworksWood", wood));

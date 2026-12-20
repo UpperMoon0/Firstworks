@@ -318,6 +318,8 @@ public final class BarrelGameTests {
             var bark = drops.get(0).getItem().copy();
             helper.assertTrue(items.id(bark).equals("firstworks:tree_bark") && bark.getCount() >= 1
                     && bark.getCount() <= 3, "wrong bark drop");
+            String expectedWood = Boolean.getBoolean("firstworks.testScripts") ? "kubejs:smoked_oak" : "oak";
+            helper.assertTrue(expectedWood.equals(bark.getOrCreateTag().getString("FirstworksWood")), "wrong bark family");
             drops.get(0).discard();
             helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("barrel")));
             var barrel = (WorkshopBarrelEntity) helper.getBlockEntity(pos);
@@ -782,7 +784,8 @@ public final class BarrelGameTests {
     @GameTest(template = "empty")
     public static void datapack(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("barrel")));
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(Boolean.getBoolean("firstworks.testScripts")
+                ? new ResourceLocation("kubejs:smoked_oak_barrel") : id("barrel")));
         var barrel = (WorkshopBarrelEntity) helper.getBlockEntity(pos);
         var slots = barrel.slots;
         ItemStack input = new ItemStack(Items.DIRT, 2);
@@ -810,6 +813,20 @@ public final class BarrelGameTests {
             helper.assertTrue(data.getBoolean("FirstworksScriptCancelled"), "missing cancellation callback");
             helper.assertTrue(slots.cancelled && slots.output.isEmpty() && slots.input.getCount() == 2
                     && slots.process.water == 875, "script cancellation consumed ingredients");
+            for (String kind : new String[]{"loom", "barrel"}) {
+                var key = new ResourceLocation("kubejs:smoked_oak_" + kind);
+                var block = BuiltInRegistries.BLOCK.get(key);
+                helper.assertTrue(block != null && block.asItem() != Items.AIR, "missing scripted " + kind);
+                var recipes = helper.getLevel().getServer().getRecipeManager();
+                var disabled = new ResourceLocation("kubejs:decorative_" + kind);
+                helper.assertTrue(recipes.byKey(key).isPresent(), "missing recipe " + key);
+                helper.assertTrue(recipes.byKey(disabled).isEmpty(), "unexpected recipe " + disabled);
+                helper.setBlock(pos, block);
+                var entity = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+                helper.assertTrue(entity != null && entity.getType().isValid(block.defaultBlockState())
+                        && (kind.equals("loom") ? entity instanceof WeavingLoomEntity : entity instanceof WorkshopBarrelEntity),
+                        "invalid scripted block entity " + kind);
+            }
         }
         helper.succeed();
     }

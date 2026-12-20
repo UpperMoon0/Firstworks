@@ -10,7 +10,9 @@ neoForge {
         client {
             client()
             if (project.hasProperty("testViewer")) {
-                gameDirectory = layout.buildDirectory.dir('viewer-run').get().asFile
+                def woodTest = project.hasProperty("testScripts")
+                gameDirectory = layout.buildDirectory.dir(woodTest ? 'wood-viewer-run' : 'viewer-run').get().asFile
+                if (woodTest) systemProperty "firstworks.testWood", "true"
                 systemProperty "firstworks.testViewer", "true"
             }
         }
@@ -53,6 +55,10 @@ if (project.hasProperty("testScripts")) {
     tasks.named("runGameTestServer") {
         dependsOn "prepareFirstworksApis"
         doFirst {
+            copy {
+                from "../shared/startup-tests"
+                into "build/script-run/kubejs/startup_scripts"
+            }
             copy {
                 from "../shared/script-tests"
                 into "build/script-run/kubejs/server_scripts"

@@ -70,21 +70,34 @@ if (project.hasProperty("testJade") && project.name.contains("neoforge")) {
 }
 
 if (project.hasProperty("testViewer")) {
+    def woodTest = project.hasProperty("testScripts") && (project.name.endsWith("26.1.2") || project.name.endsWith("1.20.1"))
+    def viewerDir = woodTest ? "build/wood-viewer-run" : "build/viewer-run"
     if (project.name.contains("neoforge")) sourceSets.test.java.srcDir '../shared/neoforge/viewer'
     tasks.matching { it.name == "runClient" }.configureEach {
         dependsOn "prepareFirstworksApis"
         doFirst {
-            file("build/viewer-run").mkdirs()
+            file(viewerDir).mkdirs()
+            if (woodTest) {
+                copy {
+                    from "../shared/startup-tests"
+                    into "$viewerDir/kubejs/startup_scripts"
+                }
+                if (project.name.contains("neoforge")) copy {
+                    from ".gradle/firstworks-api"
+                    include "kubejs.jar", "rhino.jar", "better-advanced-tooltips.jar"
+                    into "$viewerDir/mods"
+                }
+            }
             if (project.name.contains("neoforge")) copy {
                 from ".gradle/firstworks-api"
                 include "jei.jar", "jade.jar", "mezz_config.jar"
-                into "build/viewer-run/mods"
+                into "$viewerDir/mods"
             }
-            file("build/viewer-run/viewer.result").text = "PENDING"
-            file("build/viewer-run/options.txt").text = "onboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nmaxFps:30\nsoundCategory_master:0.0\n"
+            file("$viewerDir/viewer.result").text = "PENDING"
+            file("$viewerDir/options.txt").text = "onboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nmaxFps:30\nsoundCategory_master:0.0\n"
         }
         doLast {
-            if (file("build/viewer-run/viewer.result").text != "PASS")
+            if (file("$viewerDir/viewer.result").text != "PASS")
                 throw new GradleException("Client stopped before verifying the JEI categories in a world")
         }
     }

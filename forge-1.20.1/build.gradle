@@ -25,7 +25,9 @@ minecraft {
         }
         client {
             if (project.hasProperty("testViewer")) {
-                workingDirectory project.file("build/viewer-run")
+                def woodTest = project.hasProperty("testScripts")
+                workingDirectory project.file(woodTest ? "build/wood-viewer-run" : "build/viewer-run")
+                if (woodTest) property "firstworks.testWood", "true"
                 property "firstworks.testViewer", "true"
                 property "mixin.env.remapRefMap", "true"
                 property "mixin.env.refMapRemappingFile", project.file("build/createSrgToMcp/output.srg").absolutePath
@@ -79,6 +81,10 @@ if (project.hasProperty("testScripts")) {
     tasks.matching { it.name == "runGameTestServer" }.configureEach {
         dependsOn "prepareFirstworksApis", "createSrgToMcp"
         doFirst {
+            copy {
+                from "../shared/startup-tests"
+                into "build/script-run/kubejs/startup_scripts"
+            }
             copy {
                 from "../shared/script-tests"
                 into "build/script-run/kubejs/server_scripts"
