@@ -6,7 +6,7 @@ license="All Rights Reserved"
 modId="firstworks"
 version="${version}"
 displayName="Firstworks"
-description="Firstworks experimental port"
+description="Early survival, crafting and metalworking"
 
 [[dependencies.firstworks]]
 modId="neoforge"

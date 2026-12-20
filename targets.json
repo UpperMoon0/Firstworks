@@ -9,30 +9,30 @@
     "loader": "forge",
     "minecraft": "1.12.2",
     "java": 8,
-    "experimental": true
+    "experimental": false
   },
   "forge-1.16.5": {
     "loader": "forge",
     "minecraft": "1.16.5",
     "java": 8,
-    "experimental": true
+    "experimental": false
   },
   "forge-1.20.1": {
     "loader": "forge",
     "minecraft": "1.20.1",
     "java": 17,
-    "experimental": true
+    "experimental": false
   },
   "neoforge-26.1.2": {
     "loader": "neoforge",
     "minecraft": "26.1.2",
     "java": 25,
-    "experimental": true
+    "experimental": false
   },
   "neoforge-26.2": {
     "loader": "neoforge",
     "minecraft": "26.2",
     "java": 25,
-    "experimental": true
+    "experimental": false
   }
 }

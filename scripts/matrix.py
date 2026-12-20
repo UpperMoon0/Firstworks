@@ -23,7 +23,7 @@ TARGETS = {
 
 
 def check_jar(path, target, release, version):
-    expected = version if target == BASE else version + "-experimental"
+    expected = version
     loader, mc = target.split("-")
     old = mc == "1.12.2"
     modern = mc.startswith("26.")
@@ -232,7 +232,7 @@ def main():
     args = parser.parse_args()
     manifest = json.loads((ROOT / "targets.json").read_text(encoding="utf8"))
     expected = {name: dict(loader=name.split("-")[0], minecraft=name.split("-")[1], java=release,
-                           experimental=name != BASE) for name, (_, release) in TARGETS.items()}
+                           experimental=False) for name, (_, release) in TARGETS.items()}
     if manifest != expected:
         raise ValueError("Publisher target manifest and build matrix differ")
     missing = {}
@@ -249,7 +249,7 @@ def main():
             if args.offline:
                 cmd.append("--offline")
             subprocess.run([*cmd, f"-Ppython={sys.executable}", "build"], cwd=cwd, env=env, check=True)
-        artifact = f"firstworks-{version}" if target == BASE else f"firstworks-{target}-{version}-experimental"
+        artifact = f"firstworks-{version}" if target == BASE else f"firstworks-{target}-{version}"
         path = cwd / "build/libs" / (artifact + ".jar")
         check_jar(path, target, release, version)
         print(f"Verified {path.relative_to(ROOT)}", flush=True)

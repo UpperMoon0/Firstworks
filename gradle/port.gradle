@@ -1,7 +1,7 @@
 def props = new Properties()
 file('../gradle.properties').withInputStream { props.load(it) }
 group = props.mod_group_id
-version = props.mod_version + '-experimental'
+version = props.mod_version
 repositories { mavenCentral() }
 
 def generated = file("$buildDir/generated/port")
