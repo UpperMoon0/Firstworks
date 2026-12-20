@@ -23,6 +23,7 @@ public final class ScriptWood {
     private static final Map<String, String> logs = new LinkedHashMap<>();
 
     static void metadata(WoodFamily family, Map<?, ?> properties) {
+        family.register();
         metadata.put(family.id, new int[]{number(properties, "planksMeta"), number(properties, "slabMeta")});
         logs.put(family.log + "@" + number(properties, "logMeta"), family.id);
     }

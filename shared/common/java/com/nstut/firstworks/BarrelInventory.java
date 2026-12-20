@@ -9,6 +9,8 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
 
     BarrelInventory(S empty) { super(empty); }
 
+    String appearance(S stack) { return ""; }
+
     BarrelRule find(String item) { return BarrelRule.find(item); }
 
     int accept(S stack, int requested, boolean simulate) {

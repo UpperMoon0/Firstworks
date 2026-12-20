@@ -12,6 +12,16 @@ final class WoodFamily {
     final boolean recipes;
     private static final Map<String, WoodFamily> LOGS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    static String barkTexture(String id, boolean legacy) {
+        for (WoodFamily family : LOGS.values()) if (family.id.equals(id)) return family.side;
+        int split = id.indexOf(':');
+        String namespace = split < 0 ? "minecraft" : id.substring(0, split);
+        String wood = id.substring(split + 1);
+        if (legacy) return namespace + ":blocks/log_" + wood;
+        String suffix = wood.equals("warped") || wood.equals("crimson") ? "_stem" : wood.equals("bamboo") ? "_block" : "_log";
+        return namespace + ":block/" + wood + suffix;
+    }
+
     void register() {
         LOGS.put(log, this);
         LOGS.put(stripped, this);

@@ -4,7 +4,7 @@ package com.nstut.firstworks;
 class StationView {
     static final String[] PARTS = LoomView.models(new String[] {"pottery_wheel_head", "quern_runner", "pestle", "kiln_embers",
             "bellows_bag", "bellows_top", "crucible_furnace_contents", "furnace_casting_mold", "furnace_casting_metal",
-            "barrel_water", "barrel_tannin", "anvil_flatten", "anvil_draw", "anvil_bend"});
+            "barrel_water", "barrel_tannin", "forge_billet", "anvil_flatten", "anvil_draw", "anvil_bend"});
     static final Part[] NONE = {};
     private static final int EMBERS = 1, MOLD = 2, MOLTEN = 4, POURED = 8;
     final int features;
@@ -77,11 +77,18 @@ class StationView {
         ManualRecipe recipe = complete || !forge ? null : slots.anvilRecipe(stack);
         int steps = recipe == null ? 1 : recipe.actions == null ? recipe.work : recipe.actions.length;
         int step = complete ? steps : recipe == null ? 0 : recipe.actions == null ? slots.progress : slots.worked(stack);
-        int glow = item.isEmpty() ? 0 : (int) ((slots.heat(stack, now) - 400) / 45);
+        if (recipe != null && recipe.shape != null) {
+            flags = recipe.shape.pack(recipe.actions, step);
+            item = "";
+        }
+        int glow = item.isEmpty() && !(forge && flags != 0) ? 0 : (int) ((slots.heat(stack, now) - 400) / 45);
         return new StationView(kind.name().toLowerCase(java.util.Locale.ROOT), item, step, steps, glow, 0, flags, catalyst);
     }
 
+    String appearance(boolean second) { return ""; }
+
     boolean same(StationView other) {
+        if (!appearance(false).equals(other.appearance(false)) || !appearance(true).equals(other.appearance(true))) return false;
         return station.equals(other.station) && item.equals(other.item)
                 && features == other.features && secondary.equals(other.secondary)
                 && grindingStart == other.grindingStart && step == other.step && total == other.total && glow == other.glow;
@@ -118,7 +125,7 @@ class StationView {
 
     static final class Part {
         final String model;
-        final float x, y, z, rotation, tilt, scaleY, scaleX, offsetX;
+        final float x, y, z, rotation, tilt, scaleY, scaleX, offsetX, scaleZ;
         final boolean emissive;
 
         Part(String model, float x, float y, float z, float rotation, float tilt, boolean emissive) {
@@ -131,6 +138,12 @@ class StationView {
 
         Part(String model, float x, float y, float z, float rotation, float tilt, boolean emissive,
              float scaleY, float scaleX, float offsetX) {
+            this(model, x, y, z, rotation, tilt, emissive, scaleY, scaleX, offsetX, 1);
+        }
+
+        Part(String model, float x, float y, float z, float rotation, float tilt, boolean emissive,
+             float scaleY, float scaleX, float offsetX, float scaleZ) {
+            this.scaleZ = scaleZ;
             this.scaleX = scaleX;
             this.offsetX = offsetX;
             this.scaleY = scaleY;
@@ -154,6 +167,7 @@ class StationView {
             };
         }
         if (features == 0) return NONE;
+        if ("stone_anvil".equals(station)) return ForgeShape.parts(features, facing, glow > 0);
         Part[] result = new Part[Integer.bitCount(features & (EMBERS | MOLD | MOLTEN | POURED))];
         int i = 0;
         if ((features & EMBERS) != 0) result[i++] = new Part("kiln_embers", .5F, .5F, .5F, facing, 0, true);
@@ -164,12 +178,24 @@ class StationView {
         return result;
     }
 
+    static Part[] withHint(Part[] parts, Part[] hint) {
+        if (hint.length == 0) return parts;
+        Part[] combined = java.util.Arrays.copyOf(parts, parts.length + 1);
+        combined[parts.length] = hint[0];
+        return combined;
+    }
+
     Pose secondaryPose() { return new Pose(.82F, .82F, .28F, .28F, .28F, 0, true); }
 
     static StationView restore(String station, String item, int step, int total, int glow, int grindingStart,
                                int features, String secondary) {
+        return restore(station, item, step, total, glow, grindingStart, features, secondary, "", "");
+    }
+
+    static StationView restore(String station, String item, int step, int total, int glow, int grindingStart,
+                               int features, String secondary, String firstLook, String secondLook) {
         if ("loom".equals(station)) return new LoomView(step, total, features, grindingStart, secondary);
-        if ("barrel".equals(station)) return new BarrelView(item, secondary, step, features != 0);
+        if ("barrel".equals(station)) return new BarrelView(item, secondary, step, features != 0, firstLook, secondLook);
         return new StationView(station, item, step, total, glow, grindingStart, features, secondary);
     }
 

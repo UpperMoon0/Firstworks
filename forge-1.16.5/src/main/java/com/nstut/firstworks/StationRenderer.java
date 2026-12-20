@@ -39,7 +39,7 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
             matrices.mulPose(Vector3f.YP.rotationDegrees(part.rotation));
             matrices.mulPose(Vector3f.ZP.rotationDegrees(part.tilt));
             matrices.translate(part.offsetX, 0F, 0F);
-            matrices.scale(part.scaleX, part.scaleY, 1F);
+            matrices.scale(part.scaleX, part.scaleY, part.scaleZ);
             matrices.translate(-.5F, -.5F, -.5F);
             Minecraft client = Minecraft.getInstance();
             net.minecraft.util.ResourceLocation key =

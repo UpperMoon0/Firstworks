@@ -16,6 +16,7 @@ final class ManualRecipe {
     int minimum, priority;
     int heatTicks;
     boolean stationHeat = true;
+    ForgeShape shape;
     String[] actions;
     final String station, ingredient, result;
     final int required, yieldCount, crushes, work;

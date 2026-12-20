@@ -73,7 +73,7 @@ public final class HeldWorkClient {
     static StationView.Part[] parts(VisibleStation station, float partial) {
         if (!(station instanceof HeatStationEntity)) return station.parts(partial);
         StationView.Part[] hint = anvilHint(station);
-        return hint.length == 0 ? station.parts(partial) : hint;
+        return StationView.withHint(station.parts(partial), hint);
     }
 
     private static StationView.Part[] anvilHint(VisibleStation station) {

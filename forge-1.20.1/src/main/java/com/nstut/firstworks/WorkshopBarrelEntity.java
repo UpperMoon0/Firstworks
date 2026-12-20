@@ -35,6 +35,7 @@ public final class WorkshopBarrelEntity extends VisibleStation {
             result.setCount(count);
             return result;
         }
+        @Override String appearance(ItemStack stack) { return WorkshopItems.INSTANCE.appearance(stack); }
         String id(ItemStack stack) { return ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(); }
         boolean same(ItemStack a, ItemStack b) { return ItemStack.isSameItemSameTags(a, b); }
         ItemStack create(String id, int count) {

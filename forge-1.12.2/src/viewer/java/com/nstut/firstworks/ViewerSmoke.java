@@ -44,6 +44,73 @@ public final class ViewerSmoke {
         }
     }
 
+
+    private static volatile int grindProgress;
+    private static volatile boolean gripped, released;
+    private static int loomStart;
+    private static int inputTicks, releasedAt;
+
+    // Exercise the real binding and packet path without letting vanilla startUseItem grind for us.
+    private static boolean checkInput(Minecraft client) {
+        if (!"true".equals(System.getenv("FIRSTWORKS_INPUT"))) return true;
+        if (++inputTicks > 300) throw new AssertionError("Input timed out at grind=" + grindProgress + ", grip=" + gripped + ", release=" + released);
+        net.minecraft.server.MinecraftServer server = client.getIntegratedServer();
+        final boolean setup = inputTicks == 1;
+        final int weaving = loomStart == 0 ? 0 : inputTicks - loomStart;
+        server.addScheduledTask(() -> {
+            net.minecraft.world.WorldServer level = server.getWorld(0);
+            ManualStationEntity mortar = (ManualStationEntity) level.getTileEntity(testPos.south());
+            if (setup) {
+                server.getPlayerList().getPlayers().get(0).setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, ItemStack.EMPTY);
+                net.minecraft.entity.player.EntityPlayerMP player = server.getPlayerList().getPlayers().get(0);
+                player.sendContainerToPlayer(player.inventoryContainer);
+                mortar.slots.input = WorkshopItems.INSTANCE.create("minecraft:bone");
+                mortar.slots.progress = 2;
+                server.getPlayerList().getPlayers().get(0).connection.setPlayerLocation(
+                        testPos.getX() + .75, testPos.getY() + 1, testPos.getZ() + 1.5, 0, 90);
+            }
+            grindProgress = mortar.slots.progress;
+            if (weaving > 0) {
+                net.minecraft.util.math.BlockPos at = testPos.south().up(5);
+                if (weaving == 1) {
+                    level.setBlockState(at.north(2).down(2), net.minecraft.init.Blocks.STONE.getDefaultState(), 3);
+                    level.setBlockState(at, ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", "loom")).getDefaultState(), 3);
+                    WeavingLoomEntity loom = (WeavingLoomEntity) level.getTileEntity(at);
+                    loom.slots.input = loom.slots.create("minecraft:string", LoomData.COST);
+                    loom.inventoryChanged();
+                    server.getPlayerList().getPlayers().get(0).connection.setPlayerLocation(
+                            at.getX() + .42, at.getY() - 1, at.getZ() - 1.5, 0, 2);
+                }
+                WeavingLoomEntity loom = (WeavingLoomEntity) level.getTileEntity(at);
+                boolean owner = loom.slots.gripping(server.getPlayerList().getPlayers().get(0).getUniqueID());
+                if (weaving == 24) {
+                    LoomAim aim = WeavingLoom.track(level, at, level.getBlockState(at), server.getPlayerList().getPlayers().get(0));
+                    System.out.println("Firstworks track " + at + " aim " + (aim == null ? "none" : aim.across + "," + aim.height)
+                            + " owner " + owner + " step " + loom.slots.shuttle);
+                }
+                if (owner && loom.slots.shuttle > 0) gripped = true;
+                if (gripped && !owner) released = true;
+            }
+        });
+        if (weaving == 24) System.out.println("Firstworks cursor " + client.objectMouseOver);
+        if (inputTicks < 15) return false;
+        if (grindProgress >= 6 && releasedAt == 0) releasedAt = inputTicks;
+        if (releasedAt == 0 || weaving >= 15 && !gripped) {
+            net.minecraft.client.settings.KeyBinding.setKeyBindState(client.gameSettings.keyBindUseItem.getKeyCode(), true);
+            simulatedUse = true;
+            return false;
+        }
+        if (inputTicks == releasedAt + 6) stoppedAt = grindProgress;
+        if (inputTicks < releasedAt + 16) return false;
+        if (stoppedAt < 6 || stoppedAt != grindProgress) throw new AssertionError("Grinding after release");
+        if (loomStart == 0) loomStart = inputTicks;
+        if (!released) return false;
+        System.out.println("FIRSTWORKS_INPUT_PASS grind=" + grindProgress + " loom=grip,move,release");
+        return true;
+    }
+
+    private static int stoppedAt;
+
     private static boolean checkDisplay(Minecraft client) {
         if (stage == 4) return true;
         if (stage == 0 && !reopening) {
@@ -73,8 +140,10 @@ public final class ViewerSmoke {
                 throw new AssertionError("Missing woven output material");
             if (barrel == null) return false;
             if (stage == 2) {
-                if (!barrel.visible.isEmpty() || barrel.parts(0).length != 0) return false;
-            } else if (!"minecraft:clay_ball".equals(barrel.display.item) || barrel.display.step != 1000
+                if (!barrel.visible.isEmpty() || !barrel.secondary.isEmpty() || barrel.parts(0).length != 0) return false;
+            } else if (!"firstworks:tree_bark".equals(barrel.display.item)
+                    || !"birch".equals(WorkshopItems.INSTANCE.appearance(barrel.visible))
+                    || !"e".equals(WorkshopItems.INSTANCE.appearance(barrel.secondary)) || barrel.display.step != 1000
                     || barrel.parts(0).length != 1 || !"barrel_water".equals(barrel.parts(0)[0].model)) return false;
             if (bellows == null || furnace == null || bellows.parts(0).length != 2
                     || bellows.display.step != (stage == 1 || reopening ? 0 : 1)
@@ -101,6 +170,8 @@ public final class ViewerSmoke {
         }
         net.minecraft.server.MinecraftServer server = client.getIntegratedServer();
         if (testPos == null) testPos = client.player.getPosition().offset(client.player.getHorizontalFacing(), 3);
+        if (stage == 0 && "true".equals(System.getenv("FIRSTWORKS_INPUT")))
+            testPos = new net.minecraft.util.math.BlockPos(testPos.getX(), 181, testPos.getZ());
         int action = reopening ? -1 : stage++;
         update = new java.util.concurrent.CompletableFuture<>();
         server.addScheduledTask(() -> {
@@ -114,7 +185,8 @@ public final class ViewerSmoke {
                     HeatStationEntity bellows = (HeatStationEntity) level.getTileEntity(testPos.east().north());
                     HeatStationEntity furnace = (HeatStationEntity) level.getTileEntity(testPos.east().north().north());
                     if (!barrel.locked() || barrel.slots.process.water != 1000
-                            || !"minecraft:clay_ball".equals(barrel.slots.id(barrel.slots.input))
+                            || !"birch".equals(barrel.slots.appearance(barrel.slots.input))
+                            || !"e".equals(barrel.slots.appearance(barrel.slots.output))
                             || mold.slots.progress != 1 || mold.slots.input.getCount() != 1
                             || !loom.slots.started || loom.slots.passes != 1 || loom.slots.shuttle != .5F
                             || loom.slots.input.getCount() != LoomData.COST
@@ -165,7 +237,8 @@ public final class ViewerSmoke {
                     mold.slots.progress = 0;
                 }
                 if (action == 0) {
-                    barrel.slots.input = WorkshopItems.INSTANCE.create("minecraft:clay_ball");
+                    barrel.slots.input = WorkshopItems.INSTANCE.display("firstworks:tree_bark", "birch");
+                    barrel.slots.output = WorkshopItems.INSTANCE.fleece(WorkshopCraft.CLEAN, 1, 14);
                     barrel.slots.process.fill(1000);
                 } else {
                     level.setBlockState(testPos.west().north(), level.getBlockState(testPos.west().north())
@@ -199,7 +272,18 @@ public final class ViewerSmoke {
     private static java.util.concurrent.CompletableFuture<Void> survival;
     private static int ticks, joined;
 
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
+    private static boolean simulatedUse;
+
+    @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.LOWEST)
+    public static void resetBinding(TickEvent.ClientTickEvent event) {
+        if (!simulatedUse) return;
+        Minecraft client = Minecraft.getMinecraft();
+        net.minecraft.client.settings.KeyBinding.setKeyBindState(client.gameSettings.keyBindUseItem.getKeyCode(), false);
+        simulatedUse = false;
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.HIGHEST)
+    public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !Boolean.getBoolean("firstworks.testViewer")) return;
         Minecraft client = Minecraft.getMinecraft();
         if (System.getenv("FIRSTWORKS_SERVER_PORT") != null) {
@@ -254,7 +338,7 @@ public final class ViewerSmoke {
             }
             if (!survival.isDone()) return;
             survival.join();
-            if (!checkDisplay(client)) return;
+            if (!checkDisplay(client) || !checkInput(client)) return;
             if (Boolean.getBoolean("firstworks.testScripts")) {
                 for (String kind : new String[]{"loom", "barrel"}) {
                     ResourceLocation key = new ResourceLocation("kubejs:smoked_oak_" + kind);
@@ -294,6 +378,13 @@ public final class ViewerSmoke {
                     throw new AssertionError("Missing loom output sprite or tint");
                 System.out.println("FIRSTWORKS_FABRIC_PASS");
                 GuideProbe.check();
+                net.minecraft.item.ItemStack bark = WorkshopItems.INSTANCE.create("firstworks:tree_bark");
+                int oak = WorkshopColors.barkColor(bark, 119);
+                net.minecraft.nbt.NBTTagCompound tag = new net.minecraft.nbt.NBTTagCompound();
+                tag.setString("FirstworksWood", "birch");
+                bark.setTagCompound(tag);
+                if (oak == WorkshopColors.barkColor(bark, 119)) throw new AssertionError("Birch bark used oak texture");
+                System.out.println("FIRSTWORKS_BARK_PASS");
                 java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"), "PASS".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);

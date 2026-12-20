@@ -33,6 +33,7 @@ final class HandSpindle extends Item {
 
     @Override
     public int getUseDuration(ItemStack stack, LivingEntity user) {
+        // The range_dispatch model starts at remainder 1 and counts down modulo eight.
         return 10000001;
     }
 

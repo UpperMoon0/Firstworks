@@ -192,6 +192,9 @@ public final class Firstworks {
             for (ResourceLocation id : ScriptWood.blocks.keySet())
                 ModelLoader.setCustomModelResourceLocation(ForgeRegistries.ITEMS.getValue(id), 0,
                         new ModelResourceLocation(id, "inventory"));
+            SPINDLE.addPropertyOverride(new net.minecraft.util.ResourceLocation("firstworks", "spinning"),
+                    (stack, world, user) -> user != null && user.isHandActive() && user.getActiveItemStack() == stack
+                            ? SpindleFrame.property(user.getItemInUseMaxCount()) : 0F);
             StationRenderer.register(SPINDLE);
             registerModels(BarrelData.BLOCKS);
             registerModels(ManualData.BLOCKS);

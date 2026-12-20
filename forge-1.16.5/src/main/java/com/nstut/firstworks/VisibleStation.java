@@ -46,6 +46,8 @@ abstract class VisibleStation extends TileEntity {
         tag.putInt("Crushes", view.grindingStart);
         tag.putInt("Features", view.features);
         tag.putString("Secondary", view.secondary);
+        if (!view.appearance(false).isEmpty()) tag.putString("FirstLook", view.appearance(false));
+        if (!view.appearance(true).isEmpty()) tag.putString("SecondLook", view.appearance(true));
         return tag;
     }
 
@@ -63,14 +65,15 @@ abstract class VisibleStation extends TileEntity {
         if (tag == null) return;
         StationView next = StationView.restore(tag.getString("Station"), tag.getString("Display"),
                 tag.getInt("Step"), tag.getInt("Total"), tag.getInt("Glow"), tag.getInt("Crushes"),
-                tag.getInt("Features"), tag.getString("Secondary"));
+                tag.getInt("Features"), tag.getString("Secondary"),
+                tag.getString("FirstLook"), tag.getString("SecondLook"));
         if (next.step != display.step || !next.item.equals(display.item)
                 || next instanceof LoomView && next.grindingStart != display.grindingStart)
             changedAt = animate && level != null ? level.getGameTime() : Long.MIN_VALUE;
-        if (!next.item.equals(display.item))
-            visible = next.item.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.create(next.item);
-        if (!next.secondary.equals(display.secondary))
-            secondary = next.secondary.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.create(next.secondary);
+        if (!next.item.equals(display.item) || !next.appearance(false).equals(display.appearance(false)))
+            visible = next.item.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.display(next.item, next.appearance(false));
+        if (!next.secondary.equals(display.secondary) || !next.appearance(true).equals(display.appearance(true)))
+            secondary = next.secondary.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.display(next.secondary, next.appearance(true));
         display = next;
     }
 

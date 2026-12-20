@@ -33,6 +33,7 @@ public final class WorkshopBarrelEntity extends VisibleStation {
             result.setCount(count);
             return result;
         }
+        @Override String appearance(ItemStack stack) { return WorkshopItems.INSTANCE.appearance(stack); }
         String id(ItemStack stack) { return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(); }
         boolean same(ItemStack a, ItemStack b) { return ItemStack.isSameItemSameComponents(a, b); }
         ItemStack create(String id, int count) {

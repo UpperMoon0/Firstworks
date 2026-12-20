@@ -55,7 +55,14 @@ def check_jar(path, target, release, version):
                 jar.getinfo(f"{assets}/textures/item/{sprite}.png")
             if modern:
                 item = json.loads(jar.read(f"{assets}/items/{name}.json"))
-                if item["model"]["model"] != f"firstworks:item/{name}":
+                model = item["model"]
+                if name == "hand_spindle":
+                    if (model["property"] != "minecraft:use_cycle" or model["period"] != 8
+                            or [(entry["threshold"], entry["model"]["model"]) for entry in model["entries"]]
+                            != [(8 - 2 * n, f"firstworks:item/hand_spindle_spin_{n}") for n in (3, 2, 1)]):
+                        raise ValueError("Unexpected spindle cycle")
+                    model = model["fallback"]
+                if model["model"] != f"firstworks:item/{name}":
                     raise ValueError(name)
         if target == BASE:
             jar.getinfo("data/firstworks/recipe/spin_twine.json")
@@ -74,7 +81,11 @@ def check_jar(path, target, release, version):
             jar.getinfo("com/nstut/firstworks/JadePlugin.class")
             if not modern:
                 jar.getinfo("com/nstut/firstworks/MoundInfo.class")
-        parts = ["quern_runner", "pottery_wheel_head", "pestle", "kiln_embers", "bellows_top", "bellows_bag",
+        for suffix in ("base", "spin_1", "spin_2", "spin_3"):
+            jar.getinfo(f"{assets}/models/item/hand_spindle_{suffix}.json")
+        for sprite in ("tree_bark_shade", "bark_surface"):
+            jar.getinfo(f"{assets}/textures/item/{sprite}.png")
+        parts = ["forge_billet", "quern_runner", "pottery_wheel_head", "pestle", "kiln_embers", "bellows_top", "bellows_bag",
                  "crucible_furnace_contents", "furnace_casting_mold", "furnace_casting_metal", "barrel_water",
                  "barrel_tannin", "woven_cloth", "loose_weft", "anvil_draw", "anvil_flatten", "anvil_bend"]
         parts.extend(f"warp_{shed}_{n}" for shed in ("a", "b") for n in range(1, 13))

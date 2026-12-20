@@ -27,6 +27,7 @@ public final class HotModel implements ItemModel {
     private HotModel(ItemModel base) { this.base = base; }
 
     @SubscribeEvent public static void bake(ModelEvent.ModifyBakingResult event) {
+        BarkPixels.clear();
         event.getBakingResult().itemStackModels().replaceAll((id, model) ->
                 model.getClass() == CuboidItemModelWrapper.class ? new HotModel(model) : model);
     }

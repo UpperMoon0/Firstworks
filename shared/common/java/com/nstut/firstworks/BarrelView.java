@@ -3,8 +3,17 @@ package com.nstut.firstworks;
 /** Open barrel contents. The step field carries total millibuckets and the output tank takes color priority. */
 final class BarrelView extends StationView {
     BarrelView(String primary, String secondary, int amount, boolean tannin) {
+        this(primary, secondary, amount, tannin, "", "");
+    }
+
+    private final String firstLook, secondLook;
+    @Override String appearance(boolean second) { return second ? secondLook : firstLook; }
+
+    BarrelView(String primary, String secondary, int amount, boolean tannin, String firstLook, String secondLook) {
         super("barrel", primary, Math.min(amount, BarrelProcess.CAPACITY), BarrelProcess.CAPACITY,
                 0, 0, tannin ? 1 : 0, secondary);
+        this.firstLook = firstLook;
+        this.secondLook = secondLook;
     }
 
     static <S> StationView snapshot(BarrelInventory<S> slots, boolean sealed) {
@@ -15,7 +24,9 @@ final class BarrelView extends StationView {
         int amount = process.amount(false) + process.amount(true);
         if (amount == 0 && input.isEmpty() && output.isEmpty()) return EMPTY;
         return new BarrelView(input.isEmpty() ? output : input, input.isEmpty() ? "" : output,
-                amount, process.brewed > 0 || process.tannin > 0);
+                amount, process.brewed > 0 || process.tannin > 0,
+                input.isEmpty() && output.isEmpty() ? "" : slots.appearance(input.isEmpty() ? slots.output : slots.input),
+                input.isEmpty() || output.isEmpty() ? "" : slots.appearance(slots.output));
     }
 
     private float surface() {

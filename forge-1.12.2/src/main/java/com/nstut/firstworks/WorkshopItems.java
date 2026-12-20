@@ -11,6 +11,27 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
+    String appearance(ItemStack stack) {
+        String id = id(stack);
+        if (WorkshopCraft.RAW.equals(id) || WorkshopCraft.CLEAN.equals(id)) return Integer.toHexString(color(stack) & 15);
+        if (!"firstworks:tree_bark".equals(id)) return "";
+        String wood = stack.getTagCompound() == null ? "" : stack.getTagCompound().getString("FirstworksWood");
+        return wood.length() <= 128 && wood.matches("([a-z0-9_.-]+:)?[a-z0-9_./-]+") && !wood.contains("..") ? wood : "";
+    }
+
+    ItemStack display(String id, String value) {
+        if (value.isEmpty()) return create(id);
+        if ((WorkshopCraft.RAW.equals(id) || WorkshopCraft.CLEAN.equals(id)) && value.matches("[0-9a-f]"))
+            return fleece(id, 1, Integer.parseInt(value, 16));
+        ItemStack stack = create(id);
+        if ("firstworks:tree_bark".equals(id) && value.length() <= 128) {
+            net.minecraft.nbt.NBTTagCompound tag = new net.minecraft.nbt.NBTTagCompound();
+            tag.setString("FirstworksWood", value);
+            stack.setTagCompound(tag);
+        }
+        return stack;
+    }
+
     static final WorkshopItems INSTANCE = new WorkshopItems();
 
     public boolean empty(ItemStack stack) { return stack.isEmpty(); }

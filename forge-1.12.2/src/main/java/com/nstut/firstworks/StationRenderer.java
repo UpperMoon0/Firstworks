@@ -35,7 +35,7 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
                 GlStateManager.rotate(part.rotation, 0, 1, 0);
                 GlStateManager.rotate(part.tilt, 0, 0, 1);
                 GlStateManager.translate(part.offsetX, 0F, 0F);
-                GlStateManager.scale(part.scaleX, part.scaleY, 1F);
+                GlStateManager.scale(part.scaleX, part.scaleY, part.scaleZ);
                 if (part.emissive) OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
                 client.getTextureManager().bindTexture(net.minecraft.client.renderer.texture.TextureMap.LOCATION_BLOCKS_TEXTURE);
                 if (station.display instanceof LoomView && !station.secondary.isEmpty()) {

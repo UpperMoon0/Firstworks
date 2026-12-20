@@ -6,6 +6,11 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ManualInventoryTest {
+    @Test public void spindleUsesTwoTicksPerFrame() {
+        float[] frames = {0, .34F, .67F, 1F};
+        for (int tick = 0; tick < 24; tick++) assertEquals(frames[tick / 2 % 4], SpindleFrame.property(tick), 0F);
+    }
+
     static final class Stack {
         final String item;
         int size;

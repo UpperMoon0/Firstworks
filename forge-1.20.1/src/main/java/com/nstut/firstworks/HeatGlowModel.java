@@ -35,6 +35,7 @@ public final class HeatGlowModel extends BakedModelWrapper<BakedModel> {
     private HeatGlowModel(BakedModel original, int heat, boolean gui) { super(original); this.heat = heat; this.gui = gui; }
 
     @SubscribeEvent public static void bake(ModelEvent.ModifyBakingResult event) {
+        BarkPixels.clear();
         event.getModels().replaceAll((id, model) -> id instanceof ModelResourceLocation key
                 && key.getVariant().equals("inventory") && model.getClass() == SimpleBakedModel.class
                 ? new HeatGlowModel(model) : model);

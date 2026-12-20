@@ -128,6 +128,12 @@ final class ProcessSpec {
         if (kind.equals("quern_grinding") || kind.equals("workshop_processing"))
             manual.priority = bounded(data, "priority", 0, Integer.MIN_VALUE, Integer.MAX_VALUE);
         manual.actions = actions;
+        if (actions != null && data.getAsJsonObject("forge").has("visual")) {
+            JsonObject visual = data.getAsJsonObject("forge").getAsJsonObject("visual");
+            String type = visual.has("type") ? visual.get("type").getAsString() : "deformable";
+            if ("deformable".equals(type)) manual.shape = new ForgeShape(visual);
+            else if (!"stages".equals(type)) throw new JsonParseException("Invalid forge visual type");
+        }
         if (actions != null) manual.heatTicks = bounded(data.getAsJsonObject("forge"), "heat_ticks", 3600, 0, 72000);
     }
 

@@ -6,6 +6,17 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class BarrelInventoryTest {
+    @Test public void appearanceChangesInvalidateCachedDisplayEvenWithTheSameId() {
+        StationView before = new BarrelView(WorkshopCraft.RAW, "firstworks:tree_bark", 1000, false, "e", "oak");
+        StationView after = StationView.restore("barrel", WorkshopCraft.RAW, 1000, 4000, 0, 0, 0,
+                "firstworks:tree_bark", "e", "birch");
+        assertFalse(before.same(after));
+        assertEquals("birch", after.appearance(true));
+        assertEquals("e", after.appearance(false));
+        assertFalse(after.same(new BarrelView(WorkshopCraft.RAW, "firstworks:tree_bark", 1000, false, "a", "birch")));
+        assertEquals("", StationView.EMPTY.appearance(true));
+    }
+
     @Test public void openBarrelShowsBothTanksAndBothItemsAtTheirSurface() {
         assertSame(StationView.EMPTY, BarrelView.snapshot(slots, false));
         slots.input = slots.create("example:input", 1);

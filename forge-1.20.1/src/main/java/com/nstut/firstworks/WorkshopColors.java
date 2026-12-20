@@ -10,8 +10,23 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = "firstworks", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class WorkshopColors {
+    @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
+                WorkshopItems.INSTANCE.create("firstworks:hand_spindle").getItem(),
+                new net.minecraft.resources.ResourceLocation("firstworks", "spinning"),
+                (stack, level, user, seed) -> user != null && user.isUsingItem() && user.getUseItem() == stack
+                        ? SpindleFrame.property(user.getTicksUsingItem()) : 0F));
+    }
+
+    static int barkColor(net.minecraft.world.item.ItemStack stack, int pixel) {
+        String wood = stack.getTag() == null ? "oak" : stack.getTag().getString("FirstworksWood");
+        return BarkPixels.color(wood, pixel, false, id -> net.minecraft.client.Minecraft.getInstance()
+                .getResourceManager().open(new net.minecraft.resources.ResourceLocation(id)));
+    }
+
     @SubscribeEvent public static void colors(RegisterColorHandlersEvent.Item event) {
         WorkshopItems items = WorkshopItems.INSTANCE;
+        event.register(WorkshopColors::barkColor, items.create("firstworks:tree_bark").getItem());
         event.register((stack, layer) -> {
             if (layer != 0) return -1;
             float[] rgb = DyeColor.byId(items.color(stack)).getTextureDiffuseColors();

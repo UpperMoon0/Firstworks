@@ -67,6 +67,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             boolean billet = !item.equals(HeatData.INGOT);
             recipe = new ManualRecipe(station, item, 1, billet ? HeatData.INGOT : "firstworks:copper_fasteners",
                     billet ? 1 : HeatData.FASTENERS, 0, 1);
+            recipe.shape = ForgeShape.BILLET;
             recipe.actions = billet ? HeatData.INGOT_ACTIONS : HeatData.FASTENER_ACTIONS;
             recipe.minimum = 500;
             recipe.heatTicks = 3600;

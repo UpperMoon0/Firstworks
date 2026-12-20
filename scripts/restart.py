@@ -17,7 +17,12 @@ def launch(target, mode, offline):
     env["JAVA_HOME"] = env.get(f"JAVA{jdk}_HOME", env.get("JAVA_HOME", ""))
     if not env["JAVA_HOME"]:
         del env["JAVA_HOME"]
-    env["FIRSTWORKS_RESTART"] = mode
+    for key in ("FIRSTWORKS_SERVER_PORT", "FIRSTWORKS_RESTART", "FIRSTWORKS_INPUT"):
+        env.pop(key, None)
+    if mode == "input":
+        env["FIRSTWORKS_INPUT"] = "true"
+    else:
+        env["FIRSTWORKS_RESTART"] = mode
     cmd = [str(cwd / "gradlew.bat")] if os.name == "nt" else ["sh", "./gradlew"]
     if offline:
         cmd.append("--offline")
@@ -40,12 +45,26 @@ def verify(output, mode, expected=None):
     return worlds[0]
 
 
+def verify_input(output):
+    samples = re.findall(r"FIRSTWORKS_INPUT_PASS grind=(\d+) loom=grip,move,release", output)
+    if len(samples) != 1 or int(samples[0]) < 6:
+        raise ValueError("Incomplete held-use fixture")
+    for check in ("STATION_DISPLAY", "PART_MODELS", "BARK", "FABRIC", "HEAT_MODEL", "VIEWER"):
+        if f"FIRSTWORKS_{check}_PASS" not in output:
+            raise ValueError(f"Missing {check} marker")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=["all", *PORTS])
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--input-only", action="store_true", help="Exercise the client Use binding in one fresh world")
     args = parser.parse_args()
     for target in PORTS if args.target == "all" else [args.target]:
+        if args.input_only:
+            verify_input(launch(target, "input", args.offline))
+            print(f"Verified {target} held use and display", flush=True)
+            continue
         world = verify(launch(target, "write", args.offline), "write")
         verify(launch(target, "read", args.offline), "read", world)
         print(f"Verified {target} {world}", flush=True)

@@ -19,6 +19,7 @@ public final class HotModel extends BakedModelWrapper<IBakedModel> {
     }
 
     @net.minecraftforge.eventbus.api.SubscribeEvent public static void bake(ModelBakeEvent event) {
+        BarkPixels.clear();
         event.getModelRegistry().replaceAll((id, base) -> id instanceof ModelResourceLocation
                 && "inventory".equals(((ModelResourceLocation) id).getVariant()) && base.getClass() == SimpleBakedModel.class
                 ? new HotModel(base, 0) : base);

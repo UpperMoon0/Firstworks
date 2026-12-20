@@ -102,6 +102,36 @@ def wood_texture(path, wood, kind):
     write_sprite(path, pixels)
 
 
+def bark_mesh(assets):
+    # The shipped 16x16 RGBA mask uses PNG filters None, Sub and Up.
+    import zlib
+    data = (ASSETS / "textures/item/tree_bark_mask.png").read_bytes()
+    raw = zlib.decompress(data[data.index(b"IDAT") + 4:])
+    if len(raw) != 16 * 65:
+        raise ValueError("Unexpected bark mask size")
+    pixels = {}
+    for y in range(16):
+        mode = raw[y * 65]
+        if mode not in (0, 1, 2):
+            raise ValueError("Unsupported bark mask filter")
+        for x in range(16):
+            prior = 0 if not mode else pixels.get((x - (mode == 1), y - (mode == 2)), 0)
+            pixels[x, y] = (prior + raw[y * 65 + 4 * (x + 1)]) & 255
+    write_sprite(assets / "textures/item/bark_surface.png", (bytes([0]) + bytes([255]) * 48) * 16)
+    elements = []
+    for (x, y), alpha in pixels.items():
+        if alpha < 10:
+            continue
+        sides = ["north", "south"]
+        for side, dx, dy in (("up", 0, -1), ("down", 0, 1), ("west", -1, 0), ("east", 1, 0)):
+            if pixels.get((x + dx, y + dy), 0) < 10:
+                sides.append(side)
+        elements.append({"from": [x, 15 - y, 7.5], "to": [x + 1, 16 - y, 8.5],
+                         "faces": {side: {"texture": "#particle", "tintindex": y * 16 + x} for side in sides}})
+    return {"textures": {"particle": "firstworks:item/bark_surface"}, "gui_light": "front",
+            "elements": elements}
+
+
 def write_sprite(path, pixels):
     import struct
     import zlib
@@ -450,6 +480,13 @@ def generate_stations(target, out, names, lang):
                     brown_wool="wool_colored_brown", brown_terracotta="hardened_clay_stained_brown")
     partials = loom_parts(legacy)
     partials.update(anvil_hints(out, assets))
+    partials["forge_billet"] = {
+        "parent": "minecraft:block/block",
+        "textures": {"particle": "minecraft:block/orange_terracotta" if target.endswith("1.16.5")
+                     else "minecraft:block/copper_block", "copper": "minecraft:block/copper_block"},
+        "elements": [{"from": [0, 8, 0], "to": [16, 16, 16],
+                      "faces": {side: {"texture": "#copper"} for side in ("down", "up", "north", "south", "east", "west")}}]}
+
     for part in (*partials, "barrel_water", "barrel_tannin", "pottery_wheel_head", "pottery_wheel_inventory", "quern_runner", "kiln_embers", "pestle",
                  "bellows_bag", "bellows_top", "bellows_inventory", "crucible_furnace_contents",
                  "furnace_casting_mold", "furnace_casting_metal"):
@@ -951,6 +988,11 @@ final class Materials {{
                     "wood": "minecraft:blocks/log_oak", "stone": "minecraft:blocks/cobblestone",
                     "thread": "minecraft:blocks/wool_colored_white", "particle": "minecraft:blocks/log_oak"
                 }
+            emit(assets / "models/item/hand_spindle_base.json", data)
+            for frame in range(1, 4):
+                path = f"models/item/hand_spindle_spin_{frame}.json"
+                emit(assets / path, read(ASSETS / path))
+            data = {"parent": "firstworks:item/hand_spindle_base"} if modern else read(ASSETS / model)
         elif item in CERAMICS:
             data = read(ASSETS / model)
             if legacy:
@@ -962,8 +1004,7 @@ final class Materials {{
             for layer in ("mask", "shade"):
                 name = f"textures/item/tree_bark_{layer}.png"
                 shutil.copyfile(ASSETS / name, assets / name)
-            data = {"parent": "minecraft:item/generated", "textures": {
-                "layer0": "firstworks:item/tree_bark_mask", "layer1": "firstworks:item/tree_bark_shade"}}
+            data = bark_mesh(assets)
         elif item in ("water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket"):
             mask = "textures/item/clay_bucket_fluid_mask.png"
             shutil.copyfile(ASSETS / mask, assets / mask)
@@ -989,7 +1030,16 @@ final class Materials {{
         emit(assets / model, data)
         if modern:
             client_model = {"type": "minecraft:model", "model": f"firstworks:item/{item}"}
-            if item in ("raw_fleece", "clean_wool"):
+            if item == "hand_spindle":
+                # UseCycle counts down from 10,000,001. Remainders 1 and 0 select the idle model.
+                client_model = {"type": "minecraft:range_dispatch", "property": "minecraft:use_cycle",
+                                "period": 8, "fallback": client_model, "entries": [
+                                    {"threshold": 8 - 2 * frame, "model": {"type": "minecraft:model",
+                                     "model": f"firstworks:item/hand_spindle_spin_{frame}"}}
+                                    for frame in (3, 2, 1)]}
+            elif item == "tree_bark":
+                client_model["tints"] = [{"type": "firstworks:bark", "pixel": i} for i in range(256)]
+            elif item in ("raw_fleece", "clean_wool"):
                 client_model["tints"] = [{"type": "firstworks:fleece"}]
             elif item in ("water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket"):
                 color = 0x3F76E4 if item == "water_clay_bucket" else 0x6B3F22

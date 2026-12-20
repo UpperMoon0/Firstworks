@@ -43,6 +43,41 @@ class PortTest(unittest.TestCase):
                     grip = port.read(assets / f"models/{frame}.json")["elements"][-1]
                     self.assertAlmostEqual((grip["from"][0] + grip["to"][0]) / 32, .3 + .4 * n / (steps - 1))
 
+    def test_spindle_frames_match_use_ticks(self):
+        for target, root in self.targets.items():
+            assets = root / "assets/firstworks"
+            for frame in range(1, 4):
+                path = f"models/item/hand_spindle_spin_{frame}.json"
+                self.assertEqual(port.read(port.ASSETS / path), port.read(assets / path))
+            if target.startswith("neoforge"):
+                model = port.read(assets / "items/hand_spindle.json")["model"]
+                self.assertEqual(model["property"], "minecraft:use_cycle")
+                for tick in range(16):
+                    remaining = (10000001 - tick) % model["period"]
+                    selected = model["fallback"]
+                    for entry in model["entries"]:
+                        if remaining >= entry["threshold"]:
+                            selected = entry["model"]
+                    frame = tick // 2 % 4
+                    self.assertEqual(selected["model"], "firstworks:item/hand_spindle" + (f"_spin_{frame}" if frame else ""))
+            else:
+                path = "models/item/hand_spindle.json"
+                self.assertEqual(port.read(port.ASSETS / path), port.read(assets / path))
+
+    def test_bark_mask_and_wood_tints(self):
+        for target, root in self.targets.items():
+            assets = root / "assets/firstworks"
+            model = port.read(assets / "models/item/tree_bark.json")
+            pixels = {element["faces"]["south"]["tintindex"] for element in model["elements"]}
+            self.assertEqual(len(pixels), len(model["elements"]))
+            self.assertIn(119, pixels)
+            self.assertNotIn(0, pixels)
+            self.assertIn(21, pixels)
+            if target.startswith("neoforge"):
+                tints = port.read(assets / "items/tree_bark.json")["model"]["tints"]
+                for index in pixels:
+                    self.assertEqual(tints[index], {"type": "firstworks:bark", "pixel": index})
+
     def test_tannin_and_legacy_stripped_logs(self):
         for target, root in self.targets.items():
             assets = root / "assets/firstworks"
@@ -338,7 +373,7 @@ class PortTest(unittest.TestCase):
             self.assertEqual(item["parent"], "firstworks:block/bellows_inventory")
             for part in ("bellows_bag", "bellows_top", "bellows_inventory", "furnace_casting_mold",
                          "furnace_casting_metal", "crucible_furnace_contents", "kiln_embers", "quern_runner",
-                         "pottery_wheel_head", "pestle"):
+                         "pottery_wheel_head", "pestle", "forge_billet"):
                 with self.subTest(target=target, part=part):
                     model = port.read(assets / f"models/block/{part}.json")
                     self.assertTrue(model["elements"])

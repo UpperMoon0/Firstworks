@@ -110,7 +110,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
             matrices.mulPose(Axis.YP.rotationDegrees(part.rotation));
             matrices.mulPose(Axis.ZP.rotationDegrees(part.tilt));
             matrices.translate(part.offsetX, 0F, 0F);
-            matrices.scale(part.scaleX, part.scaleY, 1F);
+            matrices.scale(part.scaleX, part.scaleY, part.scaleZ);
             state.models[i].submit(matrices, collector, part.emissive ? net.minecraft.util.LightCoordsUtil.FULL_BRIGHT
                     : state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             matrices.popPose();

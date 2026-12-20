@@ -5,6 +5,47 @@ import static org.junit.Assert.*;
 import static com.nstut.firstworks.HeatInventory.Station.*;
 
 public class HeatInventoryTest {
+    @Test public void forgeWorkpieceBendsOnlyTheSecondHalfAndKeepsTheHammerHint() {
+        slots.input = slots.create(HeatData.INGOT, 1);
+        slots.heat(slots.input, 900, 10);
+        StationView view = StationView.thermal(STONE_ANVIL, slots, 10);
+        assertEquals("", view.item);
+        StationView.Part[] original = view.parts(90, 0);
+        assertEquals(2, original.length);
+        assertTrue(original[0].emissive);
+        assertEquals(.16F, original[0].scaleX, .001F);
+        assertEquals(.16F, original[0].scaleZ, .001F);
+        assertEquals(.24F, original[0].scaleY, .001F);
+        assertEquals(-original[0].offsetX, original[1].offsetX, 0);
+        String[] actions = {"flatten", "draw", "bend", "bend", "bend"};
+        int flags = ForgeShape.BILLET.pack(actions, 3);
+        StationView restored = StationView.restore("stone_anvil", "", 3, 5, 0, 0, flags, "");
+        StationView.Part[] bent = StationView.withHint(restored.parts(0, 0),
+                new StationView.Part[] {new StationView.Part("anvil_bend", .5F, .5F, .5F, 0, 0, true)});
+        assertEquals(3, bent.length);
+        assertEquals(0, bent[0].tilt, 0);
+        assertEquals(25, bent[1].tilt, 0);
+        assertEquals(.192F, bent[0].scaleX, .001F);
+        assertEquals(.173F, bent[0].scaleZ, .002F);
+        assertEquals(.18F, bent[0].scaleY, .001F);
+        assertFalse(bent[1].emissive);
+        assertEquals(60, ForgeShape.parts(ForgeShape.BILLET.pack(actions, 5), 0, false)[1].tilt, 0);
+    }
+
+    @Test public void forgePlateUsesHalfHeightAndRejectsInvalidDimensions() {
+        com.google.gson.JsonObject data = new com.google.gson.JsonObject();
+        data.addProperty("initial_profile", "plate");
+        int shape = new ForgeShape(data).pack(new String[0], 0);
+        assertEquals(.12F, ForgeShape.parts(shape, 0, false)[0].scaleY, .001F);
+        data.addProperty("length", .61F);
+        try {
+            new ForgeShape(data);
+            fail("Oversized billet");
+        } catch (com.google.gson.JsonParseException expected) {
+            assertTrue(expected.getMessage().contains("length"));
+        }
+    }
+
     private String hint(boolean hammer, boolean locked, int seconds) {
         return slots.anvilHint("draw", hammer, 5L, locked, recipe -> seconds,
                 (key, args) -> key + java.util.Arrays.toString(args));
