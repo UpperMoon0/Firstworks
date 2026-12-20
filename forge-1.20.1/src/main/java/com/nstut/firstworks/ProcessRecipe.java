@@ -41,6 +41,8 @@ final class ProcessRecipe implements Recipe<Container> {
     private ProcessRecipe(ResourceLocation id, String kind, JsonObject data) {
         this.id = id;
         spec = new ProcessSpec(kind, data);
+        if (spec.manual != null && spec.manual.catalystTag)
+            spec.manual.catalystMatches = key -> matchesTag(spec.catalyst, key);
         spec.identify(id.toString());
         if (spec.barrel == null || !spec.barrel.brewsTannin) {
             ItemStack output = result();
@@ -55,7 +57,11 @@ final class ProcessRecipe implements Recipe<Container> {
 
     boolean accepts(String item) {
         if (!spec.tag) return spec.ingredient.equals(item);
-        return stack(item, 1).is(TagKey.create(Registries.ITEM, new ResourceLocation(spec.ingredient)));
+        return matchesTag(spec.ingredient, item);
+    }
+
+    private static boolean matchesTag(String tagId, String item) {
+        return stack(item, 1).is(TagKey.create(Registries.ITEM, new ResourceLocation(tagId)));
     }
 
     private ItemStack result() {
@@ -77,9 +83,12 @@ final class ProcessRecipe implements Recipe<Container> {
         });
     }
 
-    static boolean catalyst(Level level, String item) {
-        for (ProcessRecipe recipe : recipes(level))
-            if (item.equals(recipe.spec.catalyst)) return true;
+    static boolean catalyst(Level level, String station, String item) {
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate != null && candidate.station.equals(station) && candidate.catalyst != null
+                    && candidate.acceptsCatalyst(item, 64)) return true;
+        }
         return false;
     }
 
@@ -116,10 +125,15 @@ final class ProcessRecipe implements Recipe<Container> {
     }
 
     static ManualRecipe select(Level level, String station, String item, int available) {
+        return select(level, station, item, available, null, 0);
+    }
+
+    static ManualRecipe select(Level level, String station, String item, int available, String extra, int amount) {
         ManualRecipe best = null;
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe candidate = recipe.spec.manual;
             if (candidate != null && candidate.station.equals(station) && candidate.required <= available
+                    && (extra == null || candidate.acceptsCatalyst(extra, amount))
                     && candidate.preferredTo(best) && recipe.accepts(item)) best = candidate;
         }
         return best;

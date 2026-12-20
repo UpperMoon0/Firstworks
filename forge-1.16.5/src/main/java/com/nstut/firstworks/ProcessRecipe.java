@@ -37,6 +37,8 @@ final class ProcessRecipe implements IRecipe<IInventory> {
     private ProcessRecipe(ResourceLocation id, String kind, JsonObject data) {
         this.id = id;
         spec = new ProcessSpec(kind, data);
+        if (spec.manual != null && spec.manual.catalystTag)
+            spec.manual.catalystMatches = key -> matchesTag(spec.catalyst, key);
         spec.identify(id.toString());
         if (spec.barrel == null || !spec.barrel.brewsTannin) {
             ItemStack output = result();
@@ -51,7 +53,11 @@ final class ProcessRecipe implements IRecipe<IInventory> {
 
     boolean accepts(String item) {
         if (!spec.tag) return spec.ingredient.equals(item);
-        net.minecraft.tags.ITag<net.minecraft.item.Item> tag = ItemTags.getAllTags().getTag(new ResourceLocation(spec.ingredient));
+        return matchesTag(spec.ingredient, item);
+    }
+
+    private static boolean matchesTag(String tagId, String item) {
+        net.minecraft.tags.ITag<net.minecraft.item.Item> tag = ItemTags.getAllTags().getTag(new ResourceLocation(tagId));
         return tag != null && tag.contains(stack(item, 1).getItem());
     }
 
@@ -74,9 +80,12 @@ final class ProcessRecipe implements IRecipe<IInventory> {
         });
     }
 
-    static boolean catalyst(World level, String item) {
-        for (ProcessRecipe recipe : recipes(level))
-            if (item.equals(recipe.spec.catalyst)) return true;
+    static boolean catalyst(World level, String station, String item) {
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate != null && candidate.station.equals(station) && candidate.catalyst != null
+                    && candidate.acceptsCatalyst(item, 64)) return true;
+        }
         return false;
     }
 
@@ -114,10 +123,15 @@ final class ProcessRecipe implements IRecipe<IInventory> {
     }
 
     static ManualRecipe select(World level, String station, String item, int available) {
+        return select(level, station, item, available, null, 0);
+    }
+
+    static ManualRecipe select(World level, String station, String item, int available, String extra, int amount) {
         ManualRecipe best = null;
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe candidate = recipe.spec.manual;
             if (candidate != null && candidate.station.equals(station) && candidate.required <= available
+                    && (extra == null || candidate.acceptsCatalyst(extra, amount))
                     && candidate.preferredTo(best) && recipe.accepts(item)) best = candidate;
         }
         return best;

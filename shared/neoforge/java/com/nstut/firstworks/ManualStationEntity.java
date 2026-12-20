@@ -18,6 +18,13 @@ public final class ManualStationEntity extends BlockEntity {
     }
 
     final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override boolean acceptsCatalyst(String item) {
+            return ProcessRecipe.catalyst(level, "pottery_wheel", item);
+        }
+        @Override ManualRecipe active(String station, String item, int available) {
+            return ProcessRecipe.select(level, station, item, available,
+                    catalyst.isEmpty() ? "" : id(catalyst), count(catalyst));
+        }
         @Override ManualRecipe select(String station, String item, int count) {
             return ProcessRecipe.select(level, station, item, count);
         }
@@ -50,6 +57,7 @@ public final class ManualStationEntity extends BlockEntity {
         super.saveAdditional(tag);
         tag.putInt("Progress", slots.progress);
         tag.store("Ingredient", ItemStack.OPTIONAL_CODEC, slots.input);
+        tag.store("Catalyst", ItemStack.OPTIONAL_CODEC, slots.catalyst);
         tag.store("Output", ItemStack.OPTIONAL_CODEC, slots.output);
     }
 
@@ -57,12 +65,14 @@ public final class ManualStationEntity extends BlockEntity {
         super.loadAdditional(tag);
         slots.progress = Math.max(0, tag.getIntOr("Progress", 0));
         slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        slots.catalyst = tag.read("Catalyst", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.output = tag.read("Output", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
     }
 
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level != null && !level.isClientSide()) {
             Block.popResource(level, pos, slots.input);
+            Block.popResource(level, pos, slots.catalyst);
             Block.popResource(level, pos, slots.output);
         }
         super.preRemoveSideEffects(pos, state);

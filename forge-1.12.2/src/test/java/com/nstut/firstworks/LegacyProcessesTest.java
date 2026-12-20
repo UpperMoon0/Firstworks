@@ -19,6 +19,19 @@ public class LegacyProcessesTest {
         assertEquals(32, recipes.select("hand_spindle", "firstworks:retted_fibre", 2).work);
     }
 
+    @Test public void catalystIsRequiredOnTheRightStation() throws Exception {
+        String name = "gametest_required_catalyst.json";
+        Files.copy(java.nio.file.Paths.get("../src/test/resources/data/firstworks/recipe", name),
+                config.getRoot().toPath().resolve(name));
+        LegacyProcesses recipes = new LegacyProcesses(config.getRoot());
+        assertTrue(recipes.catalyst("pottery_wheel", "minecraft:stick"));
+        assertFalse(recipes.catalyst("stone_anvil", "minecraft:stick"));
+        assertNull(recipes.select("pottery_wheel", "minecraft:emerald", 1, "", 0));
+        assertNull(recipes.select("pottery_wheel", "minecraft:emerald", 1, "minecraft:bone", 1));
+        assertEquals("minecraft:diamond", recipes.select("pottery_wheel", "minecraft:emerald", 1,
+                "minecraft:stick", 1).result);
+    }
+
     @Test public void priorityMatchesQuernAndWorkshopReferenceFixtures() throws Exception {
         java.nio.file.Path root = java.nio.file.Paths.get("../src/test/resources/data/firstworks/recipe");
         for (String name : new String[]{"quern_priority_low", "quern_priority_tie_a", "quern_priority_tie_z",

@@ -11,6 +11,13 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public final class ManualStationEntity extends TileEntity {
     final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override boolean acceptsCatalyst(String item) {
+            return LegacyProcesses.active.catalyst("pottery_wheel", item);
+        }
+        @Override ManualRecipe active(String station, String item, int available) {
+            return LegacyProcesses.active.select(station, item, available,
+                    catalyst.isEmpty() ? "" : id(catalyst), count(catalyst));
+        }
         @Override ManualRecipe select(String station, String item, int count) {
             return LegacyProcesses.active.select(station, item, count);
         }
@@ -52,6 +59,7 @@ public final class ManualStationEntity extends TileEntity {
         super.writeToNBT(tag);
         tag.setInteger("Progress", slots.progress);
         tag.setTag("Ingredient", slots.input.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Catalyst", slots.catalyst.writeToNBT(new NBTTagCompound()));
         tag.setTag("Output", slots.output.writeToNBT(new NBTTagCompound()));
         return tag;
     }
@@ -60,6 +68,7 @@ public final class ManualStationEntity extends TileEntity {
         super.readFromNBT(tag);
         slots.progress = Math.max(0, tag.getInteger("Progress"));
         slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));
+        slots.catalyst = new ItemStack(tag.getCompoundTag("Catalyst"));
         slots.output = new ItemStack(tag.getCompoundTag("Output"));
     }
 

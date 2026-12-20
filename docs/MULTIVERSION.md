@@ -176,7 +176,7 @@ was inspected per version. No vanilla source is bundled.
 
 ### Port automation and cooking
 
-Barrels share 4,000 mB between both tanks. The top exposes input, the bottom exposes output and side faces expose both. Seal the lid to lock item and fluid transfers. On querns, supply ingredients from above and collect products below. Thermal machines expose input, catalyst, fuel and output in that order. See the [test record](validation/PR50.md) for the bucket mod fixtures.
+Barrels share 4,000 mB between both tanks. The top exposes input, the bottom exposes output and side faces expose both. Seal the lid to lock item and fluid transfers. On querns, supply ingredients from above and collect products below. Thermal machines and pottery wheels expose input, catalyst, fuel and output in that order. Pottery wheels reject fuel. Sneak with an empty hand to retrieve a wheel catalyst before withdrawing input. See the [test record](validation/PR50.md) for the bucket mod fixtures.
 
 On Forge 1.12.2 surround a furnace with four logs, one on each edge, to craft a smoker. Dough cooks in 100 ticks. Use the four-slot campfire for open-fire cooking. Pack authors can override individual workshop recipes at startup under `config/firstworks/processing/`.
 

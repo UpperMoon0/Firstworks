@@ -5,7 +5,7 @@ final class ProcessDisplay {
     static final String[] STATIONS = {"barrel", "loom", "hand_spindle", "brick_mold", "mortar_and_pestle",
             "quern", "pottery_wheel", "stone_anvil", "crucible_furnace"};
     final String station, input, output, extra, detail, instruction;
-    final int count, yieldCount;
+    final int count, yieldCount, extraCount;
 
     static String[] catalysts(String station) {
         if (station.equals("barrel")) return BarrelData.BLOCKS;
@@ -14,7 +14,12 @@ final class ProcessDisplay {
     }
 
     ProcessDisplay(ProcessSpec spec, String item) {
+        this(spec, item, spec.manual == null ? null : spec.manual.catalyst);
+    }
+
+    ProcessDisplay(ProcessSpec spec, String item, String catalystItem) {
         input = item;
+        extraCount = spec.manual == null ? 1 : spec.manual.catalystCount;
         BarrelRule barrel = spec.barrel;
         if (barrel != null) {
             station = "barrel";
@@ -31,7 +36,7 @@ final class ProcessDisplay {
         count = recipe.required;
         output = recipe.result;
         yieldCount = recipe.yieldCount;
-        extra = recipe.catalyst;
+        extra = catalystItem;
         if (recipe.actions != null) {
             detail = recipe.heatTicks == 0 ? "Cold forging" : recipe.minimum + " \u00b0C minimum";
             instruction = String.join(" > ", recipe.actions);

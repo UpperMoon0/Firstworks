@@ -3,6 +3,16 @@ package com.nstut.firstworks;
 final class ManualRecipe {
     String recipeId;
     String catalyst;
+    int catalystCount = 1;
+    boolean consumeCatalyst;
+    boolean catalystTag;
+
+    boolean acceptsCatalyst(String key, int amount) {
+        return catalyst == null || amount >= catalystCount && (catalystTag
+                ? catalystMatches.test(key) : catalyst.equals(key));
+    }
+
+    java.util.function.Predicate<String> catalystMatches = key -> false;
     int minimum, priority;
     int heatTicks;
     boolean stationHeat = true;

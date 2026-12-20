@@ -20,6 +20,13 @@ public final class ManualStationEntity extends BlockEntity {
     }
 
     final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override boolean acceptsCatalyst(String item) {
+            return ProcessRecipe.catalyst(level, "pottery_wheel", item);
+        }
+        @Override ManualRecipe active(String station, String item, int available) {
+            return ProcessRecipe.select(level, station, item, available,
+                    catalyst.isEmpty() ? "" : id(catalyst), count(catalyst));
+        }
         @Override ManualRecipe select(String station, String item, int count) {
             return ProcessRecipe.select(level, station, item, count);
         }
@@ -52,6 +59,7 @@ public final class ManualStationEntity extends BlockEntity {
         super.saveAdditional(tag);
         tag.putInt("Progress", slots.progress);
         tag.put("Ingredient", slots.input.save(new CompoundTag()));
+        tag.put("Catalyst", slots.catalyst.save(new CompoundTag()));
         tag.put("Output", slots.output.save(new CompoundTag()));
     }
 
@@ -59,6 +67,7 @@ public final class ManualStationEntity extends BlockEntity {
         super.load(tag);
         slots.progress = Math.max(0, tag.getInt("Progress"));
         slots.input = ItemStack.of(tag.getCompound("Ingredient"));
+        slots.catalyst = ItemStack.of(tag.getCompound("Catalyst"));
         slots.output = ItemStack.of(tag.getCompound("Output"));
     }
 

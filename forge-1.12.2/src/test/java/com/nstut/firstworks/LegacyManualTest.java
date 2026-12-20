@@ -21,6 +21,20 @@ public class LegacyManualTest {
         GameRegistry.registerTileEntity(ManualStationEntity.class, new ResourceLocation("firstworks", "manual_station"));
     }
 
+    @Test public void wheelRoundTripKeepsCatalystCountNameAndInputSeparate() {
+        ManualStationEntity original = new ManualStationEntity();
+        original.slots.input = new ItemStack(Items.EMERALD);
+        original.slots.catalyst = new ItemStack(Items.STICK, 3);
+        original.slots.catalyst.setStackDisplayName("tool");
+        ManualStationEntity after = new ManualStationEntity();
+        after.readFromNBT(original.writeToNBT(new NBTTagCompound()));
+        assertSame(Items.EMERALD, after.slots.input.getItem());
+        assertSame(Items.STICK, after.slots.catalyst.getItem());
+        assertEquals(3, after.slots.catalyst.getCount());
+        assertEquals("tool", after.slots.catalyst.getDisplayName());
+        assertTrue(after.slots.output.isEmpty());
+    }
+
     @Test public void savedStrikesCannotMoveToAnotherRecipeOrChangedSequence() {
         HeatStationEntity station = new HeatStationEntity();
         ManualRecipe plan = new ManualRecipe("stone_anvil", "minecraft:iron_ingot", 2, "minecraft:brick", 1, 0, 2);

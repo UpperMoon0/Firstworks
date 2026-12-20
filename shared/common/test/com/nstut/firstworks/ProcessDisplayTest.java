@@ -48,6 +48,30 @@ public class ProcessDisplayTest {
         assertEquals(1099.7, HeatInventory.cooled(1100, 40, 41, 1100, 72001), .0001);
     }
 
+    @Test public void catalystsRequireIdentityAndCountAndRenderTheResolvedItem() throws Exception {
+        JsonObject data;
+        try (Reader reader = Files.newBufferedReader(Paths.get(
+                "../src/test/resources/data/firstworks/recipe/gametest_required_catalyst.json"))) {
+            data = new Gson().fromJson(reader, JsonObject.class);
+        }
+        data.addProperty("catalyst_count", 2);
+        data.addProperty("consume_catalyst", true);
+        JsonObject catalyst = data.getAsJsonObject("catalyst");
+        catalyst.addProperty("tag", "pack:tools");
+        assertThrows(com.google.gson.JsonParseException.class, () -> new ProcessSpec("workshop_processing", data));
+        catalyst.remove("item");
+        ProcessSpec spec = new ProcessSpec("workshop_processing", data);
+        spec.manual.catalystMatches = "minecraft:stick"::equals;
+        assertFalse(spec.manual.acceptsCatalyst("minecraft:stick", 1));
+        assertFalse(spec.manual.acceptsCatalyst("minecraft:brick", 2));
+        assertTrue(spec.manual.acceptsCatalyst("minecraft:stick", 2));
+        ProcessDisplay row = new ProcessDisplay(spec, spec.ingredient, "minecraft:stick");
+        assertEquals(2, row.extraCount);
+        assertEquals("minecraft:stick", row.extra);
+        data.remove("catalyst");
+        assertThrows(com.google.gson.JsonParseException.class, () -> new ProcessSpec("workshop_processing", data));
+    }
+
     @Test public void everyReferenceProcessHasAStationAndOutput() throws Exception {
         Gson gson = new Gson();
         Set<String> stations = new HashSet<>();

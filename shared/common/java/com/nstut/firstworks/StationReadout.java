@@ -63,7 +63,7 @@ final class StationReadout {
         }
         if (slots.cancelled) line("barrel.cancelled");
         else {
-            ManualRecipe recipe = slots.select(station, slots.id(slots.input), slots.count(slots.input));
+            ManualRecipe recipe = slots.active(station, slots.id(slots.input), slots.count(slots.input));
             if (recipe == null) line("workshop.incomplete");
             else {
                 line("workshop.making", recipe.result);

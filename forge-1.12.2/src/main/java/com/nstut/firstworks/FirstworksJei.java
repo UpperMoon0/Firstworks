@@ -38,15 +38,27 @@ public final class FirstworksJei implements IModPlugin {
         return stack;
     }
 
+    private static void addRows(List<Row> rows, ProcessSpec spec, String input) {
+        if (spec.manual == null || !spec.manual.catalystTag) {
+            rows.add(new Row(new ProcessDisplay(spec, input)));
+            return;
+        }
+        for (net.minecraft.item.Item item : ForgeRegistries.ITEMS) {
+            String name = item.getRegistryName().toString();
+            if (spec.manual.acceptsCatalyst(name, spec.manual.catalystCount))
+                rows.add(new Row(new ProcessDisplay(spec, input, name)));
+        }
+    }
+
     private static List<Row> displays() {
         List<Row> rows = new ArrayList<>();
         for (ProcessSpec spec : LegacyProcesses.active.displays()) {
             if (spec.tag) {
                 for (net.minecraft.item.Item item : ForgeRegistries.ITEMS) {
                     String name = item.getRegistryName().toString();
-                    if (LegacyProcesses.active.matches(spec, name)) rows.add(new Row(new ProcessDisplay(spec, name)));
+                    if (LegacyProcesses.active.matches(spec, name)) addRows(rows, spec, name);
                 }
-            } else rows.add(new Row(new ProcessDisplay(spec, spec.ingredient)));
+            } else addRows(rows, spec, spec.ingredient);
         }
         rows.removeIf(row -> row.input.isEmpty() || row.output.isEmpty());
         return rows;
@@ -70,7 +82,7 @@ public final class FirstworksJei implements IModPlugin {
         Row(ProcessDisplay data) {
             this.data = data;
             input = stack(data.input, data.count);
-            extra = stack(data.extra, 1);
+            extra = stack(data.extra, data.extraCount);
             output = stack(data.output, data.yieldCount);
         }
 

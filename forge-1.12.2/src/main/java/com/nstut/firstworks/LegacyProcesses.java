@@ -52,6 +52,8 @@ final class LegacyProcesses {
                 || !spec.ingredient.equals("firstworks:retted_fibre") || !spec.manual.result.equals("firstworks:twine")))
             throw new IllegalArgumentException("Legacy spindles require retted fibre and twine");
         if (PortSettings.active.disabledRecipe(name)) return;
+        if (spec.manual != null && spec.manual.catalystTag)
+            spec.manual.catalystMatches = key -> matchesTag(spec.catalyst, key);
         spec.identify("firstworks:" + name);
         entries.put(name, spec);
     }
@@ -72,7 +74,11 @@ final class LegacyProcesses {
 
     boolean matches(ProcessSpec spec, String item) {
         if (!spec.tag) return spec.ingredient.equals(item);
-        switch (spec.ingredient) {
+        return matchesTag(spec.ingredient, item);
+    }
+
+    private boolean matchesTag(String tag, String item) {
+        switch (tag) {
             case "c:strings": return item.equals("minecraft:string") || item.equals("firstworks:twine");
             case "firstworks:lime_sources/eggs": return item.equals("minecraft:egg");
             case "firstworks:tree_bark": return item.equals("firstworks:tree_bark");
@@ -87,8 +93,12 @@ final class LegacyProcesses {
         return null;
     }
 
-    boolean catalyst(String item) {
-        for (ProcessSpec spec : entries.values()) if (item.equals(spec.catalyst)) return true;
+    boolean catalyst(String station, String item) {
+        for (ProcessSpec spec : entries.values()) {
+            ManualRecipe candidate = spec.manual;
+            if (candidate != null && candidate.station.equals(station) && candidate.catalyst != null
+                    && candidate.acceptsCatalyst(item, 64)) return true;
+        }
         return false;
     }
 
@@ -112,10 +122,15 @@ final class LegacyProcesses {
     }
 
     ManualRecipe select(String station, String item, int count) {
+        return select(station, item, count, null, 0);
+    }
+
+    ManualRecipe select(String station, String item, int count, String extra, int amount) {
         ManualRecipe best = null;
         for (ProcessSpec spec : entries.values()) {
             ManualRecipe recipe = spec.manual;
             if (recipe != null && recipe.station.equals(station) && count >= recipe.required
+                    && (extra == null || recipe.acceptsCatalyst(extra, amount))
                     && recipe.preferredTo(best) && matches(spec, item)) best = recipe;
         }
         return best;

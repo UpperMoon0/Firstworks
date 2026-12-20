@@ -65,10 +65,7 @@ final class ProcessSpec {
             case "workshop_processing":
                 station = data.get("station").getAsString();
                 if (station.equals("crucible_furnace")) {
-                    catalyst = id(data.getAsJsonObject("catalyst"), "item");
                     minimum = bounded(data, "required_temperature", 1085, 0, 5000);
-                    if (number(data, "catalyst_count", 1, 1) != 1 || data.has("consume_catalyst") && data.get("consume_catalyst").getAsBoolean())
-                        throw new JsonParseException("Casting requires one reusable mold");
                 } else if (station.equals("stone_anvil") && data.has("forge")) {
                     JsonObject forge = data.getAsJsonObject("forge");
                     minimum = bounded(forge, "minimum_temperature", 500, 0, 5000);
@@ -100,7 +97,18 @@ final class ProcessSpec {
             default: throw new JsonParseException("Unknown processing type " + kind);
         }
         manual = new ManualRecipe(station, ingredient, cost, result, amount, crushes, work);
-        manual.catalyst = catalyst;
+        if (kind.equals("workshop_processing")) {
+            manual.catalystCount = number(data, "catalyst_count", 1, 64);
+            manual.consumeCatalyst = data.has("consume_catalyst") && data.get("consume_catalyst").getAsBoolean();
+            if (data.has("catalyst")) {
+                JsonObject extra = data.getAsJsonObject("catalyst");
+                manual.catalystTag = extra.has("tag");
+                if (extra.has("item") == manual.catalystTag) throw new JsonParseException("Expected one catalyst item or tag");
+                catalyst = id(extra, manual.catalystTag ? "tag" : "item");
+                manual.catalyst = catalyst;
+            } else if (manual.consumeCatalyst || manual.catalystCount != 1)
+                throw new JsonParseException("Catalyst properties require a catalyst");
+        }
         manual.stationHeat = !data.has("result_heat") || data.get("result_heat").getAsString().equals("station");
         manual.minimum = minimum;
         if (kind.equals("quern_grinding") || kind.equals("workshop_processing"))

@@ -25,7 +25,7 @@ public final class HeatStationEntity extends BlockEntity {
         @Override ManualRecipe recipe(String station, String item) {
             return ProcessRecipe.select(level, station, item, 64);
         }
-        @Override boolean catalyst(String item) { return ProcessRecipe.catalyst(level, item); }
+        @Override boolean catalyst(String station, String item) { return ProcessRecipe.catalyst(level, station, item); }
         @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
             return ScriptHooks.fire(HeatStationEntity.this, action, start, id, input, result, catalyst);
         }
@@ -61,8 +61,13 @@ public final class HeatStationEntity extends BlockEntity {
             return tag == null ? 0 : tag.getIntOr("FirstworksWorked", 0);
         }
         @Override int batchLimit(String key) { return ProcessRecipe.batchLimit(level, key); }
+        @Override ManualRecipe castingRecipe(ItemStack stack) {
+            return ProcessRecipe.select(level, "crucible_furnace", id(stack), count(stack),
+                    mold.isEmpty() ? "" : id(mold), count(mold));
+        }
         @Override ManualRecipe anvilRecipe(ItemStack stack) {
-            return ProcessRecipe.select(level, "stone_anvil", id(stack), count(stack));
+            return ProcessRecipe.select(level, "stone_anvil", id(stack), count(stack),
+                    mold.isEmpty() ? "" : id(mold), count(mold));
         }
         @Override boolean matchesProgress(ItemStack stack, ManualRecipe recipe) {
             if (!super.matchesProgress(stack, recipe)) return false;

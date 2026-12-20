@@ -87,6 +87,7 @@ final class ManualStation extends ContainerBlock {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ManualStationEntity) {
             ManualStationEntity station = (ManualStationEntity) level.getBlockEntity(pos);
             Block.popResource(level, pos, station.slots.input);
+            Block.popResource(level, pos, station.slots.catalyst);
             Block.popResource(level, pos, station.slots.output);
         }
         super.onRemove(state, level, pos, next, moved);

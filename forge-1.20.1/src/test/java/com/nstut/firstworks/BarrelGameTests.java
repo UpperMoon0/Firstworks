@@ -435,6 +435,51 @@ public final class BarrelGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 750)
+    public static void catalysts(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("pottery_wheel")));
+        var wheel = (ManualStationEntity) helper.getBlockEntity(pos);
+        var inventory = wheel.automation;
+        var slots = wheel.slots;
+        var stick = new ItemStack(Items.STICK, 3);
+        var action = ManualInventory.Action.NONE;
+        helper.assertTrue(inventory.insert(0, new ItemStack(Items.EMERALD), 1, false, false) == 1, "wheel input");
+        helper.assertTrue(!slots.interact("pottery_wheel", ItemStack.EMPTY, false, false, action, 1, s -> {}),
+                "missing catalyst allowed");
+        helper.assertTrue(inventory.insert(1, new ItemStack(Items.FLINT), 1, false, false) == 0, "other station catalyst");
+        helper.assertTrue(inventory.insert(2, stick, 1, false, false) == 0, "wheel accepted fuel");
+        Runnable undo = inventory.snapshot();
+        helper.assertTrue(inventory.insert(1, stick, 1, false, false) == 1, "catalyst insert");
+        undo.run();
+        helper.assertTrue(slots.catalyst.isEmpty(), "rolled back catalyst remained");
+        slots.interact("pottery_wheel", stick, false, false, action, 2, s -> {});
+        slots.interact("pottery_wheel", ItemStack.EMPTY, false, false, action, 3, s -> {});
+        helper.assertTrue(slots.output.getItem() == Items.DIAMOND && slots.catalyst.getCount() == 1
+                && stick.getCount() == 2, "reusable catalyst");
+        inventory.extract(3, 1, false, false);
+        inventory.insert(0, new ItemStack(Items.AMETHYST_SHARD), 1, false, false);
+        slots.interact("pottery_wheel", ItemStack.EMPTY, false, false, action, 4, s -> {});
+        helper.assertTrue(slots.output.getItem() == Items.DIAMOND, "specific catalyst lost priority");
+        inventory.extract(3, 1, false, false);
+        inventory.insert(0, new ItemStack(Items.GOLD_BLOCK), 1, false, false);
+        helper.assertTrue(!slots.interact("pottery_wheel", ItemStack.EMPTY, false, false, action, 5, s -> {}),
+                "insufficient catalyst");
+        inventory.insert(1, stick, 2, false, false);
+        slots.interact("pottery_wheel", ItemStack.EMPTY, false, false, action, 6, s -> {});
+        helper.assertTrue(slots.output.getItem() == Items.IRON_INGOT && slots.catalyst.getCount() == 1, "consumption");
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("stone_anvil")));
+        var anvil = ((HeatStationEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos))).slots;
+        anvil.insert(HeatInventory.Station.STONE_ANVIL, new ItemStack(Items.COAL), false);
+        helper.assertTrue(!anvil.strike("draw", 1), "missing anvil catalyst");
+        var flint = new ItemStack(Items.FLINT, 2);
+        anvil.insert(HeatInventory.Station.STONE_ANVIL, flint, false);
+        anvil.insert(HeatInventory.Station.STONE_ANVIL, flint, false);
+        helper.assertTrue(anvil.strike("draw", 2) && anvil.mold.isEmpty() && flint.isEmpty()
+                && anvil.output.getItem() == Items.IRON_INGOT, "anvil catalyst consumption");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 750)
     public static void windows(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
         helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("kiln")));
@@ -867,7 +912,7 @@ public final class BarrelGameTests {
                 "kiln", "stone_anvil", "crucible_furnace"}) {
             helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id(name)));
             int expected = switch (name) {
-                case "kiln", "stone_anvil", "crucible_furnace" -> 4;
+                case "pottery_wheel", "kiln", "stone_anvil", "crucible_furnace" -> 4;
                 default -> 2;
             };
             var cap = net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER;
