@@ -1,5 +1,7 @@
 ## 0.0.19
 
+- Highlight the selected hammering surface. Support alternate hammers, resin tools and igniters. Show bellows direction, air reserve, mound progress and pile size on supported Jade versions.
+
 - Show workpieces, moving tools, kiln embers, bellows and the stages of a copper pour on all five ports. Open barrels show liquid levels and items. Looms show loaded strands, the loose thread and woven cloth.
 
 - Register custom barrel and loom families through KubeJS on the four ports with matching builds. Both 26.x versions also support wood families defined in startup JSON.

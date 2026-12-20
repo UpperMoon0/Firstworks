@@ -127,11 +127,10 @@ public final class HeatStationEntity extends VisibleStation {
         ItemStack off = player.getOffhandItem();
         boolean creative = player.isCreative();
         long now = level.getGameTime();
-        String key = slots.id(held);
         if (station == HeatInventory.Station.STONE_ANVIL && !"none".equals(action)
-                && ("firstworks:stone_hammer".equals(key) || "firstworks:stone_hammer".equals(slots.id(off)))) {
+                && (WorkshopItems.tagged(held, "hammers") || WorkshopItems.tagged(off, "hammers"))) {
             if (!slots.strike(action, now)) return;
-            wear("firstworks:stone_hammer".equals(key) ? held : off, player);
+            wear(WorkshopItems.tagged(held, "hammers") ? held : off, player);
         } else if (held.isEmpty()) {
             ItemStack next = slots.next();
             if (next.isEmpty()) return;
@@ -140,10 +139,9 @@ public final class HeatStationEntity extends VisibleStation {
             Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
             give.accept(slots.take());
             if (hot) HotItems.wear(player);
-        } else if (held.getItem() == Items.FLINT_AND_STEEL || held.getItem() == Items.FIRE_CHARGE
-                || "firstworks:fire_starter".equals(key)) {
+        } else if (WorkshopItems.igniter(held)) {
             if (!slots.ignite()) return;
-            if (held.getItem() != Items.FIRE_CHARGE) wear(held, player);
+            if (held.isDamageableItem()) wear(held, player);
             else if (!creative) held.shrink(1);
         } else if (!slots.insert(station, held, creative)) return;
         inventoryChanged();

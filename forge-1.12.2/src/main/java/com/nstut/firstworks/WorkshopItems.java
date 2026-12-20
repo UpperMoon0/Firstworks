@@ -24,11 +24,46 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
                 && PotionUtils.getEffectsFromStack(stack).isEmpty();
     }
 
-    public boolean knife(ItemStack stack) {
+    static boolean tagged(ItemStack stack, String tag) {
         if (stack.isEmpty()) return false;
-        String name = id(stack);
-        return name.equals("firstworks:bone_knife") || name.equals("firstworks:flint_knife")
-                || name.equals("firstworks:copper_knife");
+        String name = INSTANCE.id(stack);
+        String ore;
+        switch (tag) {
+            case "hammers":
+                if (name.equals("firstworks:stone_hammer")) return true;
+                ore = "firstworksHammer";
+                break;
+            case "charcoal_igniters":
+                if (name.equals("firstworks:fire_starter") || name.equals("minecraft:flint_and_steel")) return true;
+                ore = "firstworksCharcoalIgniter";
+                break;
+            case "workstation_igniters":
+                if (name.equals("firstworks:fire_starter")) return true;
+                ore = "firstworksWorkstationIgniter";
+                break;
+            case "resin_tapping_tools":
+                if (name.equals("firstworks:resin_tap")) return true;
+                ore = "firstworksResinTappingTool";
+                break;
+            case "primitive_knives":
+                if (name.equals("firstworks:bone_knife") || name.equals("firstworks:flint_knife")
+                        || name.equals("firstworks:copper_knife")) return true;
+                ore = "firstworksPrimitiveKnife";
+                break;
+            default: return false;
+        }
+        for (int key : net.minecraftforge.oredict.OreDictionary.getOreIDs(stack))
+            if (ore.equals(net.minecraftforge.oredict.OreDictionary.getOreName(key))) return true;
+        return false;
+    }
+
+    static boolean igniter(ItemStack stack) {
+        return !stack.isEmpty() && (stack.getItem() == Items.FLINT_AND_STEEL || stack.getItem() == Items.FIRE_CHARGE
+                || tagged(stack, "workstation_igniters"));
+    }
+
+    public boolean knife(ItemStack stack) {
+        return tagged(stack, "primitive_knives");
     }
 
     public int dye(ItemStack stack) {

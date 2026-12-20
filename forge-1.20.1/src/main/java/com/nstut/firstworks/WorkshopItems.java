@@ -24,9 +24,18 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
                 && PotionUtils.getMobEffects(stack).isEmpty();
     }
 
-    public boolean knife(ItemStack stack) {
+    static boolean tagged(ItemStack stack, String tag) {
         if (stack.isEmpty()) return false;
-        return stack.is(ItemTags.create(new ResourceLocation("firstworks", "primitive_knives")));
+        return stack.is(ItemTags.create(new ResourceLocation("firstworks", tag)));
+    }
+
+    static boolean igniter(ItemStack stack) {
+        return !stack.isEmpty() && (stack.getItem() == Items.FLINT_AND_STEEL || stack.getItem() == Items.FIRE_CHARGE
+                || tagged(stack, "workstation_igniters"));
+    }
+
+    public boolean knife(ItemStack stack) {
+        return tagged(stack, "primitive_knives");
     }
 
     public int dye(ItemStack stack) {

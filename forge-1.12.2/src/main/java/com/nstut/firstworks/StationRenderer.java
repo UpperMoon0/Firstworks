@@ -21,7 +21,7 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
 
     @Override public void render(VisibleStation station, double x, double y, double z, float partial,
                                  int destroyStage, float alpha) {
-        for (StationView.Part part : station.parts(partial)) {
+        for (StationView.Part part : HeldWorkClient.parts(station, partial)) {
             Minecraft client = Minecraft.getMinecraft();
             net.minecraft.client.renderer.block.model.ModelManager manager =
                     client.getBlockRendererDispatcher().getBlockModelShapes().getModelManager();

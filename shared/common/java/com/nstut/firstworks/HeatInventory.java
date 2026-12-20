@@ -288,10 +288,6 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         if ("east".equals(facing)) { u = z * 16; v = 16 - x * 16; }
         if ("south".equals(facing)) { u = 16 - u; v = 16 - v; }
         if ("west".equals(facing)) { u = 16 - z * 16; v = x * 16; }
-        if (Math.abs(y - 10.6 / 16) < 0.0001 && u >= 2 && u < 14 && v >= 3 && v < 13)
-            return u >= 6 && u < 10 && v >= 6 && v < 10 ? "flatten" : "draw";
-        if (Math.abs(y - 9.7 / 16) < 0.0001 && (u >= 6 && u < 10 && v >= 0.5 && v < 1.5
-                || u >= 5 && u < 11 && v >= 1.5 && v < 3)) return "bend";
-        return "none";
+        return AnvilZones.action(u, y, v);
     }
 }

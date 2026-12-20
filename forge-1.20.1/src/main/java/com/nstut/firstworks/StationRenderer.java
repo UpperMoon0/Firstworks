@@ -27,7 +27,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
 
     @Override public void render(VisibleStation station, float partial, PoseStack matrices,
                                  MultiBufferSource buffers, int light, int overlay) {
-        for (StationView.Part part : station.parts(partial)) {
+        for (StationView.Part part : HeldWorkClient.parts(station, partial)) {
             matrices.pushPose();
             matrices.translate(part.x, part.y, part.z);
             matrices.mulPose(Axis.YP.rotationDegrees(part.rotation));

@@ -24,10 +24,19 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
         return stack.getItem() == Items.POTION && potion != null && potion.is(Potions.WATER) && !potion.hasEffects();
     }
 
-    public boolean knife(ItemStack stack) {
+    static boolean tagged(ItemStack stack, String tag) {
         if (stack.isEmpty()) return false;
         return stack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
-                Identifier.fromNamespaceAndPath("firstworks", "primitive_knives")));
+                Identifier.fromNamespaceAndPath("firstworks", tag)));
+    }
+
+    static boolean igniter(ItemStack stack) {
+        return !stack.isEmpty() && (stack.getItem().canPerformAction(stack, net.neoforged.neoforge.common.ItemAbilities.FIRESTARTER_LIGHT)
+                || tagged(stack, "workstation_igniters"));
+    }
+
+    public boolean knife(ItemStack stack) {
+        return tagged(stack, "primitive_knives");
     }
 
     public int dye(ItemStack stack) {

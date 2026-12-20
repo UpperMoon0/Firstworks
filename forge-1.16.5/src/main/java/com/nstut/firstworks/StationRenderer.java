@@ -33,7 +33,7 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
 
     @Override public void render(T station, float partial, MatrixStack matrices,
                                  IRenderTypeBuffer buffers, int light, int overlay) {
-        for (StationView.Part part : station.parts(partial)) {
+        for (StationView.Part part : HeldWorkClient.parts(station, partial)) {
             matrices.pushPose();
             matrices.translate(part.x, part.y, part.z);
             matrices.mulPose(Vector3f.YP.rotationDegrees(part.rotation));

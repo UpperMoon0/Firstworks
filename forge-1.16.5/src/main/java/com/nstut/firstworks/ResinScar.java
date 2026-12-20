@@ -79,7 +79,7 @@ final class ResinScar extends Block {
 
     private static void tapTree(PlayerInteractEvent.RightClickBlock event) {
         ItemStack held = event.getItemStack();
-        if (held.getItem() != tap.get() && !WorkshopItems.INSTANCE.knife(held)) return;
+        if (!WorkshopItems.tagged(held, "resin_tapping_tools") && !WorkshopItems.INSTANCE.knife(held)) return;
         Direction side = event.getFace();
         World level = event.getWorld();
         if (side == null || side.getAxis() == Direction.Axis.Y || !living(level, event.getPos())) return;

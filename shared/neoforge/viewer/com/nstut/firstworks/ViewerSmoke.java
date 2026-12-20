@@ -175,6 +175,20 @@ public final class ViewerSmoke {
                     level.setBlock(testPos.west().north(), level.getBlockState(testPos.west().north())
                             .setValue(WorkshopBarrel.SEALED, action == 1), 3);
                 }
+                if (action == 1 && "true".equals(System.getenv("FIRSTWORKS_RELOAD"))) {
+                    ManualRecipe before = loom.slots.recipe("minecraft:string");
+                    ManualRecipe press = mold.slots.active("brick_mold", "minecraft:clay_ball", 1);
+                    server.reloadResources(server.getPackRepository().getSelectedIds()).join();
+                    ManualRecipe after = loom.slots.recipe("minecraft:string");
+                    ManualRecipe newPress = mold.slots.active("brick_mold", "minecraft:clay_ball", 1);
+                    if (before == null || after == null || before == after || !before.recipeId.equals(after.recipeId)
+                            || press == null || newPress == null || press == newPress || !press.recipeId.equals(newPress.recipeId))
+                        throw new AssertionError("Station lookup did not switch to the reloaded recipes");
+                    if (!barrel.locked() || barrel.slots.process.water != 1000 || mold.slots.progress != 1
+                            || !loom.slots.started || loom.slots.passes != 1 || loom.slots.shuttle != .5F)
+                        throw new AssertionError("Live reload changed active work");
+                    System.out.println("FIRSTWORKS_RELOAD_PASS");
+                }
                 loom.inventoryChanged();
                 barrel.inventoryChanged();
                 furnace.inventoryChanged();

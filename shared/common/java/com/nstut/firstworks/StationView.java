@@ -4,7 +4,7 @@ package com.nstut.firstworks;
 class StationView {
     static final String[] PARTS = LoomView.models(new String[] {"pottery_wheel_head", "quern_runner", "pestle", "kiln_embers",
             "bellows_bag", "bellows_top", "crucible_furnace_contents", "furnace_casting_mold", "furnace_casting_metal",
-            "barrel_water", "barrel_tannin"});
+            "barrel_water", "barrel_tannin", "anvil_flatten", "anvil_draw", "anvil_bend"});
     static final Part[] NONE = {};
     private static final int EMBERS = 1, MOLD = 2, MOLTEN = 4, POURED = 8;
     final int features;

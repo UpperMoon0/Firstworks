@@ -350,6 +350,30 @@ class PortTest(unittest.TestCase):
                         self.assertEqual(port.read(assets / f"models/item/{part}.json")["parent"],
                                          f"firstworks:block/{part}")
 
+    def test_reference_item_tags_are_packaged_without_test_extensions(self):
+        for target, root in self.targets.items():
+            if target == "forge-1.12.2":
+                continue
+            folder = "item" if target.startswith("neoforge-26") else "items"
+            for source in (port.RESOURCES / "data/firstworks/tags/item").glob("*.json"):
+                data = port.read(source)
+                if target == "forge-1.16.5":
+                    data["values"] = ["firstworks:copper_ingot" if item == "minecraft:copper_ingot" else item
+                                      for item in data["values"]]
+                self.assertEqual(data, port.read(root / "data/firstworks/tags" / folder / source.name))
+
+    def test_anvil_regions_match_reference_and_have_outlines(self):
+        import re
+        source = port.RESOURCES.parent / "java/com/nstut/firstworks/content/workshop/StoneAnvilBlock.java"
+        text = source.read_text(encoding="utf8").split("WORKING_SURFACES = Map.of(", 1)[1].split(");", 1)[0]
+        for action, zones in port.ANVIL_ZONES.items():
+            group = text.split(f'"{action}", List.of(', 1)[1].split('"', 1)[0]
+            coords = re.findall(r"new WorkingSurface\(([^)]+)\)", group)
+            self.assertEqual(zones, [tuple(map(float, row.split(","))) for row in coords])
+            for root in self.targets.values():
+                model = port.read(root / f"assets/firstworks/models/block/anvil_{action}.json")
+                self.assertEqual(len(zones) * 4, len(model["elements"]))
+
     def test_station_models_use_existing_particles_and_consistent_atlases(self):
         for target, root in self.targets.items():
             assets = root / "assets/firstworks"

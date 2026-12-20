@@ -54,7 +54,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
                 station.getLevel(), null, station.getBlockPos().hashCode());
         resolver.updateForTopItem(state.secondary, station.secondary, ItemDisplayContext.FIXED,
                 station.getLevel(), null, station.getBlockPos().hashCode());
-        state.parts = station.parts(partial);
+        state.parts = HeldWorkClient.parts(station, partial);
         for (int i = 0; i < state.parts.length; i++) {
             var model = models.computeIfAbsent(state.parts[i].model, name -> {
                 var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK);

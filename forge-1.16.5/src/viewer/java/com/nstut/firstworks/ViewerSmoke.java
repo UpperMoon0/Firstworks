@@ -182,6 +182,20 @@ public final class ViewerSmoke {
                     level.setBlock(testPos.west().north(), level.getBlockState(testPos.west().north())
                             .setValue(WorkshopBarrel.SEALED, action == 1), 3);
                 }
+                if (action == 1 && "true".equals(System.getenv("FIRSTWORKS_RELOAD"))) {
+                    ManualRecipe before = loom.slots.recipe("minecraft:string");
+                    ManualRecipe press = mold.slots.active("brick_mold", "minecraft:clay_ball", 1);
+                    server.reloadResources(server.getPackRepository().getSelectedIds()).join();
+                    ManualRecipe after = loom.slots.recipe("minecraft:string");
+                    ManualRecipe newPress = mold.slots.active("brick_mold", "minecraft:clay_ball", 1);
+                    if (before == null || after == null || before == after || !before.recipeId.equals(after.recipeId)
+                            || press == null || newPress == null || press == newPress || !press.recipeId.equals(newPress.recipeId))
+                        throw new AssertionError("Station lookup did not switch to the reloaded recipes");
+                    if (!barrel.locked() || barrel.slots.process.water != 1000 || mold.slots.progress != 1
+                            || !loom.slots.started || loom.slots.passes != 1 || loom.slots.shuttle != .5F)
+                        throw new AssertionError("Live reload changed active work");
+                    System.out.println("FIRSTWORKS_RELOAD_PASS");
+                }
                 loom.inventoryChanged();
                 barrel.inventoryChanged();
                 furnace.inventoryChanged();
@@ -254,18 +268,38 @@ public final class ViewerSmoke {
                 return;
             }
             String name = worldId;
+            java.nio.file.Path pack = java.nio.file.Paths.get("saves", name, "datapacks", "firstworks-tools");
+            java.nio.file.Path tags = pack.resolve("data/firstworks/tags/items");
+            try {
+                java.nio.file.Files.createDirectories(tags);
+                java.nio.file.Files.write(pack.resolve("pack.mcmeta"),
+                        "{\"pack\":{\"pack_format\":6,\"description\":\"Firstworks test tools\"}}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                for (String tag : new String[]{"hammers", "workstation_igniters", "resin_tapping_tools", "charcoal_igniters"}) {
+                    try (java.io.InputStream in = ViewerSmoke.class.getResourceAsStream("/firstworks-tool-pack/" + tag + ".json")) {
+                        java.nio.file.Files.copy(in, tags.resolve(tag + ".json"));
+                    }
+                }
+            } catch (java.io.IOException failure) {
+                throw new java.io.UncheckedIOException(failure);
+            }
             net.minecraft.util.registry.DynamicRegistries.Impl registries = net.minecraft.util.registry.DynamicRegistries.builtin();
             java.util.Properties settings = new java.util.Properties();
             settings.setProperty("level-seed", "101");
             client.createLevel(name, new net.minecraft.world.WorldSettings(name, net.minecraft.world.GameType.SURVIVAL,
                     false, net.minecraft.world.Difficulty.NORMAL, true, new net.minecraft.world.GameRules(),
-                    net.minecraft.util.datafix.codec.DatapackCodec.DEFAULT), registries,
+                    new net.minecraft.util.datafix.codec.DatapackCodec(java.util.Arrays.asList("vanilla", "file/firstworks-tools"), java.util.Collections.emptyList())), registries,
                     net.minecraft.world.gen.settings.DimensionGeneratorSettings.create(registries, settings));
         }
     }
 
     private static void checkSurvival(net.minecraft.server.MinecraftServer server) {
         net.minecraft.entity.player.ServerPlayerEntity player = server.getPlayerList().getPlayers().get(0);
+        ItemStack extraHammer = new ItemStack(net.minecraft.item.Items.IRON_AXE);
+        ItemStack extraIgniter = new ItemStack(net.minecraft.item.Items.PRISMARINE_CRYSTALS);
+        if (!WorkshopItems.tagged(extraHammer, "hammers") || !WorkshopItems.igniter(extraIgniter)
+                || WorkshopItems.tagged(extraIgniter, "hammers"))
+            throw new AssertionError("Custom tool lookup failed");
+        System.out.println("FIRSTWORKS_TOOL_ROLES_PASS");
         if (player.isCreative()) throw new AssertionError("Expected survival");
         net.minecraft.world.server.ServerWorld level = server.overworld();
         BlockPos pos = player.blockPosition().above(3);

@@ -562,9 +562,25 @@ public final class BarrelGameTests {
         kiln.slots.copyHeat(gold.copy(), result, 10);
         helper.assertTrue(HotItems.capacity(result) == 240, "lost forged heat window");
         helper.assertTrue(HotItems.heat(result, 250) == 20, "forged stack did not cool");
-        helper.assertTrue(kiln.slots.insert(HeatInventory.Station.STONE_ANVIL, new ItemStack(Items.BRICK), false)
-                && kiln.slots.strike("draw", 10), "cold forging blocked");
-        helper.assertTrue(!HotItems.hasHeat(kiln.slots.output), "cold forge output carries heat");
+        var player = helper.makeMockSurvivalPlayer();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COAL));
+        helper.useBlock(pos, player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PRISMARINE_CRYSTALS, 2));
+        helper.useBlock(pos, player);
+        helper.useBlock(pos, player);
+        helper.assertTrue(kiln.slots.burn > 0 && player.getMainHandItem().getCount() == 1, "tagged igniter consumption");
+        helper.assertTrue(WorkshopItems.tagged(new ItemStack(Items.BLAZE_ROD), "charcoal_igniters")
+                && WorkshopItems.tagged(new ItemStack(Items.IRON_HOE), "resin_tapping_tools"), "missing tool tags");
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("stone_anvil")));
+        var anvil = (HeatStationEntity) helper.getBlockEntity(pos);
+        helper.assertTrue(anvil.slots.insert(HeatInventory.Station.STONE_ANVIL, new ItemStack(Items.BRICK), false),
+                "cold forging blocked");
+        ItemStack hammer = new ItemStack(Items.IRON_AXE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, hammer);
+        anvil.interact(player, HeatInventory.Station.STONE_ANVIL, "draw");
+        helper.assertTrue(hammer.getDamageValue() == 1 && !anvil.slots.output.isEmpty(), "tagged hammer did not strike");
+        helper.assertTrue(!HotItems.hasHeat(anvil.slots.output), "cold forge output carries heat");
         helper.succeed();
     }
 

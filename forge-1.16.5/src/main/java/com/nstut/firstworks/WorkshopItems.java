@@ -24,11 +24,20 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
                 && PotionUtils.getMobEffects(stack).isEmpty();
     }
 
-    public boolean knife(ItemStack stack) {
+    static boolean tagged(ItemStack stack, String tag) {
         if (stack.isEmpty()) return false;
-        String name = id(stack);
-        return name.equals("firstworks:bone_knife") || name.equals("firstworks:flint_knife")
-                || name.equals("firstworks:copper_knife");
+        net.minecraft.tags.ITag<net.minecraft.item.Item> values = net.minecraft.tags.ItemTags.getAllTags()
+                .getTag(new net.minecraft.util.ResourceLocation("firstworks", tag));
+        return values != null && values.contains(stack.getItem());
+    }
+
+    static boolean igniter(ItemStack stack) {
+        return !stack.isEmpty() && (stack.getItem() == Items.FLINT_AND_STEEL || stack.getItem() == Items.FIRE_CHARGE
+                || tagged(stack, "workstation_igniters"));
+    }
+
+    public boolean knife(ItemStack stack) {
+        return tagged(stack, "primitive_knives");
     }
 
     public int dye(ItemStack stack) {

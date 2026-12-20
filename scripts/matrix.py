@@ -59,9 +59,29 @@ def check_jar(path, target, release, version):
             jar.getinfo("data/firstworks/recipe/spin_twine.json")
             return
         jar.getinfo("com/nstut/firstworks/HandSpindle.class")
+        if any(name.startswith(("com/nstut/firstworks/ViewerSmoke", "com/nstut/firstworks/BarrelGameTests"))
+               for name in jar.namelist()):
+            raise ValueError(f"Test code in {path}")
+        if not old:
+            jar.getinfo("com/nstut/firstworks/JadePlugin.class")
+            if not modern:
+                jar.getinfo("com/nstut/firstworks/MoundInfo.class")
+        parts = ["quern_runner", "pottery_wheel_head", "pestle", "kiln_embers", "bellows_top", "bellows_bag",
+                 "crucible_furnace_contents", "furnace_casting_mold", "furnace_casting_metal", "barrel_water",
+                 "barrel_tannin", "woven_cloth", "loose_weft", "anvil_draw", "anvil_flatten", "anvil_bend"]
+        parts.extend(f"warp_{shed}_{n}" for shed in ("a", "b") for n in range(1, 13))
+        for part in parts:
+            json.loads(jar.read(f"{assets}/models/block/{part}.json"))
+            if old:
+                jar.getinfo(f"{assets}/models/item/{part}.json")
+            if modern:
+                jar.getinfo(f"{assets}/items/{part}.json")
+        for surface in ("barrel_water", "barrel_tannin"):
+            jar.getinfo(f"{assets}/textures/block/{surface}.png")
         directory = "assets/firstworks/recipes" if old else (
             "data/firstworks/recipe" if modern else "data/firstworks/recipes")
-        for cls in ("WorkshopBarrel", "WorkshopBarrelEntity", "BarrelInventory", "BarrelData",
+        for cls in ("VisibleStation", "StationRenderer", "StationView", "BarrelView", "LoomView",
+                    "WorkshopBarrel", "WorkshopBarrelEntity", "BarrelInventory", "BarrelData",
                     "ManualStation", "ManualStationEntity", "ManualInventory", "ManualData",
                     "WeavingLoom", "WeavingLoomEntity", "LoomData", "LoomInventory",
                     "WorkshopRecipe", "WorkshopItems", "WorkshopCraft", "FleeceDrops", "WorkshopColors",
@@ -169,6 +189,11 @@ def main():
     parser.add_argument("--require-resources", action="store_true",
                         help="Fail on missing 1.21.1 recipe or blockstate IDs across selected builds")
     args = parser.parse_args()
+    manifest = json.loads((ROOT / "targets.json").read_text(encoding="utf8"))
+    expected = {name: dict(loader=name.split("-")[0], minecraft=name.split("-")[1], java=release,
+                           experimental=name != BASE) for name, (_, release) in TARGETS.items()}
+    if manifest != expected:
+        raise ValueError("Publisher target manifest and build matrix differ")
     missing = {}
     version = next(line.split("=", 1)[1] for line in (ROOT / "gradle.properties").read_text().splitlines()
                    if line.startswith("mod_version="))

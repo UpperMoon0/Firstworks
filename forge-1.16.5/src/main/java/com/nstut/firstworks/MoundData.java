@@ -79,7 +79,7 @@ public final class MoundData extends WorldSavedData {
     public static void onIgnite(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getWorld() instanceof ServerWorld) || event.getFace() == null) return;
         ItemStack held = event.getItemStack();
-        if (held.getItem() != Items.FLINT_AND_STEEL && !"firstworks:fire_starter".equals(WorkshopItems.INSTANCE.id(held))) return;
+        if (!WorkshopItems.tagged(held, "charcoal_igniters")) return;
         PlayerEntity player = event.getPlayer();
         Probe result = ignite((ServerWorld) event.getWorld(), event.getPos(), event.getFace());
         if (result == Probe.PASS) return;

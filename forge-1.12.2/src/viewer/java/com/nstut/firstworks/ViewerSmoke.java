@@ -169,6 +169,15 @@ public final class ViewerSmoke {
                     level.setBlockState(testPos.west().north(), level.getBlockState(testPos.west().north())
                             .withProperty(WorkshopBarrel.SEALED, action == 1), 3);
                 }
+                if (action == 1 && "true".equals(System.getenv("FIRSTWORKS_RELOAD"))) {
+                    server.reload();
+                    if (loom.slots.recipe("minecraft:string") == null)
+                        throw new AssertionError("Missing startup recipe after vanilla reload");
+                    if (!barrel.locked() || barrel.slots.process.water != 1000 || mold.slots.progress != 1
+                            || !loom.slots.started || loom.slots.passes != 1 || loom.slots.shuttle != .5F)
+                        throw new AssertionError("Live reload changed active work");
+                    System.out.println("FIRSTWORKS_RELOAD_PASS");
+                }
                 loom.inventoryChanged();
                 barrel.inventoryChanged();
                 furnace.inventoryChanged();
@@ -260,6 +269,14 @@ public final class ViewerSmoke {
 
     private static void checkSurvival(net.minecraft.server.MinecraftServer server) {
         net.minecraft.entity.player.EntityPlayerMP player = server.getPlayerList().getPlayers().get(0);
+        ItemStack extraHammer = new ItemStack(net.minecraft.init.Items.IRON_AXE);
+        ItemStack extraIgniter = new ItemStack(net.minecraft.init.Items.PRISMARINE_CRYSTALS);
+        net.minecraftforge.oredict.OreDictionary.registerOre("firstworksHammer", extraHammer);
+        net.minecraftforge.oredict.OreDictionary.registerOre("firstworksWorkstationIgniter", extraIgniter);
+        if (!WorkshopItems.tagged(extraHammer, "hammers") || !WorkshopItems.igniter(extraIgniter)
+                || WorkshopItems.tagged(extraIgniter, "hammers"))
+            throw new AssertionError("Custom tool lookup failed");
+        System.out.println("FIRSTWORKS_TOOL_ROLES_PASS");
         if (player.isCreative()) throw new AssertionError("Expected survival");
         net.minecraft.world.WorldServer level = server.getWorld(0);
         BlockPos pos = player.getPosition().up(3);

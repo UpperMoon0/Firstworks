@@ -69,4 +69,27 @@ public final class HeldWorkClient {
                 : degrees > 20 ? net.minecraft.util.text.TextFormatting.RED : net.minecraft.util.text.TextFormatting.GRAY;
         event.getToolTip().add(new net.minecraft.util.text.StringTextComponent(text).withStyle(color));
     }
+
+    static StationView.Part[] parts(VisibleStation station, float partial) {
+        if (!(station instanceof HeatStationEntity)) return station.parts(partial);
+        StationView.Part[] hint = anvilHint(station);
+        return hint.length == 0 ? station.parts(partial) : hint;
+    }
+
+    private static StationView.Part[] anvilHint(VisibleStation station) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || !(client.hitResult instanceof BlockRayTraceResult)) return StationView.NONE;
+        BlockRayTraceResult hit = (BlockRayTraceResult) client.hitResult;
+        BlockPos pos = station.getBlockPos();
+        if (hit.getType() != net.minecraft.util.math.RayTraceResult.Type.BLOCK || !pos.equals(hit.getBlockPos())
+                || hit.getDirection() != net.minecraft.util.Direction.UP) return StationView.NONE;
+        net.minecraft.block.BlockState state = station.getBlockState();
+        if (!(state.getBlock() instanceof HeatStation) || HeatStation.kind(state) != HeatInventory.Station.STONE_ANVIL
+                || !(WorkshopItems.tagged(client.player.getMainHandItem(), "hammers")
+                || WorkshopItems.tagged(client.player.getOffhandItem(), "hammers"))) return StationView.NONE;
+        String action = HeatInventory.action(state.getValue(HeatStation.FACING).toString(),
+                hit.getLocation().x - pos.getX(), hit.getLocation().y - pos.getY(), hit.getLocation().z - pos.getZ());
+        if ("none".equals(action)) return StationView.NONE;
+        return new StationView.Part[] {new StationView.Part("anvil_" + action, .5F, .5F, .5F, station.facing(), 0, true)};
+    }
 }

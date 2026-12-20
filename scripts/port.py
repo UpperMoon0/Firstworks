@@ -48,8 +48,6 @@ def tool_tags(resources, target, modern):
     for name in ("axes", "hoes", "pickaxes", "shovels", "swords"):
         source = RESOURCES / f"data/minecraft/tags/item/{name}.json"
         emit(resources / "data/minecraft" / tags / source.name, read(source))
-    knives = read(RESOURCES / "data/firstworks/tags/item/primitive_knives.json")
-    emit(resources / "data/firstworks" / tags / "primitive_knives.json", knives)
     if modern:
         for name, item in (("bone", "bone"), ("flint", "flint"), ("copper", "copper_ingot")):
             emit(resources / f"data/firstworks/tags/item/repair_{name}.json",
@@ -402,6 +400,45 @@ def loom_parts(legacy):
     return parts
 
 
+# NORTH-facing exposed surfaces from StoneAnvilBlock.WORKING_SURFACES. The server hit test and
+# the client model use one set of half-open boundaries, including the lower horn.
+ANVIL_ZONES = {
+    "flatten": [(6, 6, 10, 10, 10.6)],
+    "draw": [(2, 3, 6, 13, 10.6), (10, 3, 14, 13, 10.6),
+             (6, 3, 10, 6, 10.6), (6, 10, 10, 13, 10.6)],
+    "bend": [(6, .5, 10, 1.5, 9.7), (5, 1.5, 11, 3, 9.7)],
+}
+
+
+def anvil_hints(out, assets):
+    rows = []
+    models = {}
+    write_sprite(assets / "textures/block/anvil_hint.png", (bytes([0]) + bytes([230, 184, 115]) * 16) * 16)
+    for action, surfaces in ANVIL_ZONES.items():
+        edges = []
+        for left, front, right, back, height in surfaces:
+            rows.append(f'        if (u >= {left} && u < {right} && v >= {front} && v < {back}'
+                        f' && Math.abs(y - {height} / 16.0) < .0001) return "{action}";')
+            width = .09
+            for x0, z0, x1, z1 in ((left, front, right, front + width), (left, back - width, right, back),
+                                   (left, front + width, left + width, back - width),
+                                   (right - width, front + width, right, back - width)):
+                edges.append({"from": [x0, height + .03, z0], "to": [x1, height + .03, z1],
+                              "shade": False, "faces": {"up": {"texture": "#particle", "uv": [0, 0, 16, 16]}}})
+        models[f"anvil_{action}"] = {"parent": "minecraft:block/block",
+                                    "textures": {"particle": "firstworks:block/anvil_hint"}, "elements": edges}
+    write(out / "java/com/nstut/firstworks/AnvilZones.java", """package com.nstut.firstworks;
+
+final class AnvilZones {
+    static String action(double u, double y, double v) {
+""" + "\n".join(rows) + """
+        return "none";
+    }
+}
+""")
+    return models
+
+
 def generate_stations(target, out, names, lang):
     legacy = target.endswith("1.12.2")
     modern = "neoforge-26." in target
@@ -411,12 +448,13 @@ def generate_stations(target, out, names, lang):
     textures.update(bricks="brick", mud_bricks="brick", terracotta="hardened_clay", blackstone="coal_block",
                     copper_block="hardened_clay_stained_orange", gray_concrete_powder="concrete_powder_gray",
                     brown_wool="wool_colored_brown", brown_terracotta="hardened_clay_stained_brown")
-    weaving = loom_parts(legacy)
-    for part in (*weaving, "barrel_water", "barrel_tannin", "pottery_wheel_head", "pottery_wheel_inventory", "quern_runner", "kiln_embers", "pestle",
+    partials = loom_parts(legacy)
+    partials.update(anvil_hints(out, assets))
+    for part in (*partials, "barrel_water", "barrel_tannin", "pottery_wheel_head", "pottery_wheel_inventory", "quern_runner", "kiln_embers", "pestle",
                  "bellows_bag", "bellows_top", "bellows_inventory", "crucible_furnace_contents",
                  "furnace_casting_mold", "furnace_casting_metal"):
-        if part in weaving:
-            model = weaving[part]
+        if part in partials:
+            model = partials[part]
         elif part.startswith("barrel_"):
             # Baked top surface, centered vertically so the renderer can place it at the exact fill level.
             color = (107, 63, 34) if part == "barrel_tannin" else (63, 118, 228)
@@ -851,13 +889,13 @@ def generate(target, out):
     names = {}
     if not legacy:
         tool_tags(resources, target, modern)
-        heatable = read(RESOURCES / "data/firstworks/tags/item/heatable_items.json")
-        if not native_copper(target):
-            heatable["values"] = ["firstworks:copper_ingot" if item == "minecraft:copper_ingot" else item
-                                  for item in heatable["values"]]
-        emit(resources / "data/firstworks" / ("tags/item" if modern else "tags/items") / "heatable_items.json", heatable)
-        emit(resources / "data/firstworks" / ("tags/item" if modern else "tags/items") / "heat_protection.json",
-             read(RESOURCES / "data/firstworks/tags/item/heat_protection.json"))
+        # Preserve reference item tags including the pack extension points for workshop tools.
+        for path in sorted((RESOURCES / "data/firstworks/tags/item").glob("*.json")):
+            tag = read(path)
+            if not native_copper(target):
+                tag["values"] = ["firstworks:copper_ingot" if item == "minecraft:copper_ingot" else item
+                                 for item in tag["values"]]
+            emit(resources / "data/firstworks" / ("tags/item" if modern else "tags/items") / path.name, tag)
     index = []
     recipes = resources / "data/firstworks" / ("recipe" if modern else "recipes")
     for path in sorted((RESOURCES / "data/firstworks/recipe").glob("*.json")):

@@ -248,3 +248,7 @@ Open barrels show the combined volume of their two tanks. Tannin takes color pri
 The ports use generated liquid textures and white thread models. Resource-pack fluid animations, custom output colors and exact visual matching with 1.21.1 remain open. The display packets carry item IDs, so custom stack components do not change a workpiece's appearance.
 
 Use `python scripts/restart.py all --offline` to test reopening a disposable single-player save on each port. With Jade installed on supported ports, inspect bellows to check the target furnace and air reserve. Look at a charcoal pile for its count or a mound for the phase, time remaining and expected yield. Use matching builds on the server and client. The Forge 1.16.5 and 1.20.1 network protocol changed to include mound information.
+
+### Custom workshop tools
+
+On datapack versions, add items to `firstworks:hammers`, `firstworks:workstation_igniters`, `firstworks:charcoal_igniters`, `firstworks:resin_tapping_tools` or `firstworks:primitive_knives`. The 1.12.2 equivalents are the Forge ore dictionary names `firstworksHammer`, `firstworksWorkstationIgniter`, `firstworksCharcoalIgniter`, `firstworksResinTappingTool` and `firstworksPrimitiveKnife`. These extend the built-in 1.12.2 tool checks. Successful workshop ignition damages a durable tool or uses up one consumable in survival.
