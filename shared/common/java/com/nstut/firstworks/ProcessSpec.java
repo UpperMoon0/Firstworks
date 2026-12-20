@@ -131,10 +131,27 @@ final class ProcessSpec {
         if (actions != null && data.getAsJsonObject("forge").has("visual")) {
             JsonObject visual = data.getAsJsonObject("forge").getAsJsonObject("visual");
             String type = visual.has("type") ? visual.get("type").getAsString() : "deformable";
-            if ("deformable".equals(type)) manual.shape = new ForgeShape(visual);
+            ForgeShape shape = new ForgeShape(visual);
+            if ("deformable".equals(type)) manual.shape = shape;
             else if (!"stages".equals(type)) throw new JsonParseException("Invalid forge visual type");
+            if (visual.has("models")) {
+                JsonArray models = visual.getAsJsonArray("models");
+                if (models.size() > 65) throw new JsonParseException("Too many forge stages");
+                String[] names = new String[models.size()];
+                for (int i = 0; i < names.length; i++) {
+                    String name = models.get(i).getAsString();
+                    if (!name.contains(":")) name = "minecraft:" + name;
+                    if (!ForgeStage.valid(name)) throw new JsonParseException("Invalid forge stage");
+                    names[i] = name;
+                }
+                if ("stages".equals(type)) manual.stages = names;
+            }
         }
         if (actions != null) manual.heatTicks = bounded(data.getAsJsonObject("forge"), "heat_ticks", 3600, 0, 72000);
+    }
+
+    String recipeId() {
+        return barrel != null ? barrel.recipeId : manual != null ? manual.recipeId : cooling.id;
     }
 
     void identify(String id) {

@@ -17,6 +17,11 @@ final class ManualRecipe {
     int heatTicks;
     boolean stationHeat = true;
     ForgeShape shape;
+    String[] stages;
+
+    String stage(int step) {
+        return stages == null || stages.length == 0 ? "" : stages[Math.min(Math.max(0, step), stages.length - 1)];
+    }
     String[] actions;
     final String station, ingredient, result;
     final int required, yieldCount, crushes, work;

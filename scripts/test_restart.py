@@ -7,7 +7,8 @@ class RestartTest(unittest.TestCase):
     def test_held_use_requires_progress_release_and_display(self):
         markers = ["FIRSTWORKS_INPUT_PASS grind=7 loom=grip,move,release"]
         markers.extend(f"FIRSTWORKS_{check}_PASS" for check in
-                       ("STATION_DISPLAY", "PART_MODELS", "BARK", "FABRIC", "HEAT_MODEL", "VIEWER"))
+                       ("STATION_DISPLAY", "PART_MODELS", "STAGE", "HOPPER", "RELOAD", "TREATMENT_RELOAD",
+                    "BARK", "FABRIC", "HEAT_MODEL", "VIEWER"))
         passed = "\n".join(markers)
         verify_input(passed)
         for invalid in [passed.replace(marker, "") for marker in markers] + [

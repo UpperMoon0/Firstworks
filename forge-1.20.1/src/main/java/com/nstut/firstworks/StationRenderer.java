@@ -14,6 +14,12 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "firstworks", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class StationRenderer implements BlockEntityRenderer<VisibleStation> {
     @SubscribeEvent public static void models(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
+        for (net.minecraft.resources.ResourceLocation file : Minecraft.getInstance().getResourceManager()
+                .listResources("models/forge_workpieces", id -> id.getPath().endsWith(".json")).keySet()) {
+            String path = file.getPath();
+            event.register(new net.minecraft.resources.ResourceLocation(file.getNamespace(),
+                    path.substring("models/".length(), path.length() - ".json".length())));
+        }
         for (String model : StationView.PARTS)
             event.register(new net.minecraft.resources.ResourceLocation("firstworks", "block/" + model));
     }
@@ -23,6 +29,11 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         event.registerBlockEntityRenderer(WeavingLoom.TYPE.get(), context -> new StationRenderer());
         event.registerBlockEntityRenderer(WorkshopBarrel.TYPE.get(), context -> new StationRenderer());
         event.registerBlockEntityRenderer(HeatStation.TYPE.get(), context -> new StationRenderer());
+    }
+
+    static boolean hasStage(String name) {
+        return Minecraft.getInstance().getModelManager().getModel(new net.minecraft.resources.ResourceLocation(name))
+                != Minecraft.getInstance().getModelManager().getMissingModel();
     }
 
     @Override public void render(VisibleStation station, float partial, PoseStack matrices,
@@ -37,7 +48,8 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
             matrices.translate(-.5F, -.5F, -.5F);
             Minecraft client = Minecraft.getInstance();
             net.minecraft.resources.ResourceLocation key =
-                    new net.minecraft.resources.ResourceLocation("firstworks", "block/" + part.model);
+                    part.model.contains(":") ? new net.minecraft.resources.ResourceLocation(part.model)
+                            : new net.minecraft.resources.ResourceLocation("firstworks", "block/" + part.model);
             net.minecraft.client.resources.model.BakedModel model = client.getModelManager().getModel(key);
             boolean surface = part.model.startsWith("barrel_");
             int tint = -1;
@@ -59,7 +71,8 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         }
         if (!(station.display instanceof LoomView))
             renderItem(station, matrices, buffers, light, overlay, station.secondary, station.display.secondaryPose());
-        renderItem(station, matrices, buffers, light, overlay, station.visible, station.pose(partial));
+        if (!(station.display instanceof ForgeStage) || !hasStage(((ForgeStage) station.display).model))
+            renderItem(station, matrices, buffers, light, overlay, station.visible, station.pose(partial));
     }
 
     private static void renderItem(VisibleStation station, PoseStack matrices, MultiBufferSource buffers, int light, int overlay,

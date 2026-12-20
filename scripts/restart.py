@@ -21,6 +21,7 @@ def launch(target, mode, offline):
         env.pop(key, None)
     if mode == "input":
         env["FIRSTWORKS_INPUT"] = "true"
+        env["FIRSTWORKS_RELOAD"] = "true"
     else:
         env["FIRSTWORKS_RESTART"] = mode
     cmd = [str(cwd / "gradlew.bat")] if os.name == "nt" else ["sh", "./gradlew"]
@@ -49,7 +50,8 @@ def verify_input(output):
     samples = re.findall(r"FIRSTWORKS_INPUT_PASS grind=(\d+) loom=grip,move,release", output)
     if len(samples) != 1 or int(samples[0]) < 6:
         raise ValueError("Incomplete held-use fixture")
-    for check in ("STATION_DISPLAY", "PART_MODELS", "BARK", "FABRIC", "HEAT_MODEL", "VIEWER"):
+    for check in ("STATION_DISPLAY", "PART_MODELS", "STAGE", "HOPPER", "RELOAD", "TREATMENT_RELOAD",
+                    "BARK", "FABRIC", "HEAT_MODEL", "VIEWER"):
         if f"FIRSTWORKS_{check}_PASS" not in output:
             raise ValueError(f"Missing {check} marker")
 

@@ -1,5 +1,7 @@
 ## 0.0.19
 
+- Animate the hand spindle, shape hot metal with each strike and support custom forge stages. Open barrels show wood-specific bark and dyed fleece. KubeJS events expose the level, position, recipe and batch fluids.
+
 - Highlight the selected hammering surface. Support alternate hammers, resin tools and igniters. Show bellows direction, air reserve, mound progress and pile size on supported Jade versions.
 
 - Show workpieces, moving tools, kiln embers, bellows and the stages of a copper pour on all five ports. Open barrels show liquid levels and items. Looms show loaded strands, the loose thread and woven cloth.

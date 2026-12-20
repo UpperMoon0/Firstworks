@@ -72,6 +72,12 @@ public final class HeldWorkClient {
     static StationView.Part[] parts(VisibleStation station, float partial) {
         if (!(station instanceof HeatStationEntity)) return station.parts(partial);
         StationView.Part[] hint = anvilHint(station);
+        if (station.display instanceof ForgeStage) {
+            ForgeStage stage = (ForgeStage) station.display;
+            if (StationRenderer.hasStage(stage.model))
+                return StationView.withHint(new StationView.Part[] {new StationView.Part(stage.model,
+                        .5F, .5F, .5F, station.facing(), 0, stage.glow > 0)}, hint);
+        }
         return StationView.withHint(station.parts(partial), hint);
     }
 

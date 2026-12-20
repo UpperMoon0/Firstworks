@@ -26,6 +26,12 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
     private final ItemModelResolver resolver;
     private final java.util.Map<String, net.minecraft.world.item.ItemStack> models = new java.util.HashMap<>();
 
+    static boolean hasStage(String name) {
+        var models = net.minecraft.client.Minecraft.getInstance().getModelManager();
+        return models.getItemModel(net.minecraft.resources.Identifier.parse(name))
+                != models.getItemModel(net.minecraft.resources.Identifier.parse("firstworks:absent_model"));
+    }
+
     private StationRenderer(BlockEntityRendererProvider.Context context) {
         resolver = context.itemModelResolver();
     }
@@ -65,7 +71,8 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
             var model = models.computeIfAbsent(state.parts[i].model, name -> {
                 var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK);
                 stack.set(net.minecraft.core.component.DataComponents.ITEM_MODEL,
-                        net.minecraft.resources.Identifier.fromNamespaceAndPath("firstworks", name));
+                        name.contains(":") ? net.minecraft.resources.Identifier.parse(name)
+                                : net.minecraft.resources.Identifier.fromNamespaceAndPath("firstworks", name));
                 return stack;
             });
             var part = state.models[i];
@@ -77,6 +84,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
             } else resolver.updateForTopItem(part, model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
         }
         if (loom) state.secondary.clear();
+        if (state.parts.length > 0 && state.parts[0].model.contains(":")) state.item.clear();
         state.pose = station.pose(partial);
         state.secondaryPose = station.display.secondaryPose();
         state.facing = station.facing();

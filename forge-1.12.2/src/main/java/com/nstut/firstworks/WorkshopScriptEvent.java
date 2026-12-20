@@ -1,11 +1,14 @@
 package com.nstut.firstworks;
 
+import net.minecraftforge.fluids.FluidStack;
+
 import net.minecraft.item.ItemStack;
 import dev.latvian.kubejs.event.EventJS;
 import dev.latvian.kubejs.event.EventsJS;
 
 public final class WorkshopScriptEvent extends EventJS {
     private final Object owner;
+    private final ProcessSpec spec;
     private final boolean starting;
     private final String recipeId;
     private final ItemStack input, result, catalyst;
@@ -18,6 +21,10 @@ public final class WorkshopScriptEvent extends EventJS {
         this.input = input.copy();
         this.result = result.copy();
         this.catalyst = catalyst.copy();
+        ProcessSpec found = null;
+        if (recipeId != null) for (ProcessSpec candidate : LegacyProcesses.active.displays())
+            if (recipeId.equals(candidate.recipeId())) { found = candidate; break; }
+        spec = found;
     }
 
     static boolean send(Object owner, String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
@@ -28,6 +35,37 @@ public final class WorkshopScriptEvent extends EventJS {
     }
 
     @Override public boolean canCancel() { return starting; }
+
+    public net.minecraft.world.World getLevel() {
+        return owner instanceof net.minecraft.entity.player.EntityPlayer ? ((net.minecraft.entity.player.EntityPlayer) owner).world
+                : ((net.minecraft.tileentity.TileEntity) owner).getWorld();
+    }
+
+    public net.minecraft.util.math.BlockPos getPos() {
+        return owner instanceof net.minecraft.entity.player.EntityPlayer ? ((net.minecraft.entity.player.EntityPlayer) owner).getPosition()
+                : ((net.minecraft.tileentity.TileEntity) owner).getPos();
+    }
+
+    public com.google.gson.JsonObject getRecipe() {
+        return spec == null ? null : new com.google.gson.Gson().fromJson(spec.data.toString(), com.google.gson.JsonObject.class);
+    }
+
+    public String getStation() {
+        return spec == null || spec.manual == null ? "" : spec.manual.station;
+    }
+
+    public FluidStack getInputFluid() {
+        BarrelRule rule = spec == null ? null : spec.barrel;
+        if (rule == null) return null;
+        return new FluidStack(rule.needsTannin ? Tannin.block.getFluid() : net.minecraftforge.fluids.FluidRegistry.WATER,
+                input.getCount() / rule.count * rule.fluidCost);
+    }
+
+    public FluidStack getOutputFluid() {
+        BarrelRule rule = spec == null ? null : spec.barrel;
+        if (rule == null || !rule.brewsTannin) return null;
+        return new FluidStack(Tannin.block.getFluid(), input.getCount() / rule.count * rule.yield);
+    }
 
     public String getRecipeId() { return recipeId; }
     public ItemStack getInput() { return input.copy(); }

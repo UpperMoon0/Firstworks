@@ -255,8 +255,17 @@ On datapack versions, add items to `firstworks:hammers`, `firstworks:workstation
 
 ### Integrated input check
 
-After staging the optional APIs, run `python scripts/restart.py all --offline --input-only` on a graphical machine. This launches each port in a disposable world. It sets the Use binding during client event handling, then checks mortar progress, release, shuttle movement and grip ownership on the integrated server. It leaves physical mouse control to the player. Use the default settings for this check.
+After staging the optional APIs, run `python scripts/restart.py all --offline --input-only` on a graphical machine. This launches each port in a disposable world. It sets the Use binding during client event handling, then checks hopper transfers, treatment reload, mortar progress, release, shuttle movement and grip ownership on the integrated server. It leaves physical mouse control to the player. Use the default settings for this check.
 
 ### Anvil visuals
 
-In a deformable forge recipe, `initial_profile` accepts `billet` or `plate`. Length, width and height default to 0.32, 0.16 and 0.12 blocks. Plates start at half the specified height. Each flattening stroke widens and thins the workpiece. Drawing lengthens and narrows it. Bending lifts one end by 25 degrees, up to 60 degrees. The built-in recipes use this profile. Custom staged models still fall back to the input item on the ports.
+In a deformable forge recipe, `initial_profile` accepts `billet` or `plate`. Length, width and height default to 0.32, 0.16 and 0.12 blocks. Plates start at half the specified height. Each flattening stroke widens and thins the workpiece. Drawing lengthens and narrows it. Bending lifts one end by 25 degrees, up to 60 degrees. The built-in recipes use this profile. For custom models use `"visual": {"type": "stages", "models": ["pack:forge_workpieces/start", "pack:forge_workpieces/end"]}` inside the forge object. The first model represents zero strikes. After the last stage, later strikes keep showing the final model. Supply at most 65 models. Clients missing a stage show the input item.
+
+- Put the model in `assets/pack/models/forge_workpieces/start.json`.
+- For 1.12.2, also provide `assets/pack/models/item/forge_workpieces/start.json` with `{"parent":"pack:forge_workpieces/start"}`. Use the same startup recipes on client and server.
+- For 26.x, add `assets/pack/items/forge_workpieces/start.json` with `{"model":{"type":"minecraft:model","model":"pack:forge_workpieces/start"}}`.
+- Repeat for each remaining stage.
+
+### Processing events
+
+On versions with KubeJS, event getters expose the level, position, recipe ID, recipe, input, result and catalyst. Workshop events also identify the station. Barrel events return fresh input and output fluid stacks scaled to the batch. An absent fluid returns null on 1.12.2 and an empty stack on later loaders. Forge 1.12.2 returns a copy of the recipe JSON. Newer ports return the native processing recipe object. Use the version's event syntax and avoid relying on the 1.21.1 Java class names.

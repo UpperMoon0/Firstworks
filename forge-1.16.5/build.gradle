@@ -46,6 +46,16 @@ apply from: '../gradle/port.gradle'
 
 if (project.hasProperty("testViewer")) {
     sourceSets.test.java.srcDir 'src/viewer/java'
+    // Forge 36 scans the main mod root when listing resources in a development run.
+    tasks.named("jar") {
+        exclude "**/forge_workpieces/test.json", "**/gametest_cooling_retain.json"
+    }
+    processResources {
+        from '../shared/viewerResources'
+        from('../forge-1.20.1/src/test/resources/data/firstworks/recipes/gametest_cooling_retain.json') {
+            into 'data/firstworks/recipes'
+        }
+    }
     repositories { flatDir { dirs file(".gradle/firstworks-api") } }
     dependencies {
         testCompileOnly files('.gradle/firstworks-api/jei.jar')

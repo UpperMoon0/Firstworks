@@ -1,11 +1,15 @@
 package com.nstut.firstworks;
 
+import net.minecraftforge.fluids.FluidStack;
+
 import net.minecraft.item.ItemStack;
 import dev.latvian.kubejs.event.EventJS;
 import dev.latvian.kubejs.script.ScriptType;
 
 public final class WorkshopScriptEvent extends EventJS {
     private final Object owner;
+    private final ProcessSpec spec;
+    private final ProcessRecipe recipe;
     private final boolean starting;
     private final String recipeId;
     private final ItemStack input, result, catalyst;
@@ -18,6 +22,8 @@ public final class WorkshopScriptEvent extends EventJS {
         this.input = input.copy();
         this.result = result.copy();
         this.catalyst = catalyst.copy();
+        recipe = ProcessRecipe.named(getLevel(), recipeId);
+        spec = recipe == null ? null : recipe.spec;
     }
 
     static boolean send(Object owner, String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
@@ -28,6 +34,35 @@ public final class WorkshopScriptEvent extends EventJS {
     }
 
     @Override public boolean canCancel() { return starting; }
+
+    public net.minecraft.world.World getLevel() {
+        return owner instanceof net.minecraft.entity.player.PlayerEntity ? ((net.minecraft.entity.player.PlayerEntity) owner).level
+                : ((net.minecraft.tileentity.TileEntity) owner).getLevel();
+    }
+
+    public net.minecraft.util.math.BlockPos getPos() {
+        return owner instanceof net.minecraft.entity.player.PlayerEntity ? ((net.minecraft.entity.player.PlayerEntity) owner).blockPosition()
+                : ((net.minecraft.tileentity.TileEntity) owner).getBlockPos();
+    }
+
+    public Object getRecipe() { return recipe; }
+
+    public String getStation() {
+        return spec == null || spec.manual == null ? "" : spec.manual.station;
+    }
+
+    public FluidStack getInputFluid() {
+        BarrelRule rule = spec == null ? null : spec.barrel;
+        if (rule == null) return FluidStack.EMPTY;
+        return new FluidStack(rule.needsTannin ? Tannin.source.get() : net.minecraft.fluid.Fluids.WATER,
+                input.getCount() / rule.count * rule.fluidCost);
+    }
+
+    public FluidStack getOutputFluid() {
+        BarrelRule rule = spec == null ? null : spec.barrel;
+        if (rule == null || !rule.brewsTannin) return FluidStack.EMPTY;
+        return new FluidStack(Tannin.source.get(), input.getCount() / rule.count * rule.yield);
+    }
 
     public String getRecipeId() { return recipeId; }
     public ItemStack getInput() { return input.copy(); }

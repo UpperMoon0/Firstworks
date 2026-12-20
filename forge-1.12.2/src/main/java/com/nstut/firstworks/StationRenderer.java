@@ -8,7 +8,16 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 
 public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStation> {
+    static boolean hasStage(String name) {
+        net.minecraft.client.renderer.block.model.ModelManager manager =
+                Minecraft.getMinecraft().getBlockRendererDispatcher().getBlockModelShapes().getModelManager();
+        return manager.getModel(new net.minecraft.client.renderer.block.model.ModelResourceLocation(name, "inventory"))
+                != manager.getMissingModel();
+    }
+
     static void register(net.minecraft.item.Item modelOwner) {
+        LegacyProcesses.active.stages(name -> net.minecraft.client.renderer.block.model.ModelBakery.registerItemVariants(
+                modelOwner, new net.minecraft.util.ResourceLocation(name)));
         for (String model : StationView.PARTS)
             net.minecraft.client.renderer.block.model.ModelBakery.registerItemVariants(modelOwner,
                     new net.minecraft.util.ResourceLocation("firstworks", model));
@@ -26,7 +35,7 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
             net.minecraft.client.renderer.block.model.ModelManager manager =
                     client.getBlockRendererDispatcher().getBlockModelShapes().getModelManager();
             net.minecraft.client.renderer.block.model.ModelResourceLocation key =
-                    new net.minecraft.client.renderer.block.model.ModelResourceLocation("firstworks:" + part.model, "inventory");
+                    new net.minecraft.client.renderer.block.model.ModelResourceLocation(part.model.contains(":") ? part.model : "firstworks:" + part.model, "inventory");
             float sky = OpenGlHelper.lastBrightnessY;
             float block = OpenGlHelper.lastBrightnessX;
             GlStateManager.pushMatrix();
@@ -54,7 +63,8 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
         }
         if (!(station.display instanceof LoomView))
             renderItem(station, x, y, z, station.secondary, station.display.secondaryPose());
-        renderItem(station, x, y, z, station.visible, station.pose(partial));
+        if (!(station.display instanceof ForgeStage) || !hasStage(((ForgeStage) station.display).model))
+            renderItem(station, x, y, z, station.visible, station.pose(partial));
     }
 
     private static void renderItem(VisibleStation station, double x, double y, double z,

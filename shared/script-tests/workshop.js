@@ -3,11 +3,15 @@ FirstworksEvents.barrelProcessStarting(event => {
     event.barrel.getPersistentData().putBoolean('FirstworksScriptCancelled', true)
     event.cancel()
   }
-  if (String(event.recipeId) === 'firstworks:test_barrel')
+  if (String(event.recipeId) === 'firstworks:test_barrel' && event.getLevel() != null &&
+      event.getPos() != null && event.getRecipe() != null && event.getInputFluid().getAmount() === 125 &&
+      event.getOutputFluid().isEmpty())
     event.barrel.getPersistentData().putBoolean('FirstworksScriptStarted', true)
 })
 
 FirstworksEvents.barrelProcessCompleted(event => {
-  if (String(event.recipeId) === 'firstworks:test_barrel')
+  if (String(event.recipeId) === 'firstworks:test_barrel' && event.getLevel() != null &&
+      event.getPos() != null && event.getRecipe() != null && event.getInputFluid().getAmount() === 125 &&
+      event.getOutputFluid().isEmpty())
     event.barrel.getPersistentData().putBoolean('FirstworksScriptCompleted', true)
 })

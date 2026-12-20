@@ -77,6 +77,12 @@ final class ProcessRecipe implements Recipe<Container> {
     // Server resources own a new recipe manager after reload. Never retain the old world.
     private static final Map<RecipeManager, List<ProcessRecipe>> CACHE = new WeakHashMap<>();
 
+    static ProcessRecipe named(net.minecraft.world.level.Level level, String id) {
+        if (id != null) for (ProcessRecipe recipe : recipes(level))
+            if (id.equals(recipe.spec.recipeId())) return recipe;
+        return null;
+    }
+
     private static synchronized List<ProcessRecipe> recipes(Level level) {
         if (level == null || level.getServer() == null) return Collections.emptyList();
         return CACHE.computeIfAbsent(level.getServer().getRecipeManager(), manager -> {

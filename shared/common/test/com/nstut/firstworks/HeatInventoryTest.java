@@ -5,6 +5,29 @@ import static org.junit.Assert.*;
 import static com.nstut.firstworks.HeatInventory.Station.*;
 
 public class HeatInventoryTest {
+    @Test public void stagedForgingClampsToTheLastModelAndKeepsFallback() {
+        String json = "{'station':'stone_anvil','ingredient':{'item':'minecraft:iron_ingot'},"
+                + "'result':{'id':'minecraft:iron_nugget'},'work':3,'forge':{'actions':['draw','bend','bend'],"
+                + "'visual':{'type':'stages','models':['pack:forge_workpieces/start','pack:forge_workpieces/end']}}}";
+        com.google.gson.Gson gson = new com.google.gson.Gson();
+        ManualRecipe recipe = new ProcessSpec("workshop_processing",
+                gson.fromJson(json, com.google.gson.JsonObject.class)).manual;
+        assertEquals("pack:forge_workpieces/start", recipe.stage(0));
+        assertEquals("pack:forge_workpieces/end", recipe.stage(2));
+        StationView view = StationView.restore("stone_anvil", recipe.ingredient, 2, 3, 4, 0, 0, "", recipe.stage(2), "");
+        assertEquals(recipe.ingredient, view.item);
+        assertEquals(recipe.stage(2), ((ForgeStage) view).model);
+        assertFalse(view.same(new ForgeStage(recipe.ingredient, 2, 3, 4, "", recipe.stage(0))));
+        assertFalse(ForgeStage.valid("pack:forge_workpieces/../bad"));
+        try {
+            new ProcessSpec("workshop_processing", gson.fromJson(json.replace("forge_workpieces/", "item/"),
+                    com.google.gson.JsonObject.class));
+            fail("Unrestricted model path");
+        } catch (com.google.gson.JsonParseException expected) {
+            assertTrue(expected.getMessage().contains("stage"));
+        }
+    }
+
     @Test public void forgeWorkpieceBendsOnlyTheSecondHalfAndKeepsTheHammerHint() {
         slots.input = slots.create(HeatData.INGOT, 1);
         slots.heat(slots.input, 900, 10);

@@ -78,6 +78,7 @@ if (project.hasProperty("testDedicated")) {
 
 if (project.hasProperty("testViewer")) {
     sourceSets.test.java.srcDir '../shared/viewer'
+    sourceSets.test.resources.srcDir '../shared/viewerResources'
     if (project.hasProperty("testGuide") && !project.name.contains("neoforge")) {
         dependencies { runtimeOnly fg.deobf("local:patchouli:pinned") }
     }

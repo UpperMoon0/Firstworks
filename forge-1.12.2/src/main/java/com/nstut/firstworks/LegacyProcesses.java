@@ -15,6 +15,12 @@ final class LegacyProcesses {
     static LegacyProcesses active = new LegacyProcesses(null);
     private final Map<String, ProcessSpec> entries = new TreeMap<>();
 
+    void stages(java.util.function.Consumer<String> register) {
+        for (ProcessSpec spec : entries.values())
+            if (spec.manual != null && spec.manual.stages != null)
+                for (String name : spec.manual.stages) register.accept(name);
+    }
+
     private static <T> T read(String name, Class<T> type) throws IOException {
         String path = "/assets/firstworks/processing/" + name + ".json";
         try (Reader reader = new InputStreamReader(Objects.requireNonNull(

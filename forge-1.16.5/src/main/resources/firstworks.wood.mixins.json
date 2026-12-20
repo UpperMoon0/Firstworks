@@ -4,5 +4,5 @@
   "package": "com.nstut.firstworks.mixin",
   "compatibilityLevel": "JAVA_8",
   "mixins": ["ServerWoodPack", "WoodPackIndex"],
-  "client": ["ClientWoodPack"]
+  "client": ["ClientWoodPack", "ForgeStageModels"]
 }

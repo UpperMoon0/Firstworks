@@ -31,6 +31,11 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
         });
     }
 
+    static boolean hasStage(String name) {
+        return Minecraft.getInstance().getModelManager().getModel(new net.minecraft.util.ResourceLocation(name))
+                != Minecraft.getInstance().getModelManager().getMissingModel();
+    }
+
     @Override public void render(T station, float partial, MatrixStack matrices,
                                  IRenderTypeBuffer buffers, int light, int overlay) {
         for (StationView.Part part : HeldWorkClient.parts(station, partial)) {
@@ -43,7 +48,8 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
             matrices.translate(-.5F, -.5F, -.5F);
             Minecraft client = Minecraft.getInstance();
             net.minecraft.util.ResourceLocation key =
-                    new net.minecraft.util.ResourceLocation("firstworks", "block/" + part.model);
+                    part.model.contains(":") ? new net.minecraft.util.ResourceLocation(part.model)
+                            : new net.minecraft.util.ResourceLocation("firstworks", "block/" + part.model);
             net.minecraft.client.renderer.model.IBakedModel model = client.getModelManager().getModel(key);
             boolean surface = part.model.startsWith("barrel_");
             int tint = -1;
@@ -65,7 +71,8 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
         }
         if (!(station.display instanceof LoomView))
             renderItem(station, matrices, buffers, light, overlay, station.secondary, station.display.secondaryPose());
-        renderItem(station, matrices, buffers, light, overlay, station.visible, station.pose(partial));
+        if (!(station.display instanceof ForgeStage) || !hasStage(((ForgeStage) station.display).model))
+            renderItem(station, matrices, buffers, light, overlay, station.visible, station.pose(partial));
     }
 
     private static void renderItem(VisibleStation station, MatrixStack matrices, IRenderTypeBuffer buffers, int light, int overlay,

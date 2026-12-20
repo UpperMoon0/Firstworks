@@ -117,6 +117,19 @@ def devMod = file("build/dev-mod")
 def assembleDev = tasks.register("assembleDevMod", Sync) {
     dependsOn classes
     from sourceSets.main.output
+    if (project.hasProperty('testViewer')) {
+        from '../shared/viewerResources'
+        from('../forge-1.20.1/src/test/resources/data/firstworks/recipes/gametest_cooling_retain.json') {
+            into 'assets/firstworks/processing'
+        }
+        filesMatching('assets/firstworks/processing/index.json') {
+            filter { line -> line.trim() == '[' ? '[ "gametest_cooling_retain",' : line }
+        }
+        // FML discovers models from the dev mod before starting the JEI viewer.
+        filesMatching('assets/firstworks/processing/anvil_work_copper.json') {
+            filter { line -> line.replace('"type": "deformable"', '"type": "stages", "models": ["firstworks:forge_workpieces/test"]') }
+        }
+    }
     into devMod
 }
 tasks.withType(JavaExec).matching { it.name in ["runClient", "runServer"] }.configureEach {

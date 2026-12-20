@@ -1,6 +1,9 @@
 var firstworksRetted = false
 events.listen('firstworks.barrelProcessCompleted', function (event) {
-  if (String(event.getRecipeId()) === 'firstworks:ret_plant_fibre') firstworksRetted = true
+  if (String(event.getRecipeId()) === 'firstworks:ret_plant_fibre') {
+    firstworksRetted = event.getLevel() != null && event.getPos() != null && event.getRecipe() != null &&
+      event.getInputFluid().amount === 250
+  }
 })
 events.listen('firstworks.barrelProcessStarting', function (event) {
   if (firstworksRetted && String(event.getRecipeId()) === 'firstworks:mix_mortar') event.cancel()

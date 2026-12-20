@@ -82,6 +82,8 @@ class StationView {
             item = "";
         }
         int glow = item.isEmpty() && !(forge && flags != 0) ? 0 : (int) ((slots.heat(stack, now) - 400) / 45);
+        if (recipe != null && !recipe.stage(step).isEmpty())
+            return new ForgeStage(item, step, steps, glow, catalyst, recipe.stage(step));
         return new StationView(kind.name().toLowerCase(java.util.Locale.ROOT), item, step, steps, glow, 0, flags, catalyst);
     }
 
@@ -194,6 +196,8 @@ class StationView {
 
     static StationView restore(String station, String item, int step, int total, int glow, int grindingStart,
                                int features, String secondary, String firstLook, String secondLook) {
+        if ("stone_anvil".equals(station) && ForgeStage.valid(firstLook))
+            return new ForgeStage(item, step, total, glow, secondary, firstLook);
         if ("loom".equals(station)) return new LoomView(step, total, features, grindingStart, secondary);
         if ("barrel".equals(station)) return new BarrelView(item, secondary, step, features != 0, firstLook, secondLook);
         return new StationView(station, item, step, total, glow, grindingStart, features, secondary);

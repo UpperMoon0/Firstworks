@@ -54,6 +54,8 @@ public final class ViewerSmoke {
     }
 
 
+    private static long hopperStart;
+    private static volatile boolean hopperPassed, leaked;
     private static volatile int grindProgress;
     private static volatile boolean gripped, released;
     private static int loomStart;
@@ -62,7 +64,7 @@ public final class ViewerSmoke {
     // Exercise the real binding and packet path without letting vanilla startUseItem grind for us.
     private static boolean checkInput(Minecraft client) {
         if (!"true".equals(System.getenv("FIRSTWORKS_INPUT"))) return true;
-        if (++inputTicks > 300) throw new AssertionError("Input timed out at grind=" + grindProgress + ", grip=" + gripped + ", release=" + released);
+        if (++inputTicks > 300) throw new AssertionError("Input timed out at grind=" + grindProgress + ", grip=" + gripped + ", release=" + released + ", hopper=" + hopperPassed);
         net.minecraft.server.MinecraftServer server = client.getSingleplayerServer();
         final boolean setup = inputTicks == 1;
         final int weaving = loomStart == 0 ? 0 : inputTicks - loomStart;
@@ -76,6 +78,35 @@ public final class ViewerSmoke {
                         testPos.getX() + .75, testPos.getY() + 1, testPos.getZ() + 1.5, 0, 90);
             }
             grindProgress = mortar.slots.progress;
+            net.minecraft.core.BlockPos tank = testPos.east(3);
+            if (setup) {
+                level.setBlock(tank, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("firstworks:barrel")).defaultBlockState().setValue(WorkshopBarrel.SEALED, true), 3);
+                level.setBlock(tank.above(), net.minecraft.world.level.block.Blocks.HOPPER.defaultBlockState(), 3);
+                level.setBlock(tank.below(), net.minecraft.world.level.block.Blocks.HOPPER.defaultBlockState(), 3);
+                ((net.minecraft.world.Container) level.getBlockEntity(tank.above())).setItem(0,
+                        WorkshopItems.INSTANCE.create("firstworks:plant_fibre"));
+                WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(tank);
+                barrel.slots.output = WorkshopItems.INSTANCE.create("firstworks:retted_fibre");
+                barrel.inventoryChanged();
+                hopperStart = level.getGameTime();
+            }
+            if (!hopperPassed) {
+                WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(tank);
+                net.minecraft.world.Container upper = (net.minecraft.world.Container) level.getBlockEntity(tank.above());
+                net.minecraft.world.Container lower = (net.minecraft.world.Container) level.getBlockEntity(tank.below());
+                if (barrel.locked()) {
+                    if (!barrel.slots.input.isEmpty() || barrel.slots.output.isEmpty()
+                            || upper.getItem(0).isEmpty() || !lower.getItem(0).isEmpty()) leaked = true;
+                    if (level.getGameTime() - hopperStart >= 12)
+                        level.setBlock(tank, level.getBlockState(tank).setValue(WorkshopBarrel.SEALED, false), 3);
+                } else if (upper.getItem(0).isEmpty() && barrel.slots.output.isEmpty()
+                        && barrel.slots.input.getCount() == 1 && lower.getItem(0).getCount() == 1
+                        && "firstworks:plant_fibre".equals(barrel.slots.id(barrel.slots.input))
+                        && "firstworks:retted_fibre".equals(barrel.slots.id(lower.getItem(0)))) {
+                    hopperPassed = true;
+                    System.out.println("FIRSTWORKS_HOPPER_PASS");
+                }
+            }
             if (weaving > 0) {
                 net.minecraft.core.BlockPos at = testPos.south().above(5);
                 if (weaving == 1) {
@@ -110,7 +141,8 @@ public final class ViewerSmoke {
         if (inputTicks < releasedAt + 16) return false;
         if (stoppedAt < 6 || stoppedAt != grindProgress) throw new AssertionError("Grinding after release");
         if (loomStart == 0) loomStart = inputTicks;
-        if (!released) return false;
+        if (leaked) throw new AssertionError("Sealed barrel allowed hopper transfer");
+        if (!released || !hopperPassed) return false;
         System.out.println("FIRSTWORKS_INPUT_PASS grind=" + grindProgress + " loom=grip,move,release");
         return true;
     }
@@ -125,6 +157,10 @@ public final class ViewerSmoke {
                         == client.getModelManager().getMissingModel())
                     throw new AssertionError("Missing station part " + part);
             }
+            if (!StationRenderer.hasStage("firstworks:forge_workpieces/test")
+                    || StationRenderer.hasStage("firstworks:forge_workpieces/absent"))
+                throw new AssertionError("Stage model discovery or missing fallback");
+            System.out.println("FIRSTWORKS_STAGE_PASS");
             System.out.println("FIRSTWORKS_PART_MODELS_PASS");
         }
         if (update != null) {
@@ -263,7 +299,16 @@ public final class ViewerSmoke {
                 if (action == 1 && "true".equals(System.getenv("FIRSTWORKS_RELOAD"))) {
                     ManualRecipe before = loom.slots.recipe("minecraft:string");
                     ManualRecipe press = mold.slots.active("brick_mold", "minecraft:clay_ball", 1);
+                    var treatment = WorkshopItems.INSTANCE.create("minecraft:prismarine_shard");
+                    treatment.setCount(2);
+                    HotItems.heat(treatment, 900, level.getGameTime(), 1100, 3600);
+                    treatment = Treatments.observe(level, treatment, CoolingProfiles.active.medium(CoolingProfiles.ICE), 900, 900, 64);
+                    if (!Treatments.marker(treatment).isEmpty()) throw new AssertionError("Early cooling treatment");
                     server.reloadResources(server.getPackRepository().getSelectedIds()).join();
+                    treatment = Treatments.observe(level, treatment, CoolingProfiles.active.medium(CoolingProfiles.ICE), 899, 899, 64);
+                    if (treatment.getCount() != 2 || !"processed".equals(Treatments.marker(treatment)))
+                        throw new AssertionError("Lost pending cooling treatment during reload");
+                    System.out.println("FIRSTWORKS_TREATMENT_RELOAD_PASS");
                     ManualRecipe after = loom.slots.recipe("minecraft:string");
                     ManualRecipe newPress = mold.slots.active("brick_mold", "minecraft:clay_ball", 1);
                     if (before == null || after == null || before == after || !before.recipeId.equals(after.recipeId)
