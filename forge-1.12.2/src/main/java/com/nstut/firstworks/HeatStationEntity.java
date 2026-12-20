@@ -13,7 +13,9 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 public final class HeatStationEntity extends VisibleStation implements ITickable {
     @Override StationView snapshot() {
         if (world == null || !(world.getBlockState(pos).getBlock() instanceof HeatStation)) return StationView.EMPTY;
-        return StationView.thermal(HeatStation.kind(world.getBlockState(pos)), slots, world.getTotalWorldTime());
+        HeatInventory.Station kind = HeatStation.kind(world.getBlockState(pos));
+        if (kind == null) return new StationView("bellows", "", presses, 1, 0);
+        return StationView.thermal(kind, slots, world.getTotalWorldTime());
     }
 
     final HeatInventory<ItemStack> slots = new HeatInventory<ItemStack>(ItemStack.EMPTY) {
@@ -92,16 +94,24 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         if (!player.isCreative()) stack.damageItem(1, player);
     }
 
-    void blow(EntityPlayer player) {
+    private int presses;
+
+    void press() {
+        presses = presses == Integer.MAX_VALUE ? 1 : presses + 1;
+        visualChanged();
+    }
+
+    boolean blow(EntityPlayer player) {
         boolean creative = player.isCreative();
-        if (!creative && player.getFoodStats().getFoodLevel() < PortSettings.active.bellowsFoodCost) return;
-        if (!slots.blow(world.getTotalWorldTime())) return;
+        if (!creative && player.getFoodStats().getFoodLevel() < PortSettings.active.bellowsFoodCost) return false;
+        if (!slots.blow(world.getTotalWorldTime())) return false;
         if (!creative) {
             int food = player.getFoodStats().getFoodLevel() - PortSettings.active.bellowsFoodCost;
             player.getFoodStats().setFoodLevel(food);
             player.getFoodStats().setFoodSaturationLevel(Math.min(food, player.getFoodStats().getSaturationLevel()));
         }
         inventoryChanged();
+        return true;
     }
 
     void interact(EntityPlayer player, HeatInventory.Station station, String action) {

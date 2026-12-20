@@ -382,8 +382,10 @@ def generate_stations(target, out, names, lang):
                 "andesite": "stone_andesite", "smooth_stone": "stone_slab_top"}
     textures.update(bricks="brick", mud_bricks="brick", terracotta="hardened_clay", blackstone="coal_block",
                     copper_block="hardened_clay_stained_orange", gray_concrete_powder="concrete_powder_gray",
-                    brown_wool="wool_colored_brown")
-    for part in ("pottery_wheel_head", "pottery_wheel_inventory", "quern_runner", "kiln_embers", "pestle"):
+                    brown_wool="wool_colored_brown", brown_terracotta="hardened_clay_stained_brown")
+    for part in ("pottery_wheel_head", "pottery_wheel_inventory", "quern_runner", "kiln_embers", "pestle",
+                 "bellows_bag", "bellows_top", "bellows_inventory", "crucible_furnace_contents",
+                 "furnace_casting_mold", "furnace_casting_metal"):
         if part == "pestle":
             model = {"parent": "minecraft:block/block", "textures": {"particle": "minecraft:block/stone",
                      "stone": "minecraft:block/stone"}, "elements": [{"from": [6.5, 3, 6.5], "to": [9.5, 13, 9.5],
@@ -395,8 +397,10 @@ def generate_stations(target, out, names, lang):
                 if value.startswith("minecraft:block/"):
                     name = value.split("/")[-1]
                     model["textures"][key] = "minecraft:blocks/" + textures.get(name, name)
+        if target.endswith("1.16.5") and "copper" in model["textures"]:
+            model["textures"]["copper"] = "minecraft:block/orange_terracotta"
         emit(assets / f"models/block/{part}.json", model)
-        if part == "pottery_wheel_inventory":
+        if part.endswith("_inventory"):
             continue
         if legacy:
             emit(assets / f"models/item/{part}.json", {"parent": f"firstworks:block/{part}"})
@@ -419,10 +423,6 @@ def generate_stations(target, out, names, lang):
             model = read(ASSETS / f"models/{kind}/{station}.json")
             if station == "mortar_and_pestle" and kind == "item":
                 model["textures"]["particle"] = model["textures"]["stone"] if legacy else "#stone"
-            # Use complete models until the loader has a renderer for the rotating parts.
-            if station == "bellows":
-                model = (read(ASSETS / "models/block/bellows_inventory.json") if kind == "block"
-                         else {"parent": "firstworks:block/bellows"})
             if station == "crucible_furnace" and target.endswith("1.16.5") and kind == "block":
                 model["textures"].update(brick="minecraft:block/bricks", particle="minecraft:block/bricks",
                                          copper="minecraft:block/orange_terracotta")

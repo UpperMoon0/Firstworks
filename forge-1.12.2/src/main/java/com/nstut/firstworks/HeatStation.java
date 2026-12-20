@@ -85,8 +85,9 @@ public final class HeatStation extends BlockContainer {
                 BlockPos target = pos.offset(state.getValue(FACING));
                 if (world.getBlockState(target).getBlock() instanceof HeatStation
                         && kind(world.getBlockState(target)) == HeatInventory.Station.CRUCIBLE_FURNACE
-                        && world.getTileEntity(target) instanceof HeatStationEntity)
-                    ((HeatStationEntity) world.getTileEntity(target)).blow(player);
+                        && world.getTileEntity(target) instanceof HeatStationEntity
+                        && ((HeatStationEntity) world.getTileEntity(target)).blow(player))
+                    ((HeatStationEntity) world.getTileEntity(pos)).press();
             } else {
                 String action = face == EnumFacing.UP
                         ? HeatInventory.action(state.getValue(FACING).toString(), hitX, hitY, hitZ) : "none";

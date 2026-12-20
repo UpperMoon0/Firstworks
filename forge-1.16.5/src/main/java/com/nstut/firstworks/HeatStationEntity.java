@@ -18,7 +18,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class HeatStationEntity extends VisibleStation implements ITickableTileEntity {
     @Override StationView snapshot() {
         if (level == null || !(getBlockState().getBlock() instanceof HeatStation)) return StationView.EMPTY;
-        return StationView.thermal(HeatStation.kind(getBlockState()), slots, level.getGameTime());
+        HeatInventory.Station kind = HeatStation.kind(getBlockState());
+        if (kind == null) return new StationView("bellows", "", presses, 1, 0);
+        return StationView.thermal(kind, slots, level.getGameTime());
     }
 
     public HeatStationEntity() {
@@ -100,16 +102,24 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         if (!player.isCreative()) stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(stack == player.getOffhandItem() ? net.minecraft.util.Hand.OFF_HAND : net.minecraft.util.Hand.MAIN_HAND));
     }
 
-    void blow(PlayerEntity player) {
+    private int presses;
+
+    void press() {
+        presses = presses == Integer.MAX_VALUE ? 1 : presses + 1;
+        visualChanged();
+    }
+
+    boolean blow(PlayerEntity player) {
         boolean creative = player.isCreative();
-        if (!creative && player.getFoodData().getFoodLevel() < PortSettings.active.bellowsFoodCost) return;
-        if (!slots.blow(level.getGameTime())) return;
+        if (!creative && player.getFoodData().getFoodLevel() < PortSettings.active.bellowsFoodCost) return false;
+        if (!slots.blow(level.getGameTime())) return false;
         if (!creative) {
             int food = player.getFoodData().getFoodLevel() - PortSettings.active.bellowsFoodCost;
             player.getFoodData().setFoodLevel(food);
             player.getFoodData().setSaturation(Math.min(food, player.getFoodData().getSaturationLevel()));
         }
         inventoryChanged();
+        return true;
     }
 
     void interact(PlayerEntity player, HeatInventory.Station station, String action) {

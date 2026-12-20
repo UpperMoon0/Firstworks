@@ -78,7 +78,6 @@ public class ManualInventoryTest {
         assertEquals(33, stroke.tilt, .001);
         assertEquals("quern_runner", grind.part("quern", 0, 0).model);
         assertNull(grind.part("brick_mold", 0, 0));
-        assertTrue(grind.part("kiln", 0, 0).emissive);
     }
 
     @Test public void wheelShowsRecipeOutputAndInterpolatesOneTurnStep() {

@@ -17,6 +17,58 @@ public class HeatInventoryTest {
         assertEquals("example:billet", StationView.thermal(CRUCIBLE_FURNACE, slots, 4000).item);
     }
 
+    @Test public void embersTrackBurnEvenWithNoInputOrResidualHeat() {
+        slots.burn = 1;
+        StationView burning = StationView.thermal(KILN, slots, 0);
+        assertTrue(burning.thermalParts(0, 0)[0].emissive);
+        slots.burn = 0;
+        slots.input = slots.create(HeatData.INGOT, 1);
+        slots.heat(slots.input, 900, 1);
+        StationView cooling = StationView.thermal(KILN, slots, 1);
+        assertTrue(cooling.glow > 0);
+        assertEquals(0, cooling.thermalParts(0, 0).length);
+    }
+
+    @Test public void bellowsReturnToRestAfterTenTicks() {
+        StationView press = new StationView("bellows", "", 1, 1, 0);
+        StationView.Part[] parts = press.thermalParts(90, 5);
+        assertEquals(.58F, parts[0].scaleY, .001F);
+        assertEquals(.19F, parts[0].y - .31F * parts[0].scaleY, .001F);
+        assertEquals(.30F, parts[1].y, .001F);
+        assertEquals(90F, parts[1].rotation, 0);
+        assertEquals(1F, press.thermalParts(90, 10)[0].scaleY, 0);
+        assertEquals(.5F, press.thermalParts(90, 10)[1].y, 0);
+    }
+
+    @Test public void castingOnlyPoursAfterHalfwayAndRetainsBilletWithoutDoubleRendering() {
+        slots.mold = new Stack("firstworks:casting_mold", 1);
+        slots.input = new Stack(HeatData.RAW, 6);
+        ManualRecipe recipe = slots.castingRecipe(slots.input);
+        slots.burn = 100;
+        slots.temperature = recipe.minimum;
+        slots.progress = recipe.work / 2;
+        StationView half = StationView.thermal(CRUCIBLE_FURNACE, slots, 0);
+        assertEquals("", half.item);
+        assertEquals(2, half.thermalParts(0, 0).length);
+        slots.progress++;
+        StationView poured = StationView.thermal(CRUCIBLE_FURNACE, slots, 0);
+        assertFalse(poured.same(half));
+        assertTrue(poured.thermalParts(0, 0)[2].emissive);
+        slots.temperature--;
+        StationView paused = StationView.thermal(CRUCIBLE_FURNACE, slots, 0);
+        assertEquals(HeatData.RAW, paused.item);
+        assertEquals(1, paused.thermalParts(0, 0).length);
+        slots.output = new Stack("firstworks:cast_copper_billet", 1);
+        StationView done = StationView.thermal(CRUCIBLE_FURNACE, slots, 0);
+        assertEquals("", done.item);
+        assertFalse(done.thermalParts(0, 0)[1].emissive);
+        slots.mold = new Stack("example:custom", 1);
+        StationView custom = StationView.thermal(CRUCIBLE_FURNACE, slots, 0);
+        assertEquals(slots.output.item, custom.item);
+        assertEquals(slots.mold.item, custom.catalyst);
+        assertEquals(0, custom.thermalParts(0, 0).length);
+    }
+
     static final class Stack {
         String item;
         int count, steps, maximum;

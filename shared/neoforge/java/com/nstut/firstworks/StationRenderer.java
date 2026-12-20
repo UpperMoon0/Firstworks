@@ -35,8 +35,11 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
     static final class State extends BlockEntityRenderState {
         final ItemStackRenderState item = new ItemStackRenderState();
         StationView.Pose pose;
-        StationView.Part part;
-        final ItemStackRenderState model = new ItemStackRenderState();
+        StationView.Part[] parts;
+        final ItemStackRenderState catalyst = new ItemStackRenderState();
+        final ItemStackRenderState[] models = {
+            new ItemStackRenderState(), new ItemStackRenderState(), new ItemStackRenderState()
+        };
         float facing;
     }
 
@@ -47,15 +50,17 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         BlockEntityRenderer.super.extractRenderState(station, state, partial, camera, overlay);
         resolver.updateForTopItem(state.item, station.visible, ItemDisplayContext.FIXED,
                 station.getLevel(), null, station.getBlockPos().hashCode());
-        state.part = station.part(partial);
-        if (state.part != null) {
-            var model = models.computeIfAbsent(state.part.model, name -> {
+        resolver.updateForTopItem(state.catalyst, station.catalyst, ItemDisplayContext.FIXED,
+                station.getLevel(), null, station.getBlockPos().hashCode());
+        state.parts = station.parts(partial);
+        for (int i = 0; i < state.parts.length; i++) {
+            var model = models.computeIfAbsent(state.parts[i].model, name -> {
                 var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK);
                 stack.set(net.minecraft.core.component.DataComponents.ITEM_MODEL,
                         net.minecraft.resources.Identifier.fromNamespaceAndPath("firstworks", name));
                 return stack;
             });
-            resolver.updateForTopItem(state.model, model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
+            resolver.updateForTopItem(state.models[i], model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
         }
         state.pose = station.pose(partial);
         state.facing = station.facing();
@@ -63,18 +68,24 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
     }
 
     @Override public void submit(State state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {
-        StationView.Part part = state.part;
-        if (part != null) {
+        for (int i = 0; i < state.parts.length; i++) {
+            StationView.Part part = state.parts[i];
             matrices.pushPose();
             matrices.translate(part.x, part.y, part.z);
             matrices.mulPose(Axis.YP.rotationDegrees(part.rotation));
             matrices.mulPose(Axis.ZP.rotationDegrees(part.tilt));
-            state.model.submit(matrices, collector, part.emissive ? net.minecraft.util.LightCoordsUtil.FULL_BRIGHT
+            matrices.scale(1F, part.scaleY, 1F);
+            state.models[i].submit(matrices, collector, part.emissive ? net.minecraft.util.LightCoordsUtil.FULL_BRIGHT
                     : state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             matrices.popPose();
         }
-        if (state.item.isEmpty()) return;
-        StationView.Pose pose = state.pose;
+        submitItem(state, matrices, collector, state.catalyst, StationView.CATALYST);
+        submitItem(state, matrices, collector, state.item, state.pose);
+    }
+
+    private static void submitItem(State state, PoseStack matrices, SubmitNodeCollector collector,
+                                   ItemStackRenderState stack, StationView.Pose pose) {
+        if (stack.isEmpty()) return;
         float facing = state.facing;
         matrices.pushPose();
         matrices.translate(.5F, pose.y, .5F);
@@ -83,7 +94,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         matrices.mulPose(Axis.YP.rotationDegrees(pose.rotation));
         if (pose.flat) matrices.mulPose(Axis.XP.rotationDegrees(90F));
         matrices.scale(pose.width, pose.height, pose.depth);
-        state.item.submit(matrices, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+        stack.submit(matrices, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
         matrices.popPose();
     }
 }

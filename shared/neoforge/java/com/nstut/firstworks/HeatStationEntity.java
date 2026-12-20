@@ -19,7 +19,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 public final class HeatStationEntity extends VisibleStation {
     @Override StationView snapshot() {
         if (level == null || !(getBlockState().getBlock() instanceof HeatStation)) return StationView.EMPTY;
-        return StationView.thermal(HeatStation.kind(getBlockState()), slots, level.getGameTime());
+        HeatInventory.Station kind = HeatStation.kind(getBlockState());
+        if (kind == null) return new StationView("bellows", "", presses, 1, 0);
+        return StationView.thermal(kind, slots, level.getGameTime());
     }
 
     public HeatStationEntity(BlockPos pos, BlockState state) {
@@ -103,16 +105,24 @@ public final class HeatStationEntity extends VisibleStation {
         if (!player.hasInfiniteMaterials()) stack.hurtAndBreak(1, player, stack == player.getOffhandItem() ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
     }
 
-    void blow(Player player) {
+    private int presses;
+
+    void press() {
+        presses = presses == Integer.MAX_VALUE ? 1 : presses + 1;
+        visualChanged();
+    }
+
+    boolean blow(Player player) {
         boolean creative = player.hasInfiniteMaterials();
-        if (!creative && player.getFoodData().getFoodLevel() < PortSettings.active.bellowsFoodCost) return;
-        if (!slots.blow(level.getGameTime())) return;
+        if (!creative && player.getFoodData().getFoodLevel() < PortSettings.active.bellowsFoodCost) return false;
+        if (!slots.blow(level.getGameTime())) return false;
         if (!creative) {
             int food = player.getFoodData().getFoodLevel() - PortSettings.active.bellowsFoodCost;
             player.getFoodData().setFoodLevel(food);
             player.getFoodData().setSaturation(Math.min(food, player.getFoodData().getSaturationLevel()));
         }
         inventoryChanged();
+        return true;
     }
 
     void interact(Player player, HeatInventory.Station station, String action) {

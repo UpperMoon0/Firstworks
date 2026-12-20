@@ -2,7 +2,12 @@ package com.nstut.firstworks;
 
 /** Only public display information crosses the network. Item tags, fuel and inventories stay on the server. */
 final class StationView {
-    static final String[] PARTS = {"pottery_wheel_head", "quern_runner", "pestle", "kiln_embers"};
+    static final String[] PARTS = {"pottery_wheel_head", "quern_runner", "pestle", "kiln_embers",
+            "bellows_bag", "bellows_top", "crucible_furnace_contents", "furnace_casting_mold", "furnace_casting_metal"};
+    static final Part[] NONE = {};
+    private static final int EMBERS = 1, MOLD = 2, MOLTEN = 4, POURED = 8;
+    final int features;
+    final String catalyst;
 
     static final StationView EMPTY = new StationView("", "", 0, 0, 0);
     final String station, item;
@@ -13,6 +18,13 @@ final class StationView {
     }
 
     StationView(String station, String item, int step, int total, int glow, int grindingStart) {
+        this(station, item, step, total, glow, grindingStart, 0, "");
+    }
+
+    StationView(String station, String item, int step, int total, int glow, int grindingStart,
+                int features, String catalyst) {
+        this.features = features;
+        this.catalyst = catalyst;
         this.grindingStart = grindingStart;
         this.station = station;
         this.item = item;
@@ -35,17 +47,42 @@ final class StationView {
         if (kind == null) return EMPTY;
         boolean complete = slots.count(slots.output) > 0;
         S stack = complete ? slots.output : slots.input;
-        if (slots.count(stack) == 0) return EMPTY;
+        boolean present = slots.count(stack) > 0;
+        String item = present ? slots.id(stack) : "";
+        String catalyst = "";
+        int flags = 0;
+        if (kind == HeatInventory.Station.KILN && slots.burn > 0) flags |= EMBERS;
+        if (kind == HeatInventory.Station.CRUCIBLE_FURNACE) {
+            if (slots.count(slots.mold) > 0) catalyst = slots.id(slots.mold);
+            if ("firstworks:casting_mold".equals(catalyst)) {
+                flags |= MOLD;
+                catalyst = "";
+                if (complete && "firstworks:cast_copper_billet".equals(item)) {
+                    flags |= POURED;
+                    item = "";
+                }
+            }
+            if (present && !complete && slots.burn > 0 && slots.progress > 0 && !slots.cancelled) {
+                ManualRecipe cast = slots.castingRecipe(stack);
+                if (cast != null && slots.temperature >= cast.minimum) {
+                    flags |= MOLTEN;
+                    item = "";
+                    if ((flags & MOLD) != 0 && slots.progress > cast.work / 2) flags |= POURED;
+                }
+            }
+        }
+        if (!present && flags == 0 && catalyst.isEmpty()) return EMPTY;
         boolean forge = kind == HeatInventory.Station.STONE_ANVIL;
         ManualRecipe recipe = complete || !forge ? null : slots.anvilRecipe(stack);
-        int steps = recipe == null || recipe.actions == null ? 1 : recipe.actions.length;
-        int step = complete ? steps : forge ? slots.worked(stack) : 0;
-        int glow = Math.max(0, Math.min(15, (int) ((slots.heat(stack, now) - 400) / 45)));
-        return new StationView(kind.name().toLowerCase(java.util.Locale.ROOT), slots.id(stack), step, steps, glow);
+        int steps = recipe == null ? 1 : recipe.actions == null ? recipe.work : recipe.actions.length;
+        int step = complete ? steps : recipe == null ? 0 : recipe.actions == null ? slots.progress : slots.worked(stack);
+        int glow = item.isEmpty() ? 0 : (int) ((slots.heat(stack, now) - 400) / 45);
+        return new StationView(kind.name().toLowerCase(java.util.Locale.ROOT), item, step, steps, glow, 0, flags, catalyst);
     }
 
     boolean same(StationView other) {
         return station.equals(other.station) && item.equals(other.item)
+                && features == other.features && catalyst.equals(other.catalyst)
                 && grindingStart == other.grindingStart && step == other.step && total == other.total && glow == other.glow;
     }
 
@@ -80,10 +117,15 @@ final class StationView {
 
     static final class Part {
         final String model;
-        final float x, y, z, rotation, tilt;
+        final float x, y, z, rotation, tilt, scaleY;
         final boolean emissive;
 
         Part(String model, float x, float y, float z, float rotation, float tilt, boolean emissive) {
+            this(model, x, y, z, rotation, tilt, emissive, 1F);
+        }
+
+        Part(String model, float x, float y, float z, float rotation, float tilt, boolean emissive, float scaleY) {
+            this.scaleY = scaleY;
             this.model = model;
             this.x = x;
             this.y = y;
@@ -94,9 +136,30 @@ final class StationView {
         }
     }
 
+    Part[] thermalParts(float facing, float elapsed) {
+        if ("bellows".equals(station)) {
+            float compression = step == 0 || elapsed < 0 || elapsed >= 10 ? 0 : (float) Math.sin(Math.PI * elapsed / 10);
+            float scale = 1F - .42F * compression;
+            return new Part[] {
+                new Part("bellows_bag", .5F, .19F + .31F * scale, .5F, facing, 0, false, scale),
+                new Part("bellows_top", .5F, .5F - .20F * compression, .5F, facing, 0, false)
+            };
+        }
+        if (features == 0) return NONE;
+        Part[] result = new Part[Integer.bitCount(features & (EMBERS | MOLD | MOLTEN | POURED))];
+        int i = 0;
+        if ((features & EMBERS) != 0) result[i++] = new Part("kiln_embers", .5F, .5F, .5F, facing, 0, true);
+        boolean hot = (features & MOLTEN) != 0;
+        if (hot) result[i++] = new Part("crucible_furnace_contents", .5F, .5F, .5F, facing, 0, true);
+        if ((features & MOLD) != 0) result[i++] = new Part("furnace_casting_mold", .5F, .5F, .5F, facing, 0, false);
+        if ((features & POURED) != 0) result[i] = new Part("furnace_casting_metal", .5F, .5F, .5F, facing, 0, hot);
+        return result;
+    }
+
+    static final Pose CATALYST = new Pose(.82F, .82F, .28F, .28F, .28F, 0, true);
+
     Part part(String kind, float facing, float elapsed) {
         switch (kind) {
-            case "kiln": return new Part("kiln_embers", .5F, .5F, .5F, facing, 0, true);
             case "quern":
             case "pottery_wheel":
                 return new Part(kind.equals("quern") ? "quern_runner" : "pottery_wheel_head",

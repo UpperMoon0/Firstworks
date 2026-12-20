@@ -10,6 +10,7 @@ abstract class VisibleStation extends TileEntity {
     private StationView sent = StationView.EMPTY;
     StationView display = StationView.EMPTY;
     ItemStack visible = ItemStack.EMPTY;
+    ItemStack catalyst = ItemStack.EMPTY;
     long changedAt = Long.MIN_VALUE;
 
     abstract StationView snapshot();
@@ -41,6 +42,8 @@ abstract class VisibleStation extends TileEntity {
         tag.setInteger("Total", view.total);
         tag.setInteger("Glow", view.glow);
         tag.setInteger("Crushes", view.grindingStart);
+        tag.setInteger("Features", view.features);
+        tag.setString("Catalyst", view.catalyst);
         return tag;
     }
 
@@ -57,11 +60,14 @@ abstract class VisibleStation extends TileEntity {
     private void updateDisplay(NBTTagCompound tag, boolean animate) {
         if (tag == null) return;
         StationView next = new StationView(tag.getString("Station"), tag.getString("Display"),
-                tag.getInteger("Step"), tag.getInteger("Total"), tag.getInteger("Glow"), tag.getInteger("Crushes"));
+                tag.getInteger("Step"), tag.getInteger("Total"), tag.getInteger("Glow"), tag.getInteger("Crushes"),
+                tag.getInteger("Features"), tag.getString("Catalyst"));
         if (next.step != display.step || !next.item.equals(display.item))
             changedAt = animate && world != null ? world.getTotalWorldTime() : Long.MIN_VALUE;
         if (!next.item.equals(display.item))
             visible = next.item.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.create(next.item);
+        if (!next.catalyst.equals(display.catalyst))
+            catalyst = next.catalyst.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.create(next.catalyst);
         display = next;
     }
 
@@ -76,18 +82,17 @@ abstract class VisibleStation extends TileEntity {
         }
     }
 
-    StationView.Part part(float partial) {
+    StationView.Part[] parts(float partial) {
         net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
-        if (state.getBlock() instanceof ManualStation)
-            return display.part(((ManualStation) state.getBlock()).name(), facing(), age(partial));
-        if (state.getBlock() instanceof HeatStation && HeatStation.kind(state) == HeatInventory.Station.KILN
-                && state.getValue(HeatStation.LIGHT) > 0)
-            return display.part("kiln", facing(), age(partial));
-        return null;
+        if (state.getBlock() instanceof ManualStation) {
+            StationView.Part part = display.part(((ManualStation) state.getBlock()).name(), facing(), age(partial));
+            return part == null ? StationView.NONE : new StationView.Part[] {part};
+        }
+        return display.thermalParts(facing(), age(partial));
     }
 
     private float age(float partial) {
-        return changedAt == Long.MIN_VALUE || world == null ? 5F : world.getTotalWorldTime() - changedAt + partial;
+        return changedAt == Long.MIN_VALUE || world == null ? 10F : world.getTotalWorldTime() - changedAt + partial;
     }
 
     StationView.Pose pose(float partial) {

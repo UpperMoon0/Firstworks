@@ -313,6 +313,31 @@ class PortTest(unittest.TestCase):
             self.assertTrue(variants, name)
             self.assertTrue(all(entry["data"] == 0 for entry in variants))
 
+    def test_station_parts_and_bellows_inventory(self):
+        for target, root in self.targets.items():
+            assets = root / "assets/firstworks"
+            item = port.read(assets / "models/item/bellows.json")
+            self.assertEqual(item["parent"], "firstworks:block/bellows_inventory")
+            for part in ("bellows_bag", "bellows_top", "bellows_inventory", "furnace_casting_mold",
+                         "furnace_casting_metal", "crucible_furnace_contents", "kiln_embers", "quern_runner",
+                         "pottery_wheel_head", "pestle"):
+                with self.subTest(target=target, part=part):
+                    model = port.read(assets / f"models/block/{part}.json")
+                    self.assertTrue(model["elements"])
+                    if target == "forge-1.12.2":
+                        self.assertTrue(all(value.startswith(("minecraft:blocks/", "#"))
+                                            for value in model["textures"].values()))
+                    if target == "forge-1.16.5":
+                        self.assertNotIn("minecraft:block/copper_block", model["textures"].values())
+                    if part.endswith("_inventory"):
+                        continue
+                    if target.startswith("neoforge-26"):
+                        self.assertEqual(port.read(assets / f"items/{part}.json")["model"]["model"],
+                                         f"firstworks:block/{part}")
+                    if target == "forge-1.12.2":
+                        self.assertEqual(port.read(assets / f"models/item/{part}.json")["parent"],
+                                         f"firstworks:block/{part}")
+
     def test_station_models_use_existing_particles_and_consistent_atlases(self):
         for target, root in self.targets.items():
             assets = root / "assets/firstworks"

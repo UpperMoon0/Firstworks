@@ -31,12 +31,12 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
 
     @Override public void render(T station, float partial, MatrixStack matrices,
                                  IRenderTypeBuffer buffers, int light, int overlay) {
-        StationView.Part part = station.part(partial);
-        if (part != null) {
+        for (StationView.Part part : station.parts(partial)) {
             matrices.pushPose();
             matrices.translate(part.x, part.y, part.z);
             matrices.mulPose(Vector3f.YP.rotationDegrees(part.rotation));
             matrices.mulPose(Vector3f.ZP.rotationDegrees(part.tilt));
+            matrices.scale(1F, part.scaleY, 1F);
             matrices.translate(-.5F, -.5F, -.5F);
             Minecraft client = Minecraft.getInstance();
             net.minecraft.util.ResourceLocation key =
@@ -46,8 +46,13 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
                     client.getModelManager().getModel(key), 1, 1, 1, part.emissive ? 15728880 : light, overlay);
             matrices.popPose();
         }
-        if (station.visible.isEmpty()) return;
-        StationView.Pose pose = station.pose(partial);
+        renderItem(station, matrices, buffers, light, overlay, station.catalyst, StationView.CATALYST);
+        renderItem(station, matrices, buffers, light, overlay, station.visible, station.pose(partial));
+    }
+
+    private static void renderItem(VisibleStation station, MatrixStack matrices, IRenderTypeBuffer buffers, int light, int overlay,
+                                   net.minecraft.item.ItemStack stack, StationView.Pose pose) {
+        if (stack.isEmpty()) return;
         float facing = station.facing();
         matrices.pushPose();
         matrices.translate(.5F, pose.y, .5F);
@@ -57,7 +62,7 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
         if (pose.flat) matrices.mulPose(Vector3f.XP.rotationDegrees(90F));
         matrices.scale(pose.width, pose.height, pose.depth);
         light = Math.max(light & 0xffff, station.display.glow << 4) | (light & 0xffff0000);
-        Minecraft.getInstance().getItemRenderer().renderStatic(station.visible, ItemCameraTransforms.TransformType.FIXED,
+        Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemCameraTransforms.TransformType.FIXED,
                 light, overlay, matrices, buffers);
         matrices.popPose();
     }

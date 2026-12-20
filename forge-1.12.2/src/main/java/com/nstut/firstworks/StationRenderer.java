@@ -19,8 +19,7 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
 
     @Override public void render(VisibleStation station, double x, double y, double z, float partial,
                                  int destroyStage, float alpha) {
-        StationView.Part part = station.part(partial);
-        if (part != null) {
+        for (StationView.Part part : station.parts(partial)) {
             Minecraft client = Minecraft.getMinecraft();
             net.minecraft.client.renderer.block.model.ModelManager manager =
                     client.getBlockRendererDispatcher().getBlockModelShapes().getModelManager();
@@ -33,6 +32,7 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
                 GlStateManager.translate(x + part.x, y + part.y, z + part.z);
                 GlStateManager.rotate(part.rotation, 0, 1, 0);
                 GlStateManager.rotate(part.tilt, 0, 0, 1);
+                GlStateManager.scale(1F, part.scaleY, 1F);
                 if (part.emissive) OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
                 client.getTextureManager().bindTexture(net.minecraft.client.renderer.texture.TextureMap.LOCATION_BLOCKS_TEXTURE);
                 client.getRenderItem().renderItem(new net.minecraft.item.ItemStack(net.minecraft.init.Items.STICK), manager.getModel(key));
@@ -41,8 +41,13 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
                 GlStateManager.popMatrix();
             }
         }
-        if (station.visible.isEmpty()) return;
-        StationView.Pose pose = station.pose(partial);
+        renderItem(station, x, y, z, station.catalyst, StationView.CATALYST);
+        renderItem(station, x, y, z, station.visible, station.pose(partial));
+    }
+
+    private static void renderItem(VisibleStation station, double x, double y, double z,
+                                   net.minecraft.item.ItemStack stack, StationView.Pose pose) {
+        if (stack.isEmpty()) return;
         float facing = station.facing();
         float oldX = OpenGlHelper.lastBrightnessX;
         float oldY = OpenGlHelper.lastBrightnessY;
@@ -56,7 +61,7 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
             GlStateManager.scale(pose.width, pose.height, pose.depth);
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,
                     Math.max(oldX, station.display.glow * 16F), oldY);
-            Minecraft.getMinecraft().getRenderItem().renderItem(station.visible, ItemCameraTransforms.TransformType.FIXED);
+            Minecraft.getMinecraft().getRenderItem().renderItem(stack, ItemCameraTransforms.TransformType.FIXED);
         } finally {
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, oldX, oldY);
             GlStateManager.popMatrix();
