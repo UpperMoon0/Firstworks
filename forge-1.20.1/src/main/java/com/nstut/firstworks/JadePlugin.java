@@ -32,8 +32,7 @@ public final class JadePlugin implements IWailaPlugin, IBlockComponentProvider, 
         StationReadout mound = MoundInfo.current(accessor.getLevel(), accessor.getPosition());
         if (mound != null) {
             for (String[] fields : mound.lines) {
-                Object[] args = java.util.Arrays.copyOfRange(fields, 1, fields.length, Object[].class);
-                tooltip.add(Component.translatable(fields[0], args));
+                addRow(tooltip, fields);
             }
         }
         if (accessor.getBlock() instanceof CharcoalPile) {
@@ -49,9 +48,31 @@ public final class JadePlugin implements IWailaPlugin, IBlockComponentProvider, 
             if (row.isEmpty()) break;
             String[] fields = row.split("\\|", -1);
             if (!fields[0].startsWith("jade.firstworks.")) continue;
-            Object[] args = java.util.Arrays.copyOfRange(fields, 1, fields.length, Object[].class);
-            tooltip.add(Component.translatable(fields[0], args));
+            addRow(tooltip, fields);
         }
+    }
+
+    private static void addRow(ITooltip tooltip, String[] fields) {
+        Component label = translate(fields);
+        float progress = StationReadout.progress(fields);
+        if (progress < 0) {
+            tooltip.add(label);
+            return;
+        }
+        var helper = snownee.jade.api.ui.IElementHelper.get();
+        tooltip.add(helper.progress(progress, label, helper.progressStyle().color(0xff376d82).textColor(0xffffffff),
+                new snownee.jade.api.ui.BoxStyle(), false));
+    }
+
+    static Component translate(String[] fields) {
+        Object[] args = StationReadout.arguments(fields, id -> {
+            net.minecraft.world.item.ItemStack stack = WorkshopItems.INSTANCE.create(id);
+            return stack.isEmpty() ? null : stack.getHoverName();
+        }, id -> {
+            net.minecraft.world.level.material.Fluid fluid = BarrelFluids.resolve(id);
+            return fluid == null ? null : new net.minecraftforge.fluids.FluidStack(fluid, 1000).getDisplayName();
+        });
+        return Component.translatable(fields[0], args);
     }
 
     static void collect(CompoundTag tag, BlockEntity entity) {

@@ -68,6 +68,7 @@ public final class ManualStationEntity extends VisibleStation {
     @Override protected void saveAdditional(ValueOutput tag) {
         super.saveAdditional(tag);
         tag.putInt("Progress", slots.progress);
+        tag.putInt("RotationSteps", slots.rotationSteps);
         tag.store("Ingredient", ItemStack.OPTIONAL_CODEC, slots.input);
         tag.store("Catalyst", ItemStack.OPTIONAL_CODEC, slots.catalyst);
         tag.store("Output", ItemStack.OPTIONAL_CODEC, slots.output);
@@ -76,6 +77,7 @@ public final class ManualStationEntity extends VisibleStation {
     @Override protected void loadAdditional(ValueInput tag) {
         super.loadAdditional(tag);
         slots.progress = Math.max(0, tag.getIntOr("Progress", 0));
+        slots.rotationSteps = tag.getIntOr("RotationSteps", slots.progress);
         slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.catalyst = tag.read("Catalyst", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.output = tag.read("Output", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);

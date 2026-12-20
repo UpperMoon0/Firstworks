@@ -11,6 +11,7 @@ abstract class VisibleStation extends TileEntity {
     StationView display = StationView.EMPTY;
     ItemStack visible = ItemStack.EMPTY;
     ItemStack secondary = ItemStack.EMPTY;
+    private QuernMotion runner;
     long changedAt = Long.MIN_VALUE;
 
     abstract StationView snapshot();
@@ -81,6 +82,11 @@ abstract class VisibleStation extends TileEntity {
             visible = next.item.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.display(next.item, next.appearance(false));
         if (!next.secondary.equals(display.secondary) || !next.appearance(true).equals(display.appearance(true)))
             secondary = next.secondary.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.display(next.secondary, next.appearance(true));
+        if ("quern".equals(next.station)) {
+            boolean continuing = runner != null;
+            if (!continuing) runner = new QuernMotion();
+            runner.update(next.features, next.grindingStart, world == null ? 0 : world.getTotalWorldTime(), animate && continuing);
+        }
         display = next;
     }
 
@@ -99,7 +105,9 @@ abstract class VisibleStation extends TileEntity {
     StationView.Part[] parts(float partial) {
         net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
         if (state.getBlock() instanceof ManualStation) {
-            StationView.Part part = display.part(((ManualStation) state.getBlock()).name(), facing(), age(partial));
+            long now = world == null ? 0 : world.getTotalWorldTime();
+            StationView.Part part = display.part(((ManualStation) state.getBlock()).name(), facing(), age(partial),
+                    now + (double) partial, runner == null ? 0 : runner.rotation(now, partial));
             return part == null ? StationView.NONE : new StationView.Part[] {part};
         }
         return display.parts(facing(), age(partial));

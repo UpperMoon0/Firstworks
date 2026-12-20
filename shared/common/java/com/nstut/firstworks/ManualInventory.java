@@ -15,6 +15,8 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
     boolean offeredCatalyst(S stack) { return acceptsCatalyst(id(stack)); }
 
     int progress;
+    // Runner travel survives collection and the progress reset at the end of a batch.
+    int rotationSteps;
     boolean cancelled;
     private long lastWork = Long.MIN_VALUE;
     private long lastCrush = Long.MIN_VALUE;
@@ -101,7 +103,9 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
             cancelled = true;
             return true;
         }
-        progress += station.equals("quern") ? PortSettings.active.quernManualWorkPerCrank : 1;
+        int work = station.equals("quern") ? PortSettings.active.quernManualWorkPerCrank : 1;
+        if (station.equals("quern")) rotationSteps += work;
+        progress += work;
         if (progress >= recipe.crushes + recipe.work) {
             output = result(recipe, recipe.yieldCount);
             S consumed = copy(input, recipe.required);

@@ -64,9 +64,10 @@ public final class ViewerSmoke {
     // Exercise the real binding and packet path without letting vanilla startUseItem grind for us.
     private static boolean checkInput(Minecraft client) {
         if (!"true".equals(System.getenv("FIRSTWORKS_INPUT"))) return true;
-        if (++inputTicks > 300) throw new AssertionError("Input timed out at grind=" + grindProgress + ", grip=" + gripped + ", release=" + released + ", hopper=" + hopperPassed);
+        if (++inputTicks > (MouseProbe.physical ? 1800 : 300)) throw new AssertionError("Input timed out at grind=" + grindProgress + ", grip=" + gripped + ", release=" + released + ", hopper=" + hopperPassed);
         net.minecraft.server.MinecraftServer server = client.getSingleplayerServer();
         final boolean setup = inputTicks == 1;
+        final int scene = JadeProbe.scene(released);
         final int weaving = loomStart == 0 ? 0 : inputTicks - loomStart;
         server.execute(() -> {
             var level = server.overworld();
@@ -107,6 +108,20 @@ public final class ViewerSmoke {
                     System.out.println("FIRSTWORKS_HOPPER_PASS");
                 }
             }
+            if (scene > 0) {
+                net.minecraft.core.BlockPos at = testPos.south().above(5);
+                if (scene == 1) {
+                    level.setBlock(at, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("firstworks:charcoal_pile"))
+                            .defaultBlockState().setValue(CharcoalPile.AMOUNT, 4), 3);
+                    server.getPlayerList().getPlayers().get(0).connection.teleport(
+                            at.getX() + .5, at.getY() - 1, at.getZ() - 1.5, 0, 8);
+                } else if (scene == 41) {
+                    level.setBlock(at.south(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("firstworks:crucible_furnace")).defaultBlockState(), 3);
+                    level.setBlock(at, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("firstworks:bellows"))
+                            .defaultBlockState().setValue(HeatStation.FACING, net.minecraft.core.Direction.SOUTH), 3);
+                }
+                return;
+            }
             if (weaving > 0) {
                 net.minecraft.core.BlockPos at = testPos.south().above(5);
                 if (weaving == 1) {
@@ -130,9 +145,16 @@ public final class ViewerSmoke {
             }
         });
         if (weaving == 24) System.out.println("Firstworks cursor " + client.hitResult);
+        String name = JadeProbe.frame(MouseProbe.frame(inputTicks, releasedAt, weaving));
+        if (name != null) {
+            net.minecraft.client.Screenshot.grab(new java.io.File("."), name, client.getMainRenderTarget(), message -> {});
+        }
         if (inputTicks < 15) return false;
-        if (grindProgress >= 6 && releasedAt == 0) releasedAt = inputTicks;
+        boolean down = MouseProbe.physical && org.lwjgl.glfw.GLFW.glfwGetMouseButton(client.getWindow().getWindow(), 1) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        MouseProbe.observe(down, grindProgress, weaving, gripped, text -> client.player.displayClientMessage(net.minecraft.network.chat.Component.literal(text), true));
+        if (grindProgress >= 6 && releasedAt == 0 && !down) releasedAt = inputTicks;
         if (releasedAt == 0 || weaving >= 15 && !gripped) {
+            if (MouseProbe.physical) return false;
             client.options.keyUse.setDown(true);
             simulatedUse = true;
             return false;
@@ -142,7 +164,9 @@ public final class ViewerSmoke {
         if (stoppedAt < 6 || stoppedAt != grindProgress) throw new AssertionError("Grinding after release");
         if (loomStart == 0) loomStart = inputTicks;
         if (leaked) throw new AssertionError("Sealed barrel allowed hopper transfer");
-        if (!released || !hopperPassed) return false;
+        if (!released || !hopperPassed || down) return false;
+        if (JadeProbe.pending()) return false;
+        MouseProbe.verify(down);
         System.out.println("FIRSTWORKS_INPUT_PASS grind=" + grindProgress + " loom=grip,move,release");
         return true;
     }
@@ -190,7 +214,19 @@ public final class ViewerSmoke {
                     || furnace.parts(0).length != (stage == 3 ? 0 : 1)) return false;
             if (stage == 1) {
                 StationReadout info = MoundInfo.current(client.level, testPos);
-                if (info == null) return false;
+                if (info == null) {
+                    // Refresh at the production cadence after the station chunks become visible.
+                    if (ticks % 10 == 0) {
+                        net.minecraft.server.MinecraftServer server = client.getSingleplayerServer();
+                        server.execute(() -> {
+                            var level = server.overworld();
+                            HeldWork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(
+                                    () -> server.getPlayerList().getPlayers().get(0)),
+                                    new MoundInfo(level.dimension().location(), testPos, level.getGameTime(), true, 4, 2, 6000));
+                        });
+                    }
+                    return false;
+                }
                 if (!"jade.firstworks.charcoal_mound.logs".equals(info.lines.get(1)[0])
                         || !"4".equals(info.lines.get(1)[1]) || !"2".equals(info.lines.get(4)[1])
                         || MoundInfo.current(client.level, testPos.east()) != null)
@@ -266,9 +302,6 @@ public final class ViewerSmoke {
                     mold.slots.input = WorkshopItems.INSTANCE.create("minecraft:clay_ball");
                     furnace.slots.mold = WorkshopItems.INSTANCE.create("firstworks:casting_mold");
                     furnace.slots.burn = 200;
-                    HeldWork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(
-                            () -> server.getPlayerList().getPlayers().get(0)),
-                            new MoundInfo(level.dimension().location(), testPos, level.getGameTime(), true, 4, 2, 6000));
                     loom.slots.input = loom.slots.create("minecraft:string", LoomData.COST);
                     kiln.slots.input = WorkshopItems.INSTANCE.create(HeatData.INGOT);
                     HotItems.heat(kiln.slots.input, 900, level.getGameTime());
@@ -434,6 +467,7 @@ public final class ViewerSmoke {
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
+            JadeProbe.check(fields -> JadePlugin.translate(fields).getString());
             boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
                     row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
                     && row.input.getHoverName().getString().equals("Named input")

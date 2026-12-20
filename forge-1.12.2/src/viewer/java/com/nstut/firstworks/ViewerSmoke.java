@@ -55,7 +55,7 @@ public final class ViewerSmoke {
     // Exercise the real binding and packet path without letting vanilla startUseItem grind for us.
     private static boolean checkInput(Minecraft client) {
         if (!"true".equals(System.getenv("FIRSTWORKS_INPUT"))) return true;
-        if (++inputTicks > 300) throw new AssertionError("Input timed out at grind=" + grindProgress + ", grip=" + gripped + ", release=" + released + ", hopper=" + hopperPassed);
+        if (++inputTicks > (MouseProbe.physical ? 1800 : 300)) throw new AssertionError("Input timed out at grind=" + grindProgress + ", grip=" + gripped + ", release=" + released + ", hopper=" + hopperPassed);
         net.minecraft.server.MinecraftServer server = client.getIntegratedServer();
         final boolean setup = inputTicks == 1;
         final int weaving = loomStart == 0 ? 0 : inputTicks - loomStart;
@@ -124,9 +124,16 @@ public final class ViewerSmoke {
             }
         });
         if (weaving == 24) System.out.println("Firstworks cursor " + client.objectMouseOver);
+        String name = MouseProbe.frame(inputTicks, releasedAt, weaving);
+        if (name != null) {
+            net.minecraft.util.ScreenShotHelper.saveScreenshot(new java.io.File("."), name, client.displayWidth, client.displayHeight, client.getFramebuffer());
+        }
         if (inputTicks < 15) return false;
-        if (grindProgress >= 6 && releasedAt == 0) releasedAt = inputTicks;
+        boolean down = MouseProbe.physical && org.lwjgl.input.Mouse.isButtonDown(1);
+        MouseProbe.observe(down, grindProgress, weaving, gripped, text -> client.player.sendStatusMessage(new net.minecraft.util.text.TextComponentString(text), true));
+        if (grindProgress >= 6 && releasedAt == 0 && !down) releasedAt = inputTicks;
         if (releasedAt == 0 || weaving >= 15 && !gripped) {
+            if (MouseProbe.physical) return false;
             net.minecraft.client.settings.KeyBinding.setKeyBindState(client.gameSettings.keyBindUseItem.getKeyCode(), true);
             simulatedUse = true;
             return false;
@@ -136,7 +143,8 @@ public final class ViewerSmoke {
         if (stoppedAt < 6 || stoppedAt != grindProgress) throw new AssertionError("Grinding after release");
         if (loomStart == 0) loomStart = inputTicks;
         if (leaked) throw new AssertionError("Sealed barrel allowed hopper transfer");
-        if (!released || !hopperPassed) return false;
+        if (!released || !hopperPassed || down) return false;
+        MouseProbe.verify(down);
         System.out.println("FIRSTWORKS_INPUT_PASS grind=" + grindProgress + " loom=grip,move,release");
         return true;
     }

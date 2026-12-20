@@ -70,6 +70,7 @@ public final class ManualStationEntity extends VisibleStation {
     @Override protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putInt("Progress", slots.progress);
+        tag.putInt("RotationSteps", slots.rotationSteps);
         tag.put("Ingredient", slots.input.save(new CompoundTag()));
         tag.put("Catalyst", slots.catalyst.save(new CompoundTag()));
         tag.put("Output", slots.output.save(new CompoundTag()));
@@ -78,6 +79,7 @@ public final class ManualStationEntity extends VisibleStation {
     @Override public void load(CompoundTag tag) {
         super.load(tag);
         slots.progress = Math.max(0, tag.getInt("Progress"));
+        slots.rotationSteps = tag.contains("RotationSteps") ? tag.getInt("RotationSteps") : slots.progress;
         slots.input = ItemStack.of(tag.getCompound("Ingredient"));
         slots.catalyst = ItemStack.of(tag.getCompound("Catalyst"));
         slots.output = ItemStack.of(tag.getCompound("Output"));

@@ -69,6 +69,7 @@ public final class ManualStationEntity extends VisibleStation {
     @Override public CompoundNBT save(CompoundNBT tag) {
         super.save(tag);
         tag.putInt("Progress", slots.progress);
+        tag.putInt("RotationSteps", slots.rotationSteps);
         tag.put("Ingredient", slots.input.save(new CompoundNBT()));
         tag.put("Catalyst", slots.catalyst.save(new CompoundNBT()));
         tag.put("Output", slots.output.save(new CompoundNBT()));
@@ -78,6 +79,7 @@ public final class ManualStationEntity extends VisibleStation {
     @Override public void load(BlockState state, CompoundNBT tag) {
         super.load(state, tag);
         slots.progress = Math.max(0, tag.getInt("Progress"));
+        slots.rotationSteps = tag.contains("RotationSteps") ? tag.getInt("RotationSteps") : slots.progress;
         slots.input = ItemStack.of(tag.getCompound("Ingredient"));
         slots.catalyst = ItemStack.of(tag.getCompound("Catalyst"));
         slots.output = ItemStack.of(tag.getCompound("Output"));

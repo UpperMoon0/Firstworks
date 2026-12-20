@@ -106,9 +106,29 @@ public class ManualInventoryTest {
         StationView grind = new StationView(crush.station, "stone", 4, 6, 0, 2);
         StationView.Part stroke = grind.part(grind.station, 0, 2.5F);
         assertEquals(.055, Math.hypot(stroke.x - .5F, stroke.z - .5F), .001);
-        assertEquals(33, stroke.tilt, .001);
+        assertEquals(27 + 6 * Math.sin(2.5 * .72), stroke.tilt, .001);
+        assertEquals(.055, Math.hypot(grind.part(grind.station, 0, 0).x - .5F,
+                grind.part(grind.station, 0, 0).z - .5F), .001);
+        assertEquals(.5, grind.part(grind.station, 0, 7).x, .001);
+        assertEquals(27, grind.part(grind.station, 0, 7).tilt, .001);
         assertEquals("quern_runner", grind.part("quern", 0, 0).model);
         assertNull(grind.part("brick_mold", 0, 0));
+    }
+
+    @Test public void quernInterpolatesByWorkAndKeepsRotationAcrossCollection() {
+        QuernMotion motion = new QuernMotion();
+        motion.update(0, 1, 100, false);
+        motion.update(1, 1, 100, true);
+        assertEquals(14.625, motion.rotation(101, .5F), .001);
+        assertEquals(14.625, motion.rotation(101, .5F), .001);
+        assertEquals(45, motion.rotation(105, 0), .001);
+        motion.update(9, 8, 105, true);
+        assertEquals(279, motion.rotation(106, 1), .001);
+        assertEquals(45, motion.rotation(150, 0), .001);
+        slots.rotationSteps = 9;
+        StationView view = StationView.manual("quern", slots);
+        assertEquals(45, view.part("quern", 90, 0).rotation, .001);
+        assertEquals(0, view.pose(0).rotation, .001);
     }
 
     @Test public void wheelShowsRecipeOutputAndInterpolatesOneTurnStep() {

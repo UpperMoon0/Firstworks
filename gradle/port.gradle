@@ -87,6 +87,9 @@ if (project.hasProperty("testDedicated")) {
 }
 
 if (project.hasProperty("testViewer")) {
+    if (!project.name.endsWith('1.12.2')) {
+        dependencies { testCompileOnly files('.gradle/firstworks-api/jade.jar') }
+    }
     sourceSets.test.java.srcDir '../shared/viewer'
     sourceSets.test.resources.srcDir '../shared/viewerResources'
     if (project.hasProperty("testGuide") && !project.name.contains("neoforge")) {
@@ -94,7 +97,7 @@ if (project.hasProperty("testViewer")) {
     }
     def woodTest = project.hasProperty("testScripts") && (project.name.endsWith("26.1.2") || project.name.endsWith("1.20.1"))
     def viewerDir = project.hasProperty("testGuide") && project.name.contains("neoforge") ? "build/guide-run" : project.hasProperty("testPeer") ? "build/peer-run" : project.hasProperty("testConfiguredWood") ? "build/configured-viewer-run" : woodTest ? "build/wood-viewer-run" : "build/viewer-run"
-    if (project.name.contains("neoforge")) sourceSets.test.java.srcDir '../shared/neoforge/viewer'
+    if (project.name.contains("neoforge")) sourceSets.test.java.srcDirs '../shared/neoforge/viewer', 'src/viewer/java'
     tasks.matching { it.name == "runClient" }.configureEach {
         dependsOn "prepareFirstworksApis"
         doFirst {
@@ -125,15 +128,15 @@ if (project.hasProperty("testViewer")) {
                 into "$viewerDir/mods"
             }
             file("$viewerDir/viewer.result").text = "PENDING"
-            file("$viewerDir/options.txt").text = "onboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nmaxFps:30\nsoundCategory_master:0.0\n"
+            file("$viewerDir/options.txt").text = "tutorialStep:none\nonboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nmaxFps:30\nsoundCategory_master:0.0\n"
         }
         doLast {
             if (System.getenv("FIRSTWORKS_SERVER_PORT") != null) {
                 if (file("$viewerDir/viewer.result").text != "DEDICATED")
                     throw new GradleException("Client stopped before verifying the remote barrel")
             } else if (project.name.endsWith("1.16.5") && project.hasProperty("testGrotto")) {
-                if (file("$viewerDir/viewer.result").text != "GROTTO_RECIPES")
-                    throw new GradleException("Client stopped before verifying Grotto recipes")
+                if (file("$viewerDir/viewer.result").text != "GROTTO_PLAYER")
+                    throw new GradleException("Client stopped before verifying a Grotto player session")
             } else if (file("$viewerDir/viewer.result").text != "PASS")
                 throw new GradleException("Client stopped before verifying the JEI categories in a world")
         }

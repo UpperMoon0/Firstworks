@@ -76,9 +76,31 @@ public final class JadePlugin implements IWailaPlugin, IBlockComponentProvider {
             if (row.isEmpty()) break;
             String[] fields = row.split("\\|", -1);
             if (!fields[0].startsWith("jade.firstworks.")) continue;
-            Object[] args = java.util.Arrays.copyOfRange(fields, 1, fields.length, Object[].class);
-            tooltip.add(Component.translatable(fields[0], args));
+            addRow(tooltip, fields);
         }
+    }
+
+    private static void addRow(ITooltip tooltip, String[] fields) {
+        Component label = translate(fields);
+        float progress = StationReadout.progress(fields);
+        if (progress < 0) {
+            tooltip.add(label);
+            return;
+        }
+        var bar = new snownee.jade.api.view.ProgressView(snownee.jade.api.view.ProgressView.Part.of(progress),
+                label, snownee.jade.api.ui.JadeUI.progressStyle(), snownee.jade.api.ui.BoxStyle.transparent());
+        tooltip.add(snownee.jade.api.ui.JadeUI.progress(bar));
+    }
+
+    static Component translate(String[] fields) {
+        Object[] args = StationReadout.arguments(fields, id -> {
+            net.minecraft.world.item.ItemStack stack = WorkshopItems.INSTANCE.create(id);
+            return stack.isEmpty() ? null : stack.getHoverName();
+        }, id -> {
+            net.minecraft.world.level.material.Fluid fluid = BarrelFluids.resolve(id);
+            return fluid == null ? null : new net.neoforged.neoforge.fluids.FluidStack(fluid, 1000).getHoverName();
+        });
+        return Component.translatable(fields[0], args);
     }
 
     static void collect(CompoundTag tag, BlockEntity entity) {

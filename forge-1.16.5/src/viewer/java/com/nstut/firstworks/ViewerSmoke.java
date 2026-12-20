@@ -58,9 +58,10 @@ public final class ViewerSmoke {
     // Exercise the real binding and packet path without letting vanilla startUseItem grind for us.
     private static boolean checkInput(Minecraft client) {
         if (!"true".equals(System.getenv("FIRSTWORKS_INPUT"))) return true;
-        if (++inputTicks > 300) throw new AssertionError("Input timed out at grind=" + grindProgress + ", grip=" + gripped + ", release=" + released + ", hopper=" + hopperPassed);
+        if (++inputTicks > (MouseProbe.physical ? 1800 : 300)) throw new AssertionError("Input timed out at grind=" + grindProgress + ", grip=" + gripped + ", release=" + released + ", hopper=" + hopperPassed);
         net.minecraft.server.MinecraftServer server = client.getSingleplayerServer();
         final boolean setup = inputTicks == 1;
+        final int scene = JadeProbe.scene(released);
         final int weaving = loomStart == 0 ? 0 : inputTicks - loomStart;
         server.execute(() -> {
             net.minecraft.world.server.ServerWorld level = server.overworld();
@@ -104,6 +105,20 @@ public final class ViewerSmoke {
                     System.out.println("FIRSTWORKS_HOPPER_PASS");
                 }
             }
+            if (scene > 0) {
+                net.minecraft.util.math.BlockPos at = testPos.south().above(5);
+                if (scene == 1) {
+                    level.setBlock(at, ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", "charcoal_pile"))
+                            .defaultBlockState().setValue(CharcoalPile.AMOUNT, 4), 3);
+                    server.getPlayerList().getPlayers().get(0).connection.teleport(
+                            at.getX() + .5, at.getY() - 1, at.getZ() - 1.5, 0, 8);
+                } else if (scene == 41) {
+                    level.setBlock(at.south(), ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", "crucible_furnace")).defaultBlockState(), 3);
+                    level.setBlock(at, ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", "bellows"))
+                            .defaultBlockState().setValue(HeatStation.FACING, net.minecraft.util.Direction.SOUTH), 3);
+                }
+                return;
+            }
             if (weaving > 0) {
                 net.minecraft.util.math.BlockPos at = testPos.south().above(5);
                 if (weaving == 1) {
@@ -127,9 +142,16 @@ public final class ViewerSmoke {
             }
         });
         if (weaving == 24) System.out.println("Firstworks cursor " + client.hitResult);
+        String name = JadeProbe.frame(MouseProbe.frame(inputTicks, releasedAt, weaving));
+        if (name != null) {
+            net.minecraft.util.ScreenShotHelper.grab(new java.io.File("."), name, client.getWindow().getWidth(), client.getWindow().getHeight(), client.getMainRenderTarget(), message -> {});
+        }
         if (inputTicks < 15) return false;
-        if (grindProgress >= 6 && releasedAt == 0) releasedAt = inputTicks;
+        boolean down = MouseProbe.physical && org.lwjgl.glfw.GLFW.glfwGetMouseButton(client.getWindow().getWindow(), 1) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        MouseProbe.observe(down, grindProgress, weaving, gripped, text -> client.player.displayClientMessage(new net.minecraft.util.text.StringTextComponent(text), true));
+        if (grindProgress >= 6 && releasedAt == 0 && !down) releasedAt = inputTicks;
         if (releasedAt == 0 || weaving >= 15 && !gripped) {
+            if (MouseProbe.physical) return false;
             client.options.keyUse.setDown(true);
             simulatedUse = true;
             return false;
@@ -139,7 +161,9 @@ public final class ViewerSmoke {
         if (stoppedAt < 6 || stoppedAt != grindProgress) throw new AssertionError("Grinding after release");
         if (loomStart == 0) loomStart = inputTicks;
         if (leaked) throw new AssertionError("Sealed barrel allowed hopper transfer");
-        if (!released || !hopperPassed) return false;
+        if (!released || !hopperPassed || down) return false;
+        if (JadeProbe.pending()) return false;
+        MouseProbe.verify(down);
         System.out.println("FIRSTWORKS_INPUT_PASS grind=" + grindProgress + " loom=grip,move,release");
         return true;
     }
@@ -187,7 +211,19 @@ public final class ViewerSmoke {
                     || furnace.parts(0).length != (stage == 3 ? 0 : 1)) return false;
             if (stage == 1) {
                 StationReadout info = MoundInfo.current(client.level, testPos);
-                if (info == null) return false;
+                if (info == null) {
+                    // Refresh at the production cadence after the station chunks become visible.
+                    if (ticks % 10 == 0) {
+                        net.minecraft.server.MinecraftServer server = client.getSingleplayerServer();
+                        server.execute(() -> {
+                            net.minecraft.world.server.ServerWorld level = server.overworld();
+                            HeldWork.CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER.with(
+                                    () -> server.getPlayerList().getPlayers().get(0)),
+                                    new MoundInfo(level.dimension().location(), testPos, level.getGameTime(), true, 4, 2, 6000));
+                        });
+                    }
+                    return false;
+                }
                 if (!"jade.firstworks.charcoal_mound.logs".equals(info.lines.get(1)[0])
                         || !"4".equals(info.lines.get(1)[1]) || !"2".equals(info.lines.get(4)[1])
                         || MoundInfo.current(client.level, testPos.east()) != null)
@@ -264,9 +300,6 @@ public final class ViewerSmoke {
                     mold.slots.input = WorkshopItems.INSTANCE.create("minecraft:clay_ball");
                     furnace.slots.mold = WorkshopItems.INSTANCE.create("firstworks:casting_mold");
                     furnace.slots.burn = 200;
-                    HeldWork.CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER.with(
-                            () -> server.getPlayerList().getPlayers().get(0)),
-                            new MoundInfo(level.dimension().location(), testPos, level.getGameTime(), true, 4, 2, 6000));
                     loom.slots.input = loom.slots.create("minecraft:string", LoomData.COST);
                     kiln.slots.input = WorkshopItems.INSTANCE.create(HeatData.INGOT);
                     HotItems.heat(kiln.slots.input, 900, level.getGameTime());
@@ -330,7 +363,6 @@ public final class ViewerSmoke {
         return false;
     }
 
-    private static volatile boolean grottoChecked;
     static volatile boolean verified;
     private static boolean started;
     private static boolean dedicatedComplete;
@@ -351,20 +383,6 @@ public final class ViewerSmoke {
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !Boolean.getBoolean("firstworks.testViewer")) return;
         Minecraft client = Minecraft.getInstance();
-        if (grottoChecked) {
-            // clearLevel only waits for server shutdown once a player level exists.
-            grottoChecked = false;
-            client.getSingleplayerServer().halt(true);
-            client.clearLevel();
-            try {
-                java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"),
-                        "GROTTO_RECIPES".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            } catch (java.io.IOException failure) {
-                throw new java.io.UncheckedIOException(failure);
-            }
-            client.stop();
-            return;
-        }
         // Worldgen mods can trigger vanilla's experimental settings prompt on a new test save.
         if (started && !reopening && Boolean.getBoolean("firstworks.testBackports")
                 && client.screen instanceof net.minecraft.client.gui.screen.ConfirmScreen
@@ -465,10 +483,16 @@ public final class ViewerSmoke {
                 bark.getOrCreateTag().putString("FirstworksWood", "birch");
                 if (oak == WorkshopColors.barkColor(bark, 119)) throw new AssertionError("Birch bark used oak texture");
                 System.out.println("FIRSTWORKS_BARK_PASS");
-                java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"), "PASS".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                boolean grotto = Boolean.getBoolean("firstworks.testGrotto");
+                if (grotto && (!grottoRecipes || client.player == null || client.player.tickCount < 20))
+                    throw new AssertionError("Grotto player session did not complete");
+                if (grotto) System.out.println("FIRSTWORKS_GROTTO_PLAYER_PASS");
+                java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"),
+                        (grotto ? "GROTTO_PLAYER" : "PASS").getBytes(java.nio.charset.StandardCharsets.UTF_8));
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
+            JadeProbe.check(fields -> JadePlugin.translate(fields).getString());
             boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
                     row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
                     && row.input.getHoverName().getString().equals("Named input")
@@ -526,47 +550,10 @@ public final class ViewerSmoke {
                 throw new AssertionError("Wrong yield for " + id);
             material.setCount(1);
         }
-        checkWood(player.getServer().overworld(), player.inventoryMenu, wood, "firstworks:" + wood + "_boards", "firstworks:" + wood + "_slats");
+        WoodProbe.checkWood(player.getServer().overworld(), player.inventoryMenu, wood, "firstworks:" + wood + "_boards", "firstworks:" + wood + "_slats");
     }
 
-    // Grotto 0.4.1 reflects SRG fields on every player tick. Test its actual registered
-    // materials on the integrated server before the mapped development player joins.
-    @SubscribeEvent public static void checkGrotto(net.minecraftforge.fml.event.server.FMLServerStartedEvent event) {
-        if (!Boolean.getBoolean("firstworks.testGrotto")) return;
-        net.minecraft.inventory.container.Container menu = new net.minecraft.inventory.container.Container(null, 0) {
-            @Override public boolean stillValid(net.minecraft.entity.player.PlayerEntity player) { return false; }
-        };
-        checkWood(event.getServer().overworld(), menu, "cherry",
-                "cherryblossomgrotto:cherry_blossom_planks", "cherryblossomgrotto:cherry_blossom_slab");
-        System.out.println("FIRSTWORKS_GROTTO_RECIPES_PASS");
-        grottoChecked = true;
-    }
-
-    private static void checkWood(net.minecraft.world.server.ServerWorld level,
-                                  net.minecraft.inventory.container.Container menu,
-                                  String wood, String boards, String slats) {
-        ItemStack plank = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(boards)));
-        ItemStack slab = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(slats)));
-        if (plank.isEmpty() || slab.isEmpty()) throw new AssertionError(boards + " / " + slats);
-        for (String kind : new String[]{"barrel", "loom"}) {
-            ResourceLocation id = new ResourceLocation("firstworks", wood + "_" + kind);
-            net.minecraft.inventory.CraftingInventory grid = new net.minecraft.inventory.CraftingInventory(menu, 3, 3);
-            String pattern = kind.equals("barrel") ? "SPSP PSPS" : "P PSPSP P";
-            for (int i = 0; i < pattern.length(); i++) {
-                char c = pattern.charAt(i);
-                if (c != ' ') grid.setItem(i, (c == 'P' ? plank : slab).copy());
-            }
-            net.minecraft.item.crafting.ICraftingRecipe recipe = (net.minecraft.item.crafting.ICraftingRecipe)
-                    level.getServer().getRecipeManager().byKey(id).get();
-            if (!recipe.matches(grid, level) || !id.equals(recipe.assemble(grid).getItem().getRegistryName()))
-                throw new AssertionError(boards + " did not craft " + id);
-            grid.setItem(pattern.indexOf('P'), new ItemStack(net.minecraft.item.Items.OAK_PLANKS));
-            if (recipe.matches(grid, level)) throw new AssertionError("Wrong plank accepted by " + id);
-            grid.setItem(pattern.indexOf('P'), plank.copy());
-            grid.setItem(pattern.indexOf('S'), new ItemStack(net.minecraft.item.Items.OAK_SLAB));
-            if (recipe.matches(grid, level)) throw new AssertionError("Wrong slab accepted by " + id);
-        }
-    }
+    private static volatile boolean grottoRecipes;
 
     private static void checkSurvival(net.minecraft.server.MinecraftServer server) {
         net.minecraft.entity.player.ServerPlayerEntity player = server.getPlayerList().getPlayers().get(0);
@@ -596,9 +583,15 @@ public final class ViewerSmoke {
         checkFinish(player, "bamboo", new ItemStack(net.minecraft.item.Items.YELLOW_DYE));
         checkFinish(player, "cherry", new ItemStack(net.minecraft.item.Items.PINK_DYE));
         checkFinish(player, "mangrove", new ItemStack(net.minecraft.item.Items.RED_DYE));
+        if (Boolean.getBoolean("firstworks.testGrotto")) {
+            WoodProbe.checkWood(player.getServer().overworld(), player.inventoryMenu, "cherry",
+                    "cherryblossomgrotto:cherry_blossom_planks", "cherryblossomgrotto:cherry_blossom_slab");
+            grottoRecipes = true;
+            System.out.println("FIRSTWORKS_GROTTO_RECIPES_PASS");
+        }
         if (Boolean.getBoolean("firstworks.testBackports")) {
-            checkWood(player.getServer().overworld(), player.inventoryMenu, "cherry", "biomesoplenty:cherry_planks", "biomesoplenty:cherry_slab");
-            checkWood(player.getServer().overworld(), player.inventoryMenu, "cherry", "futurecherry:cherry_planks", "futurecherry:cherry_slab");
+            WoodProbe.checkWood(player.getServer().overworld(), player.inventoryMenu, "cherry", "biomesoplenty:cherry_planks", "biomesoplenty:cherry_slab");
+            WoodProbe.checkWood(player.getServer().overworld(), player.inventoryMenu, "cherry", "futurecherry:cherry_planks", "futurecherry:cherry_slab");
             System.out.println("FIRSTWORKS_BACKPORTS_PASS");
         }
         BlockPos pos = player.blockPosition().above(3);

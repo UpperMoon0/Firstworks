@@ -35,6 +35,11 @@ class StationView {
     }
 
     static <S> StationView manual(String station, ManualInventory<S> slots) {
+        if (station.equals("quern")) {
+            S shown = slots.count(slots.output) > 0 ? slots.output : slots.input;
+            return new StationView(station, slots.count(shown) == 0 ? "" : slots.id(shown), slots.progress,
+                    1, 0, PortSettings.active.quernManualWorkPerCrank, slots.rotationSteps, "");
+        }
         if (slots.count(slots.output) > 0) return new StationView(station, slots.id(slots.output), 1, 1, 0);
         if (slots.count(slots.input) == 0) return EMPTY;
         String id = slots.id(slots.input);
@@ -113,7 +118,7 @@ class StationView {
             case "mortar_and_pestle":
                 return new Pose(.24F - pulse * .025F, .5F, .29F, .29F, .29F, turn, true);
             case "quern":
-                return new Pose(.42F, .5F, .35F, .35F, .35F, turn, true);
+                return new Pose(.42F, .5F, .35F, .35F, .35F, 0, false);
             case "stone_anvil":
                 float width = .4F + fraction * .13F;
                 return new Pose(.71F + pulse * .025F, .5F, width, width,
@@ -216,20 +221,27 @@ class StationView {
     }
 
     Part part(String kind, float facing, float elapsed) {
+        return part(kind, facing, elapsed, elapsed, (features & 7) * 45F);
+    }
+
+    Part part(String kind, float facing, float elapsed, double clock, float runner) {
         switch (kind) {
             case "quern":
+                return new Part("quern_runner", .5F, .5F, .5F, runner, 0, false);
             case "pottery_wheel":
-                return new Part(kind.equals("quern") ? "quern_runner" : "pottery_wheel_head",
+                return new Part("pottery_wheel_head",
                         .5F, .5F, .5F, facing + pose(elapsed).rotation, 0, false);
             case "mortar_and_pestle":
                 float age = Math.max(0, Math.min(1, elapsed / 5F));
                 float pulse = step == 0 ? 0 : (float) Math.sin(Math.PI * age);
                 boolean crush = step > 0 && step <= total && age < 1 && grindingStart >= step;
-                double phase = (step + age) * .35;
-                float radius = crush ? 0 : .055F * pulse;
+                boolean grinding = step > grindingStart && elapsed >= 0 && elapsed < 7;
+                double phase = clock * .35;
+                float radius = grinding ? .055F : 0;
+                float stroke = grinding ? (float) Math.sin(clock * .72) : 0;
                 return new Part("pestle", .5F + (float) Math.cos(phase) * radius,
                         .54F + (crush ? pulse * .13F : 0), .5F + (float) Math.sin(phase) * radius,
-                        facing, crush ? 0 : 27 + pulse * 6, false);
+                        facing, crush && pulse > 0 ? 0 : 27 + stroke * 6, false);
             default: return null;
         }
     }

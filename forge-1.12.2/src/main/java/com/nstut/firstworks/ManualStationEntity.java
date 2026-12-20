@@ -70,6 +70,7 @@ public final class ManualStationEntity extends VisibleStation {
     @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setInteger("Progress", slots.progress);
+        tag.setInteger("RotationSteps", slots.rotationSteps);
         tag.setTag("Ingredient", slots.input.writeToNBT(new NBTTagCompound()));
         tag.setTag("Catalyst", slots.catalyst.writeToNBT(new NBTTagCompound()));
         tag.setTag("Output", slots.output.writeToNBT(new NBTTagCompound()));
@@ -79,6 +80,7 @@ public final class ManualStationEntity extends VisibleStation {
     @Override public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         slots.progress = Math.max(0, tag.getInteger("Progress"));
+        slots.rotationSteps = tag.hasKey("RotationSteps") ? tag.getInteger("RotationSteps") : slots.progress;
         slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));
         slots.catalyst = new ItemStack(tag.getCompoundTag("Catalyst"));
         slots.output = new ItemStack(tag.getCompoundTag("Output"));

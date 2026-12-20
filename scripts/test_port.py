@@ -371,6 +371,9 @@ class PortTest(unittest.TestCase):
                 self.assertEqual(len(a), size)
                 self.assertEqual(len(b), size)
                 for i in range(size):
+                    for strand in (a[i], b[i]):
+                        for face in strand["faces"].values():
+                            self.assertEqual(face["uv"], [7.75, 7.75, 8.25, 8.25])
                     self.assertEqual(a[i]["from"][1] - b[i]["from"][1], 1 if i % 2 == 0 else -1)
             item = port.read(assets / "models/item/bellows.json")
             self.assertEqual(item["parent"], "firstworks:block/bellows_inventory")

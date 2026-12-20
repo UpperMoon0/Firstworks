@@ -44,6 +44,20 @@ jar.finalizedBy 'reobfJar'
 
 apply from: '../gradle/port.gradle'
 
+if (project.hasProperty('testViewer') || project.hasProperty('testGrottoServer')) {
+    sourceSets.test.java.srcDir 'src/woodTest/java'
+}
+if (project.hasProperty('testGrottoServer')) {
+    sourceSets.test.java.srcDir 'src/productionTest/java'
+    tasks.register('grottoProbeJar', Jar) {
+        from(sourceSets.test.output) { include '**/GrottoProbe.class', '**/WoodProbe.class' }
+        from 'src/productionTest/resources'
+        destinationDirectory = layout.buildDirectory.dir('productionTest')
+        archiveFileName = 'grotto-probe.jar'
+    }
+    reobf { grottoProbeJar {} }
+}
+
 if (project.hasProperty("testViewer")) {
     sourceSets.test.java.srcDir 'src/viewer/java'
     // Forge 36 scans the main mod root when listing resources in a development run.
@@ -91,6 +105,11 @@ if (project.hasProperty("testViewer")) {
 if (project.hasProperty("testViewer") && (project.hasProperty("testScripts") || project.hasProperty("testBackports") || project.hasProperty("testGuide"))) {
     tasks.matching { it.name == "runClient" }.configureEach {
         dependsOn "createSrgToMcp"
+        if (project.hasProperty("testGrotto")) {
+            if (!project.hasProperty("testBackports")) throw new GradleException("Use -PtestBackports with -PtestGrotto")
+            // Grotto 0.4.1 reflects java.lang.reflect.Field.modifiers during player ticks.
+            javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
+        }
         doFirst {
             if (!project.hasProperty("testScripts")) return
             copy {

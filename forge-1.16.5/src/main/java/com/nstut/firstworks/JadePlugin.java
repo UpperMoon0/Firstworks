@@ -26,8 +26,7 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
         StationReadout mound = MoundInfo.current(accessor.getWorld(), accessor.getPosition());
         if (mound != null) {
             for (String[] fields : mound.lines) {
-                Object[] args = java.util.Arrays.copyOfRange(fields, 1, fields.length, Object[].class);
-                tooltip.add(new TranslationTextComponent(fields[0], args));
+                tooltip.add(translate(fields));
             }
         }
         if (accessor.getBlock() instanceof CharcoalPile) {
@@ -43,9 +42,19 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
             if (row.isEmpty()) break;
             String[] fields = row.split("\\|", -1);
             if (!fields[0].startsWith("jade.firstworks.")) continue;
-            Object[] args = java.util.Arrays.copyOfRange(fields, 1, fields.length, Object[].class);
-            tooltip.add(new TranslationTextComponent(fields[0], args));
+            tooltip.add(translate(fields));
         }
+    }
+
+    static ITextComponent translate(String[] fields) {
+        Object[] args = StationReadout.arguments(fields, id -> {
+            net.minecraft.item.ItemStack stack = WorkshopItems.INSTANCE.create(id);
+            return stack.isEmpty() ? null : stack.getHoverName();
+        }, id -> {
+            net.minecraft.fluid.Fluid fluid = BarrelFluids.resolve(id);
+            return fluid == null ? null : new net.minecraftforge.fluids.FluidStack(fluid, 1000).getDisplayName();
+        });
+        return new TranslationTextComponent(fields[0], args);
     }
 
     static void collect(CompoundNBT tag, TileEntity entity) {

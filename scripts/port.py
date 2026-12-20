@@ -408,9 +408,12 @@ def loom_parts(legacy):
     def model(elements):
         return {"parent": "minecraft:block/block", "textures": {"particle": texture}, "elements": elements}
 
-    def strand(x, y, z, w, h, depth):
+    def strand(x, y, z, w, h, depth, *, warp=False):
+        # LoomRenderer samples the central 1/32 of the output sprite for warp threads.
+        # Full item UVs include transparent borders that cut gaps into narrow strands.
+        uv = [7.75, 7.75, 8.25, 8.25] if warp else [0, 0, 16, 16]
         return {"from": [x, y, z], "to": [x + w, y + h, z + depth],
-                "faces": {side: {"texture": "#particle", "uv": [0, 0, 16, 16]}
+                "faces": {side: {"texture": "#particle", "uv": uv}
                           for side in ("north", "south", "east", "west", "up", "down")}}
 
     parts = {"woven_cloth": model([strand(3.75, 5.625, 7.35, 8.5, 4.75, .04)]),
@@ -420,7 +423,7 @@ def loom_parts(legacy):
         for index in range(12):
             x = 3.75 + (index + .5) * 8.5 / 12
             lift = .5 if (index % 2 == 0) == (shed == "a") else -.5
-            strands.append(strand(x - .11, 6.75 + lift, 7.5 + lift, .22, 4.75, .04))
+            strands.append(strand(x - .11, 6.75 + lift, 7.5 + lift, .22, 4.75, .04, warp=True))
             parts[f"warp_{shed}_{index + 1}"] = model(strands.copy())
     return parts
 
