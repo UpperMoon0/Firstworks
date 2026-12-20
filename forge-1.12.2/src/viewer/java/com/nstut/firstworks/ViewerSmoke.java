@@ -69,6 +69,8 @@ public final class ViewerSmoke {
             HeatStationEntity furnace = (HeatStationEntity) client.world.getTileEntity(testPos.east().north().north());
             if (loom == null || loom.parts(0).length != (stage == 1 ? 1 : stage == 2 ? 3 : 0)) return false;
             if (stage == 2 && !"warp_b_12".equals(loom.parts(0)[0].model)) return false;
+            if (stage == 2 && !"firstworks:cloth".equals(WorkshopItems.INSTANCE.id(loom.secondary)))
+                throw new AssertionError("Missing woven output material");
             if (barrel == null) return false;
             if (stage == 2) {
                 if (!barrel.visible.isEmpty() || barrel.parts(0).length != 0) return false;
@@ -248,6 +250,24 @@ public final class ViewerSmoke {
                         .anyMatch(text -> text.contains("560") && text.contains("Workable") && text.contains("~10s"));
                 if (!readable) throw new AssertionError("Missing translated heat window");
                 System.out.println("FIRSTWORKS_HEAT_TOOLTIP_PASS");
+                net.minecraft.client.renderer.block.model.IBakedModel hot = client.getRenderItem().getItemModelWithOverrides(ingot, client.world, client.player);
+                net.minecraft.client.renderer.block.model.IBakedModel cold = client.getRenderItem().getItemModelWithOverrides(WorkshopItems.INSTANCE.create(HeatData.INGOT), client.world, client.player);
+                if (!(hot instanceof HotModel) || cold instanceof HotModel)
+                    throw new AssertionError("Unexpected hot/cold model selection " + hot.getClass() + " / " + cold.getClass());
+                int[] vertices = hot.getQuads(null, null, 0L).get(0).getVertexData();
+                int[] plain = cold.getQuads(null, null, 0L).get(0).getVertexData();
+                if (vertices[3] == plain[3] || vertices[3] != HeatColor.blend(plain[3], 0x64ff8537))
+                    throw new AssertionError("Missing heat tint");
+                System.out.println("FIRSTWORKS_HEAT_MODEL_PASS");
+                net.minecraft.client.renderer.block.model.IBakedModel partModel = client.getBlockRendererDispatcher()
+                        .getBlockModelShapes().getModelManager().getModel(new net.minecraft.client.renderer.block.model.ModelResourceLocation(
+                                "firstworks:woven_cloth", "inventory"));
+                net.minecraft.client.renderer.texture.TextureAtlasSprite fabric = client.getRenderItem()
+                        .getItemModelWithOverrides(WorkshopItems.INSTANCE.create("firstworks:cloth"), client.world, null).getParticleTexture();
+                net.minecraft.client.renderer.block.model.BakedQuad woven = new FabricModel(partModel, fabric).getQuads(null, null, 0L).get(0);
+                if (woven.getSprite() != fabric || woven.getTintIndex() != 0)
+                    throw new AssertionError("Missing loom output sprite or tint");
+                System.out.println("FIRSTWORKS_FABRIC_PASS");
                 java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"), "PASS".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);

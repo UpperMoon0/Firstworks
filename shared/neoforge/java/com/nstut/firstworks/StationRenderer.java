@@ -3,6 +3,9 @@ package com.nstut.firstworks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -52,7 +55,10 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         BlockEntityRenderer.super.extractRenderState(station, state, partial, camera, overlay);
         resolver.updateForTopItem(state.item, station.visible, ItemDisplayContext.FIXED,
                 station.getLevel(), null, station.getBlockPos().hashCode());
-        resolver.updateForTopItem(state.secondary, station.secondary, ItemDisplayContext.FIXED,
+        boolean loom = station.display instanceof LoomView && !station.secondary.isEmpty();
+        HotModel.LayerCapture fabric = loom ? new HotModel.LayerCapture(state.secondary) : null;
+        if (loom) state.secondary.clear();
+        resolver.updateForTopItem(loom ? fabric : state.secondary, station.secondary, ItemDisplayContext.FIXED,
                 station.getLevel(), null, station.getBlockPos().hashCode());
         state.parts = HeldWorkClient.parts(station, partial);
         for (int i = 0; i < state.parts.length; i++) {
@@ -62,12 +68,38 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
                         net.minecraft.resources.Identifier.fromNamespaceAndPath("firstworks", name));
                 return stack;
             });
-            resolver.updateForTopItem(state.models[i], model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
+            var part = state.models[i];
+            if (loom && fabric.layer != null && !fabric.layer.prepareQuadList().isEmpty()) {
+                part.clear();
+                var capture = new HotModel.LayerCapture(part);
+                resolver.updateForTopItem(capture, model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
+                if (capture.layer != null) weave(capture.layer, fabric.layer);
+            } else resolver.updateForTopItem(part, model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
         }
+        if (loom) state.secondary.clear();
         state.pose = station.pose(partial);
         state.secondaryPose = station.display.secondaryPose();
         state.facing = station.facing();
         state.lightCoords = Math.max(state.lightCoords & 0xffff, station.display.glow << 4) | (state.lightCoords & 0xffff0000);
+    }
+
+    static void weave(ItemStackRenderState.LayerRenderState part, ItemStackRenderState.LayerRenderState fabric) {
+        var source = fabric.prepareQuadList().getFirst().materialInfo();
+        var sprite = source.sprite();
+        int tint = part.tintLayers().size();
+        part.tintLayers().add(fabric.tintLayers().isEmpty() ? -1 : fabric.tintLayers().getInt(0) | 0xff000000);
+        var material = new BakedQuad.MaterialInfo(sprite, source.layer(), source.itemRenderType(),
+                tint, true, 0, false);
+        part.prepareQuadList().replaceAll(q -> new BakedQuad(q.position0(), q.position1(), q.position2(), q.position3(),
+                uv(q, 0, sprite), uv(q, 1, sprite), uv(q, 2, sprite), uv(q, 3, sprite), q.direction(),
+                material, q.bakedNormals(), q.bakedColors()));
+    }
+
+    private static long uv(BakedQuad quad, int i, TextureAtlasSprite sprite) {
+        var base = quad.materialInfo().sprite();
+        float u = (UVPair.unpackU(quad.packedUV(i)) - base.getU0()) / (base.getU1() - base.getU0());
+        float v = (UVPair.unpackV(quad.packedUV(i)) - base.getV0()) / (base.getV1() - base.getV0());
+        return UVPair.pack(sprite.getU(u), sprite.getV(v));
     }
 
     @Override public void submit(State state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {

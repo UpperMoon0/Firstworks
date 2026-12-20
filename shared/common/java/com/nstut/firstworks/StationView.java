@@ -168,7 +168,7 @@ class StationView {
 
     static StationView restore(String station, String item, int step, int total, int glow, int grindingStart,
                                int features, String secondary) {
-        if ("loom".equals(station)) return new LoomView(step, total, features, grindingStart);
+        if ("loom".equals(station)) return new LoomView(step, total, features, grindingStart, secondary);
         if ("barrel".equals(station)) return new BarrelView(item, secondary, step, features != 0);
         return new StationView(station, item, step, total, glow, grindingStart, features, secondary);
     }

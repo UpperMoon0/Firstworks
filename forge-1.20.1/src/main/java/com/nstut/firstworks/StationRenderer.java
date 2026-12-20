@@ -38,12 +38,21 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
             Minecraft client = Minecraft.getInstance();
             net.minecraft.resources.ResourceLocation key =
                     new net.minecraft.resources.ResourceLocation("firstworks", "block/" + part.model);
+            net.minecraft.client.resources.model.BakedModel model = client.getModelManager().getModel(key);
+            int tint = -1;
+            if (station.display instanceof LoomView && !station.secondary.isEmpty()) {
+                model = new FabricModel(model, client.getItemRenderer()
+                        .getModel(station.secondary, client.level, null, 0).getParticleIcon());
+                tint = client.getItemColors().getColor(station.secondary, 0);
+            }
             client.getBlockRenderer().getModelRenderer().renderModel(matrices.last(),
-                    buffers.getBuffer(net.minecraft.client.renderer.Sheets.solidBlockSheet()), station.getBlockState(),
-                    client.getModelManager().getModel(key), 1, 1, 1, part.emissive ? 15728880 : light, overlay);
+                    buffers.getBuffer(net.minecraft.client.renderer.Sheets.cutoutBlockSheet()), station.getBlockState(),
+                    model, ((tint >> 16) & 255) / 255F, ((tint >> 8) & 255) / 255F, (tint & 255) / 255F,
+                    part.emissive ? 15728880 : light, overlay);
             matrices.popPose();
         }
-        renderItem(station, matrices, buffers, light, overlay, station.secondary, station.display.secondaryPose());
+        if (!(station.display instanceof LoomView))
+            renderItem(station, matrices, buffers, light, overlay, station.secondary, station.display.secondaryPose());
         renderItem(station, matrices, buffers, light, overlay, station.visible, station.pose(partial));
     }
 

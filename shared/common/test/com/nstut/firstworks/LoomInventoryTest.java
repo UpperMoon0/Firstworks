@@ -16,6 +16,11 @@ public class LoomInventoryTest {
         slots.passes = 1;
         slots.shuttle = .5F;
         StationView moving = LoomView.snapshot(slots);
+        assertEquals("firstworks:cloth", moving.secondary);
+        assertTrue(moving.same(StationView.restore("loom", "", moving.step, moving.total, 0,
+                moving.grindingStart, moving.features, moving.secondary)));
+        assertFalse(moving.same(StationView.restore("loom", "", moving.step, moving.total, 0,
+                moving.grindingStart, moving.features, "example:blue_fabric")));
         StationView.Part[] parts = moving.parts(90, 0);
         assertEquals("warp_b_12", parts[0].model);
         assertEquals(1F / LoomData.PASSES, parts[1].scaleY, .001F);

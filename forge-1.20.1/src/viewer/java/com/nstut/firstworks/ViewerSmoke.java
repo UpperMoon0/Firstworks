@@ -75,6 +75,8 @@ public final class ViewerSmoke {
             HeatStationEntity furnace = (HeatStationEntity) client.level.getBlockEntity(testPos.east().north().north());
             if (loom == null || loom.parts(0).length != (stage == 1 ? 1 : stage == 2 ? 3 : 0)) return false;
             if (stage == 2 && !"warp_b_12".equals(loom.parts(0)[0].model)) return false;
+            if (stage == 2 && !"firstworks:cloth".equals(WorkshopItems.INSTANCE.id(loom.secondary)))
+                throw new AssertionError("Missing woven output material");
             if (barrel == null) return false;
             if (stage == 2) {
                 if (!barrel.visible.isEmpty() || barrel.parts(0).length != 0) return false;
@@ -238,6 +240,24 @@ public final class ViewerSmoke {
                         .anyMatch(text -> text.contains("560") && text.contains("Workable") && text.contains("~10s"));
                 if (!readable) throw new AssertionError("Missing translated heat window");
                 System.out.println("FIRSTWORKS_HEAT_TOOLTIP_PASS");
+                var hot = client.getItemRenderer().getModel(ingot, client.level, client.player, 0);
+                var cold = client.getItemRenderer().getModel(WorkshopItems.INSTANCE.create(HeatData.INGOT), client.level, client.player, 0);
+                var passes = hot.getRenderPasses(ingot, false);
+                if (passes.size() != 2 || cold.getRenderPasses(ingot, false).size() != 1)
+                    throw new AssertionError("Invalid heat overlay passes");
+                var random = net.minecraft.util.RandomSource.create();
+                var base = passes.get(0).getQuads(null, null, random);
+                var glow = passes.get(1).getQuads(null, null, random);
+                if (base.isEmpty() || glow.size() != base.size() || glow.get(0).getSprite() != base.get(0).getSprite()
+                        || glow.get(0).getVertices()[3] == base.get(0).getVertices()[3])
+                    throw new AssertionError("Missing tinted heat geometry");
+                System.out.println("FIRSTWORKS_HEAT_MODEL_PASS");
+                var partModel = client.getModelManager().getModel(new net.minecraft.resources.ResourceLocation("firstworks", "block/woven_cloth"));
+                var fabric = client.getItemRenderer().getModel(WorkshopItems.INSTANCE.create("firstworks:cloth"), client.level, null, 0).getParticleIcon();
+                var woven = new FabricModel(partModel, fabric).getQuads(null, null, random).get(0);
+                if (woven.getSprite() != fabric || woven.getTintIndex() != 0)
+                    throw new AssertionError("Missing loom output sprite or tint");
+                System.out.println("FIRSTWORKS_FABRIC_PASS");
                 if (Boolean.getBoolean("firstworks.testWood")) {
                     for (String path : new String[]{"blockstates/smoked_oak_loom", "models/block/smoked_oak_loom_8",
                             "models/block/smoked_oak_barrel_sealed", "models/item/smoked_oak_barrel"}) {

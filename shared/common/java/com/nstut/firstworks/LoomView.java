@@ -20,11 +20,11 @@ final class LoomView extends StationView {
         if (recipe == null) return EMPTY;
         int strands = (int) Math.ceil(Math.min(1D, (double) count / recipe.required) * 12);
         int shuttle = Math.round(slots.shuttle * 4096);
-        return new LoomView(slots.passes, recipe.work, strands, (shuttle << 3) | slots.packing);
+        return new LoomView(slots.passes, recipe.work, strands, (shuttle << 3) | slots.packing, recipe.result);
     }
 
-    LoomView(int passes, int required, int strands, int motion) {
-        super("loom", "", passes, required, 0, motion, strands, "");
+    LoomView(int passes, int required, int strands, int motion, String fabric) {
+        super("loom", "", passes, required, 0, motion, strands, fabric);
     }
 
     @Override Part[] parts(float facing, float elapsed) {

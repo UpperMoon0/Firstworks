@@ -75,6 +75,8 @@ public final class ViewerSmoke {
             HeatStationEntity furnace = (HeatStationEntity) client.level.getBlockEntity(testPos.east().north().north());
             if (loom == null || loom.parts(0).length != (stage == 1 ? 1 : stage == 2 ? 3 : 0)) return false;
             if (stage == 2 && !"warp_b_12".equals(loom.parts(0)[0].model)) return false;
+            if (stage == 2 && !"firstworks:cloth".equals(WorkshopItems.INSTANCE.id(loom.secondary)))
+                throw new AssertionError("Missing woven output material");
             if (barrel == null) return false;
             if (stage == 2) {
                 if (!barrel.visible.isEmpty() || barrel.parts(0).length != 0) return false;
@@ -225,6 +227,46 @@ public final class ViewerSmoke {
                         .anyMatch(text -> text.contains("560") && text.contains("Workable") && text.contains("~10s"));
                 if (!readable) throw new AssertionError("Missing translated heat window");
                 System.out.println("FIRSTWORKS_HEAT_TOOLTIP_PASS");
+                for (var context : new net.minecraft.world.item.ItemDisplayContext[]{
+                        net.minecraft.world.item.ItemDisplayContext.GUI, net.minecraft.world.item.ItemDisplayContext.FIXED,
+                        net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_RIGHT_HAND}) {
+                    var state = new net.minecraft.client.renderer.item.ItemStackRenderState();
+                    var capture = new HotModel.LayerCapture(state);
+                    var resolver = client.getItemModelResolver();
+                    resolver.updateForTopItem(capture, WorkshopItems.INSTANCE.create(HeatData.INGOT), context, client.level, null, 0);
+                    int base = capture.layer.prepareQuadList().size();
+                    if (base == 0) throw new AssertionError("Missing base item geometry");
+                    state.clear();
+                    resolver.updateForTopItem(capture, ingot, context, client.level, null, 0);
+                    var quads = capture.layer.prepareQuadList();
+                    if (quads.size() != base * 2) throw new AssertionError("Missing hot item geometry in " + context);
+                    for (int i = 0; i < base; i++) {
+                        var glow = quads.get(base + i).materialInfo();
+                        if (glow.lightEmission() != 15 || glow.sprite() != quads.get(i).materialInfo().sprite()
+                                || capture.layer.tintLayers().getInt(glow.tintIndex()) != 0x64ff8537)
+                            throw new AssertionError("Invalid hot item layer in " + context);
+                    }
+                }
+                System.out.println("FIRSTWORKS_HEAT_MODEL_PASS");
+                var fabric = new HotModel.LayerCapture(new net.minecraft.client.renderer.item.ItemStackRenderState());
+                var warp = new HotModel.LayerCapture(new net.minecraft.client.renderer.item.ItemStackRenderState());
+                var thread = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK);
+                thread.set(net.minecraft.core.component.DataComponents.ITEM_MODEL,
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath("firstworks", "woven_cloth"));
+                client.getItemModelResolver().updateForTopItem(warp, thread,
+                        net.minecraft.world.item.ItemDisplayContext.NONE, client.level, null, 0);
+                client.getItemModelResolver().updateForTopItem(fabric, WorkshopItems.INSTANCE.create("firstworks:cloth"),
+                        net.minecraft.world.item.ItemDisplayContext.FIXED, client.level, null, 0);
+                fabric.layer.tintLayers().clear();
+                fabric.layer.tintLayers().add(0xff128aff);
+                var original = warp.layer.prepareQuadList().getFirst();
+                StationRenderer.weave(warp.layer, fabric.layer);
+                var woven = warp.layer.prepareQuadList().getFirst();
+                if (woven.materialInfo().sprite() != fabric.layer.prepareQuadList().getFirst().materialInfo().sprite()
+                        || woven.materialInfo().sprite() == original.materialInfo().sprite()
+                        || warp.layer.tintLayers().getInt(woven.materialInfo().tintIndex()) != 0xff128aff)
+                    throw new AssertionError("Missing loom output sprite or tint");
+                System.out.println("FIRSTWORKS_FABRIC_PASS");
                 if (Boolean.getBoolean("firstworks.testWood") || Boolean.getBoolean("firstworks.testConfiguredWood")) {
                     String namespace = Boolean.getBoolean("firstworks.testConfiguredWood") ? "packtest:" : "kubejs:";
                     for (String path : new String[]{"blockstates/smoked_oak_loom", "models/block/smoked_oak_loom_8",

@@ -38,13 +38,18 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
                 GlStateManager.scale(part.scaleX, part.scaleY, 1F);
                 if (part.emissive) OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
                 client.getTextureManager().bindTexture(net.minecraft.client.renderer.texture.TextureMap.LOCATION_BLOCKS_TEXTURE);
-                client.getRenderItem().renderItem(new net.minecraft.item.ItemStack(net.minecraft.init.Items.STICK), manager.getModel(key));
+                if (station.display instanceof LoomView && !station.secondary.isEmpty()) {
+                    net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = client.getRenderItem()
+                            .getItemModelWithOverrides(station.secondary, client.world, null).getParticleTexture();
+                    client.getRenderItem().renderItem(station.secondary, new FabricModel(manager.getModel(key), sprite));
+                } else client.getRenderItem().renderItem(new net.minecraft.item.ItemStack(net.minecraft.init.Items.STICK), manager.getModel(key));
             } finally {
                 OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, block, sky);
                 GlStateManager.popMatrix();
             }
         }
-        renderItem(station, x, y, z, station.secondary, station.display.secondaryPose());
+        if (!(station.display instanceof LoomView))
+            renderItem(station, x, y, z, station.secondary, station.display.secondaryPose());
         renderItem(station, x, y, z, station.visible, station.pose(partial));
     }
 
