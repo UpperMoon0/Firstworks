@@ -677,10 +677,24 @@ public final class BarrelGameTests {
         helper.setBlock(pos.south(), bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.SOUTH));
         helper.useBlock(pos.south(), player);
         helper.assertTrue(furnace.slots.boost == 0 && player.getFoodData().getFoodLevel() == food, "backwards bellows");
+        if (Boolean.getBoolean("firstworks.testJade")) {
+            var data = new net.minecraft.nbt.CompoundTag();
+            JadePlugin.collect(data, helper.getBlockEntity(pos.south(), HeatStationEntity.class));
+            helper.assertTrue(data.getStringOr("firstworksLine0", "").equals("jade.firstworks.bellows.disconnected"),
+                    "Jade bellows direction");
+        }
         helper.setBlock(pos.south(), bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.NORTH));
         helper.useBlock(pos.south(), player);
         helper.useBlock(pos.south(), player);
         helper.assertTrue(furnace.slots.boost == 900 && player.getFoodData().getFoodLevel() == food - 1, "bellows cooldown");
+        if (Boolean.getBoolean("firstworks.testJade")) {
+            var data = new net.minecraft.nbt.CompoundTag();
+            JadePlugin.collect(data, helper.getBlockEntity(pos.south(), HeatStationEntity.class));
+            helper.assertTrue(data.getStringOr("firstworksLine0", "").equals("jade.firstworks.bellows.connected"),
+                    "Jade bellows direction");
+            helper.assertTrue(data.getStringOr("firstworksLine1", "").equals("jade.firstworks.bellows.air_reserve|45"),
+                    "Jade furnace air reserve");
+        }
         helper.assertTrue(helper.getBlockEntity(pos.south(), HeatStationEntity.class).snapshot().step == 1,
                 "backwards or rejected stroke animated");
         furnace.slots.temperature = 1084;

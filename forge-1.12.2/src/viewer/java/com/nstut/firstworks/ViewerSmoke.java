@@ -14,9 +14,39 @@ public final class ViewerSmoke {
     private static net.minecraft.util.math.BlockPos testPos;
     private static java.util.concurrent.CompletableFuture<Void> update;
 
+    // Separate client JVMs ensure these assertions exercise the save, not the first session's objects.
+    private static final boolean reopening = "read".equals(System.getenv("FIRSTWORKS_RESTART"));
+    private static final boolean checkpoint = "write".equals(System.getenv("FIRSTWORKS_RESTART"));
+    private static final java.nio.file.Path marker = java.nio.file.Paths.get("firstworks-restart.txt");
+    private static String worldId = "Firstworks-" + System.currentTimeMillis();
+
+    private static void saveCheckpoint() {
+        try {
+            java.nio.file.Files.write(marker, java.util.Arrays.asList(worldId, String.valueOf(testPos.getX()),
+                    String.valueOf(testPos.getY()), String.valueOf(testPos.getZ())));
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
+        System.out.println("FIRSTWORKS_RESTART_SAVED " + worldId);
+    }
+
+    private static void loadCheckpoint() {
+        try {
+            java.util.List<String> data = java.nio.file.Files.readAllLines(marker);
+            if (data.size() != 4 || !data.get(0).matches("Firstworks-[0-9]+"))
+                throw new AssertionError("Invalid world checkpoint");
+            worldId = data.get(0);
+            testPos = new net.minecraft.util.math.BlockPos(Integer.parseInt(data.get(1)), Integer.parseInt(data.get(2)),
+                    Integer.parseInt(data.get(3)));
+            stage = 2;
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
+    }
+
     private static boolean checkDisplay(Minecraft client) {
         if (stage == 4) return true;
-        if (stage == 0) {
+        if (stage == 0 && !reopening) {
             for (String part : StationView.PARTS) {
                 net.minecraft.client.renderer.block.model.ModelManager manager =
                         client.getBlockRendererDispatcher().getBlockModelShapes().getModelManager();
@@ -45,7 +75,7 @@ public final class ViewerSmoke {
             } else if (!"minecraft:clay_ball".equals(barrel.display.item) || barrel.display.step != 1000
                     || barrel.parts(0).length != 1 || !"barrel_water".equals(barrel.parts(0)[0].model)) return false;
             if (bellows == null || furnace == null || bellows.parts(0).length != 2
-                    || bellows.display.step != (stage == 1 ? 0 : 1)
+                    || bellows.display.step != (stage == 1 || reopening ? 0 : 1)
                     || furnace.parts(0).length != (stage == 3 ? 0 : 1)) return false;
             if (stage == 3) {
                 if (!mold.visible.isEmpty() || !kiln.visible.isEmpty()) return false;
@@ -55,15 +85,43 @@ public final class ViewerSmoke {
             }
             if (!"minecraft:clay_ball".equals(mold.display.item) || mold.visible.isEmpty()
                     || mold.display.total != 2 || mold.display.step != stage - 1
-                    || kiln.visible.isEmpty() || kiln.display.glow <= 0) return false;
+                    || kiln.visible.isEmpty() || (!reopening && kiln.display.glow <= 0)) return false;
+            if (reopening) {
+                System.out.println("FIRSTWORKS_RESTART_PASS " + worldId);
+                stage = 4;
+                return true;
+            }
+            if (checkpoint && stage == 2) {
+                saveCheckpoint();
+                stage = 4;
+                return true;
+            }
         }
         net.minecraft.server.MinecraftServer server = client.getIntegratedServer();
         if (testPos == null) testPos = client.player.getPosition().offset(client.player.getHorizontalFacing(), 3);
-        int action = stage++;
+        int action = reopening ? -1 : stage++;
         update = new java.util.concurrent.CompletableFuture<>();
         server.addScheduledTask(() -> {
             try {
                 net.minecraft.world.WorldServer level = server.getWorld(0);
+                if (reopening) {
+                    ManualStationEntity mold = (ManualStationEntity) level.getTileEntity(testPos);
+                    HeatStationEntity kiln = (HeatStationEntity) level.getTileEntity(testPos.east());
+                    WeavingLoomEntity loom = (WeavingLoomEntity) level.getTileEntity(testPos.west().south());
+                    WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getTileEntity(testPos.west().north());
+                    HeatStationEntity bellows = (HeatStationEntity) level.getTileEntity(testPos.east().north());
+                    HeatStationEntity furnace = (HeatStationEntity) level.getTileEntity(testPos.east().north().north());
+                    if (!barrel.locked() || barrel.slots.process.water != 1000
+                            || !"minecraft:clay_ball".equals(barrel.slots.id(barrel.slots.input))
+                            || mold.slots.progress != 1 || mold.slots.input.getCount() != 1
+                            || !loom.slots.started || loom.slots.passes != 1 || loom.slots.shuttle != .5F
+                            || loom.slots.input.getCount() != LoomData.COST
+                            || kiln.slots.input.getCount() != 1 || furnace.slots.mold.getCount() != 1
+                            || bellows.snapshot().step != 0)
+                        throw new AssertionError("Saved workshop changed on reopen " + worldId);
+                    update.complete(null);
+                    return;
+                }
                 if (action == 0) {
                     level.setBlockState(testPos.west(), ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", "pottery_wheel")).getDefaultState(), 3);
                     level.setBlockState(testPos.north(), ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", "quern")).getDefaultState(), 3);
@@ -92,12 +150,14 @@ public final class ViewerSmoke {
                     if (!furnace.slots.blow(0)) throw new AssertionError("Bellows rejected");
                     bellows.press();
                     if (furnace.slots.blow(0)) throw new AssertionError("Cooldown ignored");
+                    loom.slots.started = true;
                     loom.slots.passes = 1;
                     loom.slots.shuttle = .5F;
                     mold.slots.progress = 1;
                 } else {
                     mold.slots.input = net.minecraft.item.ItemStack.EMPTY;
                     kiln.slots.input = net.minecraft.item.ItemStack.EMPTY;
+                    loom.slots.restore(0, 0, 0, false);
                     loom.slots.input = net.minecraft.item.ItemStack.EMPTY;
                     furnace.slots.mold = net.minecraft.item.ItemStack.EMPTY;
                     mold.slots.progress = 0;
@@ -187,7 +247,12 @@ public final class ViewerSmoke {
             client.shutdown();
         } else if (!started && client.currentScreen instanceof net.minecraft.client.gui.GuiMainMenu && ticks > 120) {
             started = true;
-            String name = "Firstworks-" + System.currentTimeMillis();
+            if (reopening) {
+                loadCheckpoint();
+                client.launchIntegratedServer(worldId, worldId, null);
+                return;
+            }
+            String name = worldId;
             client.launchIntegratedServer(name, name, new net.minecraft.world.WorldSettings(101L,
                     net.minecraft.world.GameType.SURVIVAL, false, false, net.minecraft.world.WorldType.FLAT));
         }

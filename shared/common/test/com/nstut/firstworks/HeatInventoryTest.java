@@ -69,6 +69,18 @@ public class HeatInventoryTest {
         assertEquals(0, custom.parts(0, 0).length);
     }
 
+    @Test public void bellowsReadoutDistinguishesMissingFurnaceFromEmptyReserve() {
+        StationReadout view = new StationReadout();
+        view.bellows(null);
+        view.bellows(slots);
+        slots.boost = 21;
+        view.bellows(slots);
+        assertArrayEquals(new String[]{"jade.firstworks.bellows.disconnected"}, view.lines.get(0));
+        assertArrayEquals(new String[]{"jade.firstworks.bellows.connected"}, view.lines.get(1));
+        assertArrayEquals(new String[]{"jade.firstworks.bellows.air_reserve", "0"}, view.lines.get(2));
+        assertArrayEquals(new String[]{"jade.firstworks.bellows.air_reserve", "2"}, view.lines.get(4));
+    }
+
     static final class Stack {
         String item;
         int count, steps, maximum;

@@ -72,6 +72,29 @@ final class StationReadout {
         }
     }
 
+    void mound(CharcoalMounds.Status status) {
+        if (status == null) return;
+        mound(status.sealed, status.count, status.remaining, status.expected);
+    }
+
+    void mound(boolean sealed, int count, long ticks, int expected) {
+        line("charcoal_mound.title");
+        line("charcoal_mound.logs", count);
+        line(sealed ? "charcoal_mound.carbonizing" : "charcoal_mound.waiting_seal");
+        long seconds = (ticks + 19) / 20;
+        line("charcoal_mound.remaining", String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60));
+        if (sealed) line("charcoal_mound.expected_yield", expected);
+    }
+
+    void bellows(HeatInventory<?> furnace) {
+        if (furnace == null) {
+            line("bellows.disconnected");
+        } else {
+            line("bellows.connected");
+            line("bellows.air_reserve", seconds(furnace.boost));
+        }
+    }
+
     private int seconds(int ticks) { return (int) Math.ceil(Math.max(0, ticks) / 20.0); }
 
     <S> void heat(HeatInventory<S> slots, HeatInventory.Station station, long now) {

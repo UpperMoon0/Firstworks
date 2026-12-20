@@ -94,5 +94,6 @@ public final class MoundData extends WorldSavedData {
         ServerWorld level = (ServerWorld) event.world;
         MoundData data = get(level);
         if (!data.mounds.empty() && data.mounds.tick(view(level), level.getGameTime())) data.setDirty();
+        if (!data.mounds.empty() && level.getGameTime() % 10 == 0) MoundInfo.inspect(level, data.mounds);
     }
 }

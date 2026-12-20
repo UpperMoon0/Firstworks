@@ -10,6 +10,7 @@ import net.minecraft.resources.Identifier;
 @WailaPlugin
 public final class JadePlugin implements IWailaPlugin, IBlockComponentProvider {
     @Override public void register(IWailaCommonRegistration registration) {
+        registration.registerBlockDataProvider(new MoundProvider(), net.minecraft.world.level.block.Block.class);
         ServerData provider = new ServerData();
         registration.registerBlockDataProvider(provider, WorkshopBarrelEntity.class);
         registration.registerBlockDataProvider(provider, ManualStationEntity.class);
@@ -18,14 +19,38 @@ public final class JadePlugin implements IWailaPlugin, IBlockComponentProvider {
     }
 
     @Override public void registerClient(IWailaClientRegistration registration) {
+        registration.registerBlockComponent(new MoundTooltip(), net.minecraft.world.level.block.Block.class);
         registration.registerBlockComponent(this, WorkshopBarrel.class);
         registration.registerBlockComponent(this, ManualStation.class);
         registration.registerBlockComponent(this, WeavingLoom.class);
         registration.registerBlockComponent(this, HeatStation.class);
+        registration.registerBlockComponent(this, CharcoalPile.class);
     }
 
     @Override public Identifier getUid() {
         return Identifier.parse("firstworks:station_progress");
+    }
+
+    private static final class MoundProvider implements IServerDataProvider<BlockAccessor> {
+        @Override public Identifier getUid() { return Identifier.parse("firstworks:charcoal_mound"); }
+
+        @Override public void appendServerData(CompoundTag tag, BlockAccessor accessor) {
+            if (!(accessor.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) return;
+            CharcoalMounds.Status status = MoundData.get(level).status(accessor.getPosition(), level.getGameTime());
+            if (status == null) return;
+            StationReadout view = new StationReadout();
+            view.mound(status);
+            int index = 0;
+            for (String[] fields : view.lines) tag.putString("firstworksMound" + index++, String.join("|", fields));
+        }
+    }
+
+    private static final class MoundTooltip implements IBlockComponentProvider {
+        @Override public Identifier getUid() { return Identifier.parse("firstworks:charcoal_mound"); }
+
+        @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            appendRows(tooltip, accessor.getServerData(), "firstworksMound");
+        }
     }
 
     private static final class ServerData implements IServerDataProvider<BlockAccessor> {
@@ -37,9 +62,17 @@ public final class JadePlugin implements IWailaPlugin, IBlockComponentProvider {
     }
 
     @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-        CompoundTag tag = accessor.getServerData();
+        if (accessor.getBlock() instanceof CharcoalPile) {
+            tooltip.add(Component.translatable("jade.firstworks.charcoal_pile.stored",
+                    accessor.getBlockState().getValue(CharcoalPile.AMOUNT)));
+            return;
+        }
+        appendRows(tooltip, accessor.getServerData(), "firstworksLine");
+    }
+
+    private static void appendRows(ITooltip tooltip, CompoundTag tag, String prefix) {
         for (int i = 0; i < 12; i++) {
-            String row = tag.getStringOr("firstworksLine" + i, "");
+            String row = tag.getStringOr(prefix + i, "");
             if (row.isEmpty()) break;
             String[] fields = row.split("\\|", -1);
             if (!fields[0].startsWith("jade.firstworks.")) continue;
@@ -57,8 +90,21 @@ public final class JadePlugin implements IWailaPlugin, IBlockComponentProvider {
             view.loom(((WeavingLoomEntity) entity).slots);
         else if (entity instanceof ManualStationEntity && entity.getBlockState().getBlock() instanceof ManualStation)
             view.manual(((ManualStationEntity) entity).slots, ((ManualStation) entity.getBlockState().getBlock()).name());
-        else if (entity instanceof HeatStationEntity && entity.getBlockState().getBlock() instanceof HeatStation)
-            view.heat(((HeatStationEntity) entity).slots, HeatStation.kind(entity.getBlockState()), entity.getLevel().getGameTime());
+        else if (entity instanceof HeatStationEntity && entity.getBlockState().getBlock() instanceof HeatStation) {
+            HeatInventory.Station kind = HeatStation.kind(entity.getBlockState());
+            if (kind != null) {
+                view.heat(((HeatStationEntity) entity).slots, kind, entity.getLevel().getGameTime());
+            } else {
+                net.minecraft.core.BlockPos target = entity.getBlockPos().relative(entity.getBlockState().getValue(HeatStation.FACING));
+                HeatInventory<?> furnace = null;
+                if (entity.getLevel().hasChunkAt(target)
+                        && entity.getLevel().getBlockState(target).getBlock() instanceof HeatStation
+                        && HeatStation.kind(entity.getLevel().getBlockState(target)) == HeatInventory.Station.CRUCIBLE_FURNACE
+                        && entity.getLevel().getBlockEntity(target) instanceof HeatStationEntity)
+                    furnace = ((HeatStationEntity) entity.getLevel().getBlockEntity(target)).slots;
+                view.bellows(furnace);
+            }
+        }
         int index = 0;
         for (String[] fields : view.lines) tag.putString("firstworksLine" + index++, String.join("|", fields));
     }

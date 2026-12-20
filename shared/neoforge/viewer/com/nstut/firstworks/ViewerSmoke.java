@@ -22,9 +22,39 @@ public final class ViewerSmoke {
     private static net.minecraft.core.BlockPos testPos;
     private static java.util.concurrent.CompletableFuture<Void> update;
 
+    // Separate client JVMs ensure these assertions exercise the save, not the first session's objects.
+    private static final boolean reopening = "read".equals(System.getenv("FIRSTWORKS_RESTART"));
+    private static final boolean checkpoint = "write".equals(System.getenv("FIRSTWORKS_RESTART"));
+    private static final java.nio.file.Path marker = java.nio.file.Paths.get("firstworks-restart.txt");
+    private static String worldId = "Firstworks-" + System.currentTimeMillis();
+
+    private static void saveCheckpoint() {
+        try {
+            java.nio.file.Files.write(marker, java.util.Arrays.asList(worldId, String.valueOf(testPos.getX()),
+                    String.valueOf(testPos.getY()), String.valueOf(testPos.getZ())));
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
+        System.out.println("FIRSTWORKS_RESTART_SAVED " + worldId);
+    }
+
+    private static void loadCheckpoint() {
+        try {
+            java.util.List<String> data = java.nio.file.Files.readAllLines(marker);
+            if (data.size() != 4 || !data.get(0).matches("Firstworks-[0-9]+"))
+                throw new AssertionError("Invalid world checkpoint");
+            worldId = data.get(0);
+            testPos = new net.minecraft.core.BlockPos(Integer.parseInt(data.get(1)), Integer.parseInt(data.get(2)),
+                    Integer.parseInt(data.get(3)));
+            stage = 2;
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
+    }
+
     private static boolean checkDisplay(Minecraft client) {
         if (stage == 4) return true;
-        if (stage == 0) {
+        if (stage == 0 && !reopening) {
             for (String part : StationView.PARTS) {
                 if (client.getModelManager().getItemModel(net.minecraft.resources.Identifier.parse("firstworks:" + part))
                         == client.getModelManager().getItemModel(net.minecraft.resources.Identifier.parse("firstworks:absent_model")))
@@ -51,7 +81,7 @@ public final class ViewerSmoke {
             } else if (!"minecraft:clay_ball".equals(barrel.display.item) || barrel.display.step != 1000
                     || barrel.parts(0).length != 1 || !"barrel_water".equals(barrel.parts(0)[0].model)) return false;
             if (bellows == null || furnace == null || bellows.parts(0).length != 2
-                    || bellows.display.step != (stage == 1 ? 0 : 1)
+                    || bellows.display.step != (stage == 1 || reopening ? 0 : 1)
                     || furnace.parts(0).length != (stage == 3 ? 0 : 1)) return false;
             if (stage == 3) {
                 if (!mold.visible.isEmpty() || !kiln.visible.isEmpty()) return false;
@@ -61,15 +91,43 @@ public final class ViewerSmoke {
             }
             if (!"minecraft:clay_ball".equals(mold.display.item) || mold.visible.isEmpty()
                     || mold.display.total != 2 || mold.display.step != stage - 1
-                    || kiln.visible.isEmpty() || kiln.display.glow <= 0) return false;
+                    || kiln.visible.isEmpty() || (!reopening && kiln.display.glow <= 0)) return false;
+            if (reopening) {
+                System.out.println("FIRSTWORKS_RESTART_PASS " + worldId);
+                stage = 4;
+                return true;
+            }
+            if (checkpoint && stage == 2) {
+                saveCheckpoint();
+                stage = 4;
+                return true;
+            }
         }
         net.minecraft.server.MinecraftServer server = client.getSingleplayerServer();
         if (testPos == null) testPos = client.player.blockPosition().relative(client.player.getDirection(), 3);
-        int action = stage++;
+        int action = reopening ? -1 : stage++;
         update = new java.util.concurrent.CompletableFuture<>();
         server.execute(() -> {
             try {
                 var level = server.overworld();
+                if (reopening) {
+                    ManualStationEntity mold = (ManualStationEntity) level.getBlockEntity(testPos);
+                    HeatStationEntity kiln = (HeatStationEntity) level.getBlockEntity(testPos.east());
+                    WeavingLoomEntity loom = (WeavingLoomEntity) level.getBlockEntity(testPos.west().south());
+                    WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(testPos.west().north());
+                    HeatStationEntity bellows = (HeatStationEntity) level.getBlockEntity(testPos.east().north());
+                    HeatStationEntity furnace = (HeatStationEntity) level.getBlockEntity(testPos.east().north().north());
+                    if (!barrel.locked() || barrel.slots.process.water != 1000
+                            || !"minecraft:clay_ball".equals(barrel.slots.id(barrel.slots.input))
+                            || mold.slots.progress != 1 || mold.slots.input.getCount() != 1
+                            || !loom.slots.started || loom.slots.passes != 1 || loom.slots.shuttle != .5F
+                            || loom.slots.input.getCount() != LoomData.COST
+                            || kiln.slots.input.getCount() != 1 || furnace.slots.mold.getCount() != 1
+                            || bellows.snapshot().step != 0)
+                        throw new AssertionError("Saved workshop changed on reopen " + worldId);
+                    update.complete(null);
+                    return;
+                }
                 if (action == 0) {
                     level.setBlock(testPos.west(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("firstworks:pottery_wheel")).defaultBlockState(), 3);
                     level.setBlock(testPos.north(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("firstworks:quern")).defaultBlockState(), 3);
@@ -98,12 +156,14 @@ public final class ViewerSmoke {
                     if (!furnace.slots.blow(0)) throw new AssertionError("Bellows rejected");
                     bellows.press();
                     if (furnace.slots.blow(0)) throw new AssertionError("Cooldown ignored");
+                    loom.slots.started = true;
                     loom.slots.passes = 1;
                     loom.slots.shuttle = .5F;
                     mold.slots.progress = 1;
                 } else {
                     mold.slots.input = net.minecraft.world.item.ItemStack.EMPTY;
                     kiln.slots.input = net.minecraft.world.item.ItemStack.EMPTY;
+                    loom.slots.restore(0, 0, 0, false);
                     loom.slots.input = net.minecraft.world.item.ItemStack.EMPTY;
                     furnace.slots.mold = net.minecraft.world.item.ItemStack.EMPTY;
                     mold.slots.progress = 0;
@@ -169,9 +229,14 @@ public final class ViewerSmoke {
             client.stop();
         } else if (!started && title != null && ticks > 120) {
             started = true;
+            if (reopening) {
+                loadCheckpoint();
+                client.createWorldOpenFlows().openWorld(worldId, () -> { throw new AssertionError("Reopen cancelled"); });
+                return;
+            }
             var settings = new LevelSettings("Firstworks JEI test", GameType.CREATIVE,
                     LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT);
-            client.createWorldOpenFlows().createFreshLevel("Firstworks-" + System.currentTimeMillis(), settings,
+            client.createWorldOpenFlows().createFreshLevel(worldId, settings,
                     new WorldOptions(101L, false, false), WorldPresets::createNormalWorldDimensions, title);
         }
     }

@@ -1017,6 +1017,7 @@ final class Materials {{
     else:
         names.update({k: v for k, v in lang.items() if k.startswith("jade.firstworks.")})
         names["config.jade.plugin_firstworks.station_progress"] = "Station progress"
+        names["config.jade.plugin_firstworks.charcoal_mound"] = "Charcoal mound"
         names["config.jade.plugin_firstworks.station_data"] = "Station data"
         emit(assets / "lang/en_us.json", names)
 

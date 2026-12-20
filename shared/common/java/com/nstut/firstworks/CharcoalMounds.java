@@ -57,6 +57,25 @@ final class CharcoalMounds {
 
     private final List<Charge> charges = new ArrayList<>();
 
+    static final class Status {
+        final boolean sealed;
+        final int count, expected;
+        final long remaining;
+
+        private Status(Charge charge, long now) {
+            sealed = charge.sealed;
+            count = charge.logs.size();
+            expected = (int) (count * (float) PortSettings.active.charcoalNormalYield);
+            remaining = Math.max(0L, charge.deadline - now);
+        }
+    }
+
+    Status status(Pos pos, long now) {
+        for (Charge charge : charges) if (charge.logs.contains(pos)) return new Status(charge, now);
+        for (Charge charge : charges) if (charge.shell.contains(pos)) return new Status(charge, now);
+        return null;
+    }
+
     boolean empty() { return charges.isEmpty(); }
 
     Probe ignite(World world, Pos start, Pos opening, long now) {

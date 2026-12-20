@@ -30,6 +30,24 @@ public class CharcoalMoundsTest implements CharcoalMounds.World {
         blocks.remove(opening);
     }
 
+    @Test public void moundReadoutUsesShellAndHidesExpiredCharges() {
+        mound(4);
+        assertNull(data.status(start, 0));
+        assertEquals(Probe.LIT, data.ignite(this, start, opening, 0));
+        assertNull(data.status(new Pos(-3, 10, 7), 1));
+        assertFalse(data.status(opening, 1).sealed);
+        assertEquals(4, data.status(side, 1).count);
+        blocks.put(opening, Material.SEAL);
+        data.tick(this, 1);
+        StationReadout readout = new StationReadout();
+        readout.mound(data.status(start, 6000));
+        assertEquals("jade.firstworks.charcoal_mound.carbonizing", readout.lines.get(2)[0]);
+        assertEquals("0:01", readout.lines.get(3)[1]);
+        assertEquals(String.valueOf((int) (4 * PortSettings.active.charcoalNormalYield)), readout.lines.get(4)[1]);
+        data.tick(this, 6001);
+        assertNull(data.status(start, 6001));
+    }
+
     @Test public void ordinaryLogsPassButOnlySingleOpeningAndBoundedMoundsIgnite() {
         blocks.put(start, Material.LOG);
         assertEquals(Probe.PASS, data.ignite(this, start, opening, 0));

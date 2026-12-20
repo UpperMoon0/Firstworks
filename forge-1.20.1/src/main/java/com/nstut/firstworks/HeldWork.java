@@ -14,7 +14,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 final class HeldWork {
     static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation("firstworks", "held_work"), () -> "2", "2"::equals, "2"::equals);
+            new ResourceLocation("firstworks", "held_work"), () -> "3", "3"::equals, "3"::equals);
     private final BlockPos pos;
     private final boolean held, assisted;
 
@@ -26,6 +26,7 @@ final class HeldWork {
     }
 
     static void register() {
+        MoundInfo.register();
         CHANNEL.registerMessage(0, HeldWork.class,
                 (sample, buf) -> { buf.writeBlockPos(sample.pos); buf.writeBoolean(sample.held); buf.writeBoolean(sample.assisted); },
                 buf -> new HeldWork(buf.readBlockPos(), buf.readBoolean(), buf.readBoolean()), (sample, supplier) -> {

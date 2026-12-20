@@ -33,6 +33,10 @@ public final class MoundData extends SavedData {
                 return data;
             }, data -> java.util.Arrays.stream(data.mounds.save())).fieldOf("charges").codec());
 
+    CharcoalMounds.Status status(BlockPos pos, long now) {
+        return mounds.status(point(pos), now);
+    }
+
     static MoundData get(ServerLevel level) { return level.getDataStorage().computeIfAbsent(TYPE); }
 
     private static final TagKey<Block> WOODS = TagKey.create(Registries.BLOCK, Identifier.parse("firstworks:charcoal_woods"));
