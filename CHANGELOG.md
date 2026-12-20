@@ -1,5 +1,7 @@
 ## 0.0.19
 
+- Firstworks 0.0.19 supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. Choose the file matching your loader and Minecraft version.
+
 - Craft a hand spindle in a 2x2 grid with flint beside a binding and a stick below the binding. The vertical flint, binding and stick recipe always makes a knife.
 - Sneak with tongs in the offhand to retrieve hot work. Sneak controls also support hammering, pottery batches, fuel selection and barrel ingredients.
 - Keep custom loom progress, high furnace temperatures and the selected forging recipe across reloads. Reheat unfinished workpieces without adding the anvil catalyst to the kiln. Switching crucible recipes restarts casting.
@@ -43,4 +45,3 @@
 - Add looms, fleece, baskets, leather processing, tannin buckets, resin tapping, standing torches, copper casting, kilns, bellows and anvil work. Supply copper ore on the two versions without vanilla copper.
 - Add charcoal mounds, ochre, animal drops, recipe progression, field guides and a campfire and smoker on Forge 1.12.2.
 - Add sided barrel automation, station item handlers, hot pickup protection, dropped-item cooling and survival materials for all eleven barrel and loom finishes.
-- Release is blocked until the five ports match NeoForge 1.21.1 gameplay and pass their own integration and release checks.

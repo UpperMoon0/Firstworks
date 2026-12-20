@@ -2,7 +2,7 @@
 
 Choose the exact loader and Minecraft pair below. Forge covers the three versions below 1.21.1. NeoForge covers 1.21.1 and both 26.x releases. There are no Fabric targets.
 
-See [the 0.0.19 audit](validation/PR50.md) for source references, dependency checks and release blockers.
+See [the 0.0.19 audit](validation/PR50.md) for source references, dependency checks and validation results.
 
 Forge 1.12.2 and 1.16.5 use Firstworks copper ore, raw copper and copper ingots. Generate fresh terrain to test the ore. Newer targets use vanilla copper items and textures.
 
@@ -33,7 +33,7 @@ matching variable is unset, the wrapper uses `JAVA_HOME` or Java on `PATH`.
 | neoforge-26.1.2 | neoforge-26.1.2 | 9.5.1 | 25 | 25 | NeoForge 26.1.2.110 |
 | neoforge-26.2 | neoforge-26.2 | 9.5.1 | 25 | 25 | NeoForge 26.2.0.93 |
 
-Use the **Build JDK** for Gradle. The Game Java column gives the target Java version. Forge 1.16.5 uses JDK 17 with `--release 8`. The full mod also requires Patchouli 1.21.1-93+ at runtime. Its Gradle build resolves the development dependency.
+Use the **Build JDK** for Gradle. The Game Java column gives the target Java version. Forge 1.16.5 uses JDK 17 with `--release 8`. NeoForge 1.21.1 also requires Patchouli 1.21.1-93+ at runtime. Its Gradle build resolves the development dependency.
 
 For example, set a wrapper JDK for one PowerShell session with `$env:JAVA17_HOME = 'C:\path\to\jdk-17'` or in a POSIX shell with `export JAVA17_HOME=/path/to/jdk-17`. Use the JDK directory containing `bin`. Start with network access to resolve wrappers, dependencies and Minecraft artifacts. Run from the repository root.
 
@@ -45,7 +45,7 @@ python scripts/matrix.py all --verify-only
 
 The runner builds sequentially, stops on failure and checks the jar in each
 build directory's `build/libs`. Use `--offline` with a warm Gradle cache. For direct
-Gradle tasks on experimental builds, run the wrapper in that directory and pass
+Gradle tasks on the five ports, run the wrapper in that directory and pass
 `-Ppython=python` if the Python 3 executable is named python. On machines where
 Vineflower exhausts its heap, try `JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2`
 for the affected invocation.
@@ -55,23 +55,22 @@ for the affected invocation.
 | Build | Jar path for 0.0.19 |
 | --- | --- |
 | Full | `build/libs/firstworks-0.0.19.jar` |
-| Experimental | `<target>/build/libs/firstworks-<target>-0.0.19-experimental.jar` |
+| Other targets | `<target>/build/libs/firstworks-<target>-0.0.19.jar` |
 
 Substitute the complete target name from the table, such as `neoforge-26.2`. The version comes from [gradle.properties](../gradle.properties). The [matrix runner](../scripts/matrix.py) runs each selected wrapper’s `build` task, then reads the jar. `--verify-only` reads existing jars without compiling or running tests. It can pass on stale files. Rebuild after editing code or resources.
 
-The runner checks the entry class Java version, selected metadata, item models and material textures. It checks the root spinning resource, the port spindle class and 14 port recipes, and 26.x item model references. It does not launch Minecraft, fully decode recipes or compare every metadata field. See the [verification record](validation/PR49.md) for the separate version checks.
+The runner checks the entry class Java version, selected metadata, item models and material textures. It checks the root spinning resource, the port spindle class and 14 port recipes, and 26.x item model references. It does not launch Minecraft, fully decode recipes or compare every metadata field. See the [verification record](validation/PR50.md) for the separate version checks.
 
 To run just the Forge regressions, enter `forge-1.12.2`, set `JAVA_HOME` to JDK 8 and run `sh gradlew test -Ppython=python --tests com.nstut.firstworks.HandSpindleTest`. On Windows use `.\gradlew.bat` in place of `sh gradlew`. The matrix-specific JDK environment variables apply only through the Python runner.
 
-For the full mod, run `sh gradlew runGameTestServer` from the root on JDK 21. Repeat with `-PbucketCompat` for the optional bucket fixtures. These tasks are separate from the matrix.
+For NeoForge 1.21.1, run `sh gradlew runGameTestServer` from the root on JDK 21. Repeat with `-PbucketCompat` for the optional bucket fixtures. These tasks are separate from the matrix.
 
 ## Layout and scope
 
 Following [OpenUI-MC](https://github.com/UpperMoon0/OpenUI-MC/tree/17bb72160f4bee3a8647c25abef8aa8e3c7749b0),
 keep incompatible Gradle plugins in isolated builds. Firstworks retains its
 1.21.1 source tree, test fixtures, artifact name and Jenkins entry point at the
-root. Only that build has the full mod. New builds read the root version and add
-an experimental suffix. No release jobs have been added.
+root. All six builds read the same version from the root project.
 
 The five ports register materials, ceramics, water barrels, looms, plaster blocks, four manual stations, a spindle, bone and flint tools, a fire starter and primitive tongs. The two 26.x builds
 share Java under `shared/neoforge`. Forge has separate adapters for MCP, the
@@ -84,14 +83,14 @@ on datapack versions or use the Forge `string` ore dictionary on 1.12.2.
 Forge 1.16.5 and 1.20.1 also include `forge:string`. The spindle accepts rope
 or crude cordage. The spinning model advances one frame every two use ticks.
 
-## Testing the experimental ports
+## Testing the ports
 
 Test the first furnace from a fresh world. Fire molded clay bricks on a campfire, grind brick into grog and fire refractory parts. Stoke the crucible furnace with an adjacent bellows pointing into it. Cast three raw copper with a reusable mold and collect hot output with offhand tongs. Anneal the billet on a campfire, heat it in the kiln and use a stone hammer on the anvil. Flatten at the center, draw on the surrounding face, bend on the horn and flatten again. Repeat the first three actions on an ingot to make eight fasteners. Put one in the center of the furnace recipe.
 
 For charcoal, surround four connected logs with dirt except for one face. Use a fire starter on the exposed log. Seal the opening within 1,200 ticks, then wait 6,000 ticks. Check for three charcoal, or one after an early shell breach.
 
 
-Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. The [validation record](validation/PR50.md) lists tested integrations and limitations. Dedicated server restarts and simultaneous player checks use the [loopback harness](../scripts/dedicated.py). Physical input and visual inspection still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Keep saves separate between targets. All five ports work without Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. The [validation record](validation/PR50.md) lists tested integrations and limitations. Dedicated server restarts and simultaneous player checks use the [loopback harness](../scripts/dedicated.py). Physical input and visual inspection still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
 All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. See the survival routes below, including craftable wood substitutes where the tree is absent. The table below shows the 1.12.2 recipe IDs. From 1.16.5 onward, the base recipe accepts any item in the corresponding binding tag. The separate `_from_crude_cordage` and `_from_hafting_compound` variants only exist on 1.12.2.
 
@@ -216,7 +215,7 @@ was inspected per version. No vanilla source is bundled.
   definitions, Ingredient holder sets and ItemStackTemplate results. The generator
   writes ingredient IDs and items/*.json in addition to models/item/*.json.
 
-## Before promoting any experimental jar
+## Release checks for each target
 
 - Test a fresh dedicated server and matching client. Check recipe loading, models,
   localization, rejoining and inventory persistence. Use a disposable world.

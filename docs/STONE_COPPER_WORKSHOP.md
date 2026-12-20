@@ -1,6 +1,6 @@
 # Stone/Copper Workshop API
 
-This API applies to the full **NeoForge 1.21.1** build of Firstworks 0.0.18. The [experimental ports](MULTIVERSION.md#testing-the-experimental-ports) have no workshop stations. Pack-specific stages and quest locks should remain outside Firstworks.
+This guide covers NeoForge 1.21.1. See [the other builds](MULTIVERSION.md#testing-the-ports) for version-specific recipes, integrations and configuration. Keep saves separate across versions.
 
 ## Public tags
 - `firstworks:resin_trees` (block): living trees that can receive renewable resin scars.

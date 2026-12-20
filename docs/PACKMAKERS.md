@@ -1,6 +1,6 @@
 # Firstworks — Packmaker & Datapack Developer Guide
 
-This guide covers **Firstworks 0.0.18 for NeoForge 1.21.1**. See the [experimental ports](MULTIVERSION.md#testing-the-experimental-ports) for their smaller recipe set. Their jars omit the configuration, custom recipe serializers, tags and integrations described here.
+This guide covers NeoForge 1.21.1. See [the other builds](MULTIVERSION.md#testing-the-ports) for version-specific recipes, integrations and configuration. Keep saves separate across versions.
 
 The full jar requires NeoForge 21.1.238+ and Patchouli 1.21.1-93+ on both sides. Its optional dependencies are KubeJS 2101.7.2+ and Jade 15.10.5+ on both sides, and JEI 19.43.0+ on clients. Use builds for Minecraft 1.21.1.
 
@@ -950,4 +950,4 @@ Set `discoverModdedBark = false` in `firstworks-client.toml` and reload resource
 
 For an existing NeoForge 1.21.1 installation, back up the world, keep Patchouli installed and replace the old Firstworks jar on both sides with `firstworks-0.0.18.jar`. This build-matrix change introduces no new 1.21.1 recipe IDs, config keys or save conversion. Existing pack overrides still apply.
 
-The five `-experimental` jars are separate test builds. They provide no migration from the full mod or between Minecraft versions. Use a separate instance and a fresh world. See the [exact port recipes](MULTIVERSION.md#testing-the-experimental-ports) and [verification record](validation/PR49.md).
+This guide covers NeoForge 1.21.1. See [the other builds](MULTIVERSION.md#testing-the-ports) for version-specific recipes, integrations and configuration. Keep saves separate across versions.

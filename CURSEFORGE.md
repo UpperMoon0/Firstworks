@@ -1,6 +1,6 @@
 # Firstworks
 
-**Requirements for the full mod** — Minecraft 1.21.1, Java 21, NeoForge 21.1.238 or later for 1.21.1 and Patchouli 1.21.1-93 or later on both client and server. Combine a Book with Plant Fibre to craft the Firstworks Field Guide.
+Firstworks 0.0.19 supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. On NeoForge 1.21.1 install Patchouli 1.21.1-93 or later on both sides. The other builds work without Patchouli. Craft the Field Guide with a Book and Plant Fibre.
 
 Firstworks brings primitive, hands-on processing into the world through Barrels, hand tools, Looms, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Crucible Furnaces, Querns, and Charcoal Mounds. Load materials directly into each workstation and watch the work take shape without a machine screen or instant conversion.
 
@@ -102,4 +102,4 @@ For the full recipe schemas, public tags, configuration options, automation cont
 
 Firstworks is inspired by [TerraFirmaCraft](https://www.curseforge.com/minecraft/mc-mods/terrafirmacraft) and its hands-on approach to believable survival progression.
 
-This description covers the full NeoForge 1.21.1 mod. Experimental builds in the source repository have a limited feature set. Keep them separate from existing worlds.
+Choose the file that matches your Minecraft version and loader. Keep worlds separate across Minecraft versions.
