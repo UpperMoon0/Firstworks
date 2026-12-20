@@ -4,8 +4,11 @@ plugins {
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
-tasks.withType(JavaCompile).configureEach { options.release = 8 }
+// ForgeGradle rebuilds the mapped server with javac 8 when applying access transformers.
+tasks.named("compileJava", JavaCompile) { options.release = 8 }
+tasks.named("compileTestJava", JavaCompile) { options.release = 8 }
 minecraft {
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
     mappings channel: 'official', version: '1.16.5'
     runs {
         configureEach {
@@ -27,7 +30,12 @@ minecraft {
                 mods { firstworks { source sourceSets.test } }
             }
         }
-        server {}
+        server {
+            if (project.hasProperty("testDedicated")) {
+                workingDirectory project.file("build/dedicated-run")
+                args "nogui"
+            }
+        }
     }
 }
 dependencies { minecraft 'net.minecraftforge:forge:1.16.5-36.2.42' }

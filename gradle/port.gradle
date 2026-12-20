@@ -69,6 +69,12 @@ if (project.hasProperty("testJade") && project.name.contains("neoforge")) {
     }
 }
 
+if (project.hasProperty("testDedicated")) {
+    tasks.matching { it.name == "runServer" }.configureEach {
+        standardInput = System.in
+    }
+}
+
 if (project.hasProperty("testViewer")) {
     def woodTest = project.hasProperty("testScripts") && (project.name.endsWith("26.1.2") || project.name.endsWith("1.20.1"))
     def viewerDir = project.hasProperty("testConfiguredWood") ? "build/configured-viewer-run" : woodTest ? "build/wood-viewer-run" : "build/viewer-run"
@@ -97,7 +103,10 @@ if (project.hasProperty("testViewer")) {
             file("$viewerDir/options.txt").text = "onboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nmaxFps:30\nsoundCategory_master:0.0\n"
         }
         doLast {
-            if (project.name.endsWith("1.16.5") && project.hasProperty("testGrotto")) {
+            if (System.getenv("FIRSTWORKS_SERVER_PORT") != null) {
+                if (file("$viewerDir/viewer.result").text != "DEDICATED")
+                    throw new GradleException("Client stopped before verifying the remote barrel")
+            } else if (project.name.endsWith("1.16.5") && project.hasProperty("testGrotto")) {
                 if (file("$viewerDir/viewer.result").text != "GROTTO_RECIPES")
                     throw new GradleException("Client stopped before verifying Grotto recipes")
             } else if (file("$viewerDir/viewer.result").text != "PASS")

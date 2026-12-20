@@ -17,7 +17,13 @@ neoForge {
                 systemProperty "firstworks.testViewer", "true"
             }
         }
-        server { server() }
+        server {
+            server()
+            if (project.hasProperty("testDedicated")) {
+                gameDirectory = layout.buildDirectory.dir("dedicated-run").get().asFile
+                programArgument "nogui"
+            }
+        }
         gameTestServer {
             type = 'gameTestServer'
             def configuredWood = project.hasProperty("testConfiguredWood")

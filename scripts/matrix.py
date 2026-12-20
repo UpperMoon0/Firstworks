@@ -59,7 +59,13 @@ def check_jar(path, target, release, version):
             jar.getinfo("data/firstworks/recipe/spin_twine.json")
             return
         jar.getinfo("com/nstut/firstworks/HandSpindle.class")
-        if any(name.startswith(("com/nstut/firstworks/ViewerSmoke", "com/nstut/firstworks/BarrelGameTests"))
+        if target == "forge-1.16.5":
+            rules = jar.read("META-INF/accesstransformer.cfg").decode("utf-8")
+            if "public net.minecraft.item.crafting.RecipeManager field_199522_d" not in {
+                    line.partition("#")[0].strip() for line in rules.splitlines()}:
+                raise ValueError("Missing dedicated recipe index access")
+        if any(name.startswith(("com/nstut/firstworks/ViewerSmoke", "com/nstut/firstworks/ViewerProbe",
+                                "com/nstut/firstworks/BarrelGameTests"))
                for name in jar.namelist()):
             raise ValueError(f"Test code in {path}")
         if not old:

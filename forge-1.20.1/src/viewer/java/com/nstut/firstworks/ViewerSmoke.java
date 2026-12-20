@@ -229,6 +229,30 @@ public final class ViewerSmoke {
         if (event.phase != TickEvent.Phase.END) return;
         if (!Boolean.getBoolean("firstworks.testViewer")) return;
         Minecraft client = Minecraft.getInstance();
+        if (System.getenv("FIRSTWORKS_SERVER_PORT") != null) {
+            if (++ticks > 3600) throw new IllegalStateException("Dedicated connection timed out");
+            if (!started && title != null && ticks > 120) {
+                started = true;
+                int port = Integer.parseInt(System.getenv("FIRSTWORKS_SERVER_PORT"));
+                String address = "127.0.0.1:" + port;
+                net.minecraft.client.gui.screens.ConnectScreen.startConnecting(title, client,
+                        net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(address),
+                        new net.minecraft.client.multiplayer.ServerData("Firstworks", address, false), false);
+            }
+            if (client.player == null || client.level == null || !verified) return;
+            net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(0, 181, 0);
+            if (!(client.level.getBlockEntity(pos) instanceof WorkshopBarrelEntity)) return;
+            if (!"firstworks:cherry_barrel".equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(client.level.getBlockState(pos).getBlock()).toString())) throw new AssertionError("Wrong dedicated barrel");
+            try {
+                java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"),
+                        "DEDICATED".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException failure) {
+                throw new java.io.UncheckedIOException(failure);
+            }
+            System.out.println("FIRSTWORKS_DEDICATED_PASS " + System.getenv("FIRSTWORKS_SERVER_PORT"));
+            client.stop();
+            return;
+        }
         if (++ticks > 3600) throw new IllegalStateException("JEI world check timed out");
         if (verified && client.player != null && client.player.tickCount > 40) {
             if (!checkDisplay(client)) return;

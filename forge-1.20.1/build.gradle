@@ -34,7 +34,12 @@ minecraft {
                 mods { firstworks { source sourceSets.test } }
             }
         }
-        server {}
+        server {
+            if (project.hasProperty("testDedicated")) {
+                workingDirectory project.file("build/dedicated-run")
+                args "nogui"
+            }
+        }
         gameTestServer {
             if (project.hasProperty("testSettings")) property 'firstworks.testSettings', 'true'
             if (project.hasProperty("testJade")) property 'firstworks.testJade', 'true'

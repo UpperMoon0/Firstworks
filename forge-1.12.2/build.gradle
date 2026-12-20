@@ -42,7 +42,13 @@ minecraft {
                 mods { firstworks { source sourceSets.main; source sourceSets.test } }
             } else workingDirectory project.file('run')
         }
-        server { workingDirectory project.file('run') }
+        server {
+            if (project.hasProperty("testDedicated")) {
+                workingDirectory project.file("build/dedicated-run")
+                args "nogui"
+            } else workingDirectory project.file("run")
+            forceExit = false
+        }
     }
 }
 dependencies {

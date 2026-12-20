@@ -1,6 +1,10 @@
 package com.nstut.firstworks;
 
 import com.google.gson.JsonParser;
+import com.google.common.collect.ImmutableMap;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import net.minecraft.item.crafting.IRecipeType;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.ResourceLocation;
@@ -42,7 +46,15 @@ final class RecipeProgression {
                 result.add(replacement == null ? recipe : RecipeManager.fromJson(id,
                         new JsonParser().parse(replacement).getAsJsonObject()));
             }
-            manager.replaceRecipes(result);
+            // Forge 36 strips replaceRecipes on dedicated servers. Build a complete replacement
+            // before publishing it so readers never observe an incomplete reload.
+            Map<IRecipeType<?>, Map<ResourceLocation, IRecipe<?>>> grouped = new LinkedHashMap<>();
+            for (IRecipe<?> recipe : result) {
+                Map<ResourceLocation, IRecipe<?>> byId = grouped.computeIfAbsent(recipe.getType(), type -> new LinkedHashMap<>());
+                if (byId.put(recipe.getId(), recipe) != null)
+                    throw new IllegalStateException("Duplicate recipe " + recipe.getId());
+            }
+            manager.recipes = ImmutableMap.copyOf(grouped);
         });
     }
 }

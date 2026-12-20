@@ -248,6 +248,28 @@ public final class ViewerSmoke {
                 }
             }
         }
+        if (System.getenv("FIRSTWORKS_SERVER_PORT") != null) {
+            if (++ticks > 3600) throw new IllegalStateException("Dedicated connection timed out");
+            if (!started && client.screen instanceof net.minecraft.client.gui.screen.MainMenuScreen && ticks > 120) {
+                started = true;
+                int port = Integer.parseInt(System.getenv("FIRSTWORKS_SERVER_PORT"));
+                client.setScreen(new net.minecraft.client.gui.screen.ConnectingScreen(
+                        client.screen, client, "127.0.0.1", port));
+            }
+            if (client.player == null || client.level == null || !verified) return;
+            net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(0, 181, 0);
+            if (!(client.level.getBlockEntity(pos) instanceof WorkshopBarrelEntity)) return;
+            if (!"firstworks:cherry_barrel".equals(client.level.getBlockState(pos).getBlock().getRegistryName().toString())) throw new AssertionError("Wrong dedicated barrel");
+            try {
+                java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"),
+                        "DEDICATED".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException failure) {
+                throw new java.io.UncheckedIOException(failure);
+            }
+            System.out.println("FIRSTWORKS_DEDICATED_PASS " + System.getenv("FIRSTWORKS_SERVER_PORT"));
+            client.stop();
+            return;
+        }
         if (++ticks > 3600) throw new IllegalStateException("JEI world check timed out at " + client.screen);
         if (verified && client.player != null && client.player.tickCount > 40) {
             if (survival == null) {

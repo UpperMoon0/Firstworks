@@ -201,6 +201,28 @@ public final class ViewerSmoke {
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !Boolean.getBoolean("firstworks.testViewer")) return;
         Minecraft client = Minecraft.getMinecraft();
+        if (System.getenv("FIRSTWORKS_SERVER_PORT") != null) {
+            if (++ticks > 3600) throw new IllegalStateException("Dedicated connection timed out");
+            if (!started && client.currentScreen instanceof net.minecraft.client.gui.GuiMainMenu && ticks > 120) {
+                started = true;
+                int port = Integer.parseInt(System.getenv("FIRSTWORKS_SERVER_PORT"));
+                client.displayGuiScreen(new net.minecraft.client.multiplayer.GuiConnecting(
+                        client.currentScreen, client, "127.0.0.1", port));
+            }
+            if (client.player == null || client.world == null || !verified) return;
+            net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(0, 181, 0);
+            if (!(client.world.getTileEntity(pos) instanceof WorkshopBarrelEntity)) return;
+            if (!"firstworks:cherry_barrel".equals(client.world.getBlockState(pos).getBlock().getRegistryName().toString())) throw new AssertionError("Wrong dedicated barrel");
+            try {
+                java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"),
+                        "DEDICATED".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException failure) {
+                throw new java.io.UncheckedIOException(failure);
+            }
+            System.out.println("FIRSTWORKS_DEDICATED_PASS " + System.getenv("FIRSTWORKS_SERVER_PORT"));
+            client.shutdown();
+            return;
+        }
         if (++ticks > 3600) throw new IllegalStateException("JEI world check timed out");
         if (verified && client.player != null && ++joined > 40) {
             for (String name : Progression.REPLACE.keySet()) {
