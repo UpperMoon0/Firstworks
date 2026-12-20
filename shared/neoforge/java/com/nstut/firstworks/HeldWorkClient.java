@@ -55,7 +55,7 @@ public final class HeldWorkClient {
             if (!(entry instanceof ProcessRecipe)) continue;
             ProcessRecipe recipe = (ProcessRecipe) entry;
             ManualRecipe candidate = recipe.spec.manual;
-            if (candidate == null || candidate.heatTicks <= 0 || !recipe.accepts(id)) continue;
+            if (candidate == null || candidate.heatTicks <= 0 || !recipe.accepts(id, stack)) continue;
             heatable = true;
             if (candidate.preferredTo(forge)) forge = candidate;
         }

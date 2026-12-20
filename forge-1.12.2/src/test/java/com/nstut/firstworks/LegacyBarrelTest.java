@@ -94,6 +94,19 @@ public class LegacyBarrelTest {
         return restored;
     }
 
+    @Test public void namedAnvilRecipeChecksStackBeforeHeating() throws Exception {
+        String name = "gametest_extended_named_anvil.json";
+        java.nio.file.Files.copy(java.nio.file.Paths.get("../forge-1.20.1/src/test/resources/data/firstworks/recipes", name),
+                config.getRoot().toPath().resolve(name));
+        LegacyProcesses recipes = new LegacyProcesses(config.getRoot());
+        ItemStack input = new ItemStack(net.minecraft.init.Items.EMERALD, 3);
+        assertEquals(0, recipes.batchLimit(input));
+        assertEquals(0, recipes.capacity(input));
+        input.setStackDisplayName("Named input");
+        assertEquals(3, recipes.batchLimit(input));
+        assertEquals(777, recipes.capacity(input));
+    }
+
     @Test public void configuredFluidTagIncludesOptionalIds() throws Exception {
         java.io.File folder = config.newFolder("processing");
         java.nio.file.Files.write(config.getRoot().toPath().resolve("fluid_tags.json"),

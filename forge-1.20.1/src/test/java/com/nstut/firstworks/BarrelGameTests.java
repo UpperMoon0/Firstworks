@@ -842,6 +842,12 @@ public final class BarrelGameTests {
                 ? new ResourceLocation("kubejs:smoked_oak_barrel") : id("barrel")));
         var barrel = (WorkshopBarrelEntity) helper.getBlockEntity(pos);
         var slots = barrel.slots;
+        var emerald = new ItemStack(Items.EMERALD, 3);
+        helper.assertTrue(ProcessRecipe.capacity(helper.getLevel(), emerald) == 0
+                && ProcessRecipe.batchLimit(helper.getLevel(), emerald) == 0, "plain item matched named anvil input");
+        emerald.setHoverName(net.minecraft.network.chat.Component.literal("Named input"));
+        helper.assertTrue(ProcessRecipe.capacity(helper.getLevel(), emerald) == 777
+                && ProcessRecipe.batchLimit(helper.getLevel(), emerald) == 3, "named anvil input ignored");
         var custom = ProcessRecipe.spin(helper.getLevel(), new ItemStack(Items.FLINT));
         helper.assertTrue(custom != null && custom.work == 32
                 && ProcessRecipe.result(custom).getHoverName().getString().equals("Pack result"), "default spinning recipe");

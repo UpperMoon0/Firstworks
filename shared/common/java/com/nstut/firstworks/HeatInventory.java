@@ -84,8 +84,8 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
 
     ManualRecipe castingRecipe(S stack) { return recipe("crucible_furnace", id(stack)); }
 
-    int batchLimit(String key) {
-        ManualRecipe recipe = recipe("stone_anvil", key);
+    int batchLimit(S stack) {
+        ManualRecipe recipe = recipe("stone_anvil", id(stack));
         return recipe == null ? 0 : recipe.required;
     }
 
@@ -115,7 +115,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             return count(input) == 0 && count(stack) <= limit(stack)
                     && matchesProgress(stack, anvilRecipe(stack)) ? count(stack) : 0;
         }
-        int max = kiln ? 1 : Math.min(batchLimit(id(stack)), limit(stack));
+        int max = kiln ? 1 : Math.min(batchLimit(stack), limit(stack));
         if (count(input) == 0) return max;
         if (kiln || progress > 0 || count(input) >= max || worked(input) != 0) return 0;
         S stored = copy(input, 1), incoming = copy(stack, 1);

@@ -469,6 +469,12 @@ public final class ViewerSmoke {
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
+            boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
+                    row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
+                    && row.input.getHoverName().getString().equals("Named input")
+                    && row.extra.getHoverName().getString().equals("Named catalyst"));
+            if (!namedPreview) throw new AssertionError("JEI lost named ingredient or catalyst");
+            verifyLegacyStack();
             System.out.println("FIRSTWORKS_VIEWER_PASS");
             client.stop();
         } else if (!started && client.screen instanceof net.minecraft.client.gui.screen.MainMenuScreen && ticks > 120) {
@@ -646,6 +652,12 @@ public final class ViewerSmoke {
                 || tanks.drain(250, execute).getFluid() != net.minecraft.fluid.Fluids.WATER)
             throw new AssertionError("Extended barrel or spindle recipe");
         barrel.slots.output = ItemStack.EMPTY;
+        ItemStack emerald = new ItemStack(Items.EMERALD, 3);
+        if (ProcessRecipe.capacity(level, emerald) != 0 || ProcessRecipe.batchLimit(level, emerald) != 0)
+            throw new AssertionError("Plain input accepted by named anvil recipe");
+        emerald.setHoverName(new net.minecraft.util.text.StringTextComponent("Named input"));
+        if (ProcessRecipe.capacity(level, emerald) != 777 || ProcessRecipe.batchLimit(level, emerald) != 3)
+            throw new AssertionError("Named input rejected by anvil recipe");
         System.out.println("FIRSTWORKS_EXTENDED_RECIPE_PASS");
         java.util.function.Consumer<Boolean> lid = closed -> level.setBlock(pos,
                 level.getBlockState(pos).setValue(WorkshopBarrel.SEALED, closed), 3);
@@ -683,5 +695,26 @@ public final class ViewerSmoke {
             System.out.println("FIRSTWORKS_SCRIPTS_PASS");
         }
         System.out.println("FIRSTWORKS_SURVIVAL_PASS");
+    }
+
+    private static void verifyLegacyStack() {
+        ProcessIngredient tagged = new ProcessIngredient(new com.google.gson.Gson().fromJson(
+                "{type:'forge:nbt',item:'minecraft:flint',nbt:{Batch:7}}", com.google.gson.JsonObject.class));
+        tagged.bind(json -> new StackPatch(new CoolingPatch(json)), NativeIngredient::new);
+        if (FirstworksJei.previews(tagged, "minecraft:flint", 2).get(0).getOrCreateTag().getInt("Batch") != 7)
+            throw new AssertionError("JEI lost native ingredient data");
+        String json = "{'minecraft:custom_name':{text:'Sample',bold:true},'minecraft:lore':[{text:'Gold',color:'gold'}],"
+                + "'minecraft:attribute_modifiers':{modifiers:[{id:'test:bonus',type:'minecraft:generic.attack_damage',"
+                + "amount:2,operation:'add_value',slot:'mainhand'}]},'minecraft:potion_contents':{potion:'minecraft:water',"
+                + "custom_effects:[{id:'minecraft:speed',duration:80,amplifier:1}]}}";
+        StackPatch patch = new StackPatch(new CoolingPatch(new com.google.gson.Gson().fromJson(json, com.google.gson.JsonObject.class)));
+        net.minecraft.item.ItemStack sample = StackPatch.apply(new net.minecraft.item.ItemStack(net.minecraft.item.Items.POTION), patch);
+        net.minecraft.nbt.CompoundNBT data = sample.getTag();
+        if (!sample.getHoverName().getString().contains("Sample")
+                || !data.getCompound("display").getString("Name").contains("bold")
+                || !data.getCompound("display").getList("Lore", 8).getString(0).contains("Gold")
+                || !data.getList("AttributeModifiers", 10).getCompound(0).hasUUID("UUID")
+                || data.getList("CustomPotionEffects", 10).getCompound(0).getByte("Id") != 1)
+            throw new AssertionError("Legacy text, modifier or potion conversion failed: " + data);
     }
 }

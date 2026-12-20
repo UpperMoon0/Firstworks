@@ -41,26 +41,50 @@ public final class FirstworksJei implements IModPlugin {
         return stack;
     }
 
+    static List<ItemStack> previews(ProcessIngredient ingredient, String id, int count) {
+        ItemStack plain = stack(id, count);
+        if (ingredient == null) return java.util.Collections.singletonList(plain);
+        return ingredient.previews(id, ProcessRecipe::matchesTag, plain, nativeInput -> {
+            List<ItemStack> examples = new ArrayList<>();
+            for (ItemStack sample : nativeInput.ingredient.display().resolveForStacks(
+                net.minecraft.world.item.crafting.display.SlotDisplayContext.fromLevel(Minecraft.getInstance().level))) {
+                if (!id.equals(WorkshopItems.INSTANCE.id(sample))) continue;
+                ItemStack copy = sample.copy();
+                copy.setCount(count);
+                examples.add(copy);
+            }
+            return examples;
+        }, (base, patch) -> StackPatch.apply(base.copy(), patch), StackPatch::matches);
+    }
+
     private static void addRows(List<Row> rows, ProcessSpec spec, String input) {
+        ProcessDisplay data = new ProcessDisplay(spec, input);
+        for (ItemStack sample : previews(spec.input, input, data.count))
+            addRows(rows, spec, input, sample);
+    }
+
+    private static void addRows(List<Row> rows, ProcessSpec spec, String input, ItemStack sample) {
         if (spec.manual == null || !spec.manual.catalystTag) {
-            rows.add(new Row(new ProcessDisplay(spec, input)));
+            ProcessDisplay data = new ProcessDisplay(spec, input);
+            rows.add(new Row(data, sample, stack(data.extra, data.extraCount)));
             return;
         }
         for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             String name = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
-            if (spec.manual.acceptsCatalyst(name, spec.manual.catalystCount))
-                rows.add(new Row(new ProcessDisplay(spec, input, name)));
+            if (!spec.extra.candidate(name, ProcessRecipe::matchesTag)) continue;
+            for (ItemStack catalyst : previews(spec.extra, name, spec.manual.catalystCount))
+                rows.add(new Row(new ProcessDisplay(spec, input, name), sample, catalyst));
         }
     }
 
-    private static List<Row> displays() {
+    static List<Row> displays() {
         List<Row> rows = new ArrayList<>();
         for (ProcessRecipe recipe : ClientProcesses.recipes) {
             ProcessSpec spec = recipe.spec;
             if (spec.tag || spec.cooling != null) {
                 for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
                     String name = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
-                    if (recipe.accepts(name)) addRows(rows, spec, name);
+                    if (spec.input.candidate(name, ProcessRecipe::matchesTag)) addRows(rows, spec, name);
                 }
             } else addRows(rows, spec, spec.ingredient);
         }
@@ -87,10 +111,10 @@ public final class FirstworksJei implements IModPlugin {
         final ProcessDisplay data;
         final ItemStack input, extra, output;
 
-        Row(ProcessDisplay data) {
+        Row(ProcessDisplay data, ItemStack input, ItemStack extra) {
             this.data = data;
-            input = stack(data.input, data.count);
-            extra = stack(data.extra, data.extraCount);
+            this.input = input;
+            this.extra = extra;
             output = data.fluidOnly() ? ItemStack.EMPTY : StackPatch.apply(stack(data.output, data.yieldCount), data.components);
         }
     }

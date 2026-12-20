@@ -1,0 +1,19 @@
+{
+  "type": "firstworks:workshop_processing",
+  "station": "stone_anvil",
+  "ingredient": {
+    "type": "neoforge:components",
+    "items": "minecraft:emerald",
+    "components": {"minecraft:custom_name": "Named input"}
+  },
+  "input_count": 3,
+  "catalyst": {
+    "type": "neoforge:components",
+    "items": "minecraft:redstone",
+    "components": {"minecraft:custom_name": "Named catalyst"}
+  },
+  "catalyst_count": 2,
+  "result": {"id": "minecraft:flint"},
+  "work": 1,
+  "forge": {"actions": ["draw"], "heat_ticks": 777}
+}

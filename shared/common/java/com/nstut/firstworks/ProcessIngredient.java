@@ -72,6 +72,57 @@ final class ProcessIngredient {
         first = children.get(0).first;
     }
 
+    // Exclusions must be tested on the finished stack. A name alone cannot
+    // distinguish plain and annotated variants of the same registry item.
+    boolean candidate(String item, BiPredicate<String, String> tags) {
+        if (operation.equals("difference") || operation.equals("components"))
+            return children.get(0).candidate(item, tags);
+        if (operation.equals("any") || operation.equals("compound"))
+            return children.stream().anyMatch(child -> child.candidate(item, tags));
+        if (operation.equals("intersection"))
+            return children.stream().allMatch(child -> child.candidate(item, tags));
+        return matches(item, tags);
+    }
+
+    <S> List<S> previews(String item, BiPredicate<String, String> tags, S plain,
+                         java.util.function.Function<NativeIngredient, List<S>> examples,
+                         java.util.function.BiFunction<S, StackPatch, S> apply,
+                         BiPredicate<S, ProcessIngredient> test) {
+        List<S> results = new ArrayList<>();
+        if (!candidate(item, tags)) return results;
+        expand(item, tags, plain, examples, apply, results);
+        results.removeIf(stack -> !matches(item, tags, part -> test.test(stack, part)));
+        return results;
+    }
+
+    private <S> void expand(String item, BiPredicate<String, String> tags, S seed,
+                            java.util.function.Function<NativeIngredient, List<S>> examples,
+                            java.util.function.BiFunction<S, StackPatch, S> apply, List<S> results) {
+        switch (operation) {
+            case "native": results.addAll(examples.apply(nativeIngredient)); break;
+            case "components":
+                List<S> bases = new ArrayList<>();
+                children.get(0).expand(item, tags, seed, examples, apply, bases);
+                for (S base : bases) results.add(apply.apply(base, patch));
+                break;
+            case "difference": children.get(0).expand(item, tags, seed, examples, apply, results); break;
+            case "intersection":
+                List<S> current = java.util.Collections.singletonList(seed);
+                for (ProcessIngredient child : children) {
+                    List<S> next = new ArrayList<>();
+                    for (S base : current) child.expand(item, tags, base, examples, apply, next);
+                    current = next;
+                }
+                results.addAll(current);
+                break;
+            case "any": case "compound":
+                for (ProcessIngredient child : children)
+                    if (child.candidate(item, tags)) child.expand(item, tags, seed, examples, apply, results);
+                break;
+            default: results.add(seed);
+        }
+    }
+
     boolean matches(String item, BiPredicate<String, String> tags) {
         return matches(item, tags, null);
     }

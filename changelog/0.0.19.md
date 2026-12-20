@@ -1,5 +1,6 @@
 ## 0.0.19
 
+- Match furnace heating and anvil batch sizes against the complete item stack. Preserve ingredient and catalyst data in JEI previews. Translate rich text, attributes, potion contents and maps on older Forge versions.
 - Support loader-defined ingredient types, stack-specific fluid data, registered fluid surfaces and JEI fluid slots. Configure extra fluid tags on 1.12.2. Preserve dye colors, repair costs, tooltip flags and enchantments on older Forge targets.
 - Add open-barrel processing, fluid tags and simultaneous item and fluid outputs. Match alternative ingredients and component requirements, preserve supported result data and follow recipe defaults and ordered mortar steps.
 

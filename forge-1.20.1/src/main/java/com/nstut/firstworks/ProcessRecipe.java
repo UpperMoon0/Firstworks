@@ -70,7 +70,7 @@ final class ProcessRecipe implements Recipe<Container> {
                 stack == null ? null : condition -> StackPatch.matches(stack, condition));
     }
 
-    private static boolean matchesTag(String tagId, String item) {
+    static boolean matchesTag(String tagId, String item) {
         return stack(item, 1).is(TagKey.create(Registries.ITEM, new ResourceLocation(tagId)));
     }
 
@@ -152,25 +152,29 @@ final class ProcessRecipe implements Recipe<Container> {
         return null;
     }
 
-    static int batchLimit(Level level, String item) {
+    static int batchLimit(Level level, ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        String item = WorkshopItems.INSTANCE.id(stack);
         int limit = 0;
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe candidate = recipe.spec.manual;
-            if (candidate != null && candidate.station.equals("stone_anvil") && recipe.accepts(item))
+            if (candidate != null && candidate.station.equals("stone_anvil") && recipe.accepts(item, stack))
                 limit = Math.max(limit, candidate.required);
         }
         return limit;
     }
 
-    static int capacity(Level level, String item) {
+    static int capacity(Level level, ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        String item = WorkshopItems.INSTANCE.id(stack);
         int longest = 0;
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe candidate = recipe.spec.manual;
-            if (candidate != null && candidate.heatTicks > longest && recipe.accepts(item))
+            if (candidate != null && candidate.station.equals("stone_anvil") && candidate.heatTicks > longest && recipe.accepts(item, stack))
                 longest = candidate.heatTicks;
         }
         if (longest > 0) return longest;
-        return stack(item, 1).is(TagKey.create(Registries.ITEM, new ResourceLocation("firstworks:heatable_items"))) ? 3600 : 0;
+        return stack.is(TagKey.create(Registries.ITEM, new ResourceLocation("firstworks:heatable_items"))) ? 3600 : 0;
     }
 
     static ManualRecipe select(Level level, String station, String item, int available) {

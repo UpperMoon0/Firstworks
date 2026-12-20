@@ -434,6 +434,12 @@ public final class ViewerSmoke {
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
+            boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
+                    row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
+                    && row.input.getHoverName().getString().equals("Named input")
+                    && row.extra.getHoverName().getString().equals("Named catalyst"));
+            if (!namedPreview) throw new AssertionError("JEI lost named ingredient or catalyst");
+            verifyLegacyStack();
             System.out.println("FIRSTWORKS_VIEWER_PASS");
             finished = true;
             client.stop();
@@ -450,5 +456,26 @@ public final class ViewerSmoke {
             client.createWorldOpenFlows().createFreshLevel(worldId, settings,
                     new WorldOptions(101L, false, false), WorldPresets::createNormalWorldDimensions);
         }
+    }
+
+    private static void verifyLegacyStack() {
+        ProcessIngredient tagged = new ProcessIngredient(new com.google.gson.Gson().fromJson(
+                "{type:'forge:nbt',item:'minecraft:flint',nbt:{Batch:7}}", com.google.gson.JsonObject.class));
+        tagged.bind(json -> new StackPatch(new CoolingPatch(json)), NativeIngredient::new);
+        if (FirstworksJei.previews(tagged, "minecraft:flint", 2).get(0).getOrCreateTag().getInt("Batch") != 7)
+            throw new AssertionError("JEI lost native ingredient data");
+        String json = "{'minecraft:custom_name':{text:'Sample',bold:true},'minecraft:lore':[{text:'Gold',color:'gold'}],"
+                + "'minecraft:attribute_modifiers':{modifiers:[{id:'test:bonus',type:'minecraft:generic.attack_damage',"
+                + "amount:2,operation:'add_value',slot:'mainhand'}]},'minecraft:potion_contents':{potion:'minecraft:water',"
+                + "custom_effects:[{id:'minecraft:speed',duration:80,amplifier:1}]}}";
+        StackPatch patch = new StackPatch(new CoolingPatch(new com.google.gson.Gson().fromJson(json, com.google.gson.JsonObject.class)));
+        net.minecraft.world.item.ItemStack sample = StackPatch.apply(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.POTION), patch);
+        net.minecraft.nbt.CompoundTag data = sample.getTag();
+        if (!sample.getHoverName().getString().contains("Sample")
+                || !data.getCompound("display").getString("Name").contains("bold")
+                || !data.getCompound("display").getList("Lore", 8).getString(0).contains("Gold")
+                || !data.getList("AttributeModifiers", 10).getCompound(0).hasUUID("UUID")
+                || data.getList("CustomPotionEffects", 10).getCompound(0).getByte("Id") != 1)
+            throw new AssertionError("Legacy text, modifier or potion conversion failed: " + data);
     }
 }

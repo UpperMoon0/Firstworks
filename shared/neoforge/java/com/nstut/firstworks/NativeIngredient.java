@@ -6,7 +6,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 
 /** Keep loader-defined predicates intact, including stack-sensitive tests. */
 final class NativeIngredient {
-    private final Ingredient ingredient;
+    final Ingredient ingredient;
 
     NativeIngredient(JsonObject source, com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops) {
         JsonObject json = new JsonObject();

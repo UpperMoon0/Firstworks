@@ -48,8 +48,8 @@ public final class HeldWorkClient {
         net.minecraft.world.World level = event.getEntityPlayer().world;
         if (stack.isEmpty() || level == null) return;
         String id = WorkshopItems.INSTANCE.id(stack);
-        ManualRecipe forge = LegacyProcesses.active.select("stone_anvil", id, stack.getCount());
-        boolean heatable = LegacyProcesses.active.capacity(id) > 0;
+        ManualRecipe forge = LegacyProcesses.active.select("stone_anvil", id, stack.getCount(), null, 0, stack, null);
+        boolean heatable = LegacyProcesses.active.capacity(stack) > 0;
         if (Treatments.locked(stack)) event.getToolTip().add(net.minecraft.client.resources.I18n.format("heat.firstworks.locked"));
         if (!heatable && !HotItems.hasHeat(stack)) return;
         double degrees = HotItems.heat(stack, level.getTotalWorldTime());

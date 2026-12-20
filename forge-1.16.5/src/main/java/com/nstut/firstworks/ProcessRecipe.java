@@ -66,7 +66,7 @@ final class ProcessRecipe implements IRecipe<IInventory> {
                 stack == null ? null : condition -> StackPatch.matches(stack, condition));
     }
 
-    private static boolean matchesTag(String tagId, String item) {
+    static boolean matchesTag(String tagId, String item) {
         net.minecraft.tags.ITag<net.minecraft.item.Item> tag = ItemTags.getAllTags().getTag(new ResourceLocation(tagId));
         return tag != null && tag.contains(stack(item, 1).getItem());
     }
@@ -149,21 +149,25 @@ final class ProcessRecipe implements IRecipe<IInventory> {
         return null;
     }
 
-    static int batchLimit(World level, String item) {
+    static int batchLimit(World level, ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        String item = WorkshopItems.INSTANCE.id(stack);
         int limit = 0;
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe candidate = recipe.spec.manual;
-            if (candidate != null && candidate.station.equals("stone_anvil") && recipe.accepts(item))
+            if (candidate != null && candidate.station.equals("stone_anvil") && recipe.accepts(item, stack))
                 limit = Math.max(limit, candidate.required);
         }
         return limit;
     }
 
-    static int capacity(World level, String item) {
+    static int capacity(World level, ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        String item = WorkshopItems.INSTANCE.id(stack);
         int longest = 0;
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe candidate = recipe.spec.manual;
-            if (candidate != null && candidate.heatTicks > longest && recipe.accepts(item))
+            if (candidate != null && candidate.station.equals("stone_anvil") && candidate.heatTicks > longest && recipe.accepts(item, stack))
                 longest = candidate.heatTicks;
         }
         if (longest > 0) return longest;

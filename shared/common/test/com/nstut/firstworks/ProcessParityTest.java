@@ -97,4 +97,54 @@ public class ProcessParityTest {
         tag = new Gson().fromJson(patch.nbt(true, id -> 16), JsonObject.class);
         assertEquals(16, tag.getAsJsonArray("ench").get(0).getAsJsonObject().get("id").getAsInt());
     }
+
+    @Test public void exclusionsRunAgainstTheConstructedPreview() {
+        ProcessIngredient condition = new ProcessIngredient(new Gson().fromJson(
+                "{type:'neoforge:difference',base:'test:ore',subtracted:{type:'neoforge:components',"
+                + "items:'test:ore',components:{'minecraft:custom_name':'Reserved'}}}", JsonObject.class));
+        assertTrue(condition.candidate("test:ore", (tag, item) -> false));
+        for (String name : new String[]{"Plain", "Reserved"}) {
+            java.util.List<String> options = condition.previews("test:ore", (tag, item) -> false, name,
+                    unused -> java.util.Collections.emptyList(), (base, patch) -> base,
+                    (example, part) -> example.equals("Reserved"));
+            assertEquals(name.equals("Plain") ? 1 : 0, options.size());
+        }
+    }
+
+    @Test public void richTextAndTypedLegacyComponentsKeepTheirFields() {
+        Gson gson = new Gson();
+        CoolingPatch patch = new CoolingPatch(gson.fromJson("{'minecraft:custom_name':{text:'Blade',italic:false},"
+                + "'minecraft:lore':[{text:'Hot',color:'red'}],'minecraft:attribute_modifiers':{modifiers:["
+                + "{id:'test:power',type:'minecraft:generic.attack_damage',amount:1.5,operation:'add_multiplied_base',slot:'hand'}]},"
+                + "'minecraft:potion_contents':{potion:'minecraft:water',custom_color:42,custom_effects:["
+                + "{id:'minecraft:speed',duration:90,amplifier:2,show_particles:false}]}}", JsonObject.class));
+        for (boolean old : new boolean[]{false, true}) {
+            JsonObject tag = gson.fromJson(patch.nbt(old, null, text -> gson.fromJson(text, JsonObject.class).get("text").getAsString()), JsonObject.class);
+            JsonObject display = tag.getAsJsonObject("display");
+            String name = display.get("Name").getAsString();
+            assertEquals("Blade", old ? name : gson.fromJson(name, JsonObject.class).get("text").getAsString());
+            if (!old) assertTrue(display.getAsJsonArray("Lore").get(0).getAsString().contains("red"));
+            assertEquals(2, tag.getAsJsonArray("AttributeModifiers").size());
+            JsonObject first = tag.getAsJsonArray("AttributeModifiers").get(0).getAsJsonObject();
+            assertEquals(old ? "generic.attackDamage" : "minecraft:generic.attack_damage", first.get("AttributeName").getAsString());
+            assertEquals(1, first.get("Operation").getAsInt());
+            assertEquals(42, tag.get("CustomPotionColor").getAsInt());
+            JsonObject effect = tag.getAsJsonArray("CustomPotionEffects").get(0).getAsJsonObject();
+            assertEquals(90, effect.get("Duration").getAsInt());
+            assertFalse(effect.get("ShowParticles").getAsBoolean());
+            assertEquals(!old, effect.has("ShowIcon"));
+        }
+    }
+
+    @Test public void mapsUseLegacyMetadataOrModernTag() {
+        Gson gson = new Gson();
+        CoolingPatch map = new CoolingPatch(gson.fromJson("{'minecraft:map_id':34,'minecraft:map_color':42}", JsonObject.class));
+        assertEquals(34, map.mapId);
+        assertFalse(gson.fromJson(map.nbt(true), JsonObject.class).has("map"));
+        JsonObject modern = gson.fromJson(map.nbt(false), JsonObject.class);
+        assertEquals(34, modern.get("map").getAsInt());
+        assertEquals(42, modern.getAsJsonObject("display").get("MapColor").getAsInt());
+        CoolingPatch large = new CoolingPatch(gson.fromJson("{'minecraft:map_id':32768}", JsonObject.class));
+        assertThrows(JsonParseException.class, () -> large.nbt(true));
+    }
 }

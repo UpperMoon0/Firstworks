@@ -64,7 +64,7 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
                 HotItems.heat(target, heat(source, now), now, maximum(source), HotItems.capacity(source));
         }
         double heat(ItemStack stack, long now) { return HotItems.heat(stack, now); }
-        int capacity(ItemStack stack) { return ProcessRecipe.capacity(level, id(stack)); }
+        int capacity(ItemStack stack) { return ProcessRecipe.capacity(level, stack); }
         void heat(ItemStack stack, double value, long now) {
             int window = capacity(stack);
             if (window <= 0 || Treatments.locked(stack)) return;
@@ -75,7 +75,7 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
             CompoundNBT tag = stack.getTag();
             return tag == null ? 0 : tag.getInt("FirstworksWorked");
         }
-        @Override int batchLimit(String key) { return ProcessRecipe.batchLimit(level, key); }
+        @Override int batchLimit(ItemStack stack) { return ProcessRecipe.batchLimit(level, stack); }
         @Override ManualRecipe castingRecipe(ItemStack stack) {
             return ProcessRecipe.select(level, "crucible_furnace", id(stack), count(stack),
                     mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
@@ -197,7 +197,7 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
             slots.input = cool(slots.input, now, result -> {
                 if (station == HeatInventory.Station.KILN) return slots.worked(result) > 0 ? result.getCount() : 1;
                 if (station == HeatInventory.Station.STONE_ANVIL) {
-                    int batch = slots.batchLimit(slots.id(result));
+                    int batch = slots.batchLimit(result);
                     if (batch > 0) return batch;
                 }
                 return result.getMaxStackSize();

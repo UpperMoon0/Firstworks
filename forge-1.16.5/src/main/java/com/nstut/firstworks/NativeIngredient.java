@@ -18,6 +18,8 @@ final class NativeIngredient {
 
     boolean matches(ItemStack stack) { return ingredient.test(stack); }
 
+    ItemStack[] examples() { return ingredient.getItems(); }
+
     boolean candidate(String id) {
         for (ItemStack option : ingredient.getItems())
             if (id.equals(WorkshopItems.INSTANCE.id(option))) return true;

@@ -913,6 +913,12 @@ public final class BarrelGameTests {
                 ? Identifier.parse(woodNamespace() + "smoked_oak_barrel") : id("barrel")));
         var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
         var slots = barrel.slots;
+        var emerald = new ItemStack(Items.EMERALD, 3);
+        helper.assertTrue(ProcessRecipe.capacity(helper.getLevel(), emerald) == 0
+                && ProcessRecipe.batchLimit(helper.getLevel(), emerald) == 0, "plain item matched named anvil input");
+        emerald.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Named input"));
+        helper.assertTrue(ProcessRecipe.capacity(helper.getLevel(), emerald) == 777
+                && ProcessRecipe.batchLimit(helper.getLevel(), emerald) == 3, "named anvil input ignored");
         var custom = ProcessRecipe.spin(helper.getLevel(), new ItemStack(Items.FLINT));
         helper.assertTrue(custom != null && custom.work == 32
                 && ProcessRecipe.result(custom).getHoverName().getString().equals("Pack result"), "default spinning recipe");

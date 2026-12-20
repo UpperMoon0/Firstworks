@@ -135,7 +135,7 @@ final class LegacyProcesses {
                 stack == null ? null : condition -> StackPatch.matches(stack, condition));
     }
 
-    private boolean matchesTag(String tag, String item) {
+    boolean matchesTag(String tag, String item) {
         switch (tag) {
             case "c:strings":
                 if (item.equals("minecraft:string") || item.equals("firstworks:twine")) return true;
@@ -175,18 +175,22 @@ final class LegacyProcesses {
         return false;
     }
 
-    int batchLimit(String item) {
+    int batchLimit(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        String item = WorkshopItems.INSTANCE.id(stack);
         int limit = 0;
         for (ProcessSpec spec : entries.values())
-            if (spec.manual != null && spec.manual.station.equals("stone_anvil") && matches(spec, item))
+            if (spec.manual != null && spec.manual.station.equals("stone_anvil") && matches(spec, item, stack))
                 limit = Math.max(limit, spec.manual.required);
         return limit;
     }
 
-    int capacity(String item) {
+    int capacity(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        String item = WorkshopItems.INSTANCE.id(stack);
         int longest = 0;
         for (ProcessSpec spec : entries.values()) {
-            if (spec.manual != null && spec.manual.heatTicks > longest && matches(spec, item))
+            if (spec.manual != null && spec.manual.station.equals("stone_anvil") && spec.manual.heatTicks > longest && matches(spec, item, stack))
                 longest = spec.manual.heatTicks;
         }
         if (longest > 0) return longest;

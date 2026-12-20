@@ -438,6 +438,14 @@ public final class ViewerSmoke {
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
+            ProcessIngredient named = new ProcessIngredient(new com.google.gson.Gson().fromJson(
+                    "{type:'neoforge:components',items:'minecraft:emerald',components:{'minecraft:custom_name':'Named input'}}",
+                    com.google.gson.JsonObject.class));
+            named.bind(json -> new StackPatch(new CoolingPatch(json)), NativeIngredient::new);
+            ItemStack preview = FirstworksJei.previews(named, "minecraft:emerald", 3).get(0);
+            if (preview.getCount() != 3 || !preview.getDisplayName().equals("Named input"))
+                throw new AssertionError("JEI lost named ingredient");
+            verifyLegacyStack();
             System.out.println("FIRSTWORKS_VIEWER_PASS");
             client.shutdown();
         } else if (!started && client.currentScreen instanceof net.minecraft.client.gui.GuiMainMenu && ticks > 120) {
@@ -592,5 +600,25 @@ public final class ViewerSmoke {
             System.out.println("FIRSTWORKS_SCRIPTS_PASS");
         }
         System.out.println("FIRSTWORKS_SURVIVAL_PASS");
+    }
+
+    private static void verifyLegacyStack() {
+        StackPatch map = new StackPatch(new CoolingPatch(new com.google.gson.Gson().fromJson(
+                "{'minecraft:map_id':34}", com.google.gson.JsonObject.class)));
+        if (StackPatch.apply(new ItemStack(Items.FILLED_MAP), map).getMetadata() != 34)
+            throw new AssertionError("Map metadata lost");
+        String json = "{'minecraft:custom_name':{text:'Sample',bold:true},'minecraft:lore':[{text:'Gold',color:'gold'}],"
+                + "'minecraft:attribute_modifiers':{modifiers:[{id:'test:bonus',type:'minecraft:generic.attack_damage',"
+                + "amount:2,operation:'add_value',slot:'mainhand'}]},'minecraft:potion_contents':{potion:'minecraft:water',"
+                + "custom_effects:[{id:'minecraft:speed',duration:80,amplifier:1}]}}";
+        StackPatch patch = new StackPatch(new CoolingPatch(new com.google.gson.Gson().fromJson(json, com.google.gson.JsonObject.class)));
+        net.minecraft.item.ItemStack sample = StackPatch.apply(new net.minecraft.item.ItemStack(net.minecraft.init.Items.POTIONITEM), patch);
+        net.minecraft.nbt.NBTTagCompound data = sample.getTagCompound();
+        if (!sample.getDisplayName().contains("Sample")
+                || !data.getCompoundTag("display").getString("Name").contains("\u00a7l")
+                || !data.getCompoundTag("display").getTagList("Lore", 8).getStringTagAt(0).contains("Gold")
+                || !data.getTagList("AttributeModifiers", 10).getCompoundTagAt(0).hasUniqueId("UUID")
+                || data.getTagList("CustomPotionEffects", 10).getCompoundTagAt(0).getByte("Id") != 1)
+            throw new AssertionError("Legacy text, modifier or potion conversion failed: " + data);
     }
 }
