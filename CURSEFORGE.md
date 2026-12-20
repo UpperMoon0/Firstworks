@@ -14,7 +14,7 @@ Its early-survival chains cover fibre and cloth, leatherworking, resin and tool 
 - Every vanilla wood family plus pack-extensible custom wood support
 - Datapack and KubeJS recipe support
 
-- Open barrels accept NeoForge fluid containers, including BucketLib Wooden and Ceramic Buckets and compatible modded fluids. Containers retain their own restrictions and returned items. Manual use fills input and drains output first from any face; sealed lids and automation face rules remain. Firstworks clay buckets remain water/tannin-only; Water Bottles add 250 mB. Jade lists each stored fluid and amount; rejected transfers show a recovery hint. Creative extraction returns a filled container.
+Open barrels accept NeoForge fluid containers, including BucketLib Wooden and Ceramic Buckets and compatible modded fluids. Containers retain their own restrictions and returned items. Manual use fills input and drains output first from any face; sealed lids and automation face rules remain. Firstworks clay buckets remain water/tannin-only; Water Bottles add 250 mB. Jade lists each stored fluid and amount; rejected transfers show a recovery hint. Creative extraction returns a filled container.
 
 Use either hand to open a sealed barrel. On open barrels a supported offhand container transfers without triggering an empty-mainhand lid/output action. If a fluid-capable item also matches a datapack barrel recipe ingredient, **sneak-use** to insert it; normal use still transfers fluid.
 
