@@ -192,6 +192,7 @@ public final class Firstworks {
             for (ResourceLocation id : ScriptWood.blocks.keySet())
                 ModelLoader.setCustomModelResourceLocation(ForgeRegistries.ITEMS.getValue(id), 0,
                         new ModelResourceLocation(id, "inventory"));
+            StationRenderer.register(SPINDLE);
             registerModels(BarrelData.BLOCKS);
             registerModels(ManualData.BLOCKS);
             registerModels(LoomData.BLOCKS);

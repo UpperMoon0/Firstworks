@@ -1,0 +1,65 @@
+package com.nstut.firstworks;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
+import net.minecraftforge.fml.client.registry.ClientRegistry;
+
+public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStation> {
+    static void register(net.minecraft.item.Item modelOwner) {
+        for (String model : StationView.PARTS)
+            net.minecraft.client.renderer.block.model.ModelBakery.registerItemVariants(modelOwner,
+                    new net.minecraft.util.ResourceLocation("firstworks", model));
+        StationRenderer renderer = new StationRenderer();
+        ClientRegistry.bindTileEntitySpecialRenderer(ManualStationEntity.class, renderer);
+        ClientRegistry.bindTileEntitySpecialRenderer(HeatStationEntity.class, renderer);
+    }
+
+    @Override public void render(VisibleStation station, double x, double y, double z, float partial,
+                                 int destroyStage, float alpha) {
+        StationView.Part part = station.part(partial);
+        if (part != null) {
+            Minecraft client = Minecraft.getMinecraft();
+            net.minecraft.client.renderer.block.model.ModelManager manager =
+                    client.getBlockRendererDispatcher().getBlockModelShapes().getModelManager();
+            net.minecraft.client.renderer.block.model.ModelResourceLocation key =
+                    new net.minecraft.client.renderer.block.model.ModelResourceLocation("firstworks:" + part.model, "inventory");
+            float sky = OpenGlHelper.lastBrightnessY;
+            float block = OpenGlHelper.lastBrightnessX;
+            GlStateManager.pushMatrix();
+            try {
+                GlStateManager.translate(x + part.x, y + part.y, z + part.z);
+                GlStateManager.rotate(part.rotation, 0, 1, 0);
+                GlStateManager.rotate(part.tilt, 0, 0, 1);
+                if (part.emissive) OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
+                client.getTextureManager().bindTexture(net.minecraft.client.renderer.texture.TextureMap.LOCATION_BLOCKS_TEXTURE);
+                client.getRenderItem().renderItem(new net.minecraft.item.ItemStack(net.minecraft.init.Items.STICK), manager.getModel(key));
+            } finally {
+                OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, block, sky);
+                GlStateManager.popMatrix();
+            }
+        }
+        if (station.visible.isEmpty()) return;
+        StationView.Pose pose = station.pose(partial);
+        float facing = station.facing();
+        float oldX = OpenGlHelper.lastBrightnessX;
+        float oldY = OpenGlHelper.lastBrightnessY;
+        GlStateManager.pushMatrix();
+        try {
+            GlStateManager.translate(x + .5, y + pose.y, z + .5);
+            GlStateManager.rotate(facing, 0, 1, 0);
+            GlStateManager.translate(0, 0, pose.z - .5);
+            GlStateManager.rotate(pose.rotation, 0, 1, 0);
+            if (pose.flat) GlStateManager.rotate(90F, 1, 0, 0);
+            GlStateManager.scale(pose.width, pose.height, pose.depth);
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,
+                    Math.max(oldX, station.display.glow * 16F), oldY);
+            Minecraft.getMinecraft().getRenderItem().renderItem(station.visible, ItemCameraTransforms.TransformType.FIXED);
+        } finally {
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, oldX, oldY);
+            GlStateManager.popMatrix();
+        }
+    }
+}

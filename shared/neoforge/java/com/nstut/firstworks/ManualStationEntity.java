@@ -12,7 +12,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-public final class ManualStationEntity extends BlockEntity {
+public final class ManualStationEntity extends VisibleStation {
+    @Override StationView snapshot() {
+        if (level == null || !(getBlockState().getBlock() instanceof ManualStation)) return StationView.EMPTY;
+        return StationView.manual(((ManualStation) getBlockState().getBlock()).name(), slots);
+    }
+
     public ManualStationEntity(BlockPos pos, BlockState state) {
         super(ManualStation.TYPE.get(), pos, state);
     }
@@ -49,7 +54,7 @@ public final class ManualStationEntity extends BlockEntity {
     void interact(Player player, ItemStack held, String station, ManualInventory.Action action, long time) {
         Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
         if (slots.interact(station, held, player.hasInfiniteMaterials(), player.isShiftKeyDown(), action, time, give)) {
-            setChanged();
+            inventoryChanged();
         }
     }
 
@@ -79,6 +84,6 @@ public final class ManualStationEntity extends BlockEntity {
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::setChanged);
+            () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::inventoryChanged);
     final StationItems.Journal journal = new StationItems.Journal(automation);
 }

@@ -18,6 +18,74 @@ public final class ViewerSmoke {
     private static TitleScreen title;
     private static boolean started;
     private static int ticks;
+    private static int stage;
+    private static net.minecraft.core.BlockPos testPos;
+    private static java.util.concurrent.CompletableFuture<Void> update;
+
+    private static boolean checkDisplay(Minecraft client) {
+        if (stage == 4) return true;
+        if (stage == 0) {
+            for (String part : StationView.PARTS) {
+                if (client.getModelManager().getModel(new net.minecraft.resources.ResourceLocation("firstworks", "block/" + part))
+                        == client.getModelManager().getMissingModel())
+                    throw new AssertionError("Missing station part " + part);
+            }
+            System.out.println("FIRSTWORKS_PART_MODELS_PASS");
+        }
+        if (update != null) {
+            if (!update.isDone()) return false;
+            update.join();
+            if (!(client.level.getBlockEntity(testPos) instanceof ManualStationEntity)
+                    || !(client.level.getBlockEntity(testPos.east()) instanceof HeatStationEntity)) return false;
+            ManualStationEntity mold = (ManualStationEntity) client.level.getBlockEntity(testPos);
+            HeatStationEntity kiln = (HeatStationEntity) client.level.getBlockEntity(testPos.east());
+            if (stage == 3) {
+                if (!mold.visible.isEmpty() || !kiln.visible.isEmpty()) return false;
+                System.out.println("FIRSTWORKS_STATION_DISPLAY_PASS");
+                stage++;
+                return true;
+            }
+            if (!"minecraft:clay_ball".equals(mold.display.item) || mold.visible.isEmpty()
+                    || mold.display.total != 2 || mold.display.step != stage - 1
+                    || kiln.visible.isEmpty() || kiln.display.glow <= 0) return false;
+        }
+        net.minecraft.server.MinecraftServer server = client.getSingleplayerServer();
+        if (testPos == null) testPos = client.player.blockPosition().relative(client.player.getDirection(), 3);
+        int action = stage++;
+        update = new java.util.concurrent.CompletableFuture<>();
+        server.execute(() -> {
+            try {
+                var level = server.overworld();
+                if (action == 0) {
+                    level.setBlock(testPos.west(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("firstworks:pottery_wheel")).defaultBlockState(), 3);
+                    level.setBlock(testPos.north(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("firstworks:quern")).defaultBlockState(), 3);
+                    level.setBlock(testPos.south(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("firstworks:mortar_and_pestle")).defaultBlockState(), 3);
+                    level.setBlock(testPos, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("firstworks:brick_mold")).defaultBlockState(), 3);
+                    level.setBlock(testPos.east(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("firstworks:kiln")).defaultBlockState(), 3);
+                }
+                ManualStationEntity mold = (ManualStationEntity) level.getBlockEntity(testPos);
+                HeatStationEntity kiln = (HeatStationEntity) level.getBlockEntity(testPos.east());
+                if (action == 0) {
+                    mold.slots.input = WorkshopItems.INSTANCE.create("minecraft:clay_ball");
+                    kiln.slots.input = WorkshopItems.INSTANCE.create(HeatData.INGOT);
+                    HotItems.heat(kiln.slots.input, 900, level.getGameTime());
+                } else if (action == 1) {
+                    mold.slots.progress = 1;
+                } else {
+                    mold.slots.input = net.minecraft.world.item.ItemStack.EMPTY;
+                    kiln.slots.input = net.minecraft.world.item.ItemStack.EMPTY;
+                    mold.slots.progress = 0;
+                }
+                mold.inventoryChanged();
+                kiln.inventoryChanged();
+                update.complete(null);
+            } catch (Throwable error) {
+                update.completeExceptionally(error);
+            }
+        });
+        return false;
+    }
+
     static volatile boolean verified;
 
     @SubscribeEvent public static void opening(ScreenEvent.Opening event) {
@@ -33,6 +101,7 @@ public final class ViewerSmoke {
         Minecraft client = Minecraft.getInstance();
         if (++ticks > 3600) throw new IllegalStateException("JEI world check timed out");
         if (verified && client.player != null && client.player.tickCount > 40) {
+            if (!checkDisplay(client)) return;
             try {
                 net.minecraft.world.item.ItemStack ingot = WorkshopItems.INSTANCE.create(HeatData.INGOT);
                 HotItems.heat(ingot, 560, client.level.getGameTime(), 1100, 3600);

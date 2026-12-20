@@ -1,0 +1,98 @@
+package com.nstut.firstworks;
+
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.network.play.server.SUpdateTileEntityPacket;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.item.ItemStack;
+
+abstract class VisibleStation extends TileEntity {
+    private StationView sent = StationView.EMPTY;
+    StationView display = StationView.EMPTY;
+    ItemStack visible = ItemStack.EMPTY;
+    long changedAt = Long.MIN_VALUE;
+
+    VisibleStation(net.minecraft.tileentity.TileEntityType<?> type) { super(type); }
+
+    abstract StationView snapshot();
+
+    final void visualChanged() {
+        if (level == null || level.isClientSide || isRemoved()) return;
+        StationView next = snapshot();
+        if (sent.same(next)) return;
+        sent = next;
+        net.minecraft.block.BlockState state = getBlockState();
+        level.sendBlockUpdated(worldPosition, state, state, 2);
+    }
+
+    final void inventoryChanged() {
+        setChanged();
+        visualChanged();
+    }
+
+    @Override public CompoundNBT getUpdateTag() {
+        StationView view = snapshot();
+        sent = view;
+        CompoundNBT tag = new CompoundNBT();
+        tag.putInt("x", worldPosition.getX());
+        tag.putInt("y", worldPosition.getY());
+        tag.putInt("z", worldPosition.getZ());
+        tag.putString("Station", view.station);
+        tag.putString("Display", view.item);
+        tag.putInt("Step", view.step);
+        tag.putInt("Total", view.total);
+        tag.putInt("Glow", view.glow);
+        tag.putInt("Crushes", view.grindingStart);
+        return tag;
+    }
+
+    @Override public SUpdateTileEntityPacket getUpdatePacket() {
+        return new SUpdateTileEntityPacket(worldPosition, 0, getUpdateTag());
+    }
+
+    @Override public void handleUpdateTag(net.minecraft.block.BlockState state, CompoundNBT tag) { updateDisplay(tag, false); }
+
+    @Override public void onDataPacket(NetworkManager connection, SUpdateTileEntityPacket packet) {
+        updateDisplay(packet.getTag(), true);
+    }
+
+    private void updateDisplay(CompoundNBT tag, boolean animate) {
+        if (tag == null) return;
+        StationView next = new StationView(tag.getString("Station"), tag.getString("Display"),
+                tag.getInt("Step"), tag.getInt("Total"), tag.getInt("Glow"), tag.getInt("Crushes"));
+        if (next.step != display.step || !next.item.equals(display.item))
+            changedAt = animate && level != null ? level.getGameTime() : Long.MIN_VALUE;
+        if (!next.item.equals(display.item))
+            visible = next.item.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.create(next.item);
+        display = next;
+    }
+
+    float facing() {
+        if (level == null) return 0;
+        String direction = getBlockState().getValue(HeatStation.FACING).toString();
+        switch (direction) {
+            case "east": return -90;
+            case "south": return 180;
+            case "west": return 90;
+            default: return 0;
+        }
+    }
+
+    StationView.Part part(float partial) {
+        net.minecraft.block.BlockState state = getBlockState();
+        if (state.getBlock() instanceof ManualStation)
+            return display.part(((ManualStation) state.getBlock()).name(), facing(), age(partial));
+        if (state.getBlock() instanceof HeatStation && HeatStation.kind(state) == HeatInventory.Station.KILN
+                && state.getValue(HeatStation.LIGHT) > 0)
+            return display.part("kiln", facing(), age(partial));
+        return null;
+    }
+
+    private float age(float partial) {
+        return changedAt == Long.MIN_VALUE || level == null ? 5F : level.getGameTime() - changedAt + partial;
+    }
+
+    StationView.Pose pose(float partial) {
+        return display.pose(age(partial));
+    }
+}

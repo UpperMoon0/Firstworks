@@ -9,7 +9,12 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
-public final class ManualStationEntity extends TileEntity {
+public final class ManualStationEntity extends VisibleStation {
+    @Override StationView snapshot() {
+        if (world == null || !(world.getBlockState(pos).getBlock() instanceof ManualStation)) return StationView.EMPTY;
+        return StationView.manual(((ManualStation) world.getBlockState(pos).getBlock()).name(), slots);
+    }
+
     final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
         @Override boolean acceptsCatalyst(String item) {
             return LegacyProcesses.active.catalyst("pottery_wheel", item);
@@ -46,7 +51,7 @@ public final class ManualStationEntity extends TileEntity {
     void interact(EntityPlayer player, ItemStack held, String station, ManualInventory.Action action, long time) {
         Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(world, stack);
         if (slots.interact(station, held, player.isCreative(), player.isSneaking(), action, time, give)) {
-            markDirty();
+            inventoryChanged();
         }
     }
 
@@ -73,7 +78,7 @@ public final class ManualStationEntity extends TileEntity {
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> world == null || isInvalid() ? null : ((ManualStation) world.getBlockState(pos).getBlock()).name(), this::markDirty);
+            () -> world == null || isInvalid() ? null : ((ManualStation) world.getBlockState(pos).getBlock()).name(), this::inventoryChanged);
 
     @Override public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> cap, net.minecraft.util.EnumFacing side) {
         return cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(cap, side);

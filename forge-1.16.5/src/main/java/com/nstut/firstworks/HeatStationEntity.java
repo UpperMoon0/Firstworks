@@ -15,7 +15,12 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.registries.ForgeRegistries;
 
-public final class HeatStationEntity extends TileEntity implements ITickableTileEntity {
+public final class HeatStationEntity extends VisibleStation implements ITickableTileEntity {
+    @Override StationView snapshot() {
+        if (level == null || !(getBlockState().getBlock() instanceof HeatStation)) return StationView.EMPTY;
+        return StationView.thermal(HeatStation.kind(getBlockState()), slots, level.getGameTime());
+    }
+
     public HeatStationEntity() {
         super(HeatStation.TYPE.get());
     }
@@ -104,7 +109,7 @@ public final class HeatStationEntity extends TileEntity implements ITickableTile
             player.getFoodData().setFoodLevel(food);
             player.getFoodData().setSaturation(Math.min(food, player.getFoodData().getSaturationLevel()));
         }
-        setChanged();
+        inventoryChanged();
     }
 
     void interact(PlayerEntity player, HeatInventory.Station station, String action) {
@@ -131,7 +136,7 @@ public final class HeatStationEntity extends TileEntity implements ITickableTile
             if (held.getItem() != Items.FIRE_CHARGE) wear(held, player);
             else if (!creative) held.shrink(1);
         } else if (!slots.insert(station, held, creative)) return;
-        setChanged();
+        inventoryChanged();
     }
 
     private ItemStack cool(ItemStack stack, long now, java.util.function.ToIntFunction<ItemStack> limit) {
@@ -165,6 +170,7 @@ public final class HeatStationEntity extends TileEntity implements ITickableTile
                 ? 1 : result.getMaxStackSize());
         slots.fuel = cool(slots.fuel, now, ItemStack::getMaxStackSize);
         slots.output = cool(slots.output, now, ItemStack::getMaxStackSize);
+        visualChanged();
         int light = slots.light(station, now);
         if (light != getBlockState().getValue(HeatStation.LIGHT))
             level.setBlock(worldPosition, getBlockState().setValue(HeatStation.LIGHT, light), 2);
@@ -202,7 +208,7 @@ public final class HeatStationEntity extends TileEntity implements ITickableTile
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> level == null || isRemoved() || HeatStation.kind(getBlockState()) == null ? null : HeatStation.kind(getBlockState()).name().toLowerCase(java.util.Locale.ROOT), this::setChanged);
+            () -> level == null || isRemoved() || HeatStation.kind(getBlockState()) == null ? null : HeatStation.kind(getBlockState()).name().toLowerCase(java.util.Locale.ROOT), this::inventoryChanged);
 
     private final java.util.Map<Direction, LazyOptional<StationItems>> handlers = new java.util.HashMap<>();
 

@@ -10,7 +10,12 @@ import net.minecraft.util.ITickable;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
-public final class HeatStationEntity extends TileEntity implements ITickable {
+public final class HeatStationEntity extends VisibleStation implements ITickable {
+    @Override StationView snapshot() {
+        if (world == null || !(world.getBlockState(pos).getBlock() instanceof HeatStation)) return StationView.EMPTY;
+        return StationView.thermal(HeatStation.kind(world.getBlockState(pos)), slots, world.getTotalWorldTime());
+    }
+
     final HeatInventory<ItemStack> slots = new HeatInventory<ItemStack>(ItemStack.EMPTY) {
         @Override ManualRecipe recipe(String station, String item) {
             return LegacyProcesses.active.select(station, item, 64);
@@ -96,7 +101,7 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
             player.getFoodStats().setFoodLevel(food);
             player.getFoodStats().setFoodSaturationLevel(Math.min(food, player.getFoodStats().getSaturationLevel()));
         }
-        markDirty();
+        inventoryChanged();
     }
 
     void interact(EntityPlayer player, HeatInventory.Station station, String action) {
@@ -123,7 +128,7 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
             if (held.getItem() != Items.FIRE_CHARGE) wear(held, player);
             else if (!creative) held.shrink(1);
         } else if (!slots.insert(station, held, creative)) return;
-        markDirty();
+        inventoryChanged();
     }
 
     private ItemStack cool(ItemStack stack, long now, java.util.function.ToIntFunction<ItemStack> limit) {
@@ -157,6 +162,7 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
                 ? 1 : result.getMaxStackSize());
         slots.fuel = cool(slots.fuel, now, ItemStack::getMaxStackSize);
         slots.output = cool(slots.output, now, ItemStack::getMaxStackSize);
+        visualChanged();
         int light = slots.light(station, now);
         int step = light == 0 ? 0 : Math.min(3, (light + 3) / 4);
         if (step != world.getBlockState(pos).getValue(HeatStation.LIGHT))
@@ -200,7 +206,7 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> world == null || isInvalid() || HeatStation.kind(world.getBlockState(pos)) == null ? null : HeatStation.kind(world.getBlockState(pos)).name().toLowerCase(java.util.Locale.ROOT), this::markDirty);
+            () -> world == null || isInvalid() || HeatStation.kind(world.getBlockState(pos)) == null ? null : HeatStation.kind(world.getBlockState(pos)).name().toLowerCase(java.util.Locale.ROOT), this::inventoryChanged);
 
     @Override public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> cap, net.minecraft.util.EnumFacing side) {
         return cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(cap, side);

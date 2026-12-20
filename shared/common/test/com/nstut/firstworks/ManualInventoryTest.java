@@ -66,6 +66,48 @@ public class ManualInventoryTest {
         }
     }
 
+    @Test public void stationPartsReactToWorkAndFacing() {
+        StationView crush = new StationView("mortar_and_pestle", "stone", 1, 6, 0, 2);
+        StationView.Part lift = crush.part(crush.station, 90, 2.5F);
+        assertEquals(.67F, lift.y, .001);
+        assertEquals(0, lift.tilt, .001);
+        assertEquals(90, lift.rotation, .001);
+        StationView grind = new StationView(crush.station, "stone", 4, 6, 0, 2);
+        StationView.Part stroke = grind.part(grind.station, 0, 2.5F);
+        assertEquals(.055, Math.hypot(stroke.x - .5F, stroke.z - .5F), .001);
+        assertEquals(33, stroke.tilt, .001);
+        assertEquals("quern_runner", grind.part("quern", 0, 0).model);
+        assertNull(grind.part("brick_mold", 0, 0));
+        assertTrue(grind.part("kiln", 0, 0).emissive);
+    }
+
+    @Test public void wheelShowsRecipeOutputAndInterpolatesOneTurnStep() {
+        assertSame(StationView.EMPTY, StationView.manual("pottery_wheel", slots));
+        Stack clay = new Stack("firstworks:refractory_clay", 3, 43);
+        assertTrue(use("pottery_wheel", clay, ManualInventory.Action.NONE, 0));
+        StationView initial = StationView.manual("pottery_wheel", slots);
+        assertEquals(slots.active("pottery_wheel", clay.item, 1).result, initial.item);
+        assertTrue(use("pottery_wheel", empty, ManualInventory.Action.NONE, 1));
+        StationView working = StationView.manual("pottery_wheel", slots);
+        assertFalse(working.same(initial));
+        assertEquals(0, working.pose(0).rotation, .001);
+        assertEquals(54, working.pose(2.5F).rotation, .001);
+        assertEquals(72, working.pose(100).rotation, .001);
+        slots.output = slots.create("example:finished", 1);
+        StationView done = StationView.manual("pottery_wheel", slots);
+        assertEquals("example:finished", done.item);
+        assertTrue(done.pose(5).height > initial.pose(5).height);
+    }
+
+    @Test public void pressingAndForgingHaveBoundedImpactAndSettle() {
+        StationView mold = new StationView("brick_mold", "minecraft:clay_ball", 1, 2, 0);
+        assertTrue(mold.pose(2.5F).y < mold.pose(0).y);
+        assertEquals(mold.pose(0).y, mold.pose(6).y, .001);
+        StationView anvil = new StationView("stone_anvil", "minecraft:iron_ingot", 3, 4, 15);
+        assertTrue(anvil.pose(2.5F).depth < anvil.pose(0).depth);
+        assertEquals(anvil.pose(0).depth, anvil.pose(6).depth, .001);
+    }
+
     @Test public void wheelChangesRecipeAndReturnsExactInputOnCancel() {
         Stack clay = new Stack("firstworks:refractory_clay", 3, 43);
         assertTrue(use("pottery_wheel", clay, ManualInventory.Action.NONE, 0));

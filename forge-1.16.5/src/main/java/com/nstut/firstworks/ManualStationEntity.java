@@ -13,7 +13,12 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.registries.ForgeRegistries;
 
-public final class ManualStationEntity extends TileEntity {
+public final class ManualStationEntity extends VisibleStation {
+    @Override StationView snapshot() {
+        if (level == null || !(getBlockState().getBlock() instanceof ManualStation)) return StationView.EMPTY;
+        return StationView.manual(((ManualStation) getBlockState().getBlock()).name(), slots);
+    }
+
     public ManualStationEntity() {
         super(ManualStation.TYPE.get());
     }
@@ -50,7 +55,7 @@ public final class ManualStationEntity extends TileEntity {
     void interact(PlayerEntity player, ItemStack held, String station, ManualInventory.Action action, long time) {
         Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(level, stack);
         if (slots.interact(station, held, player.isCreative(), player.isShiftKeyDown(), action, time, give)) {
-            setChanged();
+            inventoryChanged();
         }
     }
 
@@ -72,7 +77,7 @@ public final class ManualStationEntity extends TileEntity {
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::setChanged);
+            () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::inventoryChanged);
 
     private final java.util.Map<Direction, LazyOptional<StationItems>> handlers = new java.util.HashMap<>();
 

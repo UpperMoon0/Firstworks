@@ -16,7 +16,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-public final class HeatStationEntity extends BlockEntity {
+public final class HeatStationEntity extends VisibleStation {
+    @Override StationView snapshot() {
+        if (level == null || !(getBlockState().getBlock() instanceof HeatStation)) return StationView.EMPTY;
+        return StationView.thermal(HeatStation.kind(getBlockState()), slots, level.getGameTime());
+    }
+
     public HeatStationEntity(BlockPos pos, BlockState state) {
         super(HeatStation.TYPE.get(), pos, state);
     }
@@ -107,7 +112,7 @@ public final class HeatStationEntity extends BlockEntity {
             player.getFoodData().setFoodLevel(food);
             player.getFoodData().setSaturation(Math.min(food, player.getFoodData().getSaturationLevel()));
         }
-        setChanged();
+        inventoryChanged();
     }
 
     void interact(Player player, HeatInventory.Station station, String action) {
@@ -134,7 +139,7 @@ public final class HeatStationEntity extends BlockEntity {
             if (held.getItem() != Items.FIRE_CHARGE) wear(held, player);
             else if (!creative) held.shrink(1);
         } else if (!slots.insert(station, held, creative)) return;
-        setChanged();
+        inventoryChanged();
     }
 
     private ItemStack cool(ItemStack stack, long now, java.util.function.ToIntFunction<ItemStack> limit) {
@@ -168,6 +173,7 @@ public final class HeatStationEntity extends BlockEntity {
                 ? 1 : result.getMaxStackSize());
         slots.fuel = cool(slots.fuel, now, ItemStack::getMaxStackSize);
         slots.output = cool(slots.output, now, ItemStack::getMaxStackSize);
+        visualChanged();
         int light = slots.light(station, now);
         if (light != getBlockState().getValue(HeatStation.LIGHT))
             level.setBlock(worldPosition, getBlockState().setValue(HeatStation.LIGHT, light), 2);
@@ -210,6 +216,6 @@ public final class HeatStationEntity extends BlockEntity {
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> level == null || isRemoved() || HeatStation.kind(getBlockState()) == null ? null : HeatStation.kind(getBlockState()).name().toLowerCase(java.util.Locale.ROOT), this::setChanged);
+            () -> level == null || isRemoved() || HeatStation.kind(getBlockState()) == null ? null : HeatStation.kind(getBlockState()).name().toLowerCase(java.util.Locale.ROOT), this::inventoryChanged);
     final StationItems.Journal journal = new StationItems.Journal(automation);
 }

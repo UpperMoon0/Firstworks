@@ -14,7 +14,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
 
-public final class ManualStationEntity extends BlockEntity {
+public final class ManualStationEntity extends VisibleStation {
+    @Override StationView snapshot() {
+        if (level == null || !(getBlockState().getBlock() instanceof ManualStation)) return StationView.EMPTY;
+        return StationView.manual(((ManualStation) getBlockState().getBlock()).name(), slots);
+    }
+
     public ManualStationEntity(BlockPos pos, BlockState state) {
         super(ManualStation.TYPE.get(), pos, state);
     }
@@ -51,7 +56,7 @@ public final class ManualStationEntity extends BlockEntity {
     void interact(Player player, ItemStack held, String station, ManualInventory.Action action, long time) {
         Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
         if (slots.interact(station, held, player.isCreative(), player.isShiftKeyDown(), action, time, give)) {
-            setChanged();
+            inventoryChanged();
         }
     }
 
@@ -72,7 +77,7 @@ public final class ManualStationEntity extends BlockEntity {
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::setChanged);
+            () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::inventoryChanged);
 
     private final java.util.Map<Direction, LazyOptional<StationItems>> handlers = new java.util.HashMap<>();
 

@@ -5,6 +5,18 @@ import static org.junit.Assert.*;
 import static com.nstut.firstworks.HeatInventory.Station.*;
 
 public class HeatInventoryTest {
+    @Test public void visibleHeatUpdatesOnlyWhenGlowChanges() {
+        assertSame(StationView.EMPTY, StationView.thermal(KILN, slots, 0));
+        slots.input = slots.create(HeatData.INGOT, 1);
+        slots.heat(slots.input, 900, 10);
+        StationView initial = StationView.thermal(KILN, slots, 10);
+        assertTrue(initial.glow > 0);
+        assertTrue(initial.same(StationView.thermal(KILN, slots, 11)));
+        assertEquals(0, StationView.thermal(KILN, slots, 4000).glow);
+        slots.output = slots.create("example:billet", 1);
+        assertEquals("example:billet", StationView.thermal(CRUCIBLE_FURNACE, slots, 4000).item);
+    }
+
     static final class Stack {
         String item;
         int count, steps, maximum;
