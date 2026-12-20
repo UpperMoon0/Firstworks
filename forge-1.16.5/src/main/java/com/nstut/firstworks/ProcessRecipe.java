@@ -36,6 +36,7 @@ final class ProcessRecipe implements IRecipe<IInventory> {
 
     private ProcessRecipe(ResourceLocation id, String kind, JsonObject data) {
         this.id = id;
+        CopperSupply.active.resolve(data);
         spec = new ProcessSpec(kind, data);
         spec.bind(json -> new StackPatch(new CoolingPatch(json)), NativeIngredient::new);
         if (spec.cooling != null && spec.cooling.patch != null) spec.cooling.nativePatch = new StackPatch(spec.cooling.patch);

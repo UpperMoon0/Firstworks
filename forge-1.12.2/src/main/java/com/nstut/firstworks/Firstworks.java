@@ -65,11 +65,22 @@ public final class Firstworks {
     public void init(net.minecraftforge.fml.common.event.FMLInitializationEvent event) {
         CreativeGroup.assignItems();
         WoodCompatibility.registerBackports();
-        PrimitiveTools.COPPER.setRepairItem(new net.minecraft.item.ItemStack(COPPER_INGOT));
-        net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new CopperOre.Generator(), 0);
+        CopperSupply copper = CopperSupply.active;
+        copper.validate(id -> {
+            ResourceLocation key = new ResourceLocation(id);
+            if (!ForgeRegistries.ITEMS.containsKey(key)) return false;
+            if (ForgeRegistries.ITEMS.getValue(key).getHasSubtypes())
+                throw new IllegalStateException("Copper requires a standalone item ID, not metadata variants of " + id);
+            return true;
+        });
+        PrimitiveTools.COPPER.setRepairItem(new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(copper.ingot))));
+        if (copper.generateOre)
+            net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new CopperOre.Generator(), 0);
         net.minecraftforge.oredict.OreDictionary.registerOre("string", TWINE);
-        net.minecraftforge.oredict.OreDictionary.registerOre("ingotCopper", COPPER_INGOT);
-        net.minecraftforge.oredict.OreDictionary.registerOre("oreCopper", COPPER_ORE);
+        if (CopperSupply.active.registers("copper_ingot"))
+            net.minecraftforge.oredict.OreDictionary.registerOre("ingotCopper", COPPER_INGOT);
+        if (CopperSupply.active.registers("copper_ore"))
+            net.minecraftforge.oredict.OreDictionary.registerOre("oreCopper", COPPER_ORE);
         net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList().entrySet().removeIf(entry ->
                 entry.getKey().getItem() == net.minecraft.init.Items.CLAY_BALL
                         && entry.getValue().getItem() == net.minecraft.init.Items.BRICK);
@@ -105,7 +116,8 @@ public final class Firstworks {
     public static void blocks(RegistryEvent.Register<Block> event) {
         PLASTER.setHarvestLevel("pickaxe", 0);
         event.getRegistry().register(PLASTER);
-        event.getRegistry().register(COPPER_ORE);
+        if (CopperSupply.active.registers("copper_ore"))
+            event.getRegistry().register(COPPER_ORE);
         event.getRegistry().register(SCAR);
         event.getRegistry().register(TORCH);
         event.getRegistry().register(PILE);
@@ -117,7 +129,8 @@ public final class Firstworks {
 
     @SubscribeEvent
     public static void register(RegistryEvent.Register<Item> event) {
-        event.getRegistry().register(new ItemBlock(COPPER_ORE).setRegistryName(COPPER_ORE.getRegistryName()));
+        if (CopperSupply.active.registers("copper_ore"))
+            event.getRegistry().register(new ItemBlock(COPPER_ORE).setRegistryName(COPPER_ORE.getRegistryName()));
         registerTool(event, "copper_knife", COPPER);
         registerTool(event, "resin_tap", ResinScar.TAP);
         event.getRegistry().register(new ItemBlock(SMOKER).setRegistryName(SMOKER.getRegistryName()));
@@ -126,6 +139,7 @@ public final class Firstworks {
         event.getRegistry().register(new ItemBlock(TORCH).setRegistryName(TORCH.getRegistryName()));
         event.getRegistry().register(new ItemBlock(PLASTER).setRegistryName(PLASTER.getRegistryName()));
         for (String id : Materials.IDS) {
+            if (!CopperSupply.active.registers(id)) continue;
             Item item;
             switch (id) {
                 case "tree_bark": item = new BarkItem(); break;
@@ -213,10 +227,20 @@ public final class Firstworks {
 
         private static void registerModels(String[] ids) {
             for (String id : ids) {
+                if (!CopperSupply.active.registers(id)) continue;
                 ResourceLocation key = new ResourceLocation("firstworks", id);
                 ModelLoader.setCustomModelResourceLocation(ForgeRegistries.ITEMS.getValue(key), 0,
                         new ModelResourceLocation(key, "inventory"));
             }
+        }
+    }
+
+    public static final class CopperIngredient implements net.minecraftforge.common.crafting.IIngredientFactory {
+        @Override
+        public net.minecraft.item.crafting.Ingredient parse(net.minecraftforge.common.crafting.JsonContext context,
+                                                           com.google.gson.JsonObject json) {
+            return net.minecraft.item.crafting.Ingredient.fromItems(ForgeRegistries.ITEMS.getValue(
+                    new ResourceLocation(CopperSupply.active.ingot)));
         }
     }
 }

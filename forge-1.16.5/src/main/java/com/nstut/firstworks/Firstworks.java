@@ -41,6 +41,7 @@ public final class Firstworks {
         items.register("twine", () -> new Item(CreativeGroup.properties()));
         items.register("hand_spindle", () -> new HandSpindle());
         for (String id : Materials.IDS) {
+            if (!CopperSupply.active.registers(id)) continue;
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
             }
@@ -50,11 +51,7 @@ public final class Firstworks {
             else items.register(id, () -> new Item(CreativeGroup.properties()));
         }
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
-        Supplier<Block> ore = blocks.register("copper_ore", () -> new Block(Block.Properties.copy(Blocks.IRON_ORE)
-                .harvestTool(net.minecraftforge.common.ToolType.PICKAXE).harvestLevel(1).requiresCorrectToolForDrops()));
-        items.register("copper_ore", () -> new BlockItem(ore.get(), CreativeGroup.properties()));
-        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.world.BiomeLoadingEvent event) ->
-                CopperOre.add(event, ore.get()));
+        CopperOre.register(blocks, items, FMLJavaModLoadingContext.get().getModEventBus());
         Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.STONE).strength(.75F)));
         items.register("plaster_block", () -> new BlockItem(plaster.get(), CreativeGroup.properties()));
         blocks.register(FMLJavaModLoadingContext.get().getModEventBus());

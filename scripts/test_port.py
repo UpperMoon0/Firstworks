@@ -138,6 +138,8 @@ class PortTest(unittest.TestCase):
             if target == "forge-1.16.5":
                 loot = port.read(root / "data/firstworks/loot_tables/blocks/copper_ore.json")
                 silk, raw = loot["pools"][0]["entries"][0]["children"]
+                self.assertEqual(silk["type"], "minecraft:dynamic")
+                self.assertEqual(raw["type"], "minecraft:dynamic")
                 self.assertEqual(silk["name"], "firstworks:copper_ore")
                 self.assertEqual(raw["name"], "firstworks:raw_copper")
                 self.assertEqual(raw["functions"][0]["count"], {"type": "minecraft:uniform", "min": 2, "max": 5})
@@ -245,7 +247,8 @@ class PortTest(unittest.TestCase):
                                 continue
                             item = reference.get("item", binding)
                             if item == "minecraft:copper_ingot" and target in ("forge-1.12.2", "forge-1.16.5"):
-                                item = "firstworks:copper_ingot"
+                                self.assertEqual(value, {"type": "firstworks:copper_ingot"})
+                                continue
                             self.assertEqual(value, item if modern else {"item": item})
 
     def test_cooking_quantities_and_legacy_ids(self):
@@ -429,7 +432,7 @@ class PortTest(unittest.TestCase):
             for source in (port.RESOURCES / "data/firstworks/tags/item").glob("*.json"):
                 data = port.read(source)
                 if target == "forge-1.16.5":
-                    data["values"] = ["firstworks:copper_ingot" if item == "minecraft:copper_ingot" else item
+                    data["values"] = [{"id": "firstworks:copper_ingot", "required": False} if item == "minecraft:copper_ingot" else item
                                       for item in data["values"]]
                 self.assertEqual(data, port.read(root / "data/firstworks/tags" / folder / source.name))
 

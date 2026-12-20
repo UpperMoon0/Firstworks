@@ -585,6 +585,42 @@ public final class ViewerSmoke {
     private static volatile boolean grottoRecipes;
 
     private static void checkSurvival(net.minecraft.server.MinecraftServer server) {
+        if (Boolean.getBoolean("firstworks.testCopper")) {
+            if (CopperSupply.active.generateOre || ForgeRegistries.BLOCKS.containsKey(new ResourceLocation("firstworks:copper_ore")))
+                throw new AssertionError("Unexpected copper ore");
+            for (String id : new String[]{"copper_ore", "raw_copper", "copper_ingot"})
+                if (ForgeRegistries.ITEMS.containsKey(new ResourceLocation("firstworks", id)))
+                    throw new AssertionError("Unexpected copper item " + id);
+            String rawId = "minecraft:prismarine_shard", ingotId = "minecraft:gold_ingot";
+            ItemStack ingot = WorkshopItems.INSTANCE.create(ingotId);
+            if (!ingotId.equals(HeatData.INGOT) || !rawId.equals(HeatData.RAW)
+                    || !PrimitiveTier.COPPER.getRepairIngredient().test(ingot))
+                throw new AssertionError("Wrong copper repair item");
+            if (!"firstworks:cast_copper_billet".equals(ProcessRecipe.select(server.overworld(), "crucible_furnace", rawId, 3).result)
+                    || !ingotId.equals(ProcessRecipe.select(server.overworld(), "stone_anvil", "firstworks:annealed_copper_billet", 1).result)
+                    || !"firstworks:copper_fasteners".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", ingotId, 1).result))
+                throw new AssertionError("Copper processing provider mismatch");
+            for (String suffix : new String[]{"", "_from_hafting_compound"}) {
+                ResourceLocation key = new ResourceLocation("firstworks:copper_knife" + suffix);
+                if (!server.getRecipeManager().byKey(key).get().getIngredients().stream().anyMatch(ingredient -> ingredient.test(ingot)))
+                    throw new AssertionError("Copper knife provider mismatch");
+            }
+            System.out.println("FIRSTWORKS_COPPER_PROVIDER_PASS");
+        } else if (CopperSupply.active.registers("copper_ore")) {
+            net.minecraft.block.Block ore = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks:copper_ore"));
+            ItemStack pick = new ItemStack(net.minecraft.item.Items.IRON_PICKAXE);
+            java.util.List<ItemStack> drops = net.minecraft.block.Block.getDrops(ore.defaultBlockState(), server.overworld(),
+                    net.minecraft.util.math.BlockPos.ZERO, null, null, pick);
+            if (drops.size() != 1 || !CopperSupply.RAW.equals(WorkshopItems.INSTANCE.id(drops.get(0)))
+                    || drops.get(0).getCount() < 2 || drops.get(0).getCount() > 5)
+                throw new AssertionError("Copper ore drops " + drops);
+            pick.enchant(net.minecraft.enchantment.Enchantments.SILK_TOUCH, 1);
+            drops = net.minecraft.block.Block.getDrops(ore.defaultBlockState(), server.overworld(),
+                    net.minecraft.util.math.BlockPos.ZERO, null, null, pick);
+            if (drops.size() != 1 || drops.get(0).getItem() != ore.asItem() || drops.get(0).getCount() != 1)
+                throw new AssertionError("Copper Silk Touch drops " + drops);
+            System.out.println("FIRSTWORKS_COPPER_DROPS_PASS");
+        }
         net.minecraft.entity.player.ServerPlayerEntity player = server.getPlayerList().getPlayers().get(0);
         ItemStack extraHammer = new ItemStack(net.minecraft.item.Items.IRON_AXE);
         ItemStack extraIgniter = new ItemStack(net.minecraft.item.Items.PRISMARINE_CRYSTALS);

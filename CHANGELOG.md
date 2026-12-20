@@ -1,5 +1,6 @@
 ## 0.0.19
 
+- On Forge 1.12.2 and 1.16.5, disable new copper veins or use another mod's raw copper and ingots. Newer versions keep vanilla copper and its textures.
 - Distinguish the squat cast copper billet, round annealed billet and flat finished ingot in inventory. Forge 1.12.2 and 1.16.5 also have separate raw copper and ingot sprites.
 
 - Redraw 16 textures on a 16x16 grid, including the Field Guide, copper tools and billets, resin, leather, powders and refractory materials.

@@ -164,6 +164,11 @@ def check_jar(path, target, release, version):
             output = recipe["result"]["id" if modern else "item"]
             if output != "firstworks:" + name.split("_from_")[0]:
                 raise ValueError(output)
+            if name in copper and not native_copper(target):
+                if recipe["key"]["C"] != {"type": "firstworks:copper_ingot"}:
+                    raise ValueError(f"{target} {name} bypasses the configured copper ingot")
+                if old and "copper_ingot" not in json.loads(jar.read(f"{directory}/_factories.json")).get("ingredients", {}):
+                    raise ValueError("Missing copper ingredient factory")
             inputs = recipe["key"].values() if "pattern" in recipe else recipe["ingredients"]
             if name in ("rope", "basket"):
                 string = ({"type": "forge:ore_dict", "ore": "string"} if target == "forge-1.12.2"
@@ -177,10 +182,11 @@ def check_jar(path, target, release, version):
                     "#minecraft:stone_crafting_materials" if modern else {"tag": "minecraft:stone_crafting_materials"}
                 ):
                     continue
+                if name in copper and not native_copper(target) and ingredient == {"type": "firstworks:copper_ingot"}:
+                    continue
                 item = ingredient if modern else ingredient["item"]
                 if not isinstance(item, str) or (
                     item.startswith("firstworks:") and item.split(":")[1] not in MATERIALS
-                    and not (item == "firstworks:copper_ingot" and not native_copper(target))
                 ):
                     raise ValueError(ingredient)
 

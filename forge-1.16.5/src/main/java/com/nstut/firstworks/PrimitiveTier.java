@@ -47,7 +47,7 @@ enum PrimitiveTier implements IItemTier {
     public Ingredient getRepairIngredient() {
         if (this != COPPER) return Ingredient.of(repair);
         return Ingredient.of(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
-                new net.minecraft.util.ResourceLocation("firstworks", "copper_ingot")));
+                new net.minecraft.util.ResourceLocation(CopperSupply.active.ingot)));
     }
 
     void register(DeferredRegister<Item> items, String prefix) {

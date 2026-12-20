@@ -55,8 +55,15 @@ final class PortSettings {
         Properties values = new Properties();
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             values.load(reader);
-            active = new PortSettings(values);
         } catch (IOException | IllegalArgumentException e) {
+            if (!HeatData.NATIVE_COPPER) throw new IllegalStateException("Cannot read copper registry settings from " + file, e);
+            java.util.logging.Logger.getLogger("firstworks").warning("Ignoring " + file + " due to " + e);
+            return;
+        }
+        if (!HeatData.NATIVE_COPPER) CopperSupply.active = new CopperSupply(values);
+        try {
+            active = new PortSettings(values);
+        } catch (IllegalArgumentException e) {
             java.util.logging.Logger.getLogger("firstworks").warning("Ignoring " + file + " due to " + e);
         }
     }
@@ -111,8 +118,8 @@ final class PortSettings {
     }
 
     int maximum(String item) {
-        // Legacy copper ingots use a Firstworks registry ID.
-        if (item.equals("firstworks:copper_ingot") && !itemMaxima.containsKey(item)) item = "minecraft:copper_ingot";
+        // Legacy ingots inherit the copper limit unless the pack specifies their own ID.
+        if (item.equals(CopperSupply.active.ingot) && !itemMaxima.containsKey(item)) item = "minecraft:copper_ingot";
         return itemMaxima.getOrDefault(item, defaultMaximum);
     }
 
@@ -135,7 +142,7 @@ final class PortSettings {
                 || name.equals("wool_block") || name.equals("textile_bed"));
     }
 
-    private static boolean flag(Properties p, String key, boolean fallback) {
+    static boolean flag(Properties p, String key, boolean fallback) {
         String value = p.getProperty(key, Boolean.toString(fallback)).trim();
         if (!value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false"))
             throw new IllegalArgumentException("Invalid boolean for " + key);

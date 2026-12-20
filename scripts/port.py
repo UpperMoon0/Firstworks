@@ -855,14 +855,14 @@ def generate_copper(assets, resources, names, legacy):
     if legacy:
         return
     for path, value in (("blocks/ores", "copper_ore"), ("items/ores", "copper_ore"), ("items/ingots", "copper_ingot")):
-        emit(resources / f"data/forge/tags/{path}/copper.json", {"values": ["firstworks:" + value]})
+        emit(resources / f"data/forge/tags/{path}/copper.json", {"values": [{"id": "firstworks:" + value, "required": False}]})
     silk = {"condition": "minecraft:match_tool", "predicate": {"enchantments": [
         {"enchantment": "minecraft:silk_touch", "levels": {"min": 1}}]}}
-    raw = {"type": "minecraft:item", "name": "firstworks:raw_copper", "functions": [
+    raw = {"type": "minecraft:dynamic", "name": "firstworks:raw_copper", "functions": [
         {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 5}},
         {"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"},
         {"function": "minecraft:explosion_decay"}]}
-    ore = {"type": "minecraft:item", "name": "firstworks:copper_ore", "conditions": [silk]}
+    ore = {"type": "minecraft:dynamic", "name": "firstworks:copper_ore", "conditions": [silk]}
     emit(resources / "data/firstworks/loot_tables/blocks/copper_ore.json", {"type": "minecraft:block", "pools": [
         {"rolls": 1, "entries": [{"type": "minecraft:alternatives", "children": [ore, raw]}]}]})
 
@@ -884,14 +884,14 @@ def generate_heat(target, out):
             or any(r["forge"]["minimum_temperature"] != 500 or r["forge"]["heat_ticks"] != 3600
                    or r.get("input_count", 1) != 1 for r in (ingot, parts))):
         raise ValueError("Check the default copper processing rules")
-    prefix = "minecraft" if native_copper(target) else "firstworks"
     def sequence(recipe):
         return ", ".join(map(json.dumps, recipe["forge"]["actions"]))
     write(out / "java" / package / "HeatData.java", f"""package com.nstut.firstworks;
 
 final class HeatData {{
-    static final String RAW = "{prefix}:raw_copper";
-    static final String INGOT = "{prefix}:copper_ingot";
+    static final boolean NATIVE_COPPER = {str(native_copper(target)).lower()};
+    static final String RAW = NATIVE_COPPER ? "minecraft:raw_copper" : CopperSupply.active.raw;
+    static final String INGOT = NATIVE_COPPER ? "minecraft:copper_ingot" : CopperSupply.active.ingot;
     static final int BATCH = {cast["input_count"]};
     static final int WORK = {cast["work"]};
     static final int MINIMUM = {cast["required_temperature"]};
@@ -924,7 +924,7 @@ def generate(target, out):
         for path in sorted((RESOURCES / "data/firstworks/tags/item").glob("*.json")):
             tag = read(path)
             if not native_copper(target):
-                tag["values"] = ["firstworks:copper_ingot" if item == "minecraft:copper_ingot" else item
+                tag["values"] = [{"id": "firstworks:copper_ingot", "required": False} if item == "minecraft:copper_ingot" else item
                                  for item in tag["values"]]
             emit(resources / "data/firstworks" / ("tags/item" if modern else "tags/items") / path.name, tag)
     index = []
@@ -1060,7 +1060,9 @@ final class Materials {{
     for name, spec in special.items():
         emit(recipes / f"{name}.json", spec)
     if legacy:
-        emit(recipes / "_factories.json", {"recipes": {
+        emit(recipes / "_factories.json", {"ingredients": {
+            "copper_ingot": "com.nstut.firstworks.Firstworks$CopperIngredient"
+        }, "recipes": {
             spec["type"].split(":")[1]: "com.nstut.firstworks.WorkshopRecipe$Factory"
             for spec in special.values()}})
         for index, wood in enumerate(native_woods(target)):
@@ -1144,7 +1146,7 @@ final class Materials {{
                     return "#" + key if modern else entry
                 item = replacement if entry == {"tag": tag} else entry["item"]
                 if item == "minecraft:copper_ingot" and not native_copper(target):
-                    item = "firstworks:copper_ingot"
+                    return {"type": "firstworks:copper_ingot"}
                 if not item:
                     raise ValueError(f"Unsupported tag in {name}")
                 if legacy and item in ("minecraft:stone", "minecraft:sand"):

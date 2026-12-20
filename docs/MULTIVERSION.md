@@ -4,7 +4,19 @@ Choose the exact loader and Minecraft pair below. Forge covers the three version
 
 See [the 0.0.19 audit](validation/PR50.md) for source references, dependency checks and release blockers.
 
-Forge 1.12.2 and 1.16.5 use Firstworks copper ore, raw copper and copper ingots. Generate fresh terrain to test the ore. Newer targets use native copper.
+Forge 1.12.2 and 1.16.5 use Firstworks copper ore, raw copper and copper ingots. Generate fresh terrain to test the ore. Newer targets use vanilla copper items and textures.
+
+### Copper from another mod
+
+On Forge 1.12.2 and 1.16.5, use [firstworks.properties](firstworks.properties) in the config folder. Restart the client and server with matching settings. No copper mod is required.
+
+- Set `generateCopperOre=false` to stop new Firstworks veins. Existing ore still drops raw copper and all items remain registered.
+- Set `copperIngotItem` to the other mod's ingot ID to remove the Firstworks ingot. Forging, fasteners, knife crafting and repair use the selected ingot.
+- Set `rawCopperItem` to the other mod's raw copper ID to remove both Firstworks raw copper and ore, including generation. The crucible accepts three of the selected item.
+
+Leave either ID blank to keep that Firstworks item. Use exact registry IDs such as `example:copper_ingot`, replacing the example with the installed mod's ID. The selected item keeps its own model and texture. Forge 1.12.2 items that share an ID across metadata variants are unsupported. A missing or invalid provider stops startup.
+
+Choose providers before creating a world. Changing them removes registrations and can lose stored items and blocks. Back up existing worlds first. Use only the generation switch if you want to preserve everything.
 
 ## Building from a checkout
 
@@ -234,7 +246,7 @@ Pack makers can add compatible planks and slabs to the Forge 1.16.5 item tags `f
 
 ### Gameplay settings on the five ports
 
-Copy [firstworks.properties](firstworks.properties) into the instance config directory and restart. Use matching files on server and client. The ports read this file once on startup. The reference 1.21.1 mod retains its own config format. A malformed value rejects the file as a whole and logs a warning. Defaults remain active.
+Copy [firstworks.properties](firstworks.properties) into the instance config directory and restart. Use matching files on server and client. The ports read this file once on startup. The reference 1.21.1 mod retains its own config format. The two legacy ports validate copper registry settings separately at startup. Invalid gameplay settings log a warning and use gameplay defaults.
 
 The 33 options cover animal leather and bones, tool bindings, textile, masonry, grain and copper progression, barrel rainfall, charcoal mound size and yield, fibre gathering, quern work, furnace temperature and rates, bellows, kiln timing and hot handling. The tool master switch governs both tier switches. Lowering the maximum mound size limits new charges and preserves active charges. The assisted heat ceiling cannot fall below the base temperature.
 
@@ -244,7 +256,7 @@ On 1.16.5 and later, use `data/<namespace>/firstworks/animal_materials/<name>.js
 
 ### Cooling on the five ports
 
-Set defaultMaxHeatCelsius and the comma-separated itemMaxHeatCelsius overrides in firstworks.properties. The last matching entry wins. On older versions, a Firstworks copper ingot uses the vanilla copper entry unless explicitly overridden. A forged product inherits its source metal's maximum. The default cooling time is 3,600 ticks from maximum to ambient.
+Set defaultMaxHeatCelsius and the comma-separated itemMaxHeatCelsius overrides in firstworks.properties. The last matching entry wins. On older versions, the selected copper ingot uses the vanilla copper entry unless explicitly overridden. A forged product inherits its source metal's maximum. The default cooling time is 3,600 ticks from maximum to ambient.
 
 Dropped workpieces use profiles from `data/<namespace>/firstworks/cooling_profiles/<name>.json`, or `config/firstworks/cooling_profiles/<name>.json` on 1.12.2. Set medium to air, firstworks:snow, firstworks:ice or a fluid tag. The 1.12.2 adapter recognizes minecraft:water directly and lacks arbitrary fluid tags. Multiplier accepts 0.01 through 100 and endpoint accepts 20 through 5,000 degrees Celsius. Higher priority wins, followed by ascending resource ID. Lava always falls back to air. Carried heat uses the air profile and checkpoints temperature before player dimension changes. Live portal transfers still need testing.
 

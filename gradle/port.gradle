@@ -97,7 +97,7 @@ if (project.hasProperty("testViewer")) {
         dependencies { runtimeOnly fg.deobf("local:patchouli:pinned") }
     }
     def woodTest = project.hasProperty("testScripts") && (project.name.endsWith("26.1.2") || project.name.endsWith("1.20.1"))
-    def viewerDir = project.hasProperty("testGuide") && project.name.contains("neoforge") ? "build/guide-run" : project.hasProperty("testPeer") ? "build/peer-run" : project.hasProperty("testConfiguredWood") ? "build/configured-viewer-run" : woodTest ? "build/wood-viewer-run" : "build/viewer-run"
+    def viewerDir = project.hasProperty("testCopper") ? "build/copper-run" : project.hasProperty("testGuide") && project.name.contains("neoforge") ? "build/guide-run" : project.hasProperty("testPeer") ? "build/peer-run" : project.hasProperty("testConfiguredWood") ? "build/configured-viewer-run" : woodTest ? "build/wood-viewer-run" : "build/viewer-run"
     if (project.name.contains("neoforge")) sourceSets.test.java.srcDirs '../shared/neoforge/viewer', 'src/viewer/java'
     tasks.matching { it.name == "runClient" }.configureEach {
         dependsOn "prepareFirstworksApis"
@@ -153,6 +153,17 @@ if (project.hasProperty("testConfiguredWood") && project.name.contains("neoforge
                 from "../shared/neoforge/wood_families.json"
                 into "build/$fixture/config/firstworks"
             }
+        }
+    }
+}
+
+if (project.hasProperty("testCopper") && project.hasProperty("testViewer")) {
+    tasks.matching { it.name == "runClient" }.configureEach {
+        doFirst {
+            // Deliberately use vanilla stand-ins so this registry test has no optional dependency.
+            def config = file("build/copper-run/config/firstworks.properties")
+            config.parentFile.mkdirs()
+            config.text = "rawCopperItem=minecraft:prismarine_shard\ncopperIngotItem=minecraft:gold_ingot\n"
         }
     }
 }

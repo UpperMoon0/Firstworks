@@ -18,7 +18,10 @@ minecraft {
         }
         client {
             if (project.hasProperty("testViewer")) {
-                workingDirectory project.file(project.hasProperty("testPeer") ? "build/peer-run" : 'build/viewer-run')
+                if (project.hasProperty("testCopper")) {
+                    workingDirectory project.file("build/copper-run")
+                    property "firstworks.testCopper", "true"
+                } else workingDirectory project.file(project.hasProperty("testPeer") ? "build/peer-run" : 'build/viewer-run')
                 property 'firstworks.testViewer', 'true'
                 if (project.hasProperty("testBackports")) property 'firstworks.testBackports', 'true'
                 if (project.hasProperty("testGrotto")) property 'firstworks.testGrotto', 'true'

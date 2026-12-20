@@ -537,6 +537,28 @@ public final class ViewerSmoke {
     }
 
     private static void checkSurvival(net.minecraft.server.MinecraftServer server) {
+        if (Boolean.getBoolean("firstworks.testCopper")) {
+            if (CopperSupply.active.generateOre || ForgeRegistries.BLOCKS.containsKey(new ResourceLocation("firstworks:copper_ore")))
+                throw new AssertionError("Unexpected copper ore");
+            for (String id : new String[]{"copper_ore", "raw_copper", "copper_ingot"})
+                if (ForgeRegistries.ITEMS.containsKey(new ResourceLocation("firstworks", id)))
+                    throw new AssertionError("Unexpected copper item " + id);
+            String rawId = "minecraft:prismarine_shard", ingotId = "minecraft:gold_ingot";
+            ItemStack ingot = WorkshopItems.INSTANCE.create(ingotId);
+            if (!ingotId.equals(HeatData.INGOT) || !rawId.equals(HeatData.RAW)
+                    || PrimitiveTools.COPPER.getRepairItemStack().getItem() != ingot.getItem())
+                throw new AssertionError("Wrong copper repair item");
+            if (!"firstworks:cast_copper_billet".equals(LegacyProcesses.active.select("crucible_furnace", rawId, 3).result)
+                    || !ingotId.equals(LegacyProcesses.active.select("stone_anvil", "firstworks:annealed_copper_billet", 1).result)
+                    || !"firstworks:copper_fasteners".equals(LegacyProcesses.active.select("stone_anvil", ingotId, 1).result))
+                throw new AssertionError("Copper processing provider mismatch");
+            for (String suffix : new String[]{"", "_from_hafting_compound"}) {
+                ResourceLocation key = new ResourceLocation("firstworks:copper_knife" + suffix);
+                if (!ForgeRegistries.RECIPES.getValue(key).getIngredients().stream().anyMatch(ingredient -> ingredient.apply(ingot)))
+                    throw new AssertionError("Copper knife provider mismatch");
+            }
+            System.out.println("FIRSTWORKS_COPPER_PROVIDER_PASS");
+        }
         net.minecraft.entity.player.EntityPlayerMP player = server.getPlayerList().getPlayers().get(0);
         ItemStack extraHammer = new ItemStack(net.minecraft.init.Items.IRON_AXE);
         ItemStack extraIgniter = new ItemStack(net.minecraft.init.Items.PRISMARINE_CRYSTALS);

@@ -73,6 +73,7 @@ final class LegacyProcesses {
     private void add(String name, JsonObject data) {
         String type = data.get("type").getAsString();
         if (!type.startsWith("firstworks:")) throw new IllegalArgumentException(type);
+        CopperSupply.active.resolve(data);
         ProcessSpec spec = new ProcessSpec(type.substring("firstworks:".length()), data);
         if (PortSettings.active.disabledRecipe(name)) return;
         spec.bind(json -> new StackPatch(new CoolingPatch(json)), NativeIngredient::new);
