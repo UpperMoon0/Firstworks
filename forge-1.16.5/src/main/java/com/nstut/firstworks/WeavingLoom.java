@@ -39,6 +39,8 @@ final class WeavingLoom extends ContainerBlock {
     static final IntegerProperty SHUTTLE = IntegerProperty.create("shuttle", 0, 8);
     static Supplier<TileEntityType<WeavingLoomEntity>> TYPE;
 
+    static final List<Block> scripted = new ArrayList<>();
+
     static void register(IEventBus bus, DeferredRegister<Item> items) {
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
         DeferredRegister<TileEntityType<?>> types = DeferredRegister.create(ForgeRegistries.TILE_ENTITIES, "firstworks");
@@ -49,7 +51,8 @@ final class WeavingLoom extends ContainerBlock {
             items.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
         }
         TYPE = types.register("loom", () -> {
-            Block[] valid = variants.stream().map(Supplier::get).toArray(Block[]::new);
+            Block[] valid = java.util.stream.Stream.concat(variants.stream().map(Supplier::get), scripted.stream())
+                    .toArray(Block[]::new);
             return TileEntityType.Builder.of(WeavingLoomEntity::new, valid).build(null);
         });
         blocks.register(bus);

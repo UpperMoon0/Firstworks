@@ -71,7 +71,7 @@ if (project.hasProperty("testJade") && project.name.contains("neoforge")) {
 
 if (project.hasProperty("testViewer")) {
     def woodTest = project.hasProperty("testScripts") && (project.name.endsWith("26.1.2") || project.name.endsWith("1.20.1"))
-    def viewerDir = woodTest ? "build/wood-viewer-run" : "build/viewer-run"
+    def viewerDir = project.hasProperty("testConfiguredWood") ? "build/configured-viewer-run" : woodTest ? "build/wood-viewer-run" : "build/viewer-run"
     if (project.name.contains("neoforge")) sourceSets.test.java.srcDir '../shared/neoforge/viewer'
     tasks.matching { it.name == "runClient" }.configureEach {
         dependsOn "prepareFirstworksApis"
@@ -99,6 +99,19 @@ if (project.hasProperty("testViewer")) {
         doLast {
             if (file("$viewerDir/viewer.result").text != "PASS")
                 throw new GradleException("Client stopped before verifying the JEI categories in a world")
+        }
+    }
+}
+
+if (project.hasProperty("testConfiguredWood") && project.name.contains("neoforge")) {
+    if (project.hasProperty("testScripts")) throw new GradleException("Use one wood family fixture per world")
+    tasks.matching { it.name == "runGameTestServer" || it.name == "runClient" }.configureEach {
+        def fixture = name == "runClient" ? "configured-viewer-run" : "configured-run"
+        doFirst {
+            copy {
+                from "../shared/neoforge/wood_families.json"
+                into "build/$fixture/config/firstworks"
+            }
         }
     }
 }

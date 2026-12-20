@@ -234,3 +234,9 @@ StartupEvents.registry('block', event => {
 ```
 
 The family above creates `kubejs:smoked_oak_barrel` and `kubejs:smoked_oak_loom`. Supply a displayName to override the generated title. Texture overrides are plankTexture, logTexture, logTopTexture and strippedLogTexture. Set recipes to false to supply your own crafting recipes. A registered log pair identifies the bark family when an axe successfully strips the block. The script does not add axe behavior to a block.
+
+The Forge 1.16.5 [startup example](../forge-1.16.5/src/viewer/wood.js) uses `onEvent('block.registry', ...)`. The Forge 1.12.2 [script example](../forge-1.12.2/src/viewer/firstworks-smoke.js) uses `events.listen('block.registry', ...)`. On 1.12.2 pass the actual legacy texture names, such as minecraft:blocks/log_oak. planksMeta, slabMeta and logMeta default to zero. The log value uses the dropped log's metadata so a horizontal log and a vertical log give the same bark. The 1.12.2 stripping tool currently handles vanilla log blocks.
+
+### Custom families without KubeJS on 26.x
+
+Copy [wood_families.json](../shared/neoforge/wood_families.json) to `config/firstworks/wood_families.json` on both client and server, choose a unique namespace and replace the example ingredients. The object keys are material IDs. The properties match the startup script. Keep each family ID stable for existing worlds. Registration happens at startup. Avoid defining the same family in both a script and JSON. Firstworks supplies the generated models, names, axe tag, loot tables and enabled recipes as built-in packs.

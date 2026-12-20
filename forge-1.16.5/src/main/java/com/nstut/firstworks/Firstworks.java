@@ -55,6 +55,7 @@ public final class Firstworks {
         Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.STONE).strength(.75F)));
         items.register("plaster_block", () -> new BlockItem(plaster.get(), new Item.Properties()));
         blocks.register(FMLJavaModLoadingContext.get().getModEventBus());
+        ScriptWood.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorkshopBarrel.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         HeatStation.register(FMLJavaModLoadingContext.get().getModEventBus(), items);
         ManualStation.register(FMLJavaModLoadingContext.get().getModEventBus(), items);

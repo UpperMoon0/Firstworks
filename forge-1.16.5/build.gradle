@@ -10,6 +10,7 @@ minecraft {
     runs {
         configureEach {
             workingDirectory project.file('run')
+            args '--mixin', 'firstworks.wood.mixins.json'
             mods { firstworks { source sourceSets.main } }
         }
         client {
@@ -28,6 +29,7 @@ minecraft {
     }
 }
 dependencies { minecraft 'net.minecraftforge:forge:1.16.5-36.2.42' }
+jar.manifest.attributes('MixinConfigs': 'firstworks.wood.mixins.json')
 jar.finalizedBy 'reobfJar'
 
 apply from: '../gradle/port.gradle'
@@ -51,6 +53,10 @@ if (project.hasProperty("testViewer") && project.hasProperty("testScripts")) {
     tasks.matching { it.name == "runClient" }.configureEach {
         dependsOn "createSrgToMcp"
         doFirst {
+            copy {
+                from "src/viewer/wood.js"
+                into "build/viewer-run/kubejs/startup_scripts"
+            }
             copy {
                 from "src/viewer/firstworks-smoke.js"
                 into "build/viewer-run/kubejs/server_scripts"

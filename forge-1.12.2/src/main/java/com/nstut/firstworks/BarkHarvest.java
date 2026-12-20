@@ -84,7 +84,7 @@ public final class BarkHarvest extends BlockRotatedPillar {
         ItemStack bark = WorkshopItems.INSTANCE.create("firstworks:tree_bark");
         bark.setCount(1 + world.rand.nextInt(3));
         NBTTagCompound tag = new NBTTagCompound();
-        tag.setString("FirstworksWood", wood);
+        tag.setString("FirstworksWood", ScriptWood.wood(state, wood));
         bark.setTagCompound(tag);
         Block.spawnAsEntity(world, pos, bark);
         tool.damageItem(1, player);

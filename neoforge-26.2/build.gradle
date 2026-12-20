@@ -9,20 +9,23 @@ neoForge {
     runs {
         client {
             client()
+            if (project.hasProperty("testConfiguredWood")) systemProperty "firstworks.testConfiguredWood", "true"
             if (project.hasProperty("testViewer")) {
-                gameDirectory = layout.buildDirectory.dir('viewer-run').get().asFile
+                gameDirectory = layout.buildDirectory.dir(project.hasProperty('testConfiguredWood') ? 'configured-viewer-run' : 'viewer-run').get().asFile
                 systemProperty "firstworks.testViewer", "true"
             }
         }
         server { server() }
         gameTestServer {
             type = 'gameTestServer'
+            def configuredWood = project.hasProperty("testConfiguredWood")
+            if (configuredWood) systemProperty "firstworks.testConfiguredWood", "true"
             def buckets = project.hasProperty("testBuckets")
             def overrides = project.hasProperty("testSettings")
             if (overrides) systemProperty "firstworks.testSettings", "true"
             def jade = project.hasProperty("testJade")
             if (jade) systemProperty "firstworks.testJade", "true"
-            gameDirectory = layout.buildDirectory.dir(jade ? 'jade-run' : overrides ? 'settings-run' : buckets ? 'bucket-run' : 'gametest-run').get().asFile
+            gameDirectory = layout.buildDirectory.dir(configuredWood ? 'configured-run' : jade ? 'jade-run' : overrides ? 'settings-run' : buckets ? 'bucket-run' : 'gametest-run').get().asFile
             if (buckets) systemProperty "firstworks.testBuckets", "true"
         }
     }

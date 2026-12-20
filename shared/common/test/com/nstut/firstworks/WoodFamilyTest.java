@@ -22,6 +22,8 @@ public class WoodFamilyTest {
         assertEquals("minecraft:block/oak_planks", wood.wood);
         assertEquals("pack:block/log_top", wood.top);
         assertEquals(wood.side, wood.frame);
+        values.put("logTexture", "minecraft:blocks/log_oak");
+        assertEquals("minecraft:blocks/log_oak", new WoodFamily("pack:smoked_oak", values).frame);
         assertTrue(wood.recipes);
         values.put("recipes", false);
         assertFalse(new WoodFamily("pack:smoked_oak", values).recipes);
@@ -50,6 +52,21 @@ public class WoodFamilyTest {
         assertFalse(models.containsKey("items/smoked_barrel"));
         assertEquals("pack:block/end", models.get("models/block/smoked_barrel_sealed")
                 .getAsJsonObject("textures").get("log_top").getAsString());
+    }
+
+    @Test public void legacyUsesFourStepsAndNamespacedBlockReferences() {
+        WoodFamily wood = new WoodFamily("pack:oak", oak());
+        Map<String, JsonObject> files = new HashMap<>();
+        wood.assets("pack:oak_loom", true, false, true, files::put);
+        JsonObject states = files.get("blockstates/oak_loom").getAsJsonObject("variants");
+        assertEquals(16, states.entrySet().size());
+        assertEquals("pack:oak_loom_3", states.getAsJsonObject("facing=west,shuttle=3").get("model").getAsString());
+        assertEquals("minecraft:blocks/wool_colored_white", files.get("models/block/oak_loom")
+                .getAsJsonObject("textures").get("thread").getAsString());
+        JsonObject pool = wood.loot("pack:oak_loom").getAsJsonArray("pools").get(0).getAsJsonObject();
+        assertEquals("pack:oak_loom", pool.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString());
+        assertEquals("minecraft:survives_explosion",
+                pool.getAsJsonArray("conditions").get(0).getAsJsonObject().get("condition").getAsString());
     }
 
     @Test public void customStripRequiresConfirmedTransition() {

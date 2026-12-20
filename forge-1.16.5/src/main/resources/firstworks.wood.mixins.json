@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.nstut.firstworks.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": ["ServerWoodPack", "WoodPackIndex"],
+  "client": ["ClientWoodPack"]
+}

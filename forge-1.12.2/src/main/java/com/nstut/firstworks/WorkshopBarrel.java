@@ -28,11 +28,15 @@ public final class WorkshopBarrel extends BlockContainer {
     static final PropertyBool SEALED = PropertyBool.create("sealed");
 
     private WorkshopBarrel(String name) {
+        this(new ResourceLocation("firstworks", name));
+    }
+
+    WorkshopBarrel(ResourceLocation key) {
         super(Material.WOOD);
         setHardness(2.5F);
         setSoundType(SoundType.WOOD);
-        setRegistryName("firstworks", name);
-        setTranslationKey("firstworks." + name);
+        setRegistryName(key);
+        setTranslationKey(key.getNamespace() + "." + key.getPath());
         setDefaultState(blockState.getBaseState().withProperty(SEALED, false));
     }
 

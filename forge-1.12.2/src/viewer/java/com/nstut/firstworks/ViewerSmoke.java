@@ -46,6 +46,18 @@ public final class ViewerSmoke {
             }
             if (!survival.isDone()) return;
             survival.join();
+            if (Boolean.getBoolean("firstworks.testScripts")) {
+                for (String kind : new String[]{"loom", "barrel"}) {
+                    ResourceLocation key = new ResourceLocation("kubejs:smoked_oak_" + kind);
+                    net.minecraft.block.Block block = ForgeRegistries.BLOCKS.getValue(key);
+                    net.minecraft.client.renderer.BlockModelShapes models = client.getBlockRendererDispatcher().getBlockModelShapes();
+                    for (net.minecraft.block.state.IBlockState state : block.getBlockState().getValidStates()) {
+                        if (models.getModelForState(state) == models.getModelManager().getMissingModel())
+                            throw new AssertionError("Missing scripted model " + state);
+                    }
+                }
+                System.out.println("FIRSTWORKS_WOOD_MODELS_PASS");
+            }
             try {
                 net.minecraft.item.ItemStack ingot = WorkshopItems.INSTANCE.create(HeatData.INGOT);
                 HotItems.heat(ingot, 560, client.world.getTotalWorldTime(), 1100, 3600);
@@ -77,6 +89,24 @@ public final class ViewerSmoke {
             net.minecraft.block.Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", name));
             level.setBlockState(pos, block.getDefaultState(), 3);
             if (!(level.getTileEntity(pos) instanceof WorkshopBarrelEntity)) throw new AssertionError(name);
+        }
+        if (Boolean.getBoolean("firstworks.testScripts")) {
+            for (String kind : new String[]{"loom", "barrel"}) {
+                ResourceLocation key = new ResourceLocation("kubejs:smoked_oak_" + kind);
+                net.minecraft.block.Block block = ForgeRegistries.BLOCKS.getValue(key);
+                if (block == null || !ForgeRegistries.RECIPES.containsKey(key) || !ForgeRegistries.ITEMS.containsKey(key))
+                    throw new AssertionError("Missing scripted wood " + key);
+                int slabSlot = kind.equals("loom") ? 3 : 0;
+                if (ForgeRegistries.RECIPES.getValue(key).getIngredients().get(slabSlot).getMatchingStacks()[0].getMetadata() != 1)
+                    throw new AssertionError("Wrong slab metadata " + key);
+                level.setBlockState(pos, block.getDefaultState(), 3);
+                if (level.getTileEntity(pos) == null) throw new AssertionError("Missing tile " + key);
+            }
+            net.minecraft.block.Block log = net.minecraft.init.Blocks.LOG;
+            if (!ScriptWood.wood(log.getStateFromMeta(4), "oak").equals("kubejs:smoked_oak")
+                    || !ScriptWood.wood(log.getStateFromMeta(1), "spruce").equals("spruce"))
+                throw new AssertionError("Wrong scripted log species");
+            System.out.println("FIRSTWORKS_WOOD_PASS");
         }
         WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getTileEntity(pos);
         java.util.function.Consumer<Boolean> lid = closed -> level.setBlockState(pos,

@@ -30,6 +30,11 @@ public final class Firstworks {
     static final Item CLAY_BUCKET = new ClayBucket(false);
     static final Item WATER_CLAY_BUCKET = new ClayBucket(true).setContainerItem(CLAY_BUCKET);
 
+    public Firstworks() {
+        if (net.minecraftforge.fml.common.Loader.isModLoaded("kubejs"))
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new WoodBindings());
+    }
+
     @Mod.EventHandler
     public void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent event) {
         PortSettings.load(event.getModConfigurationDirectory().toPath());
@@ -184,6 +189,9 @@ public final class Firstworks {
             ModelLoader.setCustomStateMapper(Tannin.block,
                     new net.minecraft.client.renderer.block.statemap.StateMap.Builder()
                             .ignore(net.minecraftforge.fluids.BlockFluidBase.LEVEL).build());
+            for (ResourceLocation id : ScriptWood.blocks.keySet())
+                ModelLoader.setCustomModelResourceLocation(ForgeRegistries.ITEMS.getValue(id), 0,
+                        new ModelResourceLocation(id, "inventory"));
             registerModels(BarrelData.BLOCKS);
             registerModels(ManualData.BLOCKS);
             registerModels(LoomData.BLOCKS);

@@ -34,11 +34,15 @@ public final class WeavingLoom extends BlockContainer {
     static final PropertyInteger SHUTTLE = PropertyInteger.create("shuttle", 0, 3);
 
     private WeavingLoom(String name) {
+        this(new ResourceLocation("firstworks", name));
+    }
+
+    WeavingLoom(ResourceLocation key) {
         super(Material.WOOD);
         setHardness(2.5F);
         setSoundType(SoundType.WOOD);
-        setRegistryName("firstworks", name);
-        setTranslationKey("firstworks." + name);
+        setRegistryName(key);
+        setTranslationKey(key.getNamespace() + "." + key.getPath());
         setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH).withProperty(SHUTTLE, 0));
     }
 

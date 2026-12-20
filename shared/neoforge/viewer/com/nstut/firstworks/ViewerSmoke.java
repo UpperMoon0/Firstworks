@@ -40,10 +40,11 @@ public final class ViewerSmoke {
                         .anyMatch(text -> text.contains("560") && text.contains("Workable") && text.contains("~10s"));
                 if (!readable) throw new AssertionError("Missing translated heat window");
                 System.out.println("FIRSTWORKS_HEAT_TOOLTIP_PASS");
-                if (Boolean.getBoolean("firstworks.testWood")) {
+                if (Boolean.getBoolean("firstworks.testWood") || Boolean.getBoolean("firstworks.testConfiguredWood")) {
+                    String namespace = Boolean.getBoolean("firstworks.testConfiguredWood") ? "packtest:" : "kubejs:";
                     for (String path : new String[]{"blockstates/smoked_oak_loom", "models/block/smoked_oak_loom_8",
                             "models/block/smoked_oak_barrel_sealed", "models/item/smoked_oak_barrel", "items/smoked_oak_loom"}) {
-                        var resource = net.minecraft.resources.Identifier.parse("kubejs:" + path + ".json");
+                        var resource = net.minecraft.resources.Identifier.parse(namespace + path + ".json");
                         if (client.getResourceManager().getResource(resource).isEmpty())
                             throw new AssertionError("Missing scripted wood asset " + path);
                     }

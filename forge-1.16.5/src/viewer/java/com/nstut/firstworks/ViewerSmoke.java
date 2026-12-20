@@ -38,6 +38,17 @@ public final class ViewerSmoke {
             }
             if (!survival.isDone()) return;
             survival.join();
+            if (Boolean.getBoolean("firstworks.testScripts")) {
+                for (String kind : new String[]{"loom", "barrel"}) {
+                    ResourceLocation key = new ResourceLocation("kubejs:smoked_oak_" + kind);
+                    net.minecraft.block.Block block = ForgeRegistries.BLOCKS.getValue(key);
+                    for (net.minecraft.block.BlockState state : block.getStateDefinition().getPossibleStates()) {
+                        if (client.getBlockRenderer().getBlockModel(state) == client.getModelManager().getMissingModel())
+                            throw new AssertionError("Missing scripted model " + state);
+                    }
+                }
+                System.out.println("FIRSTWORKS_WOOD_MODELS_PASS");
+            }
             try {
                 net.minecraft.item.ItemStack ingot = WorkshopItems.INSTANCE.create(HeatData.INGOT);
                 HotItems.heat(ingot, 560, client.level.getGameTime(), 1100, 3600);
@@ -74,6 +85,20 @@ public final class ViewerSmoke {
             net.minecraft.block.Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", name));
             level.setBlock(pos, block.defaultBlockState(), 3);
             if (!(level.getBlockEntity(pos) instanceof WorkshopBarrelEntity)) throw new AssertionError(name);
+        }
+        if (Boolean.getBoolean("firstworks.testScripts")) {
+            for (String kind : new String[]{"loom", "barrel"}) {
+                ResourceLocation key = new ResourceLocation("kubejs:smoked_oak_" + kind);
+                net.minecraft.block.Block block = ForgeRegistries.BLOCKS.getValue(key);
+                if (block == null || block.asItem() == Items.AIR) throw new AssertionError("Missing " + key);
+                level.setBlock(pos, block.defaultBlockState(), 3);
+                if (level.getBlockEntity(pos) == null || !level.getBlockEntity(pos).getType().isValid(block))
+                    throw new AssertionError("No valid block entity for " + key);
+                if (!server.getRecipeManager().byKey(key).isPresent()
+                        || server.getRecipeManager().byKey(new ResourceLocation("kubejs:decorative_" + kind)).isPresent())
+                    throw new AssertionError("Scripted recipe mismatch " + key);
+            }
+            System.out.println("FIRSTWORKS_WOOD_PASS");
         }
         WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(pos);
         java.util.function.Consumer<Boolean> lid = closed -> level.setBlock(pos,

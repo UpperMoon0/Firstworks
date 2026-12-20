@@ -47,7 +47,7 @@ final class WoodFamily {
         wood = identifier(value(values, "plankTexture", texture(planks)));
         side = identifier(value(values, "logTexture", texture(log)));
         top = identifier(value(values, "logTopTexture", side + "_top"));
-        frame = identifier(value(values, "strippedLogTexture", texture(stripped)));
+        frame = identifier(value(values, "strippedLogTexture", stripped.equals(log) ? side : texture(stripped)));
         label = value(values, "displayName", title(this.id.substring(this.id.indexOf(':') + 1)));
         recipes = Boolean.parseBoolean(value(values, "recipes", "true"));
     }
@@ -81,6 +81,24 @@ final class WoodFamily {
         return json;
     }
 
+    JsonObject loot(String block) {
+        JsonObject entry = property("type", "minecraft:item");
+        entry.addProperty("name", block);
+        JsonArray entries = new JsonArray();
+        entries.add(entry);
+        JsonArray conditions = new JsonArray();
+        conditions.add(property("condition", "minecraft:survives_explosion"));
+        JsonObject pool = new JsonObject();
+        pool.addProperty("rolls", 1);
+        pool.add("entries", entries);
+        pool.add("conditions", conditions);
+        JsonArray pools = new JsonArray();
+        pools.add(pool);
+        JsonObject table = property("type", "minecraft:block");
+        table.add("pools", pools);
+        return table;
+    }
+
     JsonObject recipe(String block, boolean loom, boolean modern) {
         JsonObject json = property("type", "minecraft:crafting_shaped");
         JsonArray pattern = new JsonArray();
@@ -96,17 +114,21 @@ final class WoodFamily {
     }
 
     void assets(String block, boolean loom, boolean modern, BiConsumer<String, JsonObject> emit) {
+        assets(block, loom, modern, false, emit);
+    }
+
+    void assets(String block, boolean loom, boolean modern, boolean legacy, BiConsumer<String, JsonObject> emit) {
         String path = block.substring(block.indexOf(':') + 1);
         String parent = texture(block);
         JsonObject variants = new JsonObject();
-        for (int step = 0; step < (loom ? 9 : 2); step++) {
+        for (int step = 0; step < (loom ? (legacy ? 4 : 9) : 2); step++) {
             String suffix = loom ? (step == 0 ? "" : "_" + step) : (step == 0 ? "_open" : "_sealed");
             String template = loom ? "loom_frame_" + step : "barrel" + suffix + "_template";
             JsonObject model = property("parent", "firstworks:block/" + template);
             JsonObject textures = property("wood", wood);
             if (loom) {
                 textures.addProperty("log", frame);
-                textures.addProperty("thread", "minecraft:block/white_wool");
+                textures.addProperty("thread", legacy ? "minecraft:blocks/wool_colored_white" : "minecraft:block/white_wool");
             } else if (step == 1) {
                 textures.addProperty("log", side);
                 textures.addProperty("log_top", top);
@@ -116,12 +138,12 @@ final class WoodFamily {
             if (loom) {
                 int angle = 0;
                 for (String face : new String[]{"north", "east", "south", "west"}) {
-                    JsonObject entry = property("model", parent + suffix);
+                    JsonObject entry = property("model", (legacy ? block : parent) + suffix);
                     if (angle > 0) entry.addProperty("y", angle);
                     variants.add("facing=" + face + ",shuttle=" + step, entry);
                     angle += 90;
                 }
-            } else variants.add("sealed=" + (step == 1), property("model", parent + suffix));
+            } else variants.add("sealed=" + (step == 1), property("model", (legacy ? block : parent) + suffix));
         }
         JsonObject state = new JsonObject();
         state.add("variants", variants);
