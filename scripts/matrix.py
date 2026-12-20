@@ -7,7 +7,7 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
-from port import MATERIALS, RECIPES
+from port import STATIONS, THERMAL, CERAMICS, BUCKETS, EXTRA_CRAFTS, MATERIALS, RECIPES, TOOLS, TIERED, native_copper, woods_for
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "neoforge-1.21.1"
@@ -22,7 +22,8 @@ TARGETS = {
 }
 
 
-def check_jar(path, target, release):
+def check_jar(path, target, release, version):
+    expected = version
     loader, mc = target.split("-")
     old = mc == "1.12.2"
     modern = mc.startswith("26.")
@@ -31,36 +32,162 @@ def check_jar(path, target, release):
         if int.from_bytes(entry[6:8], "big") != release + 44:
             raise ValueError(f"Wrong Java release in {path}")
         if old:
+            if jar.read("version.properties").decode().strip() != f"firstworks.version={expected}":
+                raise ValueError(f"Inconsistent Forge version in {path}")
             meta = json.loads(jar.read("mcmod.info"))[0]
-            if meta["modid"] != "firstworks" or meta["mcversion"] != mc:
+            if (meta["modid"], meta["mcversion"], meta["version"]) != ("firstworks", mc, expected):
                 raise ValueError(meta)
         else:
             file = "mods.toml" if loader == "forge" else "neoforge.mods.toml"
             meta = jar.read("META-INF/" + file).decode()
-            for value in ('modId="firstworks"', f'modId="{loader}"', f'versionRange="[{mc}]"'):
+            for value in (f'version="{expected}"', 'modId="firstworks"', f'modId="{loader}"', f'versionRange="[{mc}]"'):
                 if value not in meta or "${" in meta:
                     raise ValueError(f"Invalid metadata for {target}: expected {value}")
         assets = "assets/firstworks"
-        for name in [*MATERIALS, "hand_spindle"]:
+        for name in [*CERAMICS, *BUCKETS, *MATERIALS, *TOOLS, "copper_knife", "hand_spindle"]:
             json.loads(jar.read(f"{assets}/models/item/{name}.json"))
-            if name in MATERIALS:
-                jar.getinfo(f"{assets}/textures/item/{name}.png")
+            if name not in (*CERAMICS, "hand_spindle"):
+                sprite = "primitive_tongs_wood" if name == "primitive_tongs" else name
+                if name == "tree_bark":
+                    sprite = "tree_bark_mask"
+                if name in ("water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket"):
+                    sprite = "clay_bucket_fluid_mask"
+                jar.getinfo(f"{assets}/textures/item/{sprite}.png")
             if modern:
                 item = json.loads(jar.read(f"{assets}/items/{name}.json"))
-                if item["model"]["model"] != f"firstworks:item/{name}":
+                model = item["model"]
+                if name == "hand_spindle":
+                    if (model["property"] != "minecraft:use_cycle" or model["period"] != 8
+                            or [(entry["threshold"], entry["model"]["model"]) for entry in model["entries"]]
+                            != [(8 - 2 * n, f"firstworks:item/hand_spindle_spin_{n}") for n in (3, 2, 1)]):
+                        raise ValueError("Unexpected spindle cycle")
+                    model = model["fallback"]
+                if model["model"] != f"firstworks:item/{name}":
                     raise ValueError(name)
         if target == BASE:
             jar.getinfo("data/firstworks/recipe/spin_twine.json")
             return
         jar.getinfo("com/nstut/firstworks/HandSpindle.class")
+        if any("/gametest_extended_" in name or name.endswith(("/forge_workpieces/test.json", "/gametest_cooling_retain.json"))
+               for name in jar.namelist()):
+            raise ValueError(f"Viewer or GameTest resources in {path}")
+        if target == "forge-1.16.5":
+            rules = jar.read("META-INF/accesstransformer.cfg").decode("utf-8")
+            if "public net.minecraft.item.crafting.RecipeManager field_199522_d" not in {
+                    line.partition("#")[0].strip() for line in rules.splitlines()}:
+                raise ValueError("Missing dedicated recipe index access")
+        if any(name.startswith(("com/nstut/firstworks/ViewerSmoke", "com/nstut/firstworks/ViewerProbe", "com/nstut/firstworks/GuideProbe",
+                                "com/nstut/firstworks/BarrelGameTests"))
+               for name in jar.namelist()):
+            raise ValueError(f"Test code in {path}")
+        if not old:
+            jar.getinfo("com/nstut/firstworks/JadePlugin.class")
+            if not modern:
+                jar.getinfo("com/nstut/firstworks/MoundInfo.class")
+        for suffix in ("base", "spin_1", "spin_2", "spin_3"):
+            jar.getinfo(f"{assets}/models/item/hand_spindle_{suffix}.json")
+        for sprite in ("tree_bark_shade", "bark_surface"):
+            jar.getinfo(f"{assets}/textures/item/{sprite}.png")
+        parts = ["forge_billet", "quern_runner", "pottery_wheel_head", "pestle", "kiln_embers", "bellows_top", "bellows_bag",
+                 "crucible_furnace_contents", "furnace_casting_mold", "furnace_casting_metal", "barrel_water",
+                 "barrel_tannin", "woven_cloth", "loose_weft", "loom_shuttle", "loom_beater", "shuttle_thread", "anvil_draw", "anvil_flatten", "anvil_bend"]
+        parts.extend(f"warp_{shed}_{n}" for shed in ("a", "b") for n in range(1, 13))
+        for part in parts:
+            json.loads(jar.read(f"{assets}/models/block/{part}.json"))
+            if old:
+                jar.getinfo(f"{assets}/models/item/{part}.json")
+            if modern:
+                jar.getinfo(f"{assets}/items/{part}.json")
+        for surface in ("barrel_water", "barrel_tannin"):
+            liquid = json.loads(jar.read(f"{assets}/models/block/{surface}.json"))
+            if liquid["textures"]["particle"] != ("minecraft:blocks/water_still" if old else "minecraft:block/water_still"):
+                raise ValueError(f"Missing animated fluid texture for {surface}")
         directory = "assets/firstworks/recipes" if old else (
             "data/firstworks/recipe" if modern else "data/firstworks/recipes")
-        for name in (*RECIPES, "rope_from_twine", "hand_spindle_from_crude_cordage"):
+        for cls in ("VisibleStation", "StationRenderer", "StationView", "BarrelView", "LoomView",
+                    "WorkshopBarrel", "WorkshopBarrelEntity", "BarrelInventory", "BarrelData",
+                    "ManualStation", "ManualStationEntity", "ManualInventory", "ManualData",
+                    "WeavingLoom", "WeavingLoomEntity", "LoomData", "LoomInventory",
+                    "WorkshopRecipe", "WorkshopItems", "WorkshopCraft", "FleeceDrops", "WorkshopColors",
+                    "BasketBlock", "BasketEntity", "Tannin", "BarkHarvest",
+                    "ResinScar", "StandingTorch", "ResinSupport", "HeatStation", "HeatStationEntity", "HeatInventory",
+                    "MoundData", "CharcoalMounds", "CharcoalPile", "Ochre", "AnimalDrops", "Progression"):
+            jar.getinfo(f"com/nstut/firstworks/{cls}.class")
+        piles = json.loads(jar.read(f"{assets}/blockstates/charcoal_pile.json"))["variants"]
+        for amount in range(1, 5):
+            model = piles[f"amount={amount}"]["model"]
+            if not model.endswith(f"charcoal_pile_{amount}"):
+                raise ValueError(model)
+            jar.getinfo(f"{assets}/models/block/charcoal_pile_{amount}.json")
+        for station in (*STATIONS, *THERMAL, "plaster_block", "basket", "standing_torch"):
+            for path in ("blockstates", "models/item", "models/block"):
+                json.loads(jar.read(f"{assets}/{path}/{station}.json"))
+        for wood in woods_for(target):
+            loom = "loom" if wood == "oak" else wood + "_loom"
+            jar.getinfo(f"{directory}/{loom}.json")
+            jar.getinfo(f"{assets}/models/item/{loom}.json")
+            states = json.loads(jar.read(f"{assets}/blockstates/{loom}.json"))["variants"]
+            if len(states) != (16 if old else 36):
+                raise ValueError(f"Incomplete loom states for {loom}")
+            for model in {v["model"].split(":")[1] for v in states.values()}:
+                if old:
+                    model = "block/" + model
+                parent = json.loads(jar.read(f"{assets}/models/{model}.json"))["parent"].split(":")[1]
+                jar.getinfo(f"{assets}/models/{parent}.json")
+            name = "barrel" if wood == "oak" else wood + "_barrel"
+            for resource in (f"{directory}/{name}.json", f"{assets}/blockstates/{name}.json",
+                             f"{assets}/models/item/{name}.json", f"{assets}/models/block/{name}_open.json",
+                             f"{assets}/models/block/{name}_sealed.json"):
+                json.loads(jar.read(resource))
+            if modern:
+                jar.getinfo(f"{assets}/items/{name}.json")
+        for name in EXTRA_CRAFTS:
+            json.loads(jar.read(f"{directory}/{name}.json"))
+        if old:
+            for folder in ("processing", "cooking"):
+                base = f"{assets}/{folder}"
+                index = json.loads(jar.read(f"{base}/index.json"))
+                if len(index) != (27 if folder == "cooking" else 26) or len(set(index)) != len(index):
+                    raise ValueError(f"Invalid Firstworks {folder} index")
+                for name in index:
+                    json.loads(jar.read(f"{base}/{name}.json"))
+            for cls in ("LegacyCooking", "Smoker", "SmokerEntity", "LegacyProcesses", "WorkshopRecipe$Factory", "Campfire", "CampfireEntity", "CampfireData"):
+                jar.getinfo(f"com/nstut/firstworks/{cls}.class")
+            jar.getinfo(f"{directory}/progression/furnace.json")
+        else:
+            jar.getinfo(f"{directory}/fire_clay_bucket.json")
+            jar.getinfo(f"{directory}/fire_clay_bucket_from_smelting.json")
+        copper = ("copper_knife", "copper_knife_from_hafting_compound")
+        secondary = [name + "_from_crude_cordage" for name in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)]
+        extra = (*secondary, copper[1], "stone_hammer_from_hafting_compound") if old else ()
+        for name in (*RECIPES, *extra, copper[0], "basket"):
             recipe = json.loads(jar.read(f"{directory}/{name}.json"))
             output = recipe["result"]["id" if modern else "item"]
             if output != "firstworks:" + name.split("_from_")[0]:
                 raise ValueError(output)
-            for ingredient in recipe["ingredients"]:
+            if name in copper and not native_copper(target):
+                if recipe["key"]["C"] != {"type": "firstworks:copper_ingot"}:
+                    raise ValueError(f"{target} {name} bypasses the configured copper ingot")
+                if old and "copper_ingot" not in json.loads(jar.read(f"{directory}/_factories.json")).get("ingredients", {}):
+                    raise ValueError("Missing copper ingredient factory")
+            inputs = recipe["key"].values() if "pattern" in recipe else recipe["ingredients"]
+            if name in ("rope", "basket"):
+                string = ({"type": "forge:ore_dict", "ore": "string"} if target == "forge-1.12.2"
+                          else "#c:strings" if modern else {"tag": "c:strings"})
+                if name == "rope" and inputs != [string] * 3 or name == "basket" and recipe["key"]["T"] != string:
+                    raise ValueError(f"{target} {name} must accept mixed string ingredients")
+            for ingredient in inputs:
+                if name in ("rope", "basket") and ingredient == string:
+                    continue
+                if name.startswith("stone_hammer") and ingredient == (
+                    "#minecraft:stone_crafting_materials" if modern else {"tag": "minecraft:stone_crafting_materials"}
+                ):
+                    continue
+                if name in copper and not native_copper(target) and ingredient == {"type": "firstworks:copper_ingot"}:
+                    continue
+                if not old and any(ingredient == ("#" + tag if modern else {"tag": tag})
+                                   for tag in ("firstworks:primitive_bindings", "firstworks:strong_bindings")):
+                    continue
                 item = ingredient if modern else ingredient["item"]
                 if not isinstance(item, str) or (
                     item.startswith("firstworks:") and item.split(":")[1] not in MATERIALS
@@ -68,12 +195,47 @@ def check_jar(path, target, release):
                     raise ValueError(ingredient)
 
 
+def missing_resources(path, target):
+    """Compare packaged IDs only. Gameplay still needs version-specific runtime tests."""
+    directory = "assets/firstworks/recipes" if target == "forge-1.12.2" else (
+        "data/firstworks/recipe" if target.startswith("neoforge") else "data/firstworks/recipes")
+    folders = {"data/firstworks/recipe": directory,
+               "assets/firstworks/blockstates": "assets/firstworks/blockstates"}
+    with ZipFile(path) as jar:
+        names = set(jar.namelist())
+        # 1.12.2 reserves recipes/ for crafting. Check the index used by LegacyProcesses.
+        processes = set()
+        if target == "forge-1.12.2":
+            for folder in ("processing", "cooking"):
+                base = f"assets/firstworks/{folder}"
+                if f"{base}/index.json" in names:
+                    for entry in json.loads(jar.read(f"{base}/index.json")):
+                        if f"{base}/{entry}.json" in names:
+                            processes.add(entry)
+        for source, destination in folders.items():
+            root = ROOT / "src/main/resources" / source
+            for file in sorted(root.rglob("*.json")):
+                name = file.relative_to(root).as_posix()
+                if source == "data/firstworks/recipe" and file.stem in processes:
+                    continue
+                if f"{destination}/{name}" not in names:
+                    yield f"{source}/{name}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=["all", *TARGETS])
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--verify-only", action="store_true")
+    parser.add_argument("--require-resources", action="store_true",
+                        help="Fail on missing 1.21.1 recipe or blockstate IDs across selected builds")
     args = parser.parse_args()
+    manifest = json.loads((ROOT / "targets.json").read_text(encoding="utf8"))
+    expected = {name: dict(loader=name.split("-")[0], minecraft=name.split("-")[1], java=release,
+                           experimental=False) for name, (_, release) in TARGETS.items()}
+    if manifest != expected:
+        raise ValueError("Publisher target manifest and build matrix differ")
+    missing = {}
     version = next(line.split("=", 1)[1] for line in (ROOT / "gradle.properties").read_text().splitlines()
                    if line.startswith("mod_version="))
     for target in TARGETS if args.target == "all" else [args.target]:
@@ -87,10 +249,17 @@ def main():
             if args.offline:
                 cmd.append("--offline")
             subprocess.run([*cmd, f"-Ppython={sys.executable}", "build"], cwd=cwd, env=env, check=True)
-        artifact = f"firstworks-{version}" if target == BASE else f"firstworks-{target}-{version}-experimental"
+        artifact = f"firstworks-{version}" if target == BASE else f"firstworks-{target}-{version}"
         path = cwd / "build/libs" / (artifact + ".jar")
-        check_jar(path, target, release)
+        check_jar(path, target, release, version)
         print(f"Verified {path.relative_to(ROOT)}", flush=True)
+        if args.require_resources:
+            gaps = list(missing_resources(path, target))
+            if gaps:
+                missing[target] = gaps
+    if missing:
+        print(json.dumps(missing, indent=2), file=sys.stderr)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

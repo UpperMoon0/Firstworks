@@ -1,6 +1,6 @@
 # Firstworks
 
-**Version status** — This guide describes the full NeoForge 1.21.1 mod. Experimental builds for Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 26.1.2 and 26.2 currently include materials, crafting and hand spinning. See the [build matrix and port checklist](docs/MULTIVERSION.md) before testing them.
+Firstworks 0.0.19 supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. See the [build matrix](docs/MULTIVERSION.md) for Java, loader and integration requirements.
 
 Firstworks is a standalone Minecraft mod about primitive, in-world processing. Barrels, hand-operated textile tools, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Crucible Furnaces, Querns, and Charcoal Mounds turn early-game materials into tangible workshop projects without machine menus or instant conversions.
 
@@ -8,11 +8,11 @@ The mod has no hard dependency on Create or other tech mods. Its recipes, tags, 
 
 ---
 
-## Installing the full mod
+## Installing Firstworks
 
-Use Minecraft **1.21.1**, Java **21**, NeoForge **21.1.238 or later for 1.21.1** and **Patchouli 1.21.1-93 or later** on both client and server. Put the matching Firstworks and Patchouli jars in each instance’s `mods` folder. Jade, JEI and KubeJS are optional. Craft the Field Guide with a Book and Plant Fibre.
+For Minecraft **1.21.1**, use Java **21**, NeoForge **21.1.238 or later for 1.21.1** and **Patchouli 1.21.1-93 or later** on both client and server. Put the matching Firstworks and Patchouli jars in each instance’s `mods` folder. Jade, JEI and KubeJS are optional. Craft the Field Guide with a Book and Plant Fibre.
 
-Testing another version? Use a fresh world and the [experimental recipe list and test steps](docs/MULTIVERSION.md#testing-the-experimental-ports). The experimental jars omit most registrations. Opening a full Firstworks save with one can lose blocks and items.
+For the other five versions, install the matching Firstworks JAR on both sides. Patchouli is optional where available. Use separate worlds for different Minecraft versions. See [version-specific instructions](docs/MULTIVERSION.md#testing-the-ports).
 
 ## Modpack & Datapack Developers
 
@@ -147,7 +147,7 @@ Major progression systems can be individually enabled or disabled, including tex
 
 For the full 1.21.1 mod, run `sh gradlew build` or `.\gradlew.bat build` on Windows. The root jar goes to `build/libs/`.
 
-For other targets, follow the [JDK setup and build commands](docs/MULTIVERSION.md). For example, `python scripts/matrix.py forge-1.20.1` writes the experimental jar to `forge-1.20.1/build/libs/`. Use `python scripts/matrix.py all` to build and check all six jars. See [PR #49 validation](docs/validation/PR49.md) for the checks run and remaining gaps.
+For other targets, follow the [JDK setup and build commands](docs/MULTIVERSION.md). For example, `python scripts/matrix.py forge-1.20.1` writes the release jar to `forge-1.20.1/build/libs/`. Use `python scripts/matrix.py all` to build and check all six jars. See [the current parity audit](docs/validation/PR50.md) for the checks run and remaining gaps.
 
 NsTut-CICD owns the Firstworks Jenkins pipelines. Jenkins runs the standalone and BucketLib GameTests before an approved build can ship to GitHub Releases and CurseForge. Changes to `CURSEFORGE.md` on `main` update the CurseForge project description independently of file releases.
 

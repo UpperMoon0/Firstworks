@@ -5,13 +5,79 @@ plugins {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 neoForge {
-    version = '26.1.2.76'
+    version = '26.1.2.110'
     runs {
-        client { client() }
-        server { server() }
+        client {
+            client()
+            if (project.hasProperty("testConfiguredWood")) systemProperty "firstworks.testConfiguredWood", "true"
+            if (project.hasProperty("testViewer")) {
+                def woodTest = project.hasProperty("testScripts")
+                if (project.hasProperty("testPeer")) programArguments.addAll("--username", "FirstworksPeer")
+                gameDirectory = layout.buildDirectory.dir(project.hasProperty("testGuide") ? 'guide-run' : project.hasProperty("testPeer") ? 'peer-run' : project.hasProperty('testConfiguredWood') ? 'configured-viewer-run' : woodTest ? 'wood-viewer-run' : 'viewer-run').get().asFile
+                if (woodTest) systemProperty "firstworks.testWood", "true"
+                systemProperty "firstworks.testViewer", "true"
+            }
+        }
+        server {
+            server()
+            if (project.hasProperty("testDedicated")) {
+                gameDirectory = layout.buildDirectory.dir("dedicated-run").get().asFile
+                programArgument "nogui"
+            }
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            def configuredWood = project.hasProperty("testConfiguredWood")
+            if (configuredWood) systemProperty "firstworks.testConfiguredWood", "true"
+            def buckets = project.hasProperty("testBuckets")
+            def scripts = project.hasProperty("testScripts")
+            def overrides = project.hasProperty("testSettings")
+            if (overrides) systemProperty "firstworks.testSettings", "true"
+            def jade = project.hasProperty("testJade")
+            if (jade) systemProperty "firstworks.testJade", "true"
+            gameDirectory = layout.buildDirectory.dir(configuredWood ? 'configured-run' : jade ? 'jade-run' : overrides ? 'settings-run' : scripts ? 'script-run' : buckets ? 'bucket-run' : 'gametest-run').get().asFile
+            if (scripts) systemProperty "firstworks.testScripts", "true"
+            if (buckets) systemProperty "firstworks.testBuckets", "true"
+        }
     }
-    mods { firstworks { sourceSet(sourceSets.main) } }
+    mods {
+        firstworks {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.test)
+        }
+    }
 }
 sourceSets.main.java.srcDir '../shared/neoforge/java'
 
+configurations {
+    testCompileClasspath.extendsFrom compileClasspath
+    testRuntimeClasspath.extendsFrom runtimeClasspath
+}
+sourceSets.test.java.srcDir '../shared/neoforge/test'
+sourceSets.test.resources.srcDir '../shared/neoforge/testResources'
+processTestResources {
+    from('../src/test/resources') { include 'data/firstworks/structure/empty.nbt' }
+}
+
 apply from: '../gradle/port.gradle'
+
+if (project.hasProperty("testScripts")) {
+    tasks.named("runGameTestServer") {
+        dependsOn "prepareFirstworksApis"
+        doFirst {
+            copy {
+                from "../shared/startup-tests"
+                into "build/script-run/kubejs/startup_scripts"
+            }
+            copy {
+                from "../shared/script-tests"
+                into "build/script-run/kubejs/server_scripts"
+            }
+            copy {
+                from ".gradle/firstworks-api"
+                exclude "jade.jar", "jei.jar", "mezz_config.jar"
+                into "build/script-run/mods"
+            }
+        }
+    }
+}

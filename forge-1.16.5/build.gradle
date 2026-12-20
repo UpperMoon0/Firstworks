@@ -4,19 +4,125 @@ plugins {
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
-tasks.withType(JavaCompile).configureEach { options.release = 8 }
+// ForgeGradle rebuilds the mapped server with javac 8 when applying access transformers.
+tasks.named("compileJava", JavaCompile) { options.release = 8 }
+tasks.named("compileTestJava", JavaCompile) { options.release = 8 }
 minecraft {
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
     mappings channel: 'official', version: '1.16.5'
     runs {
         configureEach {
             workingDirectory project.file('run')
+            args '--mixin', 'firstworks.wood.mixins.json'
             mods { firstworks { source sourceSets.main } }
         }
-        client {}
-        server {}
+        client {
+            if (project.hasProperty("testViewer")) {
+                if (project.hasProperty("testCopper")) {
+                    workingDirectory project.file("build/copper-run")
+                    property "firstworks.testCopper", "true"
+                } else workingDirectory project.file(project.hasProperty("testPeer") ? "build/peer-run" : 'build/viewer-run')
+                property 'firstworks.testViewer', 'true'
+                if (project.hasProperty("testBackports")) property 'firstworks.testBackports', 'true'
+                if (project.hasProperty("testGrotto")) property 'firstworks.testGrotto', 'true'
+                if (project.hasProperty("testScripts")) property 'firstworks.testScripts', 'true'
+                if (project.hasProperty("testScripts") || project.hasProperty("testBackports") || project.hasProperty("testGuide")) {
+                    property 'mixin.env.remapRefMap', 'true'
+                    property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
+                }
+                mods { firstworks { source sourceSets.test } }
+            }
+        }
+        server {
+            if (project.hasProperty("testDedicated")) {
+                workingDirectory project.file("build/dedicated-run")
+                args "nogui"
+            }
+        }
     }
 }
 dependencies { minecraft 'net.minecraftforge:forge:1.16.5-36.2.42' }
+jar.manifest.attributes('MixinConfigs': 'firstworks.wood.mixins.json')
 jar.finalizedBy 'reobfJar'
 
 apply from: '../gradle/port.gradle'
+
+if (project.hasProperty('testViewer') || project.hasProperty('testGrottoServer')) {
+    sourceSets.test.java.srcDir 'src/woodTest/java'
+}
+if (project.hasProperty('testGrottoServer')) {
+    sourceSets.test.java.srcDir 'src/productionTest/java'
+    tasks.register('grottoProbeJar', Jar) {
+        from(sourceSets.test.output) { include '**/GrottoProbe.class', '**/WoodProbe.class' }
+        from 'src/productionTest/resources'
+        destinationDirectory = layout.buildDirectory.dir('productionTest')
+        archiveFileName = 'grotto-probe.jar'
+    }
+    reobf { grottoProbeJar {} }
+}
+
+if (project.hasProperty("testViewer")) {
+    sourceSets.test.java.srcDir 'src/viewer/java'
+    // Forge 36 scans the main mod root when listing resources in a development run.
+    tasks.named("jar") {
+        exclude "**/forge_workpieces/test.json", "**/gametest_cooling_retain.json", "**/gametest_extended_*.json"
+    }
+    processResources {
+        from '../shared/viewerResources'
+        from('../forge-1.20.1/src/test/resources/data/firstworks/recipes') {
+            include 'gametest_cooling_retain.json', 'gametest_extended_*.json'
+            into 'data/firstworks/recipes'
+        }
+    }
+    repositories { flatDir { dirs file(".gradle/firstworks-api") } }
+    dependencies {
+        testCompileOnly files('.gradle/firstworks-api/jei.jar')
+        runtimeOnly fg.deobf("local:jei:pinned")
+        if (project.hasProperty("testBackports")) {
+            [
+                "BiomesOPlenty-1.16.5-13.1.0.488-universal.jar": "2806139055dc330a1e8f7a4324a68b6305a9eb67cc132ef09b81bdec5e89d9bb",
+                "futurecherry-0.0.3.jar": "dcf9f1ad7a680b7ae8da63e73adc78f295ac6a02a08c99a737353d43bfd6b5d6",
+                "cherryblossomgrotto-0.4.1.jar": "24564ccf31c2245d405bd6e8e4e43840d068a321afbcedc685a64cb207d3a1c7",
+            ].each { name, digest ->
+                if (name.startsWith("cherryblossomgrotto") && !project.hasProperty("testGrotto")) return
+                def jarFile = file(".gradle/firstworks-api/$name")
+                if (java.security.MessageDigest.getInstance("SHA-256").digest(jarFile.bytes).encodeHex().toString() != digest)
+                    throw new GradleException("Unexpected backport fixture $name")
+                project.copy {
+                    from jarFile
+                    into file(".gradle/firstworks-api")
+                    rename { "wood${digest}-pinned.jar" }
+                }
+                runtimeOnly fg.deobf("local:wood${digest}:pinned")
+            }
+        }
+        if (project.hasProperty("testScripts")) {
+            runtimeOnly fg.deobf("local:kubejs:pinned")
+            runtimeOnly fg.deobf("local:architectury:pinned")
+            runtimeOnly fg.deobf("local:rhino:pinned")
+        }
+        runtimeOnly fg.deobf("local:jade:pinned")
+    }
+}
+
+if (project.hasProperty("testViewer") && (project.hasProperty("testScripts") || project.hasProperty("testBackports") || project.hasProperty("testGuide"))) {
+    tasks.matching { it.name == "runClient" }.configureEach {
+        dependsOn "createSrgToMcp"
+        if (project.hasProperty("testGrotto")) {
+            if (!project.hasProperty("testBackports")) throw new GradleException("Use -PtestBackports with -PtestGrotto")
+            // Grotto 0.4.1 reflects java.lang.reflect.Field.modifiers during player ticks.
+            javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
+        }
+        doFirst {
+            if (!project.hasProperty("testScripts")) return
+            copy {
+                from "src/viewer/wood.js"
+                into "build/viewer-run/kubejs/startup_scripts"
+            }
+            copy {
+                from "src/viewer/firstworks-smoke.js"
+                into "build/viewer-run/kubejs/server_scripts"
+            }
+        }
+    }
+}

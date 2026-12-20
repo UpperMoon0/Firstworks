@@ -1,14 +1,23 @@
 def props = new Properties()
 file('../gradle.properties').withInputStream { props.load(it) }
 group = props.mod_group_id
-version = props.mod_version + '-experimental'
+version = props.mod_version
 repositories { mavenCentral() }
 
 def generated = file("$buildDir/generated/port")
 def generatePort = tasks.register('generatePort', Exec) {
     inputs.file '../scripts/port.py'
+    inputs.dir '../shared/legacy/textures/item'
+    inputs.file '../scripts/guide.py'
+    inputs.dir '../src/main/resources/data/firstworks/patchouli_books'
+    inputs.file '../src/main/java/com/nstut/firstworks/content/workshop/ThermalModel.java'
     inputs.dir '../src/main/resources/assets/firstworks'
     inputs.dir '../src/main/resources/data/firstworks/recipe'
+    inputs.dir '../src/main/resources/data/firstworks/tags/entity_type'
+    inputs.dir '../src/main/resources/data/firstworks/tags/item'
+    inputs.dir '../src/main/resources/data/firstworks/tags/block'
+    inputs.dir '../src/main/resources/data/minecraft/tags/item'
+    inputs.dir '../src/main/resources/data/firstworks/loot_table/blocks'
     outputs.dir generated
     doFirst { delete generated }
     commandLine(project.findProperty('python') ?: 'python3', '../scripts/port.py', project.name, generated)
@@ -19,5 +28,142 @@ compileJava.dependsOn generatePort
 processResources {
     dependsOn generatePort
     inputs.property 'version', project.version
-    filesMatching(['mcmod.info', 'META-INF/*mods.toml']) { expand version: project.version }
+    filesMatching(['mcmod.info', 'version.properties', 'META-INF/*mods.toml']) { expand version: project.version }
+}
+
+sourceSets.main.java.srcDir '../shared/common/java'
+sourceSets.test.java.srcDir '../shared/common/test'
+
+// All five ports exercise the same pack. NeoForge uses singular recipe directories.
+if (project.name.contains("neoforge")) {
+    processTestResources {
+        from('../forge-1.20.1/src/test/resources/data/firstworks/recipes') {
+            include 'gametest_extended_*.json'
+            into 'data/firstworks/recipe'
+        }
+    }
+}
+dependencies { testImplementation 'junit:junit:4.13.2' }
+
+// The reference manifest pins each loader API, including pre-Maven KubeJS releases.
+project.with {
+    def apiDir = file(".gradle/firstworks-api")
+    def prepareApis = tasks.register('prepareFirstworksApis', Exec) {
+        inputs.files '../scripts/optional_apis.py', '../docs/validation/port-dependencies.json'
+        commandLine(project.findProperty('python') ?: 'python3', '../scripts/optional_apis.py', project.projectDir.name)
+        if (project.hasProperty('testGuide')) args '--guide'
+        if (gradle.startParameter.offline) args '--offline'
+    }
+    compileJava.dependsOn prepareApis
+    dependencies { compileOnly fileTree(dir: apiDir, include: '*.jar') }
+}
+
+if (project.hasProperty("testSettings")) {
+    tasks.matching { it.name == "runGameTestServer" }.configureEach {
+        doFirst {
+            copy {
+                from "../shared/settings-tests"
+                into "build/settings-run/config"
+            }
+        }
+    }
+}
+
+if (project.hasProperty("testJade") && project.name.contains("neoforge")) {
+    tasks.matching { it.name == "runGameTestServer" }.configureEach {
+        dependsOn "prepareFirstworksApis"
+        doFirst {
+            copy {
+                from ".gradle/firstworks-api/jade.jar"
+                into "build/jade-run/mods"
+            }
+        }
+    }
+}
+
+if (project.hasProperty("testDedicated")) {
+    tasks.matching { it.name == "runServer" }.configureEach {
+        standardInput = System.in
+    }
+}
+
+if (project.hasProperty("testViewer")) {
+    if (!project.name.endsWith('1.12.2')) {
+        dependencies { testCompileOnly files('.gradle/firstworks-api/jade.jar') }
+    }
+    sourceSets.test.java.srcDir '../shared/viewer'
+    sourceSets.test.resources.srcDir '../shared/viewerResources'
+    if (project.hasProperty("testGuide") && !project.name.contains("neoforge")) {
+        dependencies { runtimeOnly fg.deobf("local:patchouli:pinned") }
+    }
+    def woodTest = project.hasProperty("testScripts") && (project.name.endsWith("26.1.2") || project.name.endsWith("1.20.1"))
+    def viewerDir = project.hasProperty("testCopper") ? "build/copper-run" : project.hasProperty("testGuide") && project.name.contains("neoforge") ? "build/guide-run" : project.hasProperty("testPeer") ? "build/peer-run" : project.hasProperty("testConfiguredWood") ? "build/configured-viewer-run" : woodTest ? "build/wood-viewer-run" : "build/viewer-run"
+    if (project.name.contains("neoforge")) sourceSets.test.java.srcDirs '../shared/neoforge/viewer', 'src/viewer/java'
+    tasks.matching { it.name == "runClient" }.configureEach {
+        dependsOn "prepareFirstworksApis"
+        doFirst {
+            if (project.hasProperty("testPeer") && !project.name.contains("neoforge")) {
+                def launch = new ArrayList(getArgs())
+                def index = launch.indexOf("--username")
+                if (index >= 0) launch.set(index + 1, "FirstworksPeer")
+                else launch.addAll(["--username", "FirstworksPeer"])
+                setArgs(launch)
+            }
+            if (project.hasProperty("testGuide")) systemProperty "firstworks.testGuide", "true"
+            file(viewerDir).mkdirs()
+            if (woodTest) {
+                copy {
+                    from "../shared/startup-tests"
+                    into "$viewerDir/kubejs/startup_scripts"
+                }
+                if (project.name.contains("neoforge")) copy {
+                    from ".gradle/firstworks-api"
+                    include "kubejs.jar", "rhino.jar", "better-advanced-tooltips.jar"
+                    into "$viewerDir/mods"
+                }
+            }
+            if (project.name.contains("neoforge")) copy {
+                from ".gradle/firstworks-api"
+                include "jei.jar", "jade.jar", "mezz_config.jar"
+                if (project.hasProperty("testGuide")) include "patchouli.jar"
+                into "$viewerDir/mods"
+            }
+            file("$viewerDir/viewer.result").text = "PENDING"
+            file("$viewerDir/options.txt").text = "tutorialStep:none\nonboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nmaxFps:30\nsoundCategory_master:0.0\n"
+        }
+        doLast {
+            if (System.getenv("FIRSTWORKS_SERVER_PORT") != null) {
+                if (file("$viewerDir/viewer.result").text != "DEDICATED")
+                    throw new GradleException("Client stopped before verifying the remote barrel")
+            } else if (project.name.endsWith("1.16.5") && project.hasProperty("testGrotto")) {
+                if (file("$viewerDir/viewer.result").text != "GROTTO_PLAYER")
+                    throw new GradleException("Client stopped before verifying a Grotto player session")
+            } else if (file("$viewerDir/viewer.result").text != "PASS")
+                throw new GradleException("Client stopped before verifying the JEI categories in a world")
+        }
+    }
+}
+
+if (project.hasProperty("testConfiguredWood") && project.name.contains("neoforge")) {
+    if (project.hasProperty("testScripts")) throw new GradleException("Use one wood family fixture per world")
+    tasks.matching { it.name == "runGameTestServer" || it.name == "runClient" }.configureEach {
+        def fixture = name == "runClient" ? "configured-viewer-run" : "configured-run"
+        doFirst {
+            copy {
+                from "../shared/neoforge/wood_families.json"
+                into "build/$fixture/config/firstworks"
+            }
+        }
+    }
+}
+
+if (project.hasProperty("testCopper") && project.hasProperty("testViewer")) {
+    tasks.matching { it.name == "runClient" }.configureEach {
+        doFirst {
+            // Deliberately use vanilla stand-ins so this registry test has no optional dependency.
+            def config = file("build/copper-run/config/firstworks.properties")
+            config.parentFile.mkdirs()
+            config.text = "rawCopperItem=minecraft:prismarine_shard\ncopperIngotItem=minecraft:gold_ingot\n"
+        }
+    }
 }

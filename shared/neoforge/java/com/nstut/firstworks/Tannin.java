@@ -1,0 +1,61 @@
+package com.nstut.firstworks;
+
+import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.SoundActions;
+import net.neoforged.neoforge.fluids.BaseFlowingFluid;
+import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+final class Tannin {
+    static Supplier<BaseFlowingFluid.Source> source;
+    static Supplier<BaseFlowingFluid.Flowing> flowing;
+    private static Supplier<LiquidBlock> block;
+    static Supplier<Item> bucket;
+    static Supplier<Item> clay;
+    private static Supplier<FluidType> type;
+
+    static boolean isBucket(ItemStack stack) {
+        return stack.getItem() == bucket.get() || stack.getItem() == clay.get();
+    }
+
+    static void register(IEventBus bus, DeferredRegister.Items items) {
+        DeferredRegister<Fluid> fluids = DeferredRegister.create(Registries.FLUID, "firstworks");
+        DeferredRegister<FluidType> types = DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, "firstworks");
+        type = types.register("tannin_solution", () -> new FluidType(FluidType.Properties.create()
+                .density(1000).viscosity(1000).canExtinguish(true).canConvertToSource(true)
+                .supportsBoating(true).canHydrate(true)
+                .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
+                .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
+                .descriptionId("fluid.firstworks.tannin_solution")) {});
+        types.register(bus);
+        source = fluids.register("tannin_solution", () -> new BaseFlowingFluid.Source(properties()));
+        flowing = fluids.register("flowing_tannin_solution", () -> new BaseFlowingFluid.Flowing(properties()));
+        DeferredRegister.Blocks blocks = DeferredRegister.createBlocks("firstworks");
+        block = blocks.registerBlock("tannin_solution", props -> new LiquidBlock(source.get(), props),
+                () -> Block.Properties.ofFullCopy(Blocks.WATER));
+        bucket = items.registerItem("tannin_solution_bucket",
+                props -> new BucketItem(source.get(), props.stacksTo(1).craftRemainder(Items.BUCKET)));
+        clay = items.registerItem("tannin_clay_bucket",
+                props -> new ClayBucket(source.get(), props.craftRemainder(Firstworks.CLAY_BUCKET.get())));
+        fluids.register(bus);
+        blocks.register(bus);
+    }
+
+    private static BaseFlowingFluid.Properties properties() {
+        return new BaseFlowingFluid.Properties(type, source, flowing)
+                .bucket(bucket).block(block).slopeFindDistance(4).levelDecreasePerBlock(1)
+                .tickRate(5).explosionResistance(100F);
+    }
+}

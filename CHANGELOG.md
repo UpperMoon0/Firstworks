@@ -1,4 +1,47 @@
-## 0.0.18
+## 0.0.19
 
-- Add experimental Forge builds for Minecraft 1.12.2, 1.16.5 and 1.20.1 and NeoForge builds for 26.1.2 and 26.2. These builds include materials, crafting and hand spinning. The full mod remains on NeoForge 1.21.1.
-- On Forge 1.12.2, a hand spindle lasts 128 uses and drops the final batch of twine when the inventory is full.
+- Firstworks 0.0.19 supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. Choose the file matching your loader and Minecraft version.
+
+- Craft a hand spindle in a 2x2 grid with flint beside a binding and a stick below the binding. The vertical flint, binding and stick recipe always makes a knife.
+- Sneak with tongs in the offhand to retrieve hot work. Sneak controls also support hammering, pottery batches, fuel selection and barrel ingredients.
+- Keep custom loom progress, high furnace temperatures and the selected forging recipe across reloads. Reheat unfinished workpieces without adding the anvil catalyst to the kiln. Switching crucible recipes restarts casting.
+- Respect pack-defined binding, flour and dough tags on 1.16.5 and newer. On 26.x, copper tools require strong bindings when enabled and cakes accept all vanilla eggs. On 1.12.2, disabling masonry restores vanilla brick smelting.
+- On Forge 1.12.2 and 1.16.5, disable new copper veins or use another mod's raw copper and ingots. Newer versions keep vanilla copper and its textures.
+- Distinguish the squat cast copper billet, round annealed billet and flat finished ingot in inventory. Forge 1.12.2 and 1.16.5 also have separate raw copper and ingot sprites.
+
+- Redraw 16 textures on a 16x16 grid, including the Field Guide, copper tools and billets, resin, leather, powders and refractory materials.
+
+- Browse Firstworks materials, wood variants and colored fleece in a dedicated creative tab. See wood names on bark, dye colors on fleece and use instructions on materials and stations.
+- Toggle barrel lids with redstone pulses and use offhand containers. Keep finished batches in the workshop when your inventory is full.
+- Hold a loom grip across the open frame without using blocks behind it. Watch fabric grow with each stroke and hear workshop actions as you work.
+- Find kiln heating, fuel choices, forge steps and cooling effects in JEI. Configure Jade readouts separately for different stations.
+
+- Move the shuttle and loose thread together on all five ports. Highlight the thread when aiming at the shuttle and animate the beater at the end of each stroke.
+
+- Keep querns turning smoothly between batches and animate the pestle continuously while grinding. Show translated item and fluid names in Jade and add progress bars on Forge 1.20.1 and NeoForge 26.x.
+- Use Java 8 with the optional Cherry Blossom Grotto 0.4.1 integration on Forge 1.16.5.
+
+- Match furnace heating and anvil batch sizes against the complete item stack. Preserve ingredient and catalyst data in JEI previews. Translate rich text, attributes, potion contents and maps on older Forge versions.
+- Support loader-defined ingredient types, stack-specific fluid data, registered fluid surfaces and JEI fluid slots. Configure extra fluid tags on 1.12.2. Preserve dye colors, repair costs, tooltip flags and enchantments on older Forge targets.
+- Add open-barrel processing, fluid tags and simultaneous item and fluid outputs. Match alternative ingredients and component requirements, preserve supported result data and follow recipe defaults and ordered mortar steps.
+
+- Mix string, twine and pack-defined fibres in rope and basket recipes. Set loom shed patterns and pass counts per recipe. Add custom spinning recipes on 1.12.2.
+- Match spindle timing, feedback and usage statistics across the ports. Render heated items with additive light and preserve supported cooling recipe properties on older Forge versions.
+
+- Animate the hand spindle, shape hot metal with each strike and support custom forge stages. Open barrels show wood-specific bark and dyed fleece. KubeJS events expose the level, position, recipe and batch fluids.
+
+- Highlight the selected hammering surface. Support alternate hammers, resin tools and igniters. Show bellows direction, air reserve, mound progress and pile size on supported Jade versions.
+
+- Show workpieces, moving tools, kiln embers, bellows and the stages of a copper pour on all five ports. Open barrels show liquid levels and items. Looms show loaded strands, the loose thread and woven cloth.
+
+- Register custom barrel and loom families through KubeJS on the four ports with matching builds. Both 26.x versions also support wood families defined in startup JSON.
+
+- Add cooling treatment recipes, permanent reheating locks, JEI treatment displays, steam and quenching sounds to the five ports. Check the destination stack limit and saved forging progress before changing a workpiece.
+
+- Add JEI processing displays to the five ports and Jade readouts and KubeJS events where matching APIs are available. Add gameplay settings and custom animal drops and cooling profiles.
+
+- Work in progress for Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 26.1.2 and 26.2. Add plant fibre gathering, bone and flint knives for harvesting, fire starters and the primitive tongs recipe.
+- Add water barrels, tiered tools, clay water buckets, cooking, brick molds, pottery wheels, mortars and querns. Load processing recipes through server datapacks or legacy startup JSON.
+- Add looms, fleece, baskets, leather processing, tannin buckets, resin tapping, standing torches, copper casting, kilns, bellows and anvil work. Supply copper ore on the two versions without vanilla copper.
+- Add charcoal mounds, ochre, animal drops, recipe progression, field guides and a campfire and smoker on Forge 1.12.2.
+- Add sided barrel automation, station item handlers, hot pickup protection, dropped-item cooling and survival materials for all eleven barrel and loom finishes.

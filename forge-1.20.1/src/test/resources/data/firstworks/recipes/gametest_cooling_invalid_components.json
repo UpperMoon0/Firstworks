@@ -1,0 +1,15 @@
+{
+  "type": "firstworks:cooling_treatment",
+  "ingredient": {
+    "item": "minecraft:diamond"
+  },
+  "input_count": 1,
+  "medium": "firstworks:water",
+  "minimum_entry_temperature": 900,
+  "completion_temperature": 899,
+  "result": {
+    "id": "minecraft:iron_pickaxe",
+    "count": 1
+  },
+  "marker": "processed"
+}

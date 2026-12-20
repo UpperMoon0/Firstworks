@@ -1,0 +1,67 @@
+package com.nstut.firstworks;
+
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemBucket;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.world.World;
+import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.event.entity.player.FillBucketEvent;
+import net.minecraftforge.fluids.BlockFluidClassic;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.Event;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+
+@Mod.EventBusSubscriber(modid = "firstworks")
+public final class Tannin {
+    static BlockFluidClassic block;
+    static Item bucket;
+    static Item clay;
+
+    @SubscribeEvent public static void registerBlocks(RegistryEvent.Register<Block> event) {
+        Fluid fluid = new Fluid("tannin_solution", new ResourceLocation("blocks/water_still"),
+                new ResourceLocation("blocks/water_flow"), 0xFF6B3F22);
+        if (!FluidRegistry.registerFluid(fluid)) fluid = FluidRegistry.getFluid("tannin_solution");
+        block = new BlockFluidClassic(fluid, Material.WATER);
+        block.setRegistryName("firstworks", "tannin_solution");
+        block.setTranslationKey("firstworks.tannin_solution");
+        event.getRegistry().register(block);
+    }
+
+    @SubscribeEvent public static void registerItems(RegistryEvent.Register<Item> event) {
+        bucket = new ItemBucket(block).setContainerItem(Items.BUCKET).setTranslationKey("firstworks.tannin_solution_bucket")
+                .setRegistryName("firstworks", "tannin_solution_bucket");
+        clay = new ClayBucket(block).setContainerItem(Firstworks.CLAY_BUCKET).setTranslationKey("firstworks.tannin_clay_bucket")
+                .setRegistryName("firstworks", "tannin_clay_bucket");
+        event.getRegistry().register(bucket);
+        event.getRegistry().register(clay);
+    }
+
+    static boolean isBucket(ItemStack stack) {
+        return stack.getItem() == bucket || stack.getItem() == clay;
+    }
+
+    @SubscribeEvent public static void pickup(FillBucketEvent event) {
+        RayTraceResult hit = event.getTarget();
+        if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) return;
+        ItemStack stack = event.getEmptyBucket();
+        boolean ceramic = stack.getItem() == Firstworks.CLAY_BUCKET;
+        if (!ceramic && stack.getItem() != Items.BUCKET) return;
+        World world = event.getWorld();
+        BlockPos pos = hit.getBlockPos();
+        EntityPlayer player = event.getEntityPlayer();
+        if (world.getBlockState(pos).getBlock() != block || !block.canDrain(world, pos)
+                || !world.isBlockModifiable(player, pos) || !player.canPlayerEdit(pos, hit.sideHit, stack)) return;
+        if (!world.isRemote && block.drain(world, pos, true) == null) return;
+        event.setFilledBucket(new ItemStack(ceramic ? clay : bucket));
+        event.setResult(Event.Result.ALLOW);
+    }
+}

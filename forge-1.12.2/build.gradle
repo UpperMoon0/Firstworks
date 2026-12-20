@@ -10,17 +10,148 @@ apply plugin: 'java'
 
 sourceCompatibility = targetCompatibility = '1.8'
 minecraft {
+    if (project.hasProperty("testViewer")) {
+        // JEI needs its own access transformer applied to the mapped development client.
+        def jei = file(".gradle/firstworks-api/jei.jar")
+        if (!jei.isFile()) throw new GradleException("Run prepareFirstworksApis first")
+        project.copy {
+            from project.zipTree(jei)
+            include "META-INF/jei_at.cfg"
+            into project.file("build/jei-access")
+        }
+        def viewerAccess = project.file("build/jei-access/META-INF/jei_at.cfg")
+        if (project.hasProperty("testBackports")) {
+            def bop = file(".gradle/firstworks-api/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar")
+            def extra = project.zipTree(bop).matching { include "META-INF/biomesoplenty_at.cfg" }.singleFile
+            def combined = project.file("build/jei-access/viewer_at.cfg")
+            combined.text = viewerAccess.text + "\n" + extra.text
+            viewerAccess = combined
+        }
+        accessTransformer = viewerAccess
+    }
     mappings channel: 'stable', version: '39-1.12'
     runs {
-        client { workingDirectory project.file('run') }
-        server { workingDirectory project.file('run') }
+        client {
+            // ForgeGradle 3 otherwise calls System.exit(0) inside Gradle after the client returns.
+            forceExit = false
+            if (project.hasProperty("testViewer")) {
+                if (project.hasProperty("testCopper")) {
+                    workingDirectory project.file("build/copper-run")
+                    property "firstworks.testCopper", "true"
+                } else workingDirectory project.file(project.hasProperty("testPeer") ? "build/peer-run" : 'build/viewer-run')
+                property 'firstworks.testViewer', 'true'
+                if (project.hasProperty("testBackports")) property 'firstworks.testBackports', 'true'
+                if (project.hasProperty("testScripts")) property 'firstworks.testScripts', 'true'
+                mods { firstworks { source sourceSets.main; source sourceSets.test } }
+            } else workingDirectory project.file('run')
+        }
+        server {
+            if (project.hasProperty("testDedicated")) {
+                workingDirectory project.file("build/dedicated-run")
+                args "nogui"
+            } else workingDirectory project.file("run")
+            forceExit = false
+        }
     }
 }
 dependencies {
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2864'
-    testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.mockito:mockito-core:4.11.0'
 }
 jar.finalizedBy 'reobfJar'
 
 apply from: '../gradle/port.gradle'
+
+if (project.hasProperty("testViewer")) {
+    sourceSets.test.java.srcDir 'src/viewer/java'
+    repositories { flatDir { dirs file(".gradle/firstworks-api") } }
+    dependencies {
+        testCompileOnly files('.gradle/firstworks-api/jei.jar')
+        runtimeOnly fg.deobf("local:jei:pinned")
+        if (project.hasProperty("testBackports")) {
+            [
+                "BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar": "1c53d3ee39f557162591f618c58b79dc6861d24522ef785794ee4a815f8a3908",
+                "Cherry_on-1.12.2-1.3.35.jar": "9b907976a0400bb3df14da75fa398180003a510c20f39732921eb571bcb1cb94",
+            ].each { name, digest ->
+                def jarFile = file(".gradle/firstworks-api/$name")
+                if (java.security.MessageDigest.getInstance("SHA-256").digest(jarFile.bytes).encodeHex().toString() != digest)
+                    throw new GradleException("Unexpected backport fixture $name")
+                // FG3's SrgMcpRenamer reuses compressed sizes. Normalize to the JDK's
+                // default compression while preserving every entry's uncompressed bytes.
+                def normalized = file(".gradle/firstworks-api/wood${digest}-pinned.jar")
+                normalized.withOutputStream { stream ->
+                    new java.util.zip.ZipOutputStream(stream).withCloseable { out ->
+                        new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
+                            zip.entries().each { entry ->
+                                out.putNextEntry(new java.util.zip.ZipEntry(entry.name))
+                                zip.getInputStream(entry).withCloseable { input -> out << input }
+                                out.closeEntry()
+                            }
+                        }
+                    }
+                }
+                runtimeOnly fg.deobf("local:wood${digest}:pinned")
+            }
+        }
+        if (project.hasProperty("testScripts")) {
+            runtimeOnly fg.deobf("local:kubejs:pinned")
+        }
+    }
+}
+
+// MCP's 1.12.2 merge tool contributes a Side enum with BUKKIT. The pinned Forge
+// runtime creates network maps only for CLIENT and SERVER. Use Forge's own enum
+// on development runs only. Neither the shared Gradle cache nor the mod JAR changes.
+def runtimeSide = file("build/forge-runtime-side")
+def prepareSide = tasks.register("prepareForgeRuntimeSide", Copy) {
+    dependsOn compileJava
+    def forge = file("${gradle.gradleUserHomeDir}/caches/forge_gradle/maven_downloader/net/minecraftforge/forge/1.12.2-14.23.5.2864/forge-1.12.2-14.23.5.2864-universal.jar")
+    from { zipTree(forge) }
+    include "net/minecraftforge/fml/relauncher/Side.class"
+    into runtimeSide
+    doFirst {
+        def sha = java.security.MessageDigest.getInstance("SHA-256").digest(forge.bytes).encodeHex().toString()
+        if (sha != "ff578d670d2c720a72f8fff31ea3d6868595c7e980ecdecba3254f307ef2c2a9")
+            throw new GradleException("Unexpected Forge 2864 universal JAR")
+    }
+}
+// 1.12 FML searches the mod class directory for mcmod.info, models and recipes.
+def devMod = file("build/dev-mod")
+def assembleDev = tasks.register("assembleDevMod", Sync) {
+    dependsOn classes
+    from sourceSets.main.output
+    if (project.hasProperty('testViewer')) {
+        from '../shared/viewerResources'
+        from('../forge-1.20.1/src/test/resources/data/firstworks/recipes/gametest_cooling_retain.json') {
+            into 'assets/firstworks/processing'
+        }
+        filesMatching('assets/firstworks/processing/index.json') {
+            filter { line -> line.trim() == '[' ? '[ "gametest_cooling_retain",' : line }
+        }
+        // FML discovers models from the dev mod before starting the JEI viewer.
+        filesMatching('assets/firstworks/processing/anvil_work_copper.json') {
+            filter { line -> line.replace('"type": "deformable"', '"type": "stages", "models": ["firstworks:forge_workpieces/test"]') }
+        }
+    }
+    into devMod
+}
+tasks.withType(JavaExec).matching { it.name in ["runClient", "runServer"] }.configureEach {
+    dependsOn prepareSide, assembleDev
+    doFirst {
+        classpath = files(runtimeSide, devMod) + classpath.filter {
+            !sourceSets.main.output.files.contains(it) && !it.name.startsWith("byte-buddy") &&
+                    !it.name.startsWith("mockito-") && !it.name.matches("asm(-[a-z]+)?-6[.].*")
+        }
+    }
+}
+
+if (project.hasProperty("testViewer") && project.hasProperty("testScripts")) {
+    tasks.matching { it.name == "runClient" }.configureEach {
+        doFirst {
+            copy {
+                from "src/viewer/firstworks-smoke.js"
+                into "build/viewer-run/kubejs"
+            }
+        }
+    }
+}

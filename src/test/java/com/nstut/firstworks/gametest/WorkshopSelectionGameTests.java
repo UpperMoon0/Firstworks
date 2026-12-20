@@ -75,6 +75,14 @@ public final class WorkshopSelectionGameTests {
                         absoluteWheelPos.getY() + 0.90D,
                         absoluteWheelPos.getZ() + 0.50D),
                 Direction.UP, absoluteWheelPos, false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(
+                com.nstut.firstworks.registry.ModItems.REFRACTORY_CLAY.get(), 3));
+        var gesture = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
+                player, InteractionHand.MAIN_HAND, absoluteWheelPos, outerRingHit);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(gesture);
+        check(helper, gesture.getUseBlock() == net.neoforged.neoforge.common.util.TriState.TRUE,
+                "Sneaking with a wheel ingredient skipped block use");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHER_STAR, 5));
         level.getBlockState(absoluteWheelPos).useItemOn(
                 player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, outerRingHit);
         player.setShiftKeyDown(false);

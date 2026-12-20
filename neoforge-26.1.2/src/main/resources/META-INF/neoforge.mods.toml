@@ -6,12 +6,12 @@ license="All Rights Reserved"
 modId="firstworks"
 version="${version}"
 displayName="Firstworks"
-description="Firstworks experimental port"
+description="Early survival, crafting and metalworking"
 
 [[dependencies.firstworks]]
 modId="neoforge"
 type="required"
-versionRange="[26.1.2.76,)"
+versionRange="[26.1.2.110,)"
 ordering="NONE"
 side="BOTH"
 

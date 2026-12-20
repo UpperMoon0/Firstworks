@@ -1,0 +1,16 @@
+{
+  "type": "firstworks:workshop_processing",
+  "station": "stone_anvil",
+  "ingredient": {
+    "item": "minecraft:coal"
+  },
+  "result": {
+    "id": "minecraft:iron_ingot"
+  },
+  "work": 1,
+  "catalyst": {
+    "item": "minecraft:flint"
+  },
+  "catalyst_count": 2,
+  "consume_catalyst": true
+}

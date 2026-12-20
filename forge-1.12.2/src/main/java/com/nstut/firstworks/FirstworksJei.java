@@ -1,0 +1,230 @@
+package com.nstut.firstworks;
+
+import java.util.ArrayList;
+import java.util.List;
+import mezz.jei.api.IModPlugin;
+import net.minecraft.client.Minecraft;
+import mezz.jei.api.JEIPlugin;
+import mezz.jei.api.IModRegistry;
+import mezz.jei.api.IGuiHelper;
+import mezz.jei.api.recipe.IRecipeCategory;
+import mezz.jei.api.recipe.IRecipeCategoryRegistration;
+import mezz.jei.api.recipe.IRecipeWrapper;
+import mezz.jei.api.gui.IDrawable;
+import mezz.jei.api.ingredients.VanillaTypes;
+import mezz.jei.api.gui.IRecipeLayout;
+import mezz.jei.api.ingredients.IIngredients;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+
+@JEIPlugin
+public final class FirstworksJei implements IModPlugin {
+    private static final ProcessDisplay.Text TEXT = net.minecraft.client.resources.I18n::format;
+    private final List<Category> categories = new ArrayList<>();
+
+    @Override public void registerCategories(IRecipeCategoryRegistration registration) {
+        categories.clear();
+        for (String station : ProcessDisplay.categories()) {
+            Category category = new Category(station, registration.getJeiHelpers().getGuiHelper());
+            categories.add(category);
+            registration.addRecipeCategories(category);
+        }
+    }
+
+    static java.util.Set<String> catalysts(String station) {
+        return ProcessDisplay.registeredCatalysts(station, net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS,
+                WorkshopBarrel.class, WeavingLoom.class, block -> block.getRegistryName().toString());
+    }
+
+    private static ItemStack stack(String id, int count) {
+        if (id == null) return ItemStack.EMPTY;
+        if (id.equals("minecraft:charcoal")) return new ItemStack(net.minecraft.init.Items.COAL, count, 1);
+        if (id.equals("minecraft:bone_meal")) return new ItemStack(net.minecraft.init.Items.DYE, count, 15);
+        ItemStack stack = WorkshopItems.INSTANCE.create(id);
+        if (!stack.isEmpty()) stack.setCount(count);
+        return stack;
+    }
+
+    private static ItemStack variant(String id, String appearance, int count, StackPatch patch) {
+        ItemStack stack = WorkshopItems.INSTANCE.display(id, appearance);
+        stack.setCount(count);
+        return StackPatch.apply(stack, patch);
+    }
+
+    static List<ItemStack> previews(ProcessIngredient ingredient, String id, int count) {
+        ItemStack plain = stack(id, count);
+        if (ingredient == null) return java.util.Collections.singletonList(plain);
+        return ingredient.previews(id, LegacyProcesses.active::matchesTag, plain, nativeInput -> {
+            List<ItemStack> examples = new ArrayList<>();
+            for (ItemStack sample : nativeInput.examples()) {
+                if (!id.equals(WorkshopItems.INSTANCE.id(sample))) continue;
+                ItemStack copy = sample.copy();
+                copy.setCount(count);
+                examples.add(copy);
+            }
+            return examples;
+        }, (base, patch) -> StackPatch.apply(base.copy(), patch), StackPatch::matches);
+    }
+
+    private static void addRows(List<Row> rows, ProcessSpec spec, String input) {
+        ProcessDisplay data = new ProcessDisplay(spec, input);
+        for (ItemStack sample : previews(spec.input, input, data.count))
+            addRows(rows, spec, input, sample);
+    }
+
+    private static void addRows(List<Row> rows, ProcessSpec spec, String input, ItemStack sample) {
+        if (spec.manual == null || !spec.manual.catalystTag) {
+            ProcessDisplay data = new ProcessDisplay(spec, input);
+            rows.add(new Row(data, sample, stack(data.extra, data.extraCount)));
+            return;
+        }
+        for (net.minecraft.item.Item item : ForgeRegistries.ITEMS) {
+            String name = item.getRegistryName().toString();
+            if (!spec.extra.candidate(name, LegacyProcesses.active::matchesTag)) continue;
+            for (ItemStack catalyst : previews(spec.extra, name, spec.manual.catalystCount))
+                rows.add(new Row(new ProcessDisplay(spec, input, name), sample, catalyst));
+        }
+    }
+
+    private static List<Row> displays() {
+        List<Row> rows = new ArrayList<>();
+        for (ProcessSpec spec : LegacyProcesses.active.displays()) {
+            if (spec.tag || spec.cooling != null) {
+                for (net.minecraft.item.Item item : ForgeRegistries.ITEMS) {
+                    String name = item.getRegistryName().toString();
+                    if (spec.input.candidate(name, LegacyProcesses.active::matchesTag)) addRows(rows, spec, name);
+                }
+            } else addRows(rows, spec, spec.ingredient);
+        }
+        rows.removeIf(row -> row.input.isEmpty() || row.data.itemOutput() && row.output.isEmpty());
+        List<ItemStack> items = new ArrayList<>();
+        items.add(stack("minecraft:charcoal", 1)); // Metadata variant of coal before flattening.
+        for (net.minecraft.item.Item item : ForgeRegistries.ITEMS) {
+            ItemStack sample = item.getDefaultInstance();
+            if (sample.isEmpty()) continue;
+            items.add(sample);
+            String id = WorkshopItems.INSTANCE.id(sample);
+            if (LegacyProcesses.active.capacity(sample) > 0) {
+                ProcessDisplay data = new ProcessDisplay(id, PortSettings.active, TEXT);
+                rows.add(new Row(data, sample, ItemStack.EMPTY));
+            }
+        }
+        ProcessDisplay.Tools<ItemStack> tools = new ProcessDisplay.Tools<>(stack("firstworks:bellows", 1), items,
+                stack -> net.minecraft.tileentity.TileEntityFurnace.getItemBurnTime(stack) > 0,
+                WorkshopItems::igniter, stack -> WorkshopItems.tagged(stack, "hammers"));
+        for (Row row : rows) row.tools = tools;
+        return rows;
+    }
+
+    @Override public void register(IModRegistry registration) {
+        ProcessDisplay.pages(PortSettings.active, (item, key, args) ->
+                registration.addIngredientInfo(stack(item, 1),
+                        VanillaTypes.ITEM, args.length == 0 ? key : net.minecraft.client.resources.I18n.format(key, args)));
+        registration.addRecipes(TextileRecipes.displays(), mezz.jei.api.recipe.VanillaRecipeCategoryUid.CRAFTING);
+        List<Row> rows = displays();
+        for (Category category : categories) {
+            List<Row> matches = new ArrayList<>();
+            for (Row row : rows) if (category.station.equals(row.data.station)) matches.add(row);
+            registration.addRecipes(matches, category.getUid());
+            for (String block : catalysts(category.station))
+                registration.addRecipeCatalyst(stack(block, 1), category.getUid());
+        }
+    }
+
+    static final class Row implements IRecipeWrapper {
+        final ProcessDisplay data;
+        ProcessDisplay.Tools<ItemStack> tools;
+        final ItemStack input, extra, output;
+
+        Row(ProcessDisplay data, ItemStack input, ItemStack extra) {
+            this.data = data;
+            this.input = input;
+            this.extra = extra;
+            output = !data.itemOutput() ? ItemStack.EMPTY : StackPatch.apply(stack(data.output, data.yieldCount), data.components);
+        }
+
+        @Override public void getIngredients(IIngredients ingredients) {
+            List<List<ItemStack>> inputs = new ArrayList<>();
+            inputs.add(data.choices(false, input, FirstworksJei::variant));
+            if (!extra.isEmpty()) inputs.add(java.util.Collections.singletonList(extra));
+            for (ProcessDisplay.Requirement role : ProcessDisplay.requirements(data.station))
+                inputs.add(tools.choices.get(role));
+            ingredients.setInputLists(VanillaTypes.ITEM, inputs);
+            if (!output.isEmpty()) ingredients.setOutputLists(VanillaTypes.ITEM,
+                    java.util.Collections.singletonList(data.choices(true, output, FirstworksJei::variant)));
+            if (data.barrel != null) {
+                List<net.minecraftforge.fluids.FluidStack> choices = new ArrayList<>();
+                for (net.minecraftforge.fluids.Fluid fluid : data.fluids(net.minecraftforge.fluids.FluidRegistry.getRegisteredFluids().values(), BarrelFluids::id))
+                    choices.add(new net.minecraftforge.fluids.FluidStack(fluid, data.barrel.fluidCost));
+                if (!choices.isEmpty()) ingredients.setInputLists(VanillaTypes.FLUID, java.util.Collections.singletonList(choices));
+                if (data.barrel.produced > 0)
+                    ingredients.setOutput(VanillaTypes.FLUID, new net.minecraftforge.fluids.FluidStack(
+                            BarrelFluids.resolve(data.barrel.outputFluid), data.barrel.produced));
+            }
+        }
+
+        @Override public void drawInfo(Minecraft game, int width, int height, int mouseX, int mouseY) {
+            data.draw(TEXT, game.fontRenderer::getStringWidth,
+                    (line, left, top) -> game.fontRenderer.drawString(line, left, top, 0x404040));
+        }
+
+        @Override public List<String> getTooltipStrings(int x, int y) {
+            return data.hover(TEXT, x, y);
+        }
+    }
+
+    static final class Category implements IRecipeCategory<Row> {
+        final String station;
+        final ItemStack block;
+        final IDrawable icon;
+        final IDrawable background;
+
+        Category(String station, IGuiHelper gui) {
+            this.station = station;
+            block = stack("firstworks:" + ProcessDisplay.icon(station), 1);
+            icon = gui.createDrawableIngredient(block);
+            background = gui.createBlankDrawable(164, ProcessDisplay.height(station));
+        }
+
+        @Override public String getUid() { return "firstworks:" + station; }
+        @Override public String getTitle() {
+            String title = ProcessDisplay.title(station);
+            return title == null ? block.getDisplayName() : TEXT.translate(title);
+        }
+        @Override public IDrawable getBackground() { return background; }
+        @Override public IDrawable getIcon() { return icon; }
+        @Override public String getModName() { return "Firstworks"; }
+
+        @Override public void setRecipe(IRecipeLayout layout, Row row, IIngredients ingredients) {
+            layout.getItemStacks().init(0, true, 8, 3);
+            if (!row.extra.isEmpty()) layout.getItemStacks().init(1, true, 40, 3);
+            if (!row.output.isEmpty()) layout.getItemStacks().init(2, false, 132, 3);
+            if (row.data.barrel != null) {
+                layout.getFluidStacks().init(0, true, 41, 4, 16, 16, row.data.barrel.fluidCost, false, null);
+                if (row.data.barrel.produced > 0)
+                    layout.getFluidStacks().init(1, false, row.output.isEmpty() ? 133 : 105, 4, 16, 16,
+                            row.data.barrel.produced, false, null);
+                layout.getFluidStacks().set(ingredients);
+            }
+            ProcessDisplay.Requirement[] roles = ProcessDisplay.requirements(station);
+            for (int i = 0; i < roles.length; i++)
+                layout.getItemStacks().init(3 + i, true, roles[i].x, roles[i].y());
+            layout.getItemStacks().addTooltipCallback((index, input, stack, lines) -> {
+                if (index == 0) lines.addAll(row.data.effects(TEXT));
+                String key = index == 1 && row.data.reusable ? ProcessDisplay.NOT_CONSUMED
+                        : index >= 3 && index < 3 + roles.length ? roles[index - 3].tooltip() : null;
+                if (key != null) lines.add(net.minecraft.client.resources.I18n.format(key));
+            });
+            layout.getItemStacks().set(ingredients);
+            // Legacy JEI cycles the group together but focuses one slot at a time.
+            if (row.data.washingFleece() && layout.getFocus() != null && layout.getFocus().getValue() instanceof ItemStack) {
+                ItemStack focused = (ItemStack) layout.getFocus().getValue();
+                if (focused.getItem() == row.input.getItem() || focused.getItem() == row.output.getItem()) {
+                    int color = WorkshopItems.INSTANCE.color(focused);
+                    layout.getItemStacks().set(0, ingredients.getInputs(VanillaTypes.ITEM).get(0).get(color));
+                    layout.getItemStacks().set(2, ingredients.getOutputs(VanillaTypes.ITEM).get(0).get(color));
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "firstworks:spinning",
+  "ingredient": [
+    {
+      "item": "minecraft:dirt"
+    },
+    {
+      "item": "minecraft:flint"
+    },
+    {
+      "type": "neoforge:components",
+      "items": "minecraft:brick",
+      "components": {
+        "minecraft:custom_name": "Pack result"
+      }
+    }
+  ],
+  "result": {
+    "id": "minecraft:brick",
+    "components": {
+      "minecraft:custom_name": "Pack result"
+    }
+  }
+}

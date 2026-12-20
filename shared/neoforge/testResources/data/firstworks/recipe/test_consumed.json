@@ -1,0 +1,16 @@
+{
+  "type": "firstworks:workshop_processing",
+  "station": "pottery_wheel",
+  "ingredient": {
+    "item": "minecraft:gold_block"
+  },
+  "result": {
+    "id": "minecraft:iron_ingot"
+  },
+  "work": 1,
+  "catalyst": {
+    "item": "minecraft:stick"
+  },
+  "catalyst_count": 2,
+  "consume_catalyst": true
+}

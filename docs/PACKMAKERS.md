@@ -1,6 +1,6 @@
 # Firstworks — Packmaker & Datapack Developer Guide
 
-This guide covers **Firstworks 0.0.18 for NeoForge 1.21.1**. See the [experimental ports](MULTIVERSION.md#testing-the-experimental-ports) for their smaller recipe set. Their jars omit the configuration, custom recipe serializers, tags and integrations described here.
+This guide covers NeoForge 1.21.1. See [the other builds](MULTIVERSION.md#testing-the-ports) for version-specific recipes, integrations and configuration. Keep saves separate across versions.
 
 The full jar requires NeoForge 21.1.238+ and Patchouli 1.21.1-93+ on both sides. Its optional dependencies are KubeJS 2101.7.2+ and Jade 15.10.5+ on both sides, and JEI 19.43.0+ on clients. Use builds for Minecraft 1.21.1.
 
@@ -809,7 +809,7 @@ The 0.0.15 changes cover Stone Anvil, Loom, and Mortar controls through contextu
 - A legacy Mortar with `Grinding=true` and `FinishGameTime` is converted into equivalent paused staged progress. Input is preserved, the old process-start lifecycle is treated as already fired, and the player resumes manually.
 - Recipes without `forge`, `weaving`, or `processing` remain valid and use their documented fallback behavior.
 
-Patchouli 1.21.1-93 or newer is required on client and server. The `firstworks:field_guide` recipe combines a Book and Plant Fibre. Its output is `patchouli:guide_book` with the `patchouli:book` component set to `firstworks:field_guide`. Eight categories cover all features, controls, progression, recovery, settings, and bundled recipes. Crafting/smelting pages resolve live recipes; processing-reference text describes bundled defaults. The custom model uses a transparent 64×64 book texture. Resource-pack content remains replaceable. CurseForge release metadata also declares Patchouli as required.
+Patchouli 1.21.1-93 or newer is required on client and server. The `firstworks:field_guide` recipe combines a Book and Plant Fibre. Its output is `patchouli:guide_book` with the `patchouli:book` component set to `firstworks:field_guide`. Eight categories cover all features, controls, progression, recovery, settings, and bundled recipes. Crafting/smelting pages resolve live recipes; processing-reference text describes bundled defaults. The custom model uses a transparent 16×16 book texture. Resource-pack content remains replaceable. CurseForge release metadata also declares Patchouli as required.
 
 Kilns and Crucible Furnaces require player ignition: load fuel, then right-click with Flint and Steel, a four-use Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
 
@@ -950,4 +950,4 @@ Set `discoverModdedBark = false` in `firstworks-client.toml` and reload resource
 
 For an existing NeoForge 1.21.1 installation, back up the world, keep Patchouli installed and replace the old Firstworks jar on both sides with `firstworks-0.0.18.jar`. This build-matrix change introduces no new 1.21.1 recipe IDs, config keys or save conversion. Existing pack overrides still apply.
 
-The five `-experimental` jars are separate test builds. They provide no migration from the full mod or between Minecraft versions. Use a separate instance and a fresh world. See the [exact port recipes](MULTIVERSION.md#testing-the-experimental-ports) and [verification record](validation/PR49.md).
+This guide covers NeoForge 1.21.1. See [the other builds](MULTIVERSION.md#testing-the-ports) for version-specific recipes, integrations and configuration. Keep saves separate across versions.

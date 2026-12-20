@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[36,37)"
+license="All Rights Reserved"
+[[mods]]
+modId="firstworksgrottotest"
+version="1"
+displayName="Firstworks Grotto server test"

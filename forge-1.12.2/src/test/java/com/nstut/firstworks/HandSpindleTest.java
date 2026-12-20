@@ -24,9 +24,10 @@ public class HandSpindleTest {
         Bootstrap.register();
     }
 
-    private final Item fibre = new Item();
-    private final Item twine = new Item();
-    private final HandSpindle spindle = new HandSpindle(() -> fibre, () -> twine);
+    @org.junit.Rule public org.junit.rules.TemporaryFolder config = new org.junit.rules.TemporaryFolder();
+    private final Item fibre = net.minecraft.init.Items.FEATHER;
+    private final Item twine = net.minecraft.init.Items.GOLD_NUGGET;
+    private final HandSpindle spindle = new HandSpindle();
 
     @Test
     public void breaksOnUse128() {
@@ -39,7 +40,7 @@ public class HandSpindleTest {
     }
 
     @Test
-    public void finalUseDropsTwineBeforeVanillaReplacesMainHand() {
+    public void finalUseDropsCustomOutputBeforeVanillaReplacesMainHand() throws Exception {
         World world = mock(World.class);
         EntityPlayerMP player = mock(EntityPlayerMP.class);
         player.connection = mock(NetHandlerPlayServer.class);
@@ -55,13 +56,29 @@ public class HandSpindleTest {
             player.inventory.mainInventory.set(i, new ItemStack(fibre, 64));
         }
 
-        ItemStack returned = spindle.onItemUseFinish(tool, world, player);
-        player.inventory.mainInventory.set(0, returned);
+        String recipe = "{\"type\":\"firstworks:spinning\",\"ingredient\":{\"item\":\"minecraft:feather\"},"
+                + "\"input_count\":2,\"duration\":9,\"result\":{\"id\":\"minecraft:gold_nugget\",\"count\":2,\"components\":{\"minecraft:custom_name\":\"Spun\"}}}";
+        java.nio.file.Files.write(config.newFile("spin_gold.json").toPath(),
+                recipe.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        LegacyProcesses saved = LegacyProcesses.active;
+        try {
+            LegacyProcesses.active = new LegacyProcesses(config.getRoot());
+            player.world = world;
+            assertTrue(spindle.begin(world, player, input));
+            for (int tick = 0; tick < 9; tick++) spindle.onUsingTick(tool, player, SpindleWork.USE_TICKS - tick);
+            assertEquals(2, input.getCount());
+            verify(player, never()).resetActiveHand();
+            spindle.onUsingTick(tool, player, SpindleWork.USE_TICKS - 9);
+            verify(player).resetActiveHand();
+        } finally {
+            LegacyProcesses.active = saved;
+        }
         assertTrue(input.isEmpty());
-        assertTrue(returned.isEmpty());
+        assertTrue(tool.isEmpty());
         ArgumentCaptor<ItemStack> dropped = ArgumentCaptor.forClass(ItemStack.class);
         verify(player).dropItem(dropped.capture(), eq(false));
         assertSame(twine, dropped.getValue().getItem());
+        assertEquals("Spun", dropped.getValue().getDisplayName());
         assertEquals(2, dropped.getValue().getCount());
     }
 }

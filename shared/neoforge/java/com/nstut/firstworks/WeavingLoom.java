@@ -1,0 +1,192 @@
+package com.nstut.firstworks;
+
+import net.minecraft.world.level.ClipContext;
+
+import com.mojang.serialization.MapCodec;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+final class WeavingLoom extends BaseEntityBlock {
+    static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    static final IntegerProperty SHUTTLE = IntegerProperty.create("shuttle", 0, 8);
+    static Supplier<BlockEntityType<WeavingLoomEntity>> TYPE;
+
+    static final List<Block> scripted = new ArrayList<>();
+
+    static void register(IEventBus bus, DeferredRegister.Items items) {
+        DeferredRegister.Blocks blocks = DeferredRegister.createBlocks("firstworks");
+        DeferredRegister<BlockEntityType<?>> types = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, "firstworks");
+        List<Supplier<? extends Block>> variants = new ArrayList<>();
+        for (String name : LoomData.BLOCKS) {
+            Supplier<? extends Block> block = blocks.registerBlock(name, WeavingLoom::new);
+            variants.add(block);
+            items.registerSimpleBlockItem(name, block);
+        }
+        TYPE = types.register("loom", () -> {
+            Block[] valid = java.util.stream.Stream.concat(variants.stream().map(Supplier::get), scripted.stream())
+                    .toArray(Block[]::new);
+            return new BlockEntityType<>(WeavingLoomEntity::new, valid);
+        });
+        blocks.register(bus);
+        types.register(bus);
+    }
+
+    WeavingLoom(Properties props) {
+        super(props.strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(SHUTTLE, 0));
+    }
+
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING, SHUTTLE);
+    }
+
+    private static final MapCodec<WeavingLoom> CODEC = simpleCodec(WeavingLoom::new);
+
+    @Override public MapCodec<WeavingLoom> codec() { return CODEC; }
+
+    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new WeavingLoomEntity(pos, state);
+    }
+
+    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+            Player player, BlockHitResult hit) {
+        return use(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+
+    @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+            Player player, InteractionHand hand, BlockHitResult hit) {
+        return use(state, level, pos, player, hand, hit);
+    }
+
+    private InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+            InteractionHand hand, BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof WeavingLoomEntity)) return InteractionResult.PASS;
+        if (!level.isClientSide()) {
+            WeavingLoomEntity loom = (WeavingLoomEntity) level.getBlockEntity(pos);
+            loom.transfer(player, player.getItemInHand(hand));
+            updateShuttle(level, pos, state, loom);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide() ? null : createTickerHelper(type, TYPE.get(), (world, pos, current, loom) -> {
+            if (loom.slots.tick()) loom.inventoryChanged();
+        });
+    }
+
+    private static final VoxelShape[] FRAMES = new VoxelShape[4];
+    static {
+        for (int turns = 0; turns < 4; turns++) {
+            VoxelShape frame = Shapes.empty();
+            for (double[] b : LoomShape.frame(turns)) frame = Shapes.or(frame, bounds(b));
+            FRAMES[turns] = frame;
+        }
+    }
+
+    private static VoxelShape bounds(double[] b) {
+        return Block.box(b[0], b[1], b[2], b[3], b[4], b[5]);
+    }
+
+    private int turns(BlockState state) {
+        switch (state.getValue(FACING)) {
+            case EAST: return 1;
+            case SOUTH: return 2;
+            case WEST: return 3;
+            default: return 0;
+        }
+    }
+
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        int turns = turns(state);
+        Object entity = level.getBlockEntity(pos);
+        if (!(entity instanceof WeavingLoomEntity)) return FRAMES[turns];
+        WeavingLoomEntity loom = (WeavingLoomEntity) entity;
+        double[] grip = LoomShape.grip(turns, loom.slots, loom.display);
+        return grip == null ? FRAMES[turns] : Shapes.or(FRAMES[turns], bounds(grip));
+    }
+
+    @Override public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return FRAMES[turns(state)];
+    }
+
+    static LoomAim track(Level level, BlockPos pos, BlockState state, Player player) {
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+        net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+        LoomAim aim = LoomAim.intersect(state.getValue(FACING).toString(), eye.x - pos.getX(),
+                eye.y - pos.getY(), eye.z - pos.getZ(), look.x, look.y, look.z, player.blockInteractionRange());
+        if (aim == null) return null;
+        HitResult ray = level.clip(new ClipContext(eye, eye.add(look.scale(aim.distance)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (ray.getType() == HitResult.Type.BLOCK && !pos.equals(((BlockHitResult) ray).getBlockPos())) return null;
+        return aim;
+    }
+
+    static void sample(Level level, BlockPos pos, BlockState state, Player player, WeavingLoomEntity loom, boolean assisted) {
+        LoomAim aim = track(level, pos, state, player);
+        if (aim == null) {
+            loom.slots.release(player.getUUID());
+            return;
+        }
+        if (loom.slots.gripping(player.getUUID())) {
+            // Retain an existing grip through the open frame. A new grip still needs a shuttle hit.
+            loom.guide(player, level.getGameTime(), Math.max(0, Math.min(1, aim.across)),
+                    Math.min(1, aim.height), LoomAim.DEPTH, assisted);
+            updateShuttle(level, pos, state, loom);
+            return;
+        }
+        HitResult ray = player.pick(player.blockInteractionRange(), 1, false);
+        if (ray.getType() != HitResult.Type.BLOCK || !pos.equals(((BlockHitResult) ray).getBlockPos()))
+            return;
+        double x = ray.getLocation().x - pos.getX();
+        double y = ray.getLocation().y - pos.getY();
+        double z = ray.getLocation().z - pos.getZ();
+        Direction facing = state.getValue(FACING);
+        double across = facing == Direction.EAST ? z : facing == Direction.WEST ? 1 - z
+                : facing == Direction.SOUTH ? 1 - x : x;
+        double depth = facing == Direction.EAST ? 1 - x : facing == Direction.WEST ? x
+                : facing == Direction.SOUTH ? 1 - z : z;
+        loom.guide(player, level.getGameTime(), across, y, depth, assisted);
+        updateShuttle(level, pos, state, loom);
+    }
+
+    private static void updateShuttle(Level level, BlockPos pos, BlockState state, WeavingLoomEntity loom) {
+        int step = Math.round(loom.slots.shuttle * 8);
+        if (step != state.getValue(SHUTTLE)) level.setBlock(pos, state.setValue(SHUTTLE, step), 3);
+    }
+}
