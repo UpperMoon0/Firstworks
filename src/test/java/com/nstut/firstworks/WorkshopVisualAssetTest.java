@@ -53,6 +53,27 @@ public class WorkshopVisualAssetTest {
     }
 
     @Test
+    public void inventoryPixelArtHasCrispEdges() throws Exception {
+        for (String name : List.of("block/resin_scar_overlay", "item/annealed_copper_billet",
+                "item/cast_copper_billet", "item/copper_knife", "item/field_guide", "item/grog",
+                "item/hafting_compound", "item/heavy_leather", "item/lime", "item/plaster",
+                "item/refractory_brick", "item/refractory_clay", "item/resin", "item/resin_tap",
+                "item/stone_hammer", "item/unfired_refractory_brick")) {
+            var sprite = ImageIO.read(ASSETS.resolve("textures/" + name + ".png").toFile());
+            assertTrue(sprite != null && sprite.getWidth() == 16 && sprite.getHeight() == 16, name);
+            int solid = 0;
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    int alpha = sprite.getRGB(x, y) >>> 24;
+                    assertTrue(alpha == 0 || alpha == 255, name + " has a soft edge at " + x + "," + y);
+                    if (alpha == 255) solid++;
+                }
+            }
+            assertTrue(solid > 0 && solid < 256, name + " needs a visible shape on transparency");
+        }
+    }
+
+    @Test
     public void refractoryBrickItemsUseTransparent16PixelSprites() throws Exception {
         for (String name : List.of("unfired_refractory_brick", "refractory_brick")) {
             String model = Files.readString(ASSETS.resolve("models/item/" + name + ".json"));

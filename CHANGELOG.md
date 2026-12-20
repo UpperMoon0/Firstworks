@@ -1,5 +1,7 @@
 ## 0.0.19
 
+- Redraw 16 textures on a 16x16 grid, including the Field Guide, copper tools and billets, resin, leather, powders and refractory materials.
+
 - Browse Firstworks materials, wood variants and colored fleece in a dedicated creative tab. See wood names on bark, dye colors on fleece and use instructions on materials and stations.
 - Toggle barrel lids with redstone pulses and use offhand containers. Keep finished batches in the workshop when your inventory is full.
 - Hold a loom grip across the open frame without using blocks behind it. Watch fabric grow with each stroke and hear workshop actions as you work.
