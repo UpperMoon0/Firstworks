@@ -23,7 +23,7 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
 
     // All faces of a barrel share one journal so a rollback restores both tanks and slots together.
     record State(int water, int tannin, int brewed, int progress, String otherId, int other, String outputId,
-                 String recipe, ItemStack input, ItemStack output) {}
+                 String recipe, Object data, ItemStack input, ItemStack output) {}
 
     static final class Journal extends SnapshotJournal<State> {
         private final WorkshopBarrelEntity barrel;
@@ -31,7 +31,7 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
 
         @Override protected State createSnapshot() {
             BarrelProcess p = barrel.slots.process;
-            return new State(p.water, p.tannin, p.brewed, p.progress, p.otherId, p.other, p.outputId, p.activeRecipe,
+            return new State(p.water, p.tannin, p.brewed, p.progress, p.otherId, p.other, p.outputId, p.activeRecipe, p.inputData,
                     barrel.slots.input.copy(), barrel.slots.output.copy());
         }
 
@@ -40,6 +40,7 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
             p.restore(state.water, state.progress);
             p.restoreTannin(state.tannin, state.brewed);
             p.restoreFluids(state.otherId, state.other, state.outputId, state.recipe);
+            p.inputData = state.data;
             barrel.slots.input = state.input;
             barrel.slots.output = state.output;
         }
@@ -78,7 +79,9 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
     @Override public FluidResource getResource(int index) {
         if (getAmountAsLong(index) == 0) return FluidResource.EMPTY;
         var fluid = resolve(process.fluid(bottom(index)));
-        return fluid == null ? FluidResource.EMPTY : FluidResource.of(fluid);
+        if (fluid == null) return FluidResource.EMPTY;
+        return !bottom(index) && process.inputData instanceof net.minecraft.core.component.DataComponentPatch patch
+                ? FluidResource.of(fluid, patch) : FluidResource.of(fluid);
     }
 
     @Override public long getAmountAsLong(int index) { return process.amount(bottom(index)); }
@@ -89,18 +92,20 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
     }
 
     @Override public boolean isValid(int index, FluidResource resource) {
-        return !bottom(index) && !resource.isEmpty() && resource.equals(FluidResource.of(resource.getFluid()));
+        return !bottom(index) && !resource.isEmpty();
     }
 
     @Override public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
         if (barrel.locked() || !isValid(index, resource) || amount <= 0) return 0;
         barrel.journal.updateSnapshots(transaction);
-        return process.transfer(false, id(resource.getFluid()), true, amount, true);
+        return process.transfer(false, id(resource.getFluid()), true, amount, true,
+                resource.getComponentsPatch().isEmpty() ? null : resource.getComponentsPatch());
     }
 
     @Override public int extract(int index, FluidResource resource, int amount, TransactionContext transaction) {
         if (barrel.locked() || amount <= 0 || resource.isEmpty() || !resource.equals(getResource(index))) return 0;
         barrel.journal.updateSnapshots(transaction);
-        return process.transfer(bottom(index), id(resource.getFluid()), false, amount, true);
+        return process.transfer(bottom(index), id(resource.getFluid()), false, amount, true,
+                bottom(index) ? null : process.inputData);
     }
 }

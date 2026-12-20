@@ -54,8 +54,15 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
             boolean surface = part.model.startsWith("barrel_");
             int tint = -1;
             if (surface) {
-                String fluid = part.model.equals("barrel_tannin") ? "tannin" : "water";
-                tint = client.getItemColors().getColor(WorkshopItems.INSTANCE.create("firstworks:" + fluid + "_clay_bucket"), 1);
+                net.minecraft.world.level.material.Fluid fluid = BarrelFluids.resolve(((BarrelView) station.display).fluid);
+                if (fluid != null) {
+                    BarrelView surfaceView = (BarrelView) station.display;
+                    net.minecraftforge.fluids.FluidStack stack = new net.minecraftforge.fluids.FluidStack(
+                            fluid, surfaceView.surfaceAmount, (net.minecraft.nbt.CompoundTag) surfaceView.surfaceData);
+                    model = new FabricModel(model, client.getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)
+                            .apply(net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid).getStillTexture(stack)));
+                    tint = net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid).getTintColor(stack);
+                }
             }
             if (station.display instanceof LoomView && !station.secondary.isEmpty()) {
                 model = new FabricModel(model, client.getItemRenderer()

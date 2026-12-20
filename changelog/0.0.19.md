@@ -1,5 +1,6 @@
 ## 0.0.19
 
+- Support loader-defined ingredient types, stack-specific fluid data, registered fluid surfaces and JEI fluid slots. Configure extra fluid tags on 1.12.2. Preserve dye colors, repair costs, tooltip flags and enchantments on older Forge targets.
 - Add open-barrel processing, fluid tags and simultaneous item and fluid outputs. Match alternative ingredients and component requirements, preserve supported result data and follow recipe defaults and ordered mortar steps.
 
 - Mix string, twine and pack-defined fibres in rope and basket recipes. Set loom shed patterns and pass counts per recipe. Add custom spinning recipes on 1.12.2.

@@ -87,6 +87,8 @@ public final class WorkshopBarrelEntity extends VisibleStation {
         tag.putInt("Brewed", slots.process.brewed);
         tag.putString("OtherFluid", slots.process.otherId);
         tag.putInt("OtherVolume", slots.process.other);
+        if (slots.process.inputData instanceof net.minecraft.core.component.DataComponentPatch patch)
+            tag.store("FluidData", net.minecraft.core.component.DataComponentPatch.CODEC, patch);
         tag.putString("OutputFluid", slots.process.outputId);
         tag.putString("ActiveRecipe", slots.process.activeRecipe);
         tag.putInt("Progress", slots.process.progress);
@@ -100,6 +102,8 @@ public final class WorkshopBarrelEntity extends VisibleStation {
         slots.process.restoreTannin(tag.getIntOr("Tannin", 0), tag.getIntOr("Brewed", 0));
         slots.process.restoreFluids(tag.getStringOr("OtherFluid", ""), tag.getIntOr("OtherVolume", 0),
                 tag.getStringOr("OutputFluid", ""), tag.getStringOr("ActiveRecipe", ""));
+        if (slots.process.amount(false) > 0)
+            slots.process.inputData = tag.read("FluidData", net.minecraft.core.component.DataComponentPatch.CODEC).orElse(null);
         slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.output = tag.read("Output", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
     }

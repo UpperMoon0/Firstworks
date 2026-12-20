@@ -850,10 +850,25 @@ public final class BarrelGameTests {
                 "component ingredient accepted a plain brick or rejected the named one");
         var tanks = new BarrelFluids(barrel, null);
         var lava = new net.minecraftforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 500);
+        lava.getOrCreateTag().putInt("Batch", 7);
         var simulate = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
         var execute = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
         helper.assertTrue(tanks.fill(lava, simulate) == 500 && slots.process.amount(false) == 0, "simulated insertion mutated tank");
         helper.assertTrue(tanks.fill(lava, execute) == 500, "tagged fluid insertion");
+        lava.getOrCreateTag().putInt("Batch", 8);
+        helper.assertTrue(tanks.fill(lava, execute) == 0 && tanks.drain(lava, execute).isEmpty(), "mixed fluid tags");
+        barrel.handleUpdateTag(barrel.getUpdateTag());
+        helper.assertTrue(barrel.display instanceof BarrelView surface && surface.fluid.equals("minecraft:lava")
+                && surface.surfaceAmount == 500 && surface.surfaceData instanceof net.minecraft.nbt.CompoundTag data
+                && data.getInt("Batch") == 7, "wrong fluid render data");
+        barrel.load(barrel.saveWithoutMetadata());
+        helper.assertTrue(tanks.drain(10, simulate).getOrCreateTag().getInt("Batch") == 7, "lost fluid tag");
+        var nbt = new NativeIngredient(new com.google.gson.Gson().fromJson(
+                "{type:'forge:nbt',item:'minecraft:flint',nbt:{Batch:7}}", com.google.gson.JsonObject.class));
+        var sample = new ItemStack(Items.FLINT);
+        helper.assertTrue(!nbt.matches(sample), "ignored native predicate");
+        sample.getOrCreateTag().putInt("Batch", 7);
+        helper.assertTrue(nbt.matches(sample), "native ingredient rejected matching stack");
         slots.input = new ItemStack(Items.DIRT, 2);
         slots.tick(true);
         helper.assertTrue(slots.process.progress == 0, "wrong lid started open recipe");

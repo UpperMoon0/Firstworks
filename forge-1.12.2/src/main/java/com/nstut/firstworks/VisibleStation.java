@@ -45,6 +45,13 @@ abstract class VisibleStation extends TileEntity {
         tag.setInteger("Features", view.features);
         tag.setString("Secondary", view.secondary);
         if (!view.appearance(false).isEmpty()) tag.setString("FirstLook", view.appearance(false));
+        if (view instanceof BarrelView) {
+            BarrelView surface = (BarrelView) view;
+            tag.setString("SurfaceFluid", surface.fluid);
+            tag.setInteger("SurfaceAmount", surface.surfaceAmount);
+            if (surface.surfaceData != null)
+                tag.setTag("SurfaceData", ((NBTTagCompound) surface.surfaceData).copy());
+        }
         if (!view.appearance(true).isEmpty()) tag.setString("SecondLook", view.appearance(true));
         return tag;
     }
@@ -64,7 +71,9 @@ abstract class VisibleStation extends TileEntity {
         StationView next = StationView.restore(tag.getString("Station"), tag.getString("Display"),
                 tag.getInteger("Step"), tag.getInteger("Total"), tag.getInteger("Glow"), tag.getInteger("Crushes"),
                 tag.getInteger("Features"), tag.getString("Secondary"),
-                tag.getString("FirstLook"), tag.getString("SecondLook"));
+                tag.getString("FirstLook"), tag.getString("SecondLook"), tag.getString("SurfaceFluid"),
+                tag.getInteger("SurfaceAmount"),
+                tag.hasKey("SurfaceData") ? tag.getCompoundTag("SurfaceData") : null);
         if (next.step != display.step || !next.item.equals(display.item)
                 || next instanceof LoomView && next.grindingStart != display.grindingStart)
             changedAt = animate && world != null ? world.getTotalWorldTime() : Long.MIN_VALUE;

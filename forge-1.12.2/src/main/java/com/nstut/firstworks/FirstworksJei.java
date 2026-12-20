@@ -60,7 +60,7 @@ public final class FirstworksJei implements IModPlugin {
                 }
             } else addRows(rows, spec, spec.ingredient);
         }
-        rows.removeIf(row -> row.input.isEmpty() || row.output.isEmpty());
+        rows.removeIf(row -> row.input.isEmpty() || !row.data.fluidOnly() && row.output.isEmpty());
         return rows;
     }
 
@@ -83,7 +83,7 @@ public final class FirstworksJei implements IModPlugin {
             this.data = data;
             input = stack(data.input, data.count);
             extra = stack(data.extra, data.extraCount);
-            output = StackPatch.apply(stack(data.output, data.yieldCount), data.components);
+            output = data.fluidOnly() ? ItemStack.EMPTY : StackPatch.apply(stack(data.output, data.yieldCount), data.components);
         }
 
         @Override public void getIngredients(IIngredients ingredients) {
@@ -91,7 +91,16 @@ public final class FirstworksJei implements IModPlugin {
             inputs.add(input);
             if (!extra.isEmpty()) inputs.add(extra);
             ingredients.setInputs(VanillaTypes.ITEM, inputs);
-            ingredients.setOutput(VanillaTypes.ITEM, output);
+            if (!output.isEmpty()) ingredients.setOutput(VanillaTypes.ITEM, output);
+            if (data.barrel != null) {
+                List<net.minecraftforge.fluids.FluidStack> choices = new ArrayList<>();
+                for (net.minecraftforge.fluids.Fluid fluid : data.fluids(net.minecraftforge.fluids.FluidRegistry.getRegisteredFluids().values(), BarrelFluids::id))
+                    choices.add(new net.minecraftforge.fluids.FluidStack(fluid, data.barrel.fluidCost));
+                if (!choices.isEmpty()) ingredients.setInputLists(VanillaTypes.FLUID, java.util.Collections.singletonList(choices));
+                if (data.barrel.produced > 0)
+                    ingredients.setOutput(VanillaTypes.FLUID, new net.minecraftforge.fluids.FluidStack(
+                            BarrelFluids.resolve(data.barrel.outputFluid), data.barrel.produced));
+            }
         }
 
         @Override public void drawInfo(Minecraft game, int width, int height, int mouseX, int mouseY) {
@@ -124,7 +133,14 @@ public final class FirstworksJei implements IModPlugin {
         @Override public void setRecipe(IRecipeLayout layout, Row row, IIngredients ingredients) {
             layout.getItemStacks().init(0, true, 8, 3);
             if (!row.extra.isEmpty()) layout.getItemStacks().init(1, true, 40, 3);
-            layout.getItemStacks().init(2, false, 132, 3);
+            if (!row.output.isEmpty()) layout.getItemStacks().init(2, false, 132, 3);
+            if (row.data.barrel != null) {
+                layout.getFluidStacks().init(0, true, 41, 4, 16, 16, row.data.barrel.fluidCost, false, null);
+                if (row.data.barrel.produced > 0)
+                    layout.getFluidStacks().init(1, false, row.output.isEmpty() ? 133 : 105, 4, 16, 16,
+                            row.data.barrel.produced, false, null);
+                layout.getFluidStacks().set(ingredients);
+            }
             layout.getItemStacks().set(ingredients);
         }
     }

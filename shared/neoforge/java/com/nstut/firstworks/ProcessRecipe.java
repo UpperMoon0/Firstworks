@@ -48,7 +48,7 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
 
     private ProcessRecipe(String kind, JsonObject data, DynamicOps<com.google.gson.JsonElement> ops) {
         spec = new ProcessSpec(kind, data, true);
-        spec.bind(json -> new StackPatch(json, ops));
+        spec.bind(json -> new StackPatch(json, ops), json -> new NativeIngredient(json, ops));
         if (spec.barrel != null) spec.barrel.fluidTag = BarrelFluids::tagged;
         if (spec.manual != null && spec.manual.catalystTag)
             spec.manual.catalystMatches = key -> spec.extra.matches(key, ProcessRecipe::matchesTag);

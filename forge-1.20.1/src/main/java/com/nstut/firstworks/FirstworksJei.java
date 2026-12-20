@@ -68,7 +68,7 @@ public final class FirstworksJei implements IModPlugin {
                 }
             } else addRows(rows, spec, spec.ingredient);
         }
-        rows.removeIf(row -> row.input.isEmpty() || row.output.isEmpty());
+        rows.removeIf(row -> row.input.isEmpty() || !row.data.fluidOnly() && row.output.isEmpty());
         return rows;
     }
 
@@ -95,7 +95,7 @@ public final class FirstworksJei implements IModPlugin {
             this.data = data;
             input = stack(data.input, data.count);
             extra = stack(data.extra, data.extraCount);
-            output = StackPatch.apply(stack(data.output, data.yieldCount), data.components);
+            output = data.fluidOnly() ? ItemStack.EMPTY : StackPatch.apply(stack(data.output, data.yieldCount), data.components);
         }
     }
 
@@ -123,7 +123,17 @@ public final class FirstworksJei implements IModPlugin {
             layout.addSlot(RecipeIngredientRole.INPUT, 8, 3).setStandardSlotBackground().addItemStack(row.input);
             if (!row.extra.isEmpty())
                 layout.addSlot(RecipeIngredientRole.INPUT, 40, 3).setStandardSlotBackground().addItemStack(row.extra);
-            layout.addSlot(RecipeIngredientRole.OUTPUT, 132, 3).setOutputSlotBackground().addItemStack(row.output);
+            if (!row.output.isEmpty())
+                layout.addSlot(RecipeIngredientRole.OUTPUT, 132, 3).setOutputSlotBackground().addItemStack(row.output);
+            BarrelRule barrel = row.data.barrel;
+            if (barrel != null) {
+                var slot = layout.addSlot(RecipeIngredientRole.INPUT, 40, 3).setStandardSlotBackground();
+                for (var fluid : row.data.fluids(net.minecraftforge.registries.ForgeRegistries.FLUIDS.getValues(), BarrelFluids::id))
+                    slot.addFluidStack(fluid, barrel.fluidCost);
+                if (barrel.produced > 0)
+                    layout.addSlot(RecipeIngredientRole.OUTPUT, row.output.isEmpty() ? 132 : 104, 3)
+                            .setStandardSlotBackground().addFluidStack(BarrelFluids.resolve(barrel.outputFluid), barrel.produced);
+            }
         }
 
         @Override public void draw(Row row, IRecipeSlotsView slots, net.minecraft.client.gui.GuiGraphics gui,

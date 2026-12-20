@@ -47,6 +47,15 @@ abstract class VisibleStation extends BlockEntity {
         tag.putInt("Features", view.features);
         tag.putString("Secondary", view.secondary);
         if (!view.appearance(false).isEmpty()) tag.putString("FirstLook", view.appearance(false));
+        if (view instanceof BarrelView) {
+            BarrelView surface = (BarrelView) view;
+            tag.putString("SurfaceFluid", surface.fluid);
+            tag.putInt("SurfaceAmount", surface.surfaceAmount);
+            if (surface.surfaceData != null)
+                tag.store("SurfaceData", net.minecraft.core.component.DataComponentPatch.CODEC,
+                        registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
+                        (net.minecraft.core.component.DataComponentPatch) surface.surfaceData);
+        }
         if (!view.appearance(true).isEmpty()) tag.putString("SecondLook", view.appearance(true));
         return tag;
     }
@@ -66,7 +75,9 @@ abstract class VisibleStation extends BlockEntity {
         StationView next = StationView.restore(tag.getStringOr("Station", ""), tag.getStringOr("Display", ""),
                 tag.getIntOr("Step", 0), tag.getIntOr("Total", 0), tag.getIntOr("Glow", 0), tag.getIntOr("Crushes", 0),
                 tag.getIntOr("Features", 0), tag.getStringOr("Secondary", ""),
-                tag.getStringOr("FirstLook", ""), tag.getStringOr("SecondLook", ""));
+                tag.getStringOr("FirstLook", ""), tag.getStringOr("SecondLook", ""), tag.getStringOr("SurfaceFluid", ""),
+                tag.getIntOr("SurfaceAmount", 0),
+                tag.read("SurfaceData", net.minecraft.core.component.DataComponentPatch.CODEC).orElse(null));
         if (next.step != display.step || !next.item.equals(display.item)
                 || next instanceof LoomView && next.grindingStart != display.grindingStart)
             changedAt = animate && level != null ? level.getGameTime() : Long.MIN_VALUE;

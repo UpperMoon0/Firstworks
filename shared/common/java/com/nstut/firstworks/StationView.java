@@ -197,10 +197,21 @@ class StationView {
 
     static StationView restore(String station, String item, int step, int total, int glow, int grindingStart,
                                int features, String secondary, String firstLook, String secondLook) {
+        return restore(station, item, step, total, glow, grindingStart, features, secondary, firstLook, secondLook, "");
+    }
+
+    static StationView restore(String station, String item, int step, int total, int glow, int grindingStart,
+                               int features, String secondary, String firstLook, String secondLook, String fluid) {
+        return restore(station, item, step, total, glow, grindingStart, features, secondary, firstLook, secondLook, fluid, step, null);
+    }
+
+    static StationView restore(String station, String item, int step, int total, int glow, int grindingStart,
+                               int features, String secondary, String firstLook, String secondLook,
+                               String fluid, int surfaceAmount, Object surfaceData) {
         if ("stone_anvil".equals(station) && ForgeStage.valid(firstLook))
             return new ForgeStage(item, step, total, glow, secondary, firstLook);
         if ("loom".equals(station)) return new LoomView(step, total, features, grindingStart, secondary);
-        if ("barrel".equals(station)) return new BarrelView(item, secondary, step, features != 0, firstLook, secondLook);
+        if ("barrel".equals(station)) return new BarrelView(item, secondary, step, features != 0, firstLook, secondLook, fluid, surfaceAmount, surfaceData);
         return new StationView(station, item, step, total, glow, grindingStart, features, secondary);
     }
 

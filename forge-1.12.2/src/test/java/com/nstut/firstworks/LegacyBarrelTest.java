@@ -67,7 +67,9 @@ public class LegacyBarrelTest {
             LegacyProcesses.active = new LegacyProcesses(config.getRoot());
             WorkshopBarrelEntity barrel = new WorkshopBarrelEntity();
             barrel.slots.input = new ItemStack(net.minecraft.init.Items.FLINT, 2);
-            assertEquals(550, barrel.slots.process.transfer(false, "minecraft:lava", true, 550, true));
+            net.minecraft.nbt.NBTTagCompound data = new net.minecraft.nbt.NBTTagCompound();
+            data.setInteger("Batch", 7);
+            assertEquals(550, barrel.slots.process.transfer(false, "minecraft:lava", true, 550, true, data));
             barrel.slots.tick(false);
             WorkshopBarrelEntity restored = reload(barrel);
             assertEquals(1, restored.slots.process.progress);
@@ -75,6 +77,8 @@ public class LegacyBarrelTest {
             WorkshopBarrelEntity done = reload(restored);
             assertEquals("minecraft:lava", done.slots.process.fluid(false));
             assertEquals(50, done.slots.process.amount(false));
+            assertEquals(data, done.slots.process.inputData);
+            assertNotSame(data, done.slots.process.inputData);
             assertEquals("minecraft:water", done.slots.process.fluid(true));
             assertEquals(250, done.slots.process.amount(true));
             assertEquals("Pack result", done.slots.output.getDisplayName());
@@ -88,5 +92,27 @@ public class LegacyBarrelTest {
         WorkshopBarrelEntity restored = new WorkshopBarrelEntity();
         restored.readFromNBT(entity.writeToNBT(new NBTTagCompound()));
         return restored;
+    }
+
+    @Test public void configuredFluidTagIncludesOptionalIds() throws Exception {
+        java.io.File folder = config.newFolder("processing");
+        java.nio.file.Files.write(config.getRoot().toPath().resolve("fluid_tags.json"),
+                "{'pack:hot':['minecraft:lava','optional:molten']}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String file = "gametest_extended_barrel_processing.json";
+        String json = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+                "../forge-1.20.1/src/test/resources/data/firstworks/recipes", file)), java.nio.charset.StandardCharsets.UTF_8);
+        java.nio.file.Files.write(folder.toPath().resolve(file), json.replace("#minecraft:lava", "#pack:hot")
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        LegacyProcesses saved = LegacyProcesses.active;
+        try {
+            LegacyProcesses.active = new LegacyProcesses(folder);
+            WorkshopBarrelEntity barrel = new WorkshopBarrelEntity();
+            barrel.slots.input = new ItemStack(net.minecraft.init.Items.FLINT, 2);
+            barrel.slots.process.transfer(false, "minecraft:lava", true, 500, true);
+            barrel.slots.tick(false);
+            assertEquals(1, barrel.slots.process.progress);
+        } finally {
+            LegacyProcesses.active = saved;
+        }
     }
 }

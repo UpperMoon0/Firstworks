@@ -3,6 +3,8 @@ package com.nstut.firstworks;
 /** The loader adapter owns the two actual item stacks, preserving tags and components. */
 final class BarrelProcess {
     static final int CAPACITY = 4000;
+    // Opaque native NBT copy or immutable component patch. Recipe outputs are plain fluids.
+    Object inputData;
     int water;
     int tannin;
     int brewed;
@@ -42,10 +44,16 @@ final class BarrelProcess {
     }
 
     int transfer(boolean output, String id, boolean insert, int requested, boolean execute) {
+        return transfer(output, id, insert, requested, execute, null);
+    }
+
+    int transfer(boolean output, String id, boolean insert, int requested, boolean execute, Object data) {
+        if (output && data != null || !output && amount(false) > 0 && !java.util.Objects.equals(inputData, data)) return 0;
         if (requested <= 0 || id.isEmpty() || (output && insert)) return 0;
         if (amount(output) > 0 && !id.equals(fluid(output))) return 0;
         int moved = Math.min(requested, insert ? freeSpace() : amount(output));
         if (execute && moved > 0) {
+            if (insert) inputData = data;
             int delta = insert ? moved : -moved;
             if (output) brewed += delta;
             else if (BarrelRule.TANNIN.equals(id)) tannin += delta;
@@ -54,6 +62,7 @@ final class BarrelProcess {
                 otherId = id;
                 other += delta;
             }
+            if (amount(false) == 0) inputData = null;
             progress = 0;
         }
         return moved;
@@ -65,13 +74,14 @@ final class BarrelProcess {
     }
 
     boolean fillTannin(int amount) {
-        if (amount <= 0 || other > 0 || water > 0 || amount > freeSpace()) return false;
+        if (inputData != null || amount <= 0 || other > 0 || water > 0 || amount > freeSpace()) return false;
         tannin += amount;
         progress = 0;
         return true;
     }
 
     boolean drainTannin(int amount) {
+        if (brewed == 0 && inputData != null) return false;
         if (brewed > 0 && !BarrelRule.TANNIN.equals(outputId)) return false;
         if (amount <= 0 || (brewed > 0 ? brewed : tannin) < amount) return false;
         if (brewed > 0) brewed -= amount;
@@ -83,6 +93,7 @@ final class BarrelProcess {
 
     void restore(int savedWater, int savedProgress) {
         water = Math.max(0, Math.min(CAPACITY, savedWater));
+        inputData = null;
         tannin = brewed = other = 0;
         activeRecipe = otherId = "";
         outputId = BarrelRule.TANNIN;
@@ -94,14 +105,14 @@ final class BarrelProcess {
     }
 
     boolean fill(int amount) {
-        if (amount <= 0 || other > 0 || tannin > 0 || amount > freeSpace()) return false;
+        if (inputData != null || amount <= 0 || other > 0 || tannin > 0 || amount > freeSpace()) return false;
         water += amount;
         progress = 0;
         return true;
     }
 
     boolean drain(int amount) {
-        if (amount <= 0 || amount > water) return false;
+        if (inputData != null || amount <= 0 || amount > water) return false;
         water -= amount;
         progress = 0;
         return true;
@@ -128,7 +139,7 @@ final class BarrelProcess {
         }
         if (progress >= rule.ticks) progress = 0;
         if (++progress < rule.ticks) return 0;
-        transfer(false, fluid(false), false, batches * rule.fluidCost, true);
+        transfer(false, fluid(false), false, batches * rule.fluidCost, true, inputData);
         if (rule.produced > 0) {
             outputId = rule.outputFluid;
             brewed += batches * rule.produced;

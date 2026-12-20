@@ -14,6 +14,12 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 final class LegacyProcesses {
     private static final Gson GSON = new Gson();
     static LegacyProcesses active = new LegacyProcesses(null);
+    private final Map<String, String[]> fluidTags = new HashMap<>();
+
+    private boolean tagged(String tag, String fluid) {
+        return BarrelFluids.tagged(tag, fluid) || Arrays.asList(fluidTags.getOrDefault(tag, new String[0])).contains(fluid);
+    }
+
     private final Map<String, ProcessSpec> entries = new TreeMap<>();
 
     void stages(java.util.function.Consumer<String> register) {
@@ -33,7 +39,20 @@ final class LegacyProcesses {
     LegacyProcesses(File folder) {
         try {
             for (String name : read("index", String[].class)) add(name, read(name, JsonObject.class));
-            if (folder == null || !folder.exists()) return;
+            if (folder == null) return;
+            File tags = new File(folder.getParentFile(), "fluid_tags.json");
+            if (tags.isFile()) {
+                try (Reader input = Files.newBufferedReader(tags.toPath(), StandardCharsets.UTF_8)) {
+                    GSON.fromJson(input, JsonObject.class).entrySet().forEach(entry -> {
+                        String[] ids = GSON.fromJson(entry.getValue(), String[].class);
+                        for (String id : ids)
+                            if (id == null || !id.matches("[a-z0-9_.-]+:[a-z0-9_/.-]+"))
+                                throw new IllegalArgumentException("Invalid fluid in " + entry.getKey());
+                        fluidTags.put(entry.getKey(), ids);
+                    });
+                }
+            }
+            if (!folder.exists()) return;
             File[] files = folder.listFiles((dir, name) -> name.endsWith(".json"));
             if (files == null) throw new IOException("Cannot read " + folder);
             for (File file : files) {
@@ -56,9 +75,9 @@ final class LegacyProcesses {
         if (!type.startsWith("firstworks:")) throw new IllegalArgumentException(type);
         ProcessSpec spec = new ProcessSpec(type.substring("firstworks:".length()), data);
         if (PortSettings.active.disabledRecipe(name)) return;
-        spec.bind(json -> new StackPatch(new CoolingPatch(json)));
+        spec.bind(json -> new StackPatch(new CoolingPatch(json)), NativeIngredient::new);
         if (spec.cooling != null && spec.cooling.patch != null) spec.cooling.nativePatch = new StackPatch(spec.cooling.patch);
-        if (spec.barrel != null) spec.barrel.fluidTag = BarrelFluids::tagged;
+        if (spec.barrel != null) spec.barrel.fluidTag = this::tagged;
         if (spec.manual != null && spec.manual.catalystTag)
             spec.manual.catalystMatches = key -> spec.extra.matches(key, this::matchesTag);
         spec.identify("firstworks:" + name);

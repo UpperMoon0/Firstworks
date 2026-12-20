@@ -6,12 +6,27 @@ final class BarrelView extends StationView {
         this(primary, secondary, amount, tannin, "", "");
     }
 
+    final String fluid;
+    final Object surfaceData;
+    final int surfaceAmount;
     private final String firstLook, secondLook;
     @Override String appearance(boolean second) { return second ? secondLook : firstLook; }
 
     BarrelView(String primary, String secondary, int amount, boolean tannin, String firstLook, String secondLook) {
+        this(primary, secondary, amount, tannin, firstLook, secondLook, "");
+    }
+
+    BarrelView(String primary, String secondary, int amount, boolean tannin, String firstLook, String secondLook, String fluid) {
+        this(primary, secondary, amount, tannin, firstLook, secondLook, fluid, amount, null);
+    }
+
+    BarrelView(String primary, String secondary, int amount, boolean tannin, String firstLook, String secondLook,
+               String fluid, int surfaceAmount, Object surfaceData) {
         super("barrel", primary, Math.min(amount, BarrelProcess.CAPACITY), BarrelProcess.CAPACITY,
                 0, 0, tannin ? 1 : 0, secondary);
+        this.surfaceAmount = surfaceAmount;
+        this.surfaceData = surfaceData;
+        this.fluid = amount == 0 ? "" : fluid.isEmpty() ? (tannin ? BarrelRule.TANNIN : BarrelRule.WATER) : fluid;
         this.firstLook = firstLook;
         this.secondLook = secondLook;
     }
@@ -26,7 +41,16 @@ final class BarrelView extends StationView {
         return new BarrelView(input.isEmpty() ? output : input, input.isEmpty() ? "" : output,
                 amount, BarrelRule.TANNIN.equals(process.fluid(process.brewed > 0)),
                 input.isEmpty() && output.isEmpty() ? "" : slots.appearance(input.isEmpty() ? slots.output : slots.input),
-                input.isEmpty() || output.isEmpty() ? "" : slots.appearance(slots.output));
+                input.isEmpty() || output.isEmpty() ? "" : slots.appearance(slots.output),
+                process.fluid(process.brewed > 0), process.amount(process.brewed > 0),
+                process.brewed > 0 ? null : process.inputData);
+    }
+
+    @Override boolean same(StationView other) {
+        if (!(other instanceof BarrelView) || !super.same(other)) return false;
+        BarrelView view = (BarrelView) other;
+        return fluid.equals(view.fluid) && surfaceAmount == view.surfaceAmount
+                && java.util.Objects.equals(surfaceData, view.surfaceData);
     }
 
     private float surface() {

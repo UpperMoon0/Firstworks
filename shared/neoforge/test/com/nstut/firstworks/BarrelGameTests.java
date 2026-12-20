@@ -920,15 +920,34 @@ public final class BarrelGameTests {
                 && ProcessRecipe.spin(helper.getLevel(), ProcessRecipe.result(custom)) == custom,
                 "component ingredient accepted a plain brick or rejected the named one");
         var tanks = new BarrelFluids(barrel, null);
-        var lava = net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.LAVA);
+        var registry = helper.getLevel().registryAccess();
+        var blockTag = new NativeIngredient(new com.google.gson.Gson().fromJson(
+                "{type:'neoforge:block_tag',tag:'minecraft:logs'}", com.google.gson.JsonObject.class),
+                registry.createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE));
+        helper.assertTrue(blockTag.matches(new ItemStack(Items.OAK_LOG)) && !blockTag.matches(new ItemStack(Items.DIRT)),
+                "registered block tag ingredient");
+        var plain = net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.LAVA);
+        var patch = net.minecraft.core.component.DataComponentPatch.builder()
+                .set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Batch")).build();
+        var lava = net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.LAVA, patch);
         try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
             helper.assertTrue(tanks.insert(0, lava, 500, tx) == 500, "tagged fluid insertion");
         }
-        helper.assertTrue(slots.process.amount(false) == 0, "rolled back fluid remained");
+        helper.assertTrue(slots.process.amount(false) == 0 && slots.process.inputData == null, "rolled back fluid remained");
         try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
             helper.assertTrue(tanks.insert(0, lava, 500, tx) == 500, "committed fluid insertion");
+            helper.assertTrue(tanks.insert(0, plain, 1, tx) == 0, "mixed component data");
             tx.commit();
         }
+        barrel.handleUpdateTag(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, registry, barrel.getUpdateTag(registry)));
+        helper.assertTrue(barrel.display instanceof BarrelView surface && patch.equals(surface.surfaceData)
+                && surface.fluid.equals("minecraft:lava") && surface.surfaceAmount == 500, "wrong fluid render data");
+        var snapshot = barrel.saveCustomOnly(registry);
+        slots.process.inputData = null;
+        barrel.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, registry, snapshot));
+        helper.assertTrue(tanks.getResource(0).equals(lava), "component patch lost on reload");
         slots.input = new ItemStack(Items.DIRT, 2);
         slots.tick(true);
         helper.assertTrue(slots.process.progress == 0, "wrong lid started open recipe");

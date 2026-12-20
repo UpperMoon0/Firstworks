@@ -16,10 +16,14 @@ final class ProcessIngredient {
     private JsonObject required;
     boolean strict;
     StackPatch patch;
+    private JsonObject nativeJson;
+    NativeIngredient nativeIngredient;
 
-    void bind(java.util.function.Function<JsonObject, StackPatch> decode) {
+    void bind(java.util.function.Function<JsonObject, StackPatch> decode,
+              java.util.function.Function<JsonObject, NativeIngredient> loader) {
+        if (nativeJson != null) nativeIngredient = loader.apply(nativeJson);
         if (required != null) patch = decode.apply(required);
-        for (ProcessIngredient child : children) child.bind(decode);
+        for (ProcessIngredient child : children) child.bind(decode, loader);
     }
 
     ProcessIngredient(JsonElement value) {
@@ -45,8 +49,13 @@ final class ProcessIngredient {
             for (JsonElement child : value.getAsJsonArray()) children.add(new ProcessIngredient(child));
         } else {
             String type = object.get(object.has("type") ? "type" : "neoforge:ingredient_type").getAsString();
-            if (!type.matches("(neoforge|forge):(intersection|compound|difference|components)"))
-                throw new JsonParseException("Unsupported ingredient " + type);
+            if (!type.matches("(neoforge|forge):(intersection|compound|difference|components)")) {
+                if (!type.matches("[a-z0-9_.-]+:[a-z0-9_/.-]+")) throw new JsonParseException("Invalid ingredient type");
+                operation = "native";
+                nativeJson = object;
+                first = type;
+                return;
+            }
             operation = type.substring(type.indexOf(':') + 1);
             if (operation.equals("components")) {
                 required = object.get("components").getAsJsonObject();
@@ -69,6 +78,7 @@ final class ProcessIngredient {
 
     boolean matches(String item, BiPredicate<String, String> tags, java.util.function.Predicate<ProcessIngredient> test) {
         switch (operation) {
+            case "native": return nativeIngredient != null && (test == null ? nativeIngredient.candidate(item) : test.test(this));
             case "components": return children.get(0).matches(item, tags, test) && (test == null || test.test(this));
             case "item": return first.equals(item);
             case "tag": return tags.test(first, item);

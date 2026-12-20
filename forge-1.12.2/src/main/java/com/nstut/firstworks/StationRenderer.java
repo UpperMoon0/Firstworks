@@ -52,9 +52,15 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
                             .getItemModelWithOverrides(station.secondary, client.world, null).getParticleTexture();
                     client.getRenderItem().renderItem(station.secondary, new FabricModel(manager.getModel(key), sprite));
                 } else if (part.model.startsWith("barrel_")) {
-                    String fluid = part.model.equals("barrel_tannin") ? "tannin" : "water";
-                    client.getRenderItem().renderItem(WorkshopItems.INSTANCE.create("firstworks:" + fluid + "_clay_bucket"),
-                            manager.getModel(key));
+                    net.minecraftforge.fluids.Fluid fluid = BarrelFluids.resolve(((BarrelView) station.display).fluid);
+                    if (fluid != null) {
+                        BarrelView surfaceView = (BarrelView) station.display;
+                        net.minecraftforge.fluids.FluidStack stack = new net.minecraftforge.fluids.FluidStack(
+                                fluid, surfaceView.surfaceAmount, (net.minecraft.nbt.NBTTagCompound) surfaceView.surfaceData);
+                        client.getRenderItem().renderItem(new net.minecraft.item.ItemStack(net.minecraft.init.Items.STICK),
+                                new FabricModel(manager.getModel(key), client.getTextureMapBlocks()
+                                        .getAtlasSprite(fluid.getStill(stack).toString()), fluid.getColor(stack)));
+                    }
                 } else client.getRenderItem().renderItem(new net.minecraft.item.ItemStack(net.minecraft.init.Items.STICK), manager.getModel(key));
             } finally {
                 OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, block, sky);

@@ -200,9 +200,10 @@ final class ProcessSpec {
         return data.getAsJsonObject("result").getAsJsonObject("components");
     }
 
-    void bind(java.util.function.Function<JsonObject, StackPatch> decode) {
-        if (input != null) input.bind(decode);
-        if (extra != null) extra.bind(decode);
+    void bind(java.util.function.Function<JsonObject, StackPatch> decode,
+              java.util.function.Function<JsonObject, NativeIngredient> loader) {
+        if (input != null) input.bind(decode, loader);
+        if (extra != null) extra.bind(decode, loader);
         if (components() == null) return;
         StackPatch patch = decode.apply(components());
         if (manual != null) manual.components = patch;

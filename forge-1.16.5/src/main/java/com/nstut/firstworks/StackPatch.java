@@ -19,6 +19,7 @@ final class StackPatch {
 
     static boolean matches(ItemStack stack, ProcessIngredient condition) {
         if (stack.isEmpty()) return false;
+        if (condition.nativeIngredient != null) return condition.nativeIngredient.matches(stack);
         StackPatch patch = condition.patch;
         if (patch.damage >= 0 && stack.getDamageValue() != patch.damage) return false;
         if (condition.strict) {

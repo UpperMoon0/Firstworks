@@ -7,6 +7,18 @@ final class ProcessDisplay {
     final String station, input, output, extra, detail, instruction;
     final int count, yieldCount, extraCount;
     final StackPatch components;
+    final BarrelRule barrel;
+
+    boolean fluidOnly() { return barrel != null && !barrel.hasItem; }
+
+    <F> java.util.List<F> fluids(Iterable<F> registry, java.util.function.Function<F, String> id) {
+        java.util.List<F> matches = new java.util.ArrayList<>();
+        for (F fluid : registry) {
+            String name = id.apply(fluid);
+            if (name != null && !name.equals("minecraft:empty") && barrel.accepts(name)) matches.add(fluid);
+        }
+        return matches;
+    }
 
     static final String COOLING = "cooling_treatment";
 
@@ -28,6 +40,7 @@ final class ProcessDisplay {
     }
 
     ProcessDisplay(ProcessSpec spec, String item, String catalystItem) {
+        barrel = spec.barrel;
         components = spec.manual != null ? spec.manual.components : spec.barrel != null ? spec.barrel.components : null;
         input = item;
         extraCount = spec.manual == null ? 1 : spec.manual.catalystCount;
@@ -43,12 +56,11 @@ final class ProcessDisplay {
             instruction = cooling.medium + (cooling.locked ? " (locked)" : "");
             return;
         }
-        BarrelRule barrel = spec.barrel;
         if (barrel != null) {
             station = "barrel";
             count = barrel.count;
-            extra = barrel.fluid.startsWith("#") ? null : barrel.fluid + "_bucket";
-            output = barrel.hasItem ? barrel.result : barrel.outputFluid + "_bucket";
+            extra = null;
+            output = barrel.hasItem ? barrel.result : barrel.outputFluid;
             yieldCount = barrel.hasItem ? barrel.yield : 1;
             detail = barrel.fluidCost + " mB " + barrel.fluid + " / " + barrel.ticks + " ticks";
             instruction = (barrel.sealed ? "Seal the barrel" : "Leave open")

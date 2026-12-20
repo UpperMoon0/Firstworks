@@ -37,12 +37,13 @@ final class BarrelFluids implements IFluidHandler {
     }
 
     private boolean supported(FluidStack resource) {
-        return resource != null && resource.amount > 0 && resource.tag == null;
+        return resource != null && resource.amount > 0;
     }
 
     private FluidStack contents(boolean bottom, int amount) {
         net.minecraftforge.fluids.Fluid fluid = amount > 0 ? resolve(process.fluid(bottom)) : null;
-        return fluid == null ? null : new FluidStack(fluid, amount);
+        return fluid == null ? null : new FluidStack(fluid, amount,
+                bottom || process.inputData == null ? null : ((net.minecraft.nbt.NBTTagCompound) process.inputData).copy());
     }
 
     @Override public IFluidTankProperties[] getTankProperties() {
@@ -54,17 +55,19 @@ final class BarrelFluids implements IFluidHandler {
 
     @Override public int fill(FluidStack resource, boolean action) {
         if (!input || barrel.locked() || !supported(resource)) return 0;
-        int moved = process.transfer(false, id(resource.getFluid()), true, resource.amount, action);
+        net.minecraft.nbt.NBTTagCompound data = resource.tag;
+        int moved = process.transfer(false, id(resource.getFluid()), true, resource.amount, action,
+                data == null ? null : data.copy());
         if (action && moved > 0) barrel.inventoryChanged();
         return moved;
     }
 
     @Override public FluidStack drain(FluidStack resource, boolean action) {
         if (barrel.locked() || !supported(resource)) return null;
-        boolean bottom = output && process.brewed > 0 && process.outputId.equals(id(resource.getFluid()));
+        boolean bottom = resource.tag == null && output && process.brewed > 0 && process.outputId.equals(id(resource.getFluid()));
         if (!bottom && !input) return null;
         FluidStack result = contents(bottom, Math.min(resource.amount, process.amount(bottom)));
-        int moved = process.transfer(bottom, id(resource.getFluid()), false, resource.amount, action);
+        int moved = process.transfer(bottom, id(resource.getFluid()), false, resource.amount, action, resource.tag);
         if (moved == 0) return null;
         if (action) barrel.inventoryChanged();
         return result;

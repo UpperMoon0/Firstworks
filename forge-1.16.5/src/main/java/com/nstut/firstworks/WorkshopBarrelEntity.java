@@ -110,6 +110,8 @@ public final class WorkshopBarrelEntity extends VisibleStation implements ITicka
         tag.putInt("Brewed", slots.process.brewed);
         tag.putString("OtherFluid", slots.process.otherId);
         tag.putInt("OtherVolume", slots.process.other);
+        if (slots.process.inputData != null)
+            tag.put("FluidData", ((net.minecraft.nbt.CompoundNBT) slots.process.inputData).copy());
         tag.putString("OutputFluid", slots.process.outputId);
         tag.putString("ActiveRecipe", slots.process.activeRecipe);
         tag.putInt("Progress", slots.process.progress);
@@ -124,6 +126,8 @@ public final class WorkshopBarrelEntity extends VisibleStation implements ITicka
         slots.process.restoreTannin(tag.getInt("Tannin"), tag.getInt("Brewed"));
         slots.process.restoreFluids(tag.getString("OtherFluid"), tag.getInt("OtherVolume"),
                 tag.getString("OutputFluid"), tag.getString("ActiveRecipe"));
+        if (slots.process.amount(false) > 0 && tag.contains("FluidData"))
+            slots.process.inputData = tag.getCompound("FluidData").copy();
         slots.input = ItemStack.of(tag.getCompound("Ingredient"));
         slots.output = ItemStack.of(tag.getCompound("Output"));
     }

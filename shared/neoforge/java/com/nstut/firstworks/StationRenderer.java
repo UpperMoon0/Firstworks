@@ -76,7 +76,22 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
                 return stack;
             });
             var part = state.models[i];
-            if (loom && fabric.layer != null && !fabric.layer.prepareQuadList().isEmpty()) {
+            if (station.display instanceof BarrelView view && !view.fluid.isEmpty()) {
+                part.clear();
+                var capture = new HotModel.LayerCapture(part);
+                resolver.updateForTopItem(capture, model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
+                var fluid = BarrelFluids.resolve(view.fluid);
+                if (fluid != null && capture.layer != null && !capture.layer.prepareQuadList().isEmpty()) {
+                    var surface = net.minecraft.client.Minecraft.getInstance().getModelManager()
+                            .getFluidStateModelSet().get(fluid.defaultFluidState());
+                    var source = surface.fluidTintSource();
+                    var resource = view.surfaceData instanceof net.minecraft.core.component.DataComponentPatch patch
+                            ? net.neoforged.neoforge.transfer.fluid.FluidResource.of(fluid, patch)
+                            : net.neoforged.neoforge.transfer.fluid.FluidResource.of(fluid);
+                    int color = source == null ? -1 : source.colorAsStack(resource.toStack(view.surfaceAmount));
+                    retexture(capture.layer, capture.layer.prepareQuadList().getFirst().materialInfo(), surface.stillMaterial().sprite(), color);
+                }
+            } else if (loom && fabric.layer != null && !fabric.layer.prepareQuadList().isEmpty()) {
                 part.clear();
                 var capture = new HotModel.LayerCapture(part);
                 resolver.updateForTopItem(capture, model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
@@ -93,9 +108,13 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
 
     static void weave(ItemStackRenderState.LayerRenderState part, ItemStackRenderState.LayerRenderState fabric) {
         var source = fabric.prepareQuadList().getFirst().materialInfo();
-        var sprite = source.sprite();
+        retexture(part, source, source.sprite(), fabric.tintLayers().isEmpty() ? -1 : fabric.tintLayers().getInt(0) | 0xff000000);
+    }
+
+    private static void retexture(ItemStackRenderState.LayerRenderState part, BakedQuad.MaterialInfo source,
+                                  TextureAtlasSprite sprite, int color) {
         int tint = part.tintLayers().size();
-        part.tintLayers().add(fabric.tintLayers().isEmpty() ? -1 : fabric.tintLayers().getInt(0) | 0xff000000);
+        part.tintLayers().add(color);
         var material = new BakedQuad.MaterialInfo(sprite, source.layer(), source.itemRenderType(),
                 tint, true, 0, false);
         part.prepareQuadList().replaceAll(q -> new BakedQuad(q.position0(), q.position1(), q.position2(), q.position3(),

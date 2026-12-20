@@ -156,6 +156,11 @@ public final class ViewerSmoke {
             if (!StationRenderer.hasStage("firstworks:forge_workpieces/test")
                     || StationRenderer.hasStage("firstworks:forge_workpieces/absent"))
                 throw new AssertionError("Stage model discovery or missing fallback");
+            NativeIngredient ore = new NativeIngredient(new com.google.gson.Gson().fromJson(
+                    "{type:'forge:ore_dict',ore:'string'}", com.google.gson.JsonObject.class));
+            if (!ore.matches(WorkshopItems.INSTANCE.create("firstworks:twine"))
+                    || ore.matches(new net.minecraft.item.ItemStack(net.minecraft.init.Items.FLINT)))
+                throw new AssertionError("Forge ingredient factory ignored ore dictionary");
             System.out.println("FIRSTWORKS_STAGE_PASS");
             System.out.println("FIRSTWORKS_PART_MODELS_PASS");
         }

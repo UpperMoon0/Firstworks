@@ -11,7 +11,9 @@ final class StackPatch {
     StackPatch(CoolingPatch patch) {
         damage = patch.damage;
         try {
-            tag = net.minecraft.nbt.JsonToNBT.getTagFromJson(patch.nbt(true));
+            tag = net.minecraft.nbt.JsonToNBT.getTagFromJson(patch.nbt(true, key ->
+                    net.minecraft.enchantment.Enchantment.getEnchantmentID(
+                            net.minecraft.enchantment.Enchantment.getEnchantmentByLocation(key))));
         } catch (net.minecraft.nbt.NBTException invalid) {
             throw new com.google.gson.JsonParseException("Invalid result data", invalid);
         }
@@ -19,6 +21,7 @@ final class StackPatch {
 
     static boolean matches(ItemStack stack, ProcessIngredient condition) {
         if (stack.isEmpty()) return false;
+        if (condition.nativeIngredient != null) return condition.nativeIngredient.matches(stack);
         StackPatch patch = condition.patch;
         if (patch.damage >= 0 && stack.getItemDamage() != patch.damage) return false;
         if (condition.strict) {

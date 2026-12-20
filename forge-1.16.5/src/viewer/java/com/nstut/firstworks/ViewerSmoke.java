@@ -620,8 +620,23 @@ public final class ViewerSmoke {
         BarrelFluids tanks = new BarrelFluids(barrel, null);
         net.minecraftforge.fluids.capability.IFluidHandler.FluidAction execute =
                 net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
-        if (tanks.fill(new net.minecraftforge.fluids.FluidStack(net.minecraft.fluid.Fluids.LAVA, 500), execute) != 500)
-            throw new AssertionError("Custom barrel input");
+        net.minecraftforge.fluids.FluidStack lava = new net.minecraftforge.fluids.FluidStack(net.minecraft.fluid.Fluids.LAVA, 500);
+        lava.getOrCreateTag().putInt("Batch", 7);
+        if (tanks.fill(lava, execute) != 500) throw new AssertionError("Custom barrel input");
+        lava.getOrCreateTag().putInt("Batch", 8);
+        if (tanks.fill(lava, execute) != 0 || !tanks.drain(lava, execute).isEmpty()
+                || tanks.getFluidInTank(0).getOrCreateTag().getInt("Batch") != 7)
+            throw new AssertionError("Mixed or aliased fluid tags");
+        net.minecraft.nbt.CompoundNBT update = barrel.getUpdateTag();
+        if (!"minecraft:lava".equals(update.getString("SurfaceFluid"))
+                || update.getCompound("SurfaceData").getInt("Batch") != 7)
+            throw new AssertionError("Missing visible fluid tag");
+        NativeIngredient nbt = new NativeIngredient(new com.google.gson.Gson().fromJson(
+                "{type:'forge:nbt',item:'minecraft:flint',nbt:{Batch:7}}", com.google.gson.JsonObject.class));
+        ItemStack sample = new ItemStack(Items.FLINT);
+        if (nbt.matches(sample)) throw new AssertionError("Ignored native predicate");
+        sample.getOrCreateTag().putInt("Batch", 7);
+        if (!nbt.matches(sample)) throw new AssertionError("Native ingredient rejected matching stack");
         barrel.slots.tick(false);
         barrel.slots.tick(false);
         if (!barrel.slots.input.isEmpty() || barrel.slots.output.getCount() != 2

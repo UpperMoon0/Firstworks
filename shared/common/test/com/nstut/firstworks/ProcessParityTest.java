@@ -73,4 +73,28 @@ public class ProcessParityTest {
         assertEquals(3300, restored.amount(false));
         assertEquals(400, restored.amount(true));
     }
+
+    @Test public void fluidSlotsUseTagAlternativesAndNoInventedBucket() {
+        ProcessSpec spec = recipe("barrel_processing", ",fluid:'#test:mix',fluid_amount:250,output_fluid:'test:ink',output_fluid_amount:100");
+        spec.barrel.fluidTag = (tag, id) -> tag.equals("test:mix") && id.startsWith("test:");
+        ProcessDisplay display = new ProcessDisplay(spec, "test:in");
+        assertNull(display.extra);
+        assertEquals(java.util.Arrays.asList("test:a", "test:b"), display.fluids(
+                java.util.Arrays.asList("test:a", "other:c", "test:b"), id -> id));
+        assertEquals(100, display.barrel.produced);
+        assertFalse(display.fluidOnly());
+    }
+
+    @Test public void legacyDyeRepairAndEnchantmentsUseNativeKeys() {
+        CoolingPatch patch = new CoolingPatch(new Gson().fromJson("{'minecraft:repair_cost':7,"
+                + "'minecraft:dyed_color':{rgb:888},'minecraft:unbreakable':{show_in_tooltip:false},"
+                + "'minecraft:enchantments':{levels:{'minecraft:sharpness':3}}}", JsonObject.class));
+        JsonObject tag = new Gson().fromJson(patch.nbt(false), JsonObject.class);
+        assertEquals(888, tag.getAsJsonObject("display").get("color").getAsInt());
+        assertEquals(4, tag.get("HideFlags").getAsInt());
+        assertEquals(7, tag.get("RepairCost").getAsInt());
+        assertEquals("minecraft:sharpness", tag.getAsJsonArray("Enchantments").get(0).getAsJsonObject().get("id").getAsString());
+        tag = new Gson().fromJson(patch.nbt(true, id -> 16), JsonObject.class);
+        assertEquals(16, tag.getAsJsonArray("ench").get(0).getAsJsonObject().get("id").getAsInt());
+    }
 }

@@ -70,4 +70,29 @@ public class BarrelProcessTest {
         assertEquals(2400, soak.ticks);
         assertEquals(4, soak.batches(4, 1000, 64));
     }
+
+    @Test public void annotatedWaterRejectsMixingAndKeepsResidualData() {
+        assertEquals(500, barrel.transfer(false, BarrelRule.WATER, true, 500, true, "batch"));
+        assertFalse(barrel.fill(1));
+        assertFalse(barrel.drain(1));
+        assertEquals(0, barrel.transfer(false, BarrelRule.WATER, true, 1, true, "other"));
+        assertEquals(0, barrel.transfer(false, BarrelRule.WATER, false, 1, true));
+        for (int i = 0; i < 1200; i++) barrel.tick(true, fibre, 4, 64);
+        assertEquals(250, barrel.water);
+        assertEquals("batch", barrel.inputData);
+        assertEquals(250, barrel.transfer(false, BarrelRule.WATER, false, 250, true, "batch"));
+        assertNull(barrel.inputData);
+        assertTrue(barrel.fill(1));
+    }
+
+    @Test public void surfaceSyncDistinguishesFluidsAtConstantVolume() {
+        BarrelView water = new BarrelView("", "", 500, false);
+        StationView lava = StationView.restore("barrel", "", 500, 4000, 0, 0, 0, "", "", "", "minecraft:lava");
+        assertEquals("minecraft:lava", ((BarrelView) lava).fluid);
+        assertFalse(water.same(lava));
+        assertTrue(lava.same(lava));
+        BarrelView tagged = new BarrelView("", "", 500, false, "", "", "minecraft:lava", 500, "custom");
+        assertFalse(lava.same(tagged));
+        assertFalse(tagged.same(new BarrelView("", "", 500, false, "", "", "minecraft:lava", 250, "custom")));
+    }
 }

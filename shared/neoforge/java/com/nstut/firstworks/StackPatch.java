@@ -14,6 +14,7 @@ record StackPatch(DataComponentPatch value) {
 
     static boolean matches(ItemStack stack, ProcessIngredient condition) {
         if (stack.isEmpty()) return false;
+        if (condition.nativeIngredient != null) return condition.nativeIngredient.matches(stack);
         ItemStack expected = condition.strict ? new ItemStack(stack.getItem()) : stack.copy();
         expected.applyComponents(condition.patch.value);
         return ItemStack.isSameItemSameComponents(stack, expected);
