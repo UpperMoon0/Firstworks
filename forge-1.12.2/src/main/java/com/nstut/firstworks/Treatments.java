@@ -47,17 +47,8 @@ final class Treatments {
             output.setCount(count);
             write(output, tag.copy());
         }
-        if (rule.patch != null) {
-            if (rule.patch.damage >= 0) {
-                if (rule.patch.damage >= output.getMaxDamage()) return ItemStack.EMPTY;
-                output.setItemDamage(rule.patch.damage);
-            }
-            try {
-                data(output).merge(net.minecraft.nbt.JsonToNBT.getTagFromJson(rule.patch.nbt(true)));
-            } catch (net.minecraft.nbt.NBTException invalid) {
-                return ItemStack.EMPTY;
-            }
-        }
+        output = StackPatch.apply(output, rule.nativePatch);
+        if (output.isEmpty()) return ItemStack.EMPTY;
         if (count > output.getMaxStackSize()) return ItemStack.EMPTY;
         if (steps != 0 && !LegacyProcesses.active.liveBatch(WorkshopItems.INSTANCE.id(source),
                 WorkshopItems.INSTANCE.id(output), count, steps, tag.getString("FirstworksForge"))) return ItemStack.EMPTY;
@@ -84,7 +75,7 @@ final class Treatments {
         state.completion = tag.getDouble("FirstworksCompletion");
         if (!state.needsUpdate(contact, degrees)) return stack;
         String item = WorkshopItems.INSTANCE.id(stack);
-        java.util.List<CoolingRule> rules = LegacyProcesses.active.treatments(item);
+        java.util.List<CoolingRule> rules = LegacyProcesses.active.treatments(item, stack);
         ItemStack updated = state.apply(rules, contact, entry, degrees,
                 rule -> candidate(level, stack, rule), ItemStack::getCount, slotLimit, stack::copy);
         tag = data(updated);

@@ -43,10 +43,9 @@ final class StationSlots<S> {
         S current = get(slot);
         if (slots.count(current) > 0 && !slots.same(stack, current)) return 0;
         int limit = Math.min(64, slots.limit(stack));
-        String id = slots.id(stack);
         if (slots instanceof LoomInventory) {
             LoomInventory<S> loom = (LoomInventory<S>) slots;
-            return !loom.started && !loom.cancelled && loom.packing == 0 && loom.recipe(id) != null ? limit : 0;
+            return !loom.started && !loom.cancelled && loom.packing == 0 && loom.forStack(stack) != null ? limit : 0;
         }
         if (slot == 2)
             return heat != null && !"stone_anvil".equals(name) && heat.duration(stack) > 0 ? limit : 0;
@@ -54,16 +53,16 @@ final class StationSlots<S> {
         if (slots instanceof ManualInventory) {
             ManualInventory<S> manual = (ManualInventory<S>) slots;
             if (manual.cancelled || manual.progress > 0) return 0;
-            if (slot == 1) return manual.acceptsCatalyst(id) ? limit : 0;
-            ManualRecipe recipe = manual.select(name, id, limit);
+            if (slot == 1) return manual.offeredCatalyst(stack) ? limit : 0;
+            ManualRecipe recipe = manual.offered(name, stack);
             return recipe == null ? 0 : recipe.required;
         }
         if (slot == 1) {
-            if ("kiln".equals(name) || !heat.catalyst(name, id)) return 0;
+            if ("kiln".equals(name) || !heat.offeredCatalyst(name, stack)) return 0;
             if ("stone_anvil".equals(name) && (heat.progress > 0 || heat.worked(heat.input) > 0)) return 0;
             return "crucible_furnace".equals(name) ? 1 : limit;
         }
-        if ("crucible_furnace".equals(name)) return heat.recipe(name, id) != null ? limit : 0;
+        if ("crucible_furnace".equals(name)) return heat.offered(name, stack) != null ? limit : 0;
         return 0;
     }
 

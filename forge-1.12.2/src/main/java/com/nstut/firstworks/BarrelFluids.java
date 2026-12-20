@@ -10,6 +10,25 @@ final class BarrelFluids implements IFluidHandler {
     private final BarrelProcess process;
     private final boolean input, output;
 
+    static String id(net.minecraftforge.fluids.Fluid fluid) {
+        if (fluid == FluidRegistry.WATER) return BarrelRule.WATER;
+        if (fluid == FluidRegistry.LAVA) return "minecraft:lava";
+        if (fluid == Tannin.block.getFluid()) return BarrelRule.TANNIN;
+        return FluidRegistry.getDefaultFluidName(fluid);
+    }
+
+    static net.minecraftforge.fluids.Fluid resolve(String name) {
+        if (BarrelRule.WATER.equals(name)) return FluidRegistry.WATER;
+        if ("minecraft:lava".equals(name)) return FluidRegistry.LAVA;
+        if (BarrelRule.TANNIN.equals(name)) return Tannin.block.getFluid();
+        net.minecraftforge.fluids.Fluid fluid = FluidRegistry.getFluid(name.substring(name.indexOf(':') + 1));
+        return fluid != null && name.equals(id(fluid)) ? fluid : null;
+    }
+
+    static boolean tagged(String tag, String name) {
+        return ("minecraft:water".equals(tag) || "minecraft:lava".equals(tag)) && tag.equals(name);
+    }
+
     BarrelFluids(WorkshopBarrelEntity barrel, EnumFacing side) {
         this.barrel = barrel;
         this.process = barrel.slots.process;
@@ -17,16 +36,13 @@ final class BarrelFluids implements IFluidHandler {
         output = side != EnumFacing.UP;
     }
 
-    private boolean solution(FluidStack resource) {
-        return resource.getFluid() == Tannin.block.getFluid();
-    }
-
     private boolean supported(FluidStack resource) {
-        return resource != null && resource.amount > 0 && resource.tag == null && (resource.getFluid() == FluidRegistry.WATER || solution(resource));
+        return resource != null && resource.amount > 0 && resource.tag == null;
     }
 
     private FluidStack contents(boolean bottom, int amount) {
-        return amount == 0 ? null : new FluidStack(bottom || process.tannin > 0 ? Tannin.block.getFluid() : FluidRegistry.WATER, amount);
+        net.minecraftforge.fluids.Fluid fluid = amount > 0 ? resolve(process.fluid(bottom)) : null;
+        return fluid == null ? null : new FluidStack(fluid, amount);
     }
 
     @Override public IFluidTankProperties[] getTankProperties() {
@@ -38,17 +54,17 @@ final class BarrelFluids implements IFluidHandler {
 
     @Override public int fill(FluidStack resource, boolean action) {
         if (!input || barrel.locked() || !supported(resource)) return 0;
-        int moved = process.transfer(false, solution(resource), true, resource.amount, action);
+        int moved = process.transfer(false, id(resource.getFluid()), true, resource.amount, action);
         if (action && moved > 0) barrel.inventoryChanged();
         return moved;
     }
 
     @Override public FluidStack drain(FluidStack resource, boolean action) {
         if (barrel.locked() || !supported(resource)) return null;
-        boolean bottom = output && process.brewed > 0 && solution(resource);
+        boolean bottom = output && process.brewed > 0 && process.outputId.equals(id(resource.getFluid()));
         if (!bottom && !input) return null;
         FluidStack result = contents(bottom, Math.min(resource.amount, process.amount(bottom)));
-        int moved = process.transfer(bottom, solution(resource), false, resource.amount, action);
+        int moved = process.transfer(bottom, id(resource.getFluid()), false, resource.amount, action);
         if (moved == 0) return null;
         if (action) barrel.inventoryChanged();
         return result;

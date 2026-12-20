@@ -616,6 +616,22 @@ public final class ViewerSmoke {
             System.out.println("FIRSTWORKS_WOOD_PASS");
         }
         WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(pos);
+        barrel.slots.input = new ItemStack(Items.FLINT, 2);
+        BarrelFluids tanks = new BarrelFluids(barrel, null);
+        net.minecraftforge.fluids.capability.IFluidHandler.FluidAction execute =
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        if (tanks.fill(new net.minecraftforge.fluids.FluidStack(net.minecraft.fluid.Fluids.LAVA, 500), execute) != 500)
+            throw new AssertionError("Custom barrel input");
+        barrel.slots.tick(false);
+        barrel.slots.tick(false);
+        if (!barrel.slots.input.isEmpty() || barrel.slots.output.getCount() != 2
+                || !"Pack result".equals(barrel.slots.output.getHoverName().getString())
+                || ProcessRecipe.spin(level, barrel.slots.output) == null
+                || ProcessRecipe.spin(level, new ItemStack(Items.BRICK)) != null
+                || tanks.drain(250, execute).getFluid() != net.minecraft.fluid.Fluids.WATER)
+            throw new AssertionError("Extended barrel or spindle recipe");
+        barrel.slots.output = ItemStack.EMPTY;
+        System.out.println("FIRSTWORKS_EXTENDED_RECIPE_PASS");
         java.util.function.Consumer<Boolean> lid = closed -> level.setBlock(pos,
                 level.getBlockState(pos).setValue(WorkshopBarrel.SEALED, closed), 3);
         ItemStack bucket = new ItemStack(Items.WATER_BUCKET);

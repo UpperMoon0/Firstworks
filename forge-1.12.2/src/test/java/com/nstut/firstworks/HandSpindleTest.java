@@ -57,7 +57,7 @@ public class HandSpindleTest {
         }
 
         String recipe = "{\"type\":\"firstworks:spinning\",\"ingredient\":{\"item\":\"minecraft:feather\"},"
-                + "\"input_count\":2,\"duration\":9,\"result\":{\"id\":\"minecraft:gold_nugget\",\"count\":2}}";
+                + "\"input_count\":2,\"duration\":9,\"result\":{\"id\":\"minecraft:gold_nugget\",\"count\":2,\"components\":{\"minecraft:custom_name\":\"Spun\"}}}";
         java.nio.file.Files.write(config.newFile("spin_gold.json").toPath(),
                 recipe.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         LegacyProcesses saved = LegacyProcesses.active;
@@ -78,6 +78,7 @@ public class HandSpindleTest {
         ArgumentCaptor<ItemStack> dropped = ArgumentCaptor.forClass(ItemStack.class);
         verify(player).dropItem(dropped.capture(), eq(false));
         assertSame(twine, dropped.getValue().getItem());
+        assertEquals("Spun", dropped.getValue().getDisplayName());
         assertEquals(2, dropped.getValue().getCount());
     }
 }

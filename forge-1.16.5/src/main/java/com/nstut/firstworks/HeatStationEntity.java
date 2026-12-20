@@ -31,6 +31,12 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         @Override ManualRecipe recipe(String station, String item) {
             return ProcessRecipe.select(level, station, item, 64);
         }
+        @Override ManualRecipe offered(String station, ItemStack stack) {
+            return ProcessRecipe.select(level, station, id(stack), limit(stack), null, 0, stack, null);
+        }
+        @Override boolean offeredCatalyst(String station, ItemStack stack) {
+            return ProcessRecipe.catalyst(level, station, id(stack), stack);
+        }
         @Override boolean catalyst(String station, String item) { return ProcessRecipe.catalyst(level, station, item); }
         @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
             return ScriptHooks.fire(HeatStationEntity.this, action, start, id, input, result, catalyst);
@@ -44,6 +50,7 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         }
         String id(ItemStack stack) { return ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(); }
         boolean same(ItemStack a, ItemStack b) { return ItemStack.isSame(a, b) && ItemStack.tagMatches(a, b); }
+        @Override ItemStack decorate(ItemStack stack, StackPatch patch) { return StackPatch.apply(stack, patch); }
         ItemStack create(String id, int count) {
             return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);
         }
@@ -71,11 +78,11 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         @Override int batchLimit(String key) { return ProcessRecipe.batchLimit(level, key); }
         @Override ManualRecipe castingRecipe(ItemStack stack) {
             return ProcessRecipe.select(level, "crucible_furnace", id(stack), count(stack),
-                    mold.isEmpty() ? "" : id(mold), count(mold));
+                    mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
         }
         @Override ManualRecipe anvilRecipe(ItemStack stack) {
             return ProcessRecipe.select(level, "stone_anvil", id(stack), count(stack),
-                    mold.isEmpty() ? "" : id(mold), count(mold));
+                    mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
         }
         @Override boolean matchesProgress(ItemStack stack, ManualRecipe recipe) {
             if (!super.matchesProgress(stack, recipe)) return false;

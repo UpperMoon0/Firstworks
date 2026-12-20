@@ -58,12 +58,12 @@ final class HandSpindle extends Item implements SpindleWork<World, PlayerEntity,
 
     @Override public boolean event(PlayerEntity player, ManualRecipe recipe, ItemStack input, boolean before) {
         return ScriptHooks.fire(player, "spindleSpinning", before, recipe.recipeId,
-                before ? snapshot(input, recipe.required) : input, ProcessRecipe.stack(recipe.result, recipe.yieldCount), ItemStack.EMPTY);
+                before ? snapshot(input, recipe.required) : input, ProcessRecipe.result(recipe), ItemStack.EMPTY);
     }
 
     @Override public void transfer(World level, PlayerEntity player, ItemStack input, ManualRecipe recipe, boolean survival) {
         if (survival) input.shrink(recipe.required);
-        ItemStack output = ProcessRecipe.stack(recipe.result, recipe.yieldCount);
+        ItemStack output = ProcessRecipe.result(recipe);
         player.inventory.placeItemBackInInventory(level, output);
     }
 

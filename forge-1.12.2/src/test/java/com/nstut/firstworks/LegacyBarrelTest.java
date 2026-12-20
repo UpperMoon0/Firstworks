@@ -56,6 +56,34 @@ public class LegacyBarrelTest {
         assertEquals(1000, restored.slots.process.brewed);
     }
 
+    @org.junit.Rule public org.junit.rules.TemporaryFolder config = new org.junit.rules.TemporaryFolder();
+
+    @Test public void openFluidRecipeResumesWithBothOutputKinds() throws Exception {
+        String file = "gametest_extended_barrel_processing.json";
+        java.nio.file.Files.copy(java.nio.file.Paths.get("../forge-1.20.1/src/test/resources/data/firstworks/recipes", file),
+                config.getRoot().toPath().resolve(file));
+        LegacyProcesses saved = LegacyProcesses.active;
+        try {
+            LegacyProcesses.active = new LegacyProcesses(config.getRoot());
+            WorkshopBarrelEntity barrel = new WorkshopBarrelEntity();
+            barrel.slots.input = new ItemStack(net.minecraft.init.Items.FLINT, 2);
+            assertEquals(550, barrel.slots.process.transfer(false, "minecraft:lava", true, 550, true));
+            barrel.slots.tick(false);
+            WorkshopBarrelEntity restored = reload(barrel);
+            assertEquals(1, restored.slots.process.progress);
+            assertTrue(restored.slots.tick(false));
+            WorkshopBarrelEntity done = reload(restored);
+            assertEquals("minecraft:lava", done.slots.process.fluid(false));
+            assertEquals(50, done.slots.process.amount(false));
+            assertEquals("minecraft:water", done.slots.process.fluid(true));
+            assertEquals(250, done.slots.process.amount(true));
+            assertEquals("Pack result", done.slots.output.getDisplayName());
+            assertEquals(2, done.slots.output.getCount());
+        } finally {
+            LegacyProcesses.active = saved;
+        }
+    }
+
     private static WorkshopBarrelEntity reload(WorkshopBarrelEntity entity) {
         WorkshopBarrelEntity restored = new WorkshopBarrelEntity();
         restored.readFromNBT(entity.writeToNBT(new NBTTagCompound()));

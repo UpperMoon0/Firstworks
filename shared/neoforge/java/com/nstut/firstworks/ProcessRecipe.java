@@ -32,8 +32,10 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
                 @Override public String toString() { return "firstworks:" + kind; }
             }));
             SERIALIZERS.put(kind, serializers.register(kind, () -> new RecipeSerializer<>(codec(kind),
-                    ByteBufCodecs.STRING_UTF8.map(json -> new ProcessRecipe(kind, GSON.fromJson(json, JsonObject.class)),
-                            (ProcessRecipe recipe) -> recipe.spec.data.toString()).cast())));
+                    net.minecraft.network.codec.StreamCodec.of(
+                            (buffer, recipe) -> ByteBufCodecs.STRING_UTF8.encode(buffer, recipe.spec.data.toString()),
+                            buffer -> new ProcessRecipe(kind, GSON.fromJson(ByteBufCodecs.STRING_UTF8.decode(buffer), JsonObject.class),
+                                    buffer.registryAccess().createSerializationContext(JsonOps.INSTANCE))))));
         }
         types.register(bus);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ProcessRecipe::sync);
@@ -44,16 +46,20 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
         for (Supplier<RecipeType<ProcessRecipe>> type : TYPES.values()) event.sendRecipes(type.get());
     }
 
-    private ProcessRecipe(String kind, JsonObject data) {
+    private ProcessRecipe(String kind, JsonObject data, DynamicOps<com.google.gson.JsonElement> ops) {
         spec = new ProcessSpec(kind, data, true);
+        spec.bind(json -> new StackPatch(json, ops));
+        if (spec.barrel != null) spec.barrel.fluidTag = BarrelFluids::tagged;
         if (spec.manual != null && spec.manual.catalystTag)
-            spec.manual.catalystMatches = key -> matchesTag(spec.catalyst, key);
+            spec.manual.catalystMatches = key -> spec.extra.matches(key, ProcessRecipe::matchesTag);
     }
 
     // Item components are bound after the asynchronous recipe decoding phase.
     private boolean usable() {
         if (spec.cooling != null) return spec.cooling.result == null || !result().isEmpty();
-        if (spec.barrel != null && spec.barrel.brewsTannin) return true;
+        if (spec.barrel != null && spec.barrel.outputFluid != null && BarrelFluids.resolve(spec.barrel.outputFluid) == null)
+            return false;
+        if (spec.barrel != null && !spec.barrel.hasItem) return true;
         ItemStack output = result();
         return !output.isEmpty() && output.getCount() <= output.getMaxStackSize();
     }
@@ -63,21 +69,29 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
     }
 
     boolean accepts(String item) {
-        if (spec.cooling != null) return spec.cooling.accepts(item, ProcessRecipe::matchesTag);
-        if (!spec.tag) return spec.ingredient.equals(item);
-        return matchesTag(spec.ingredient, item);
+        return accepts(item, null);
+    }
+
+    boolean accepts(String item, ItemStack stack) {
+        return spec.input.matches(item, ProcessRecipe::matchesTag,
+                stack == null ? null : condition -> StackPatch.matches(stack, condition));
     }
 
     private static boolean matchesTag(String tagId, String item) {
         return stack(item, 1).is(TagKey.create(Registries.ITEM, Identifier.parse(tagId)));
     }
 
+    static ItemStack result(ManualRecipe recipe) {
+        return StackPatch.apply(stack(recipe.result, recipe.yieldCount), recipe.components);
+    }
+
     private ItemStack result() {
         if (spec.cooling != null) return spec.cooling.result == null ? ItemStack.EMPTY
                 : stack(spec.cooling.result, spec.cooling.amount);
         if (spec.barrel != null)
-            return spec.barrel.brewsTannin ? ItemStack.EMPTY : stack(spec.barrel.result, spec.barrel.yield);
-        return stack(spec.manual.result, spec.manual.yieldCount);
+            return !spec.barrel.hasItem ? ItemStack.EMPTY
+                    : StackPatch.apply(stack(spec.barrel.result, spec.barrel.yield), spec.barrel.components);
+        return result(spec.manual);
     }
 
     // Server resources own a new recipe manager after reload. Never retain the old world.
@@ -113,31 +127,39 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
         return false;
     }
 
-    static List<CoolingRule> treatments(Level level, String item) {
+    static List<CoolingRule> treatments(Level level, String item, ItemStack stack) {
         List<CoolingRule> found = new ArrayList<>();
         for (ProcessRecipe recipe : recipes(level)) {
-            if (recipe.spec.cooling != null && recipe.accepts(item)) found.add(recipe.spec.cooling);
+            if (recipe.spec.cooling != null && recipe.accepts(item, stack)) found.add(recipe.spec.cooling);
         }
         return found;
     }
 
     static boolean catalyst(Level level, String station, String item) {
+        return catalyst(level, station, item, null);
+    }
+
+    static boolean catalyst(Level level, String station, String item, ItemStack stack) {
         for (ProcessRecipe recipe : recipes(level)) {
-            ManualRecipe candidate = recipe.spec.manual;
-            if (candidate != null && candidate.station.equals(station) && candidate.catalyst != null
-                    && candidate.acceptsCatalyst(item, 64)) return true;
+            if (recipe.spec.extra != null && recipe.spec.manual.station.equals(station)
+                    && recipe.spec.extra.matches(item, ProcessRecipe::matchesTag,
+                    stack == null ? null : condition -> StackPatch.matches(stack, condition))) return true;
         }
         return false;
     }
 
     static ManualRecipe spin(Level level, ItemStack input) {
         if (input.isEmpty()) return null;
-        return select(level, "hand_spindle", BuiltInRegistries.ITEM.getKey(input.getItem()).toString(), input.getCount());
+        return select(level, "hand_spindle", BuiltInRegistries.ITEM.getKey(input.getItem()).toString(), input.getCount(), null, 0, input, null);
     }
 
     static BarrelRule find(Level level, String item) {
+        return find(level, item, null, rule -> true);
+    }
+
+    static BarrelRule find(Level level, String item, ItemStack stack, java.util.function.Predicate<BarrelRule> test) {
         for (ProcessRecipe recipe : recipes(level))
-            if (recipe.spec.barrel != null && recipe.accepts(item)) return recipe.spec.barrel;
+            if (recipe.spec.barrel != null && recipe.accepts(item, stack) && test.test(recipe.spec.barrel)) return recipe.spec.barrel;
         return null;
     }
 
@@ -167,12 +189,17 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
     }
 
     static ManualRecipe select(Level level, String station, String item, int available, String extra, int amount) {
+        return select(level, station, item, available, extra, amount, null, null);
+    }
+
+    static ManualRecipe select(Level level, String station, String item, int available, String extra, int amount,
+                               ItemStack input, ItemStack catalyst) {
         ManualRecipe best = null;
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe candidate = recipe.spec.manual;
-            if (candidate != null && candidate.station.equals(station) && candidate.required <= available
-                    && (extra == null || candidate.acceptsCatalyst(extra, amount))
-                    && candidate.preferredTo(best) && recipe.accepts(item)) best = candidate;
+            if (recipe.spec.eligible(station, available, extra, amount, ProcessRecipe::matchesTag,
+                    catalyst == null ? null : condition -> StackPatch.matches(catalyst, condition))
+                    && candidate.preferredTo(best) && recipe.accepts(item, input)) best = candidate;
         }
         return best;
     }
@@ -182,7 +209,7 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
     @Override public boolean isSpecial() { return true; }
     @Override public boolean matches(RecipeInput input, Level level) {
         if (input.size() == 0 || input.getItem(0).isEmpty()) return false;
-        return accepts(BuiltInRegistries.ITEM.getKey(input.getItem(0).getItem()).toString())
+        return accepts(BuiltInRegistries.ITEM.getKey(input.getItem(0).getItem()).toString(), input.getItem(0))
                 && input.getItem(0).getCount() >= (spec.cooling != null ? spec.cooling.count : spec.barrel != null ? spec.barrel.count : spec.manual.required);
     }
     @Override public ItemStack assemble(RecipeInput input) { return result(); }
@@ -197,7 +224,9 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
                 try {
                     JsonObject data = ops.convertTo(JsonOps.INSTANCE, ops.createMap(input.entries())).getAsJsonObject();
                     data.remove("type");
-                    return DataResult.success(new ProcessRecipe(kind, data));
+                    return DataResult.success(new ProcessRecipe(kind, data,
+                            ops instanceof net.minecraft.resources.RegistryOps<?> registries
+                                    ? registries.withParent(JsonOps.INSTANCE) : JsonOps.INSTANCE));
                 } catch (RuntimeException ex) {
                     return DataResult.error(() -> "Invalid " + kind + " recipe " + ex);
                 }
@@ -210,7 +239,7 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
 
             @Override public <T> Stream<T> keys(DynamicOps<T> ops) {
                 return Stream.of("ingredient", "input_count", "result", "station", "work", "duration", "presses",
-                        "catalyst", "catalyst_count", "consume_catalyst", "required_temperature", "forge", "strokes",
+                        "catalyst", "catalyst_count", "consume_catalyst", "required_temperature", "forge", "strokes", "weaving",
                         "medium", "minimum_entry_temperature", "completion_temperature", "marker", "excluded_marker",
                         "block_reheating", "preserve_forge_progress", "priority", "result_heat", "processing", "fluid", "fluid_amount", "output_fluid", "output_fluid_amount", "sealed")
                         .map(ops::createString);

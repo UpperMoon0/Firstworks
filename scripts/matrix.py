@@ -68,7 +68,7 @@ def check_jar(path, target, release, version):
             jar.getinfo("data/firstworks/recipe/spin_twine.json")
             return
         jar.getinfo("com/nstut/firstworks/HandSpindle.class")
-        if any(name.endswith(("/forge_workpieces/test.json", "/gametest_cooling_retain.json"))
+        if any("/gametest_extended_" in name or name.endswith(("/forge_workpieces/test.json", "/gametest_cooling_retain.json"))
                for name in jar.namelist()):
             raise ValueError(f"Viewer or GameTest resources in {path}")
         if target == "forge-1.16.5":

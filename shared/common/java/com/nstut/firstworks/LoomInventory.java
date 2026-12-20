@@ -23,8 +23,10 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
         return recipe;
     }
 
+    ManualRecipe forStack(S stack) { return recipe(id(stack)); }
+
     private boolean valid(S stack) {
-        return count(stack) > 0 && recipe(id(stack)) != null;
+        return count(stack) > 0 && forStack(stack) != null;
     }
 
     boolean insert(S stack, boolean creative) {
@@ -51,9 +53,9 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
     }
 
     private boolean ready() {
-        ManualRecipe recipe = count(input) > 0 ? recipe(id(input)) : null;
+        ManualRecipe recipe = count(input) > 0 ? forStack(input) : null;
         if (recipe == null || count(input) < recipe.required) return false;
-        return count(output) == 0 || (same(output, create(recipe.result, 1))
+        return count(output) == 0 || (same(output, result(recipe, 1))
                 && count(output) + recipe.yieldCount <= limit(output));
     }
 
@@ -76,9 +78,9 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
         if (packing > 0) return false;
         if (cancelled) return false;
         if (!started) {
-            ManualRecipe recipe = recipe(id(input));
+            ManualRecipe recipe = forStack(input);
             if (event("loomWeaving", true, recipe.recipeId, copy(input, recipe.required),
-                    create(recipe.result, recipe.yieldCount), empty)) {
+                    result(recipe, recipe.yieldCount), empty)) {
                 cancelled = true;
                 return true;
             }
@@ -98,12 +100,12 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
 
     boolean tick() {
         if (packing == 0) return false;
-        if (--packing == 0 && ready() && ++passes >= recipe(id(input)).work) {
-            ManualRecipe recipe = recipe(id(input));
+        if (--packing == 0 && ready() && ++passes >= forStack(input).work) {
+            ManualRecipe recipe = forStack(input);
             S consumed = copy(input, recipe.required);
             consume(input, recipe.required);
             if (count(input) == 0) input = empty;
-            output = create(recipe.result, count(output) + recipe.yieldCount);
+            output = result(recipe, count(output) + recipe.yieldCount);
             event("loomWeaving", false, recipe.recipeId, consumed, copy(output, recipe.yieldCount), empty);
             restore(0, 0, 0, false);
         }
@@ -113,7 +115,7 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
     void restore(int completed, int remaining, float position, boolean active) {
         operator = null;
         lastSample = Long.MIN_VALUE;
-        started = active && ready() && completed >= 0 && completed < recipe(id(input)).work && Float.isFinite(position);
+        started = active && ready() && completed >= 0 && completed < forStack(input).work && Float.isFinite(position);
         passes = started ? completed : 0;
         shuttle = started ? Math.max(0, Math.min(1, position)) : 0;
         packing = started && shuttle == (passes % 2 == 0 ? 1 : 0) ? Math.max(0, Math.min(6, remaining)) : 0;

@@ -22,7 +22,8 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
     }
 
     // All faces of a barrel share one journal so a rollback restores both tanks and slots together.
-    record State(int water, int tannin, int brewed, int progress, ItemStack input, ItemStack output) {}
+    record State(int water, int tannin, int brewed, int progress, String otherId, int other, String outputId,
+                 String recipe, ItemStack input, ItemStack output) {}
 
     static final class Journal extends SnapshotJournal<State> {
         private final WorkshopBarrelEntity barrel;
@@ -30,7 +31,7 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
 
         @Override protected State createSnapshot() {
             BarrelProcess p = barrel.slots.process;
-            return new State(p.water, p.tannin, p.brewed, p.progress,
+            return new State(p.water, p.tannin, p.brewed, p.progress, p.otherId, p.other, p.outputId, p.activeRecipe,
                     barrel.slots.input.copy(), barrel.slots.output.copy());
         }
 
@@ -38,11 +39,26 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
             BarrelProcess p = barrel.slots.process;
             p.restore(state.water, state.progress);
             p.restoreTannin(state.tannin, state.brewed);
+            p.restoreFluids(state.otherId, state.other, state.outputId, state.recipe);
             barrel.slots.input = state.input;
             barrel.slots.output = state.output;
         }
 
         @Override protected void onRootCommit(State original) { barrel.inventoryChanged(); }
+    }
+
+    static String id(net.minecraft.world.level.material.Fluid fluid) {
+        return net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid).toString();
+    }
+
+    static net.minecraft.world.level.material.Fluid resolve(String name) {
+        net.minecraft.world.level.material.Fluid fluid = net.minecraft.core.registries.BuiltInRegistries.FLUID.getValue(net.minecraft.resources.Identifier.parse(name));
+        return fluid == Fluids.EMPTY ? null : fluid;
+    }
+
+    static boolean tagged(String tag, String name) {
+        net.minecraft.world.level.material.Fluid fluid = resolve(name);
+        return fluid != null && fluid.defaultFluidState().typeHolder().is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.FLUID, net.minecraft.resources.Identifier.parse(tag)));
     }
 
     BarrelFluids(WorkshopBarrelEntity barrel, Direction side) {
@@ -61,7 +77,8 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
 
     @Override public FluidResource getResource(int index) {
         if (getAmountAsLong(index) == 0) return FluidResource.EMPTY;
-        return FluidResource.of(bottom(index) || process.tannin > 0 ? Tannin.source.get() : Fluids.WATER);
+        var fluid = resolve(process.fluid(bottom(index)));
+        return fluid == null ? FluidResource.EMPTY : FluidResource.of(fluid);
     }
 
     @Override public long getAmountAsLong(int index) { return process.amount(bottom(index)); }
@@ -72,19 +89,18 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
     }
 
     @Override public boolean isValid(int index, FluidResource resource) {
-        return !bottom(index) && (resource.equals(FluidResource.of(Fluids.WATER))
-                || resource.equals(FluidResource.of(Tannin.source.get())));
+        return !bottom(index) && !resource.isEmpty() && resource.equals(FluidResource.of(resource.getFluid()));
     }
 
     @Override public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
         if (barrel.locked() || !isValid(index, resource) || amount <= 0) return 0;
         barrel.journal.updateSnapshots(transaction);
-        return process.transfer(false, resource.equals(FluidResource.of(Tannin.source.get())), true, amount, true);
+        return process.transfer(false, id(resource.getFluid()), true, amount, true);
     }
 
     @Override public int extract(int index, FluidResource resource, int amount, TransactionContext transaction) {
         if (barrel.locked() || amount <= 0 || resource.isEmpty() || !resource.equals(getResource(index))) return 0;
         barrel.journal.updateSnapshots(transaction);
-        return process.transfer(bottom(index), resource.equals(FluidResource.of(Tannin.source.get())), false, amount, true);
+        return process.transfer(bottom(index), id(resource.getFluid()), false, amount, true);
     }
 }

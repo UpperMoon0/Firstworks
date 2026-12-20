@@ -13,8 +13,22 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
 
     BarrelRule find(String item) { return BarrelRule.find(item); }
 
+    BarrelRule matching(S stack, java.util.function.Predicate<BarrelRule> test) {
+        BarrelRule rule = find(id(stack));
+        return rule != null && test.test(rule) ? rule : null;
+    }
+
+    int space(BarrelRule rule) {
+        return rule.hasItem ? limit(decorate(create(rule.result, 1), rule.components)) : 0;
+    }
+
+    BarrelRule current(boolean sealed) {
+        if (count(input) == 0) return null;
+        return matching(input, rule -> process.batches(sealed, rule, count(input), space(rule)) > 0);
+    }
+
     int accept(S stack, int requested, boolean simulate) {
-        if (requested <= 0 || count(stack) == 0 || find(id(stack)) == null) return 0;
+        if (requested <= 0 || count(stack) == 0 || matching(stack, rule -> true) == null) return 0;
         if (count(input) > 0 && !same(input, stack)) return 0;
         int amount = Math.min(requested, Math.min(limit(stack), 64) - count(input));
         if (amount <= 0) return 0;
@@ -66,29 +80,35 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
     abstract S wash(S fleece, int amount);
 
     boolean tick(boolean sealed) {
-        if (!sealed || count(input) == 0 || count(output) != 0 || (process.water == 0 && process.tannin == 0)) {
+        BarrelRule rule = count(output) == 0 && process.amount(false) > 0 ? current(sealed) : null;
+        if (rule == null) {
             boolean changed = process.progress != 0 || cancelled;
             cancelled = false;
             process.progress = 0;
             return changed;
         }
-        BarrelRule rule = find(id(input));
-        if (rule == null || cancelled) return false;
-        int space = rule.brewsTannin ? BarrelProcess.CAPACITY - process.brewed : limit(create(rule.result, 1));
+        if (cancelled) return false;
+        if (rule.recipeId != null && !process.activeRecipe.equals(rule.recipeId)) {
+            if (!process.activeRecipe.isEmpty()) process.progress = 0;
+            process.activeRecipe = rule.recipeId;
+        }
+        process.lastInput = process.fluid(false);
+        int space = space(rule);
         if (process.progress == 0) {
-            int size = rule.batches(count(input), rule.needsTannin ? process.tannin : process.water, space);
+            int size = process.batches(sealed, rule, count(input), space);
             if (size > 0 && event("barrelProcess", true, rule.recipeId, copy(input, size * rule.count),
-                    rule.brewsTannin ? output : create(rule.result, size * rule.yield), copy(input, 0))) {
+                    rule.hasItem ? decorate(create(rule.result, size * rule.yield), rule.components) : output, copy(input, 0))) {
                 cancelled = true;
                 return true;
             }
         }
         int previous = process.progress;
-        int batches = process.tick(true, rule, count(input), space);
+        int batches = process.tick(sealed, rule, count(input), space);
         if (batches > 0) {
             int amount = batches * rule.yield;
-            if (!rule.brewsTannin) {
-                output = WorkshopCraft.CLEAN.equals(rule.result) ? wash(input, amount) : create(rule.result, amount);
+            if (rule.hasItem) {
+                S result = WorkshopCraft.CLEAN.equals(rule.result) ? wash(input, amount) : create(rule.result, amount);
+                output = decorate(result, rule.components);
             }
             S consumed = copy(input, batches * rule.count);
             consume(input, batches * rule.count);

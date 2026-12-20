@@ -16,12 +16,18 @@ public final class ManualStationEntity extends VisibleStation {
     }
 
     final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override ManualRecipe offered(String station, ItemStack stack) {
+            return LegacyProcesses.active.select(station, id(stack), limit(stack), null, 0, stack, null);
+        }
+        @Override boolean offeredCatalyst(ItemStack stack) {
+            return LegacyProcesses.active.catalyst("pottery_wheel", id(stack), stack);
+        }
         @Override boolean acceptsCatalyst(String item) {
             return LegacyProcesses.active.catalyst("pottery_wheel", item);
         }
         @Override ManualRecipe active(String station, String item, int available) {
             return LegacyProcesses.active.select(station, item, available,
-                    catalyst.isEmpty() ? "" : id(catalyst), count(catalyst));
+                    catalyst.isEmpty() ? "" : id(catalyst), count(catalyst), input, catalyst);
         }
         @Override ManualRecipe select(String station, String item, int count) {
             return LegacyProcesses.active.select(station, item, count);
@@ -41,6 +47,7 @@ public final class ManualStationEntity extends VisibleStation {
             return stack.getItem().getRegistryName().toString();
         }
         boolean same(ItemStack a, ItemStack b) { return ItemStack.areItemsEqual(a, b) && ItemStack.areItemStackTagsEqual(a, b); }
+        @Override ItemStack decorate(ItemStack stack, StackPatch patch) { return StackPatch.apply(stack, patch); }
         ItemStack create(String id, int count) {
             if ("minecraft:bone_meal".equals(id)) return new ItemStack(Items.DYE, count, 15);
             return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);

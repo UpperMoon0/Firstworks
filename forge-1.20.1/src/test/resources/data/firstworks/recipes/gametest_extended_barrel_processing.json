@@ -1,0 +1,23 @@
+{
+  "type": "firstworks:barrel_processing",
+  "ingredient": [
+    {
+      "item": "minecraft:dirt"
+    },
+    {
+      "item": "minecraft:flint"
+    }
+  ],
+  "fluid": "#minecraft:lava",
+  "fluid_amount": 250,
+  "output_fluid": "minecraft:water",
+  "output_fluid_amount": 125,
+  "sealed": false,
+  "duration": 2,
+  "result": {
+    "id": "minecraft:brick",
+    "components": {
+      "minecraft:custom_name": "Pack result"
+    }
+  }
+}

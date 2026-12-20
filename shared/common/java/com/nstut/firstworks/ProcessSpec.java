@@ -14,9 +14,15 @@ final class ProcessSpec {
     final BarrelRule barrel;
     final CoolingRule cooling;
     final ManualRecipe manual;
+    ProcessIngredient input, extra;
     String catalyst;
     int minimum;
     String[] actions;
+
+    static ProcessSpec bundled(String json) {
+        JsonObject data = new com.google.gson.Gson().fromJson(json, JsonObject.class);
+        return new ProcessSpec(data.get("type").getAsString().substring("firstworks:".length()), data);
+    }
 
     ProcessSpec(String kind, JsonObject data) {
         this(kind, data, false);
@@ -27,6 +33,7 @@ final class ProcessSpec {
         this.data = data;
         if (kind.equals("cooling_treatment")) {
             cooling = new CoolingRule(data, nativeComponents);
+            input = cooling.input;
             barrel = null;
             manual = null;
             tag = false;
@@ -34,28 +41,31 @@ final class ProcessSpec {
             return;
         }
         cooling = null;
-        JsonObject input = data.getAsJsonObject("ingredient");
-        tag = input.has("tag");
-        if (tag == input.has("item")) throw new JsonParseException("Specify one item or tag");
-        ingredient = id(input, tag ? "tag" : "item");
+        input = new ProcessIngredient(data.get("ingredient"));
+        tag = input.dynamic;
+        ingredient = input.first;
         int cost = number(data, "input_count", 1, 64);
-        boolean brew = data.has("output_fluid");
         JsonObject output = data.getAsJsonObject("result");
-        if (brew == (output != null)) throw new JsonParseException("Specify one output");
-        String result = brew ? id(data, "output_fluid") : id(output, "id");
-        int amount = brew ? number(data, "output_fluid_amount", 0, 4000) : number(output, "count", 1, 64);
+        String fluid = data.has("output_fluid") ? id(data, "output_fluid") : null;
+        if ("minecraft:empty".equals(fluid)) fluid = null;
+        if (fluid == null && output == null) throw new JsonParseException("Missing output");
+        String result = output == null ? fluid : id(output, "id");
+        int amount = output == null ? 1 : number(output, "count", 1, 64);
         if (kind.equals("barrel_processing")) {
-            boolean tannin = id(data, "fluid").equals("firstworks:tannin_solution");
+            String liquid = data.get("fluid").getAsString();
+            if (!liquid.matches("#?[a-z0-9_.-]+:[a-z0-9_/.-]+")) throw new JsonParseException("Invalid fluid");
             int volume = number(data, "fluid_amount", 0, 4000);
-            if ((!tannin && !id(data, "fluid").equals("minecraft:water")) || !data.get("sealed").getAsBoolean()
-                    || (brew && (tannin || amount != volume || !result.equals("firstworks:tannin_solution"))))
-                throw new JsonParseException("Unsupported barrel fluid conversion");
-            barrel = new BarrelRule(ingredient, cost, volume, tannin, result, amount, ticks(data, "duration"), brew);
+            int produced = bounded(data, "output_fluid_amount", 0, 0, 4000);
+            if ((fluid != null) != (produced > 0)) throw new JsonParseException("Invalid fluid output amount");
+            barrel = new BarrelRule(ingredient, cost, volume, liquid, result, amount,
+                    number(data, "duration", 200, Integer.MAX_VALUE), !data.has("sealed") || data.get("sealed").getAsBoolean(),
+                    fluid, produced, output != null);
             manual = null;
             return;
         }
         barrel = null;
-        if (brew) throw new JsonParseException("Only barrels produce fluid");
+        if (fluid != null) throw new JsonParseException("Only barrels produce fluid");
+        int[] stages = null;
         String station;
         int work;
         int crushes = 0;
@@ -68,15 +78,15 @@ final class ProcessSpec {
                 break;
             case "spinning":
                 station = "hand_spindle";
-                work = ticks(data, "duration");
+                work = number(data, "duration", 32, Integer.MAX_VALUE);
                 break;
             case "brick_molding":
                 station = "brick_mold";
-                work = ticks(data, "presses");
+                work = number(data, "presses", 1, 64);
                 break;
             case "quern_grinding":
                 station = "quern";
-                work = ticks(data, "work");
+                work = number(data, "work", 60, 72000);
                 break;
             case "workshop_processing":
                 station = data.get("station").getAsString();
@@ -103,24 +113,34 @@ final class ProcessSpec {
                 break;
             case "mortar_grinding":
                 station = "mortar_and_pestle";
+                work = number(data, "duration", 40, 72000);
                 JsonArray steps = data.getAsJsonArray("processing");
-                if (steps.size() != 2 || !"crush".equals(steps.get(0).getAsJsonObject().get("action").getAsString())
-                        || !"grind".equals(steps.get(1).getAsJsonObject().get("action").getAsString()))
-                    throw new JsonParseException("Expected crush followed by grind");
-                crushes = ticks(steps.get(0).getAsJsonObject(), "count");
-                work = ticks(steps.get(1).getAsJsonObject(), "duration");
+                if (steps == null || steps.size() == 0) break;
+                if (steps.size() > 16) throw new JsonParseException("Too many mortar stages");
+                stages = new int[steps.size()];
+                work = 0;
+                for (int i = 0; i < stages.length; i++) {
+                    JsonObject step = steps.get(i).getAsJsonObject();
+                    int hits = bounded(step, "count", 0, 0, 64);
+                    int duration = bounded(step, "duration", 0, 0, 72000);
+                    String action = step.get("action").getAsString();
+                    if ("crush".equals(action) && hits > 0 && duration == 0) crushes += hits;
+                    else if ("grind".equals(action) && duration > 0 && hits == 0) work += duration;
+                    else throw new JsonParseException("Invalid mortar stage");
+                    stages[i] = hits - duration;
+                }
                 break;
             default: throw new JsonParseException("Unknown processing type " + kind);
         }
         manual = new ManualRecipe(station, ingredient, cost, result, amount, crushes, work);
+        manual.mortarStages = stages;
         if (kind.equals("workshop_processing")) {
             manual.catalystCount = number(data, "catalyst_count", 1, 64);
             manual.consumeCatalyst = data.has("consume_catalyst") && data.get("consume_catalyst").getAsBoolean();
             if (data.has("catalyst")) {
-                JsonObject extra = data.getAsJsonObject("catalyst");
-                manual.catalystTag = extra.has("tag");
-                if (extra.has("item") == manual.catalystTag) throw new JsonParseException("Expected one catalyst item or tag");
-                catalyst = id(extra, manual.catalystTag ? "tag" : "item");
+                extra = new ProcessIngredient(data.get("catalyst"));
+                manual.catalystTag = extra.dynamic;
+                catalyst = extra.first;
                 manual.catalyst = catalyst;
             } else if (manual.consumeCatalyst || manual.catalystCount != 1)
                 throw new JsonParseException("Catalyst properties require a catalyst");
@@ -167,6 +187,28 @@ final class ProcessSpec {
         if (actions != null) manual.heatTicks = bounded(data.getAsJsonObject("forge"), "heat_ticks", 3600, 0, 72000);
     }
 
+    boolean eligible(String station, int available, String catalystId, int amount,
+                     java.util.function.BiPredicate<String, String> tags,
+                     java.util.function.Predicate<ProcessIngredient> catalystTest) {
+        return manual != null && station.equals(manual.station) && manual.required <= available
+                && (catalystId == null || extra == null || amount >= manual.catalystCount
+                && extra.matches(catalystId, tags, catalystTest));
+    }
+
+    JsonObject components() {
+        if (cooling != null || !data.has("result")) return null;
+        return data.getAsJsonObject("result").getAsJsonObject("components");
+    }
+
+    void bind(java.util.function.Function<JsonObject, StackPatch> decode) {
+        if (input != null) input.bind(decode);
+        if (extra != null) extra.bind(decode);
+        if (components() == null) return;
+        StackPatch patch = decode.apply(components());
+        if (manual != null) manual.components = patch;
+        if (barrel != null) barrel.components = patch;
+    }
+
     String recipeId() {
         return barrel != null ? barrel.recipeId : manual != null ? manual.recipeId : cooling.id;
     }
@@ -182,10 +224,6 @@ final class ProcessSpec {
         if (!value.matches("[a-z0-9_.-]+:[a-z0-9_/.-]+") || value.equals("minecraft:air"))
             throw new JsonParseException("Invalid resource " + value);
         return value;
-    }
-
-    private static int ticks(JsonObject object, String key) {
-        return number(object, key, 0, 10000000);
     }
 
     static int number(JsonObject object, String key, int fallback, int max) {

@@ -92,7 +92,7 @@ public final class FirstworksJei implements IModPlugin {
             this.data = data;
             input = stack(data.input, data.count);
             extra = stack(data.extra, data.extraCount);
-            output = stack(data.output, data.yieldCount);
+            output = StackPatch.apply(stack(data.output, data.yieldCount), data.components);
         }
 
         void getIngredients(IIngredients ingredients) {

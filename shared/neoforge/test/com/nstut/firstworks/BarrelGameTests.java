@@ -913,6 +913,37 @@ public final class BarrelGameTests {
                 ? Identifier.parse(woodNamespace() + "smoked_oak_barrel") : id("barrel")));
         var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
         var slots = barrel.slots;
+        var custom = ProcessRecipe.spin(helper.getLevel(), new ItemStack(Items.FLINT));
+        helper.assertTrue(custom != null && custom.work == 32
+                && ProcessRecipe.result(custom).getHoverName().getString().equals("Pack result"), "default spinning recipe");
+        helper.assertTrue(ProcessRecipe.spin(helper.getLevel(), new ItemStack(Items.BRICK)) == null
+                && ProcessRecipe.spin(helper.getLevel(), ProcessRecipe.result(custom)) == custom,
+                "component ingredient accepted a plain brick or rejected the named one");
+        var tanks = new BarrelFluids(barrel, null);
+        var lava = net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.LAVA);
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(tanks.insert(0, lava, 500, tx) == 500, "tagged fluid insertion");
+        }
+        helper.assertTrue(slots.process.amount(false) == 0, "rolled back fluid remained");
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(tanks.insert(0, lava, 500, tx) == 500, "committed fluid insertion");
+            tx.commit();
+        }
+        slots.input = new ItemStack(Items.DIRT, 2);
+        slots.tick(true);
+        helper.assertTrue(slots.process.progress == 0, "wrong lid started open recipe");
+        slots.tick(false);
+        helper.assertTrue(slots.process.progress == 1 && slots.output.isEmpty(), "open recipe failed to start");
+        slots.tick(false);
+        helper.assertTrue(slots.input.isEmpty() && slots.output.getItem() == Items.BRICK && slots.output.getCount() == 2
+                && slots.output.getHoverName().getString().equals("Pack result") && slots.process.amount(false) == 0
+                && slots.process.brewed == 250, "item and fluid results did not commit together");
+        var water = net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.WATER);
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(tanks.extract(1, water, 250, tx) == 250, "wrong output fluid");
+            tx.commit();
+        }
+        slots.output = ItemStack.EMPTY;
         ItemStack input = new ItemStack(Items.DIRT, 2);
         helper.assertTrue(slots.insert(input, false) && slots.insert(input, false), "test recipe was ignored");
         helper.assertTrue(input.isEmpty() && slots.process.fill(1000), "failed to load test ingredients");

@@ -1,0 +1,84 @@
+package com.nstut.firstworks;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiPredicate;
+
+/** Resolve tags at match time, including inside nested alternatives and exclusions. */
+final class ProcessIngredient {
+    final String first;
+    final boolean dynamic;
+    private final List<ProcessIngredient> children = new ArrayList<>();
+    private final String operation;
+    private JsonObject required;
+    boolean strict;
+    StackPatch patch;
+
+    void bind(java.util.function.Function<JsonObject, StackPatch> decode) {
+        if (required != null) patch = decode.apply(required);
+        for (ProcessIngredient child : children) child.bind(decode);
+    }
+
+    ProcessIngredient(JsonElement value) {
+        if (value == null) throw new JsonParseException("Missing ingredient");
+        if (value.isJsonPrimitive()) {
+            String id = value.getAsString();
+            JsonObject leaf = new JsonObject();
+            leaf.addProperty(id.startsWith("#") ? "tag" : "item", id.startsWith("#") ? id.substring(1) : id);
+            value = leaf;
+        }
+        JsonObject object = value.isJsonObject() ? value.getAsJsonObject() : null;
+        if (object != null && !object.has("type") && !object.has("neoforge:ingredient_type")) {
+            if (object.has("tag") == object.has("item") || object.entrySet().size() != 1)
+                throw new JsonParseException("Expected one item or tag");
+            dynamic = object.has("tag");
+            operation = dynamic ? "tag" : "item";
+            first = ProcessSpec.id(object, operation);
+            return;
+        }
+        dynamic = true;
+        if (object == null) {
+            operation = "any";
+            for (JsonElement child : value.getAsJsonArray()) children.add(new ProcessIngredient(child));
+        } else {
+            String type = object.get(object.has("type") ? "type" : "neoforge:ingredient_type").getAsString();
+            if (!type.matches("(neoforge|forge):(intersection|compound|difference|components)"))
+                throw new JsonParseException("Unsupported ingredient " + type);
+            operation = type.substring(type.indexOf(':') + 1);
+            if (operation.equals("components")) {
+                required = object.get("components").getAsJsonObject();
+                strict = object.has("strict") && object.get("strict").getAsBoolean();
+                children.add(new ProcessIngredient(object.get("items")));
+            } else if (operation.equals("difference")) {
+                children.add(new ProcessIngredient(object.get("base")));
+                children.add(new ProcessIngredient(object.get("subtracted")));
+            } else {
+                for (JsonElement child : object.getAsJsonArray("children")) children.add(new ProcessIngredient(child));
+            }
+        }
+        if (children.isEmpty()) throw new JsonParseException("Empty ingredient");
+        first = children.get(0).first;
+    }
+
+    boolean matches(String item, BiPredicate<String, String> tags) {
+        return matches(item, tags, null);
+    }
+
+    boolean matches(String item, BiPredicate<String, String> tags, java.util.function.Predicate<ProcessIngredient> test) {
+        switch (operation) {
+            case "components": return children.get(0).matches(item, tags, test) && (test == null || test.test(this));
+            case "item": return first.equals(item);
+            case "tag": return tags.test(first, item);
+            case "difference": return children.get(0).matches(item, tags, test) && !children.get(1).matches(item, tags, test);
+            case "intersection":
+                for (ProcessIngredient child : children) if (!child.matches(item, tags, test)) return false;
+                return true;
+            default:
+                for (ProcessIngredient child : children) if (child.matches(item, tags, test)) return true;
+                return false;
+        }
+    }
+}

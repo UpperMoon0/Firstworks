@@ -10,6 +10,20 @@ final class BarrelFluids implements IFluidHandler {
     private final BarrelProcess process;
     private final boolean input, output;
 
+    static String id(net.minecraft.world.level.material.Fluid fluid) {
+        return net.minecraftforge.registries.ForgeRegistries.FLUIDS.getKey(fluid).toString();
+    }
+
+    static net.minecraft.world.level.material.Fluid resolve(String name) {
+        net.minecraft.world.level.material.Fluid fluid = net.minecraftforge.registries.ForgeRegistries.FLUIDS.getValue(new net.minecraft.resources.ResourceLocation(name));
+        return fluid == Fluids.EMPTY ? null : fluid;
+    }
+
+    static boolean tagged(String tag, String name) {
+        net.minecraft.world.level.material.Fluid fluid = resolve(name);
+        return fluid != null && fluid.defaultFluidState().is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.FLUID, new net.minecraft.resources.ResourceLocation(tag)));
+    }
+
     BarrelFluids(WorkshopBarrelEntity barrel, Direction side) {
         this.barrel = barrel;
         this.process = barrel.slots.process;
@@ -17,16 +31,13 @@ final class BarrelFluids implements IFluidHandler {
         output = side != Direction.UP;
     }
 
-    private boolean solution(FluidStack resource) {
-        return resource.getFluid() == Tannin.source.get();
-    }
-
     private boolean supported(FluidStack resource) {
-        return !resource.isEmpty() && !resource.hasTag() && (resource.getFluid() == Fluids.WATER || solution(resource));
+        return !resource.isEmpty() && !resource.hasTag();
     }
 
     private FluidStack contents(boolean bottom, int amount) {
-        return amount == 0 ? FluidStack.EMPTY : new FluidStack(bottom || process.tannin > 0 ? Tannin.source.get() : Fluids.WATER, amount);
+        net.minecraft.world.level.material.Fluid fluid = amount > 0 ? resolve(process.fluid(bottom)) : null;
+        return fluid == null ? FluidStack.EMPTY : new FluidStack(fluid, amount);
     }
 
     @Override public int getTanks() { return input && output ? 2 : 1; }
@@ -45,17 +56,17 @@ final class BarrelFluids implements IFluidHandler {
 
     @Override public int fill(FluidStack resource, FluidAction action) {
         if (!input || barrel.locked() || !supported(resource)) return 0;
-        int moved = process.transfer(false, solution(resource), true, resource.getAmount(), action.execute());
+        int moved = process.transfer(false, id(resource.getFluid()), true, resource.getAmount(), action.execute());
         if (action.execute() && moved > 0) barrel.inventoryChanged();
         return moved;
     }
 
     @Override public FluidStack drain(FluidStack resource, FluidAction action) {
         if (barrel.locked() || !supported(resource)) return FluidStack.EMPTY;
-        boolean bottom = output && process.brewed > 0 && solution(resource);
+        boolean bottom = output && process.brewed > 0 && process.outputId.equals(id(resource.getFluid()));
         if (!bottom && !input) return FluidStack.EMPTY;
         FluidStack result = contents(bottom, Math.min(resource.getAmount(), process.amount(bottom)));
-        int moved = process.transfer(bottom, solution(resource), false, resource.getAmount(), action.execute());
+        int moved = process.transfer(bottom, id(resource.getFluid()), false, resource.getAmount(), action.execute());
         if (moved == 0) return FluidStack.EMPTY;
         if (action.execute()) barrel.inventoryChanged();
         return result;

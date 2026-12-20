@@ -2,6 +2,17 @@ package com.nstut.firstworks;
 
 final class ManualRecipe {
     String recipeId;
+    StackPatch components;
+    int[] mortarStages;
+
+    boolean crushing(int progress) {
+        if (mortarStages == null) return progress < crushes;
+        for (int stage : mortarStages) {
+            if (progress < Math.abs(stage)) return stage > 0;
+            progress -= Math.abs(stage);
+        }
+        return false;
+    }
     String pattern = "AB";
     String catalyst;
     int catalystCount = 1;

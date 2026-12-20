@@ -7,29 +7,56 @@ final class BarrelProcess {
     int tannin;
     int brewed;
     int progress;
+    int other;
+    String otherId = "", outputId = BarrelRule.TANNIN;
+    String activeRecipe = "";
+    String lastInput = BarrelRule.WATER;
 
-    int freeSpace() { return CAPACITY - water - tannin - brewed; }
+    boolean customDrain() {
+        String id = fluid(brewed > 0);
+        return !BarrelRule.WATER.equals(id) && !BarrelRule.TANNIN.equals(id)
+                || brewed > 0 && BarrelRule.WATER.equals(id);
+    }
 
-    int amount(boolean output) { return output ? brewed : water + tannin; }
+    String fluid(boolean output) {
+        if (output) return outputId;
+        return other > 0 ? otherId : tannin > 0 ? BarrelRule.TANNIN : BarrelRule.WATER;
+    }
+
+    void restoreFluids(String input, int volume, String output, String recipe) {
+        if (!input.isEmpty() && water + tannin == 0) {
+            otherId = input;
+            other = Math.max(0, Math.min(volume, CAPACITY - brewed));
+        }
+        outputId = output.isEmpty() ? BarrelRule.TANNIN : output;
+        activeRecipe = recipe;
+    }
+
+
+    int freeSpace() { return CAPACITY - water - tannin - brewed - other; }
+
+    int amount(boolean output) { return output ? brewed : water + tannin + other; }
 
     int transfer(boolean output, boolean solution, boolean insert, int requested, boolean execute) {
-        if (requested <= 0) return 0;
-        int amount;
-        if (insert) {
-            if (output || (solution ? water : tannin) > 0) return 0;
-            amount = Math.min(requested, freeSpace());
-        } else {
-            if (solution != (output || tannin > 0)) return 0;
-            amount = Math.min(requested, amount(output));
-        }
-        if (execute && amount > 0) {
-            int delta = insert ? amount : -amount;
+        return transfer(output, solution ? BarrelRule.TANNIN : BarrelRule.WATER, insert, requested, execute);
+    }
+
+    int transfer(boolean output, String id, boolean insert, int requested, boolean execute) {
+        if (requested <= 0 || id.isEmpty() || (output && insert)) return 0;
+        if (amount(output) > 0 && !id.equals(fluid(output))) return 0;
+        int moved = Math.min(requested, insert ? freeSpace() : amount(output));
+        if (execute && moved > 0) {
+            int delta = insert ? moved : -moved;
             if (output) brewed += delta;
-            else if (solution) tannin += delta;
-            else water += delta;
+            else if (BarrelRule.TANNIN.equals(id)) tannin += delta;
+            else if (BarrelRule.WATER.equals(id)) water += delta;
+            else {
+                otherId = id;
+                other += delta;
+            }
             progress = 0;
         }
-        return amount;
+        return moved;
     }
 
     void restoreTannin(int input, int output) {
@@ -38,13 +65,14 @@ final class BarrelProcess {
     }
 
     boolean fillTannin(int amount) {
-        if (amount <= 0 || water > 0 || amount > freeSpace()) return false;
+        if (amount <= 0 || other > 0 || water > 0 || amount > freeSpace()) return false;
         tannin += amount;
         progress = 0;
         return true;
     }
 
     boolean drainTannin(int amount) {
+        if (brewed > 0 && !BarrelRule.TANNIN.equals(outputId)) return false;
         if (amount <= 0 || (brewed > 0 ? brewed : tannin) < amount) return false;
         if (brewed > 0) brewed -= amount;
         else tannin -= amount;
@@ -55,7 +83,9 @@ final class BarrelProcess {
 
     void restore(int savedWater, int savedProgress) {
         water = Math.max(0, Math.min(CAPACITY, savedWater));
-        tannin = brewed = 0;
+        tannin = brewed = other = 0;
+        activeRecipe = otherId = "";
+        outputId = BarrelRule.TANNIN;
         progress = Math.max(0, savedProgress);
     }
 
@@ -64,7 +94,7 @@ final class BarrelProcess {
     }
 
     boolean fill(int amount) {
-        if (amount <= 0 || tannin > 0 || amount > freeSpace()) return false;
+        if (amount <= 0 || other > 0 || tannin > 0 || amount > freeSpace()) return false;
         water += amount;
         progress = 0;
         return true;
@@ -77,21 +107,32 @@ final class BarrelProcess {
         return true;
     }
 
-    /** Returns the number of batches committed on this tick. Blocked output pauses all work. */
+    int batches(boolean sealed, BarrelRule rule, int items, int freeOutput) {
+        if (rule == null || rule.sealed != sealed || amount(false) == 0 || !rule.accepts(fluid(false))) return 0;
+        int batches = Math.min(items / rule.count, amount(false) / rule.fluidCost);
+        if (rule.hasItem) batches = Math.min(batches, freeOutput / rule.yield);
+        if (rule.produced > 0) {
+            if (brewed > 0 && !rule.outputFluid.equals(outputId)) return 0;
+            batches = Math.min(batches, (CAPACITY - brewed) / rule.produced);
+            int expansion = rule.produced - rule.fluidCost;
+            if (expansion > 0) batches = Math.min(batches, freeSpace() / expansion);
+        }
+        return batches;
+    }
+
     int tick(boolean sealed, BarrelRule rule, int items, int freeOutput) {
-        int batches = sealed && rule != null ? rule.batches(items, rule.needsTannin ? tannin : water,
-                rule.brewsTannin ? CAPACITY - brewed : freeOutput) : 0;
+        int batches = batches(sealed, rule, items, freeOutput);
         if (batches <= 0) {
             progress = 0;
             return 0;
         }
         if (progress >= rule.ticks) progress = 0;
         if (++progress < rule.ticks) return 0;
-        if (rule.needsTannin) {
-            tannin -= batches * rule.fluidCost;
-            progress = 0;
-        } else drain(batches * rule.fluidCost);
-        if (rule.brewsTannin) brewed += batches * rule.yield;
+        transfer(false, fluid(false), false, batches * rule.fluidCost, true);
+        if (rule.produced > 0) {
+            outputId = rule.outputFluid;
+            brewed += batches * rule.produced;
+        }
         return batches;
     }
 }

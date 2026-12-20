@@ -24,6 +24,9 @@ public final class WeavingLoomEntity extends VisibleStation {
     }
 
     final LoomInventory<ItemStack> slots = new LoomInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override ManualRecipe forStack(ItemStack stack) {
+            return level == null ? super.forStack(stack) : ProcessRecipe.select(level, "loom", id(stack), 64, null, 0, stack, null);
+        }
         @Override ManualRecipe recipe(String item) {
             return level == null ? super.recipe(item) : ProcessRecipe.select(level, "loom", item, 64);
         }
@@ -39,6 +42,7 @@ public final class WeavingLoomEntity extends VisibleStation {
         }
         String id(ItemStack stack) { return ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(); }
         boolean same(ItemStack a, ItemStack b) { return ItemStack.isSameItemSameTags(a, b); }
+        @Override ItemStack decorate(ItemStack stack, StackPatch patch) { return StackPatch.apply(stack, patch); }
         ItemStack create(String id, int count) {
             return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);
         }

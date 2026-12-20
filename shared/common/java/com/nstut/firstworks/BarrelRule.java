@@ -1,27 +1,39 @@
 package com.nstut.firstworks;
 
-/** Default sealed water and tannin recipes compiled from the reference datapack. */
+/** Item and fluid yields are independent and commit together. */
 final class BarrelRule {
+    static final String WATER = "minecraft:water", TANNIN = "firstworks:tannin_solution";
     String recipeId;
+    final String fluid, outputFluid;
+    final int produced;
+    final boolean sealed, hasItem;
+    StackPatch components;
+    java.util.function.BiPredicate<String, String> fluidTag = (tag, id) -> false;
+
+    boolean accepts(String id) {
+        return fluid.startsWith("#") ? fluidTag.test(fluid.substring(1), id) : fluid.equals(id);
+    }
+
     final String ingredient;
     final int count;
     final int fluidCost;
-    final boolean needsTannin;
-    final boolean brewsTannin;
     final String result;
     final int yield;
     final int ticks;
 
-    BarrelRule(String ingredient, int count, int fluidCost, boolean needsTannin,
-               String result, int amount, int ticks, boolean brewsTannin) {
+    BarrelRule(String ingredient, int count, int fluidCost, String fluid, String result, int amount,
+               int ticks, boolean sealed, String outputFluid, int produced, boolean hasItem) {
+        this.fluid = fluid;
+        this.outputFluid = outputFluid;
+        this.produced = produced;
+        this.hasItem = hasItem;
+        this.sealed = sealed;
         if (count < 1 || fluidCost < 1 || amount < 1 || ticks < 1) throw new IllegalArgumentException(ingredient);
         this.ingredient = ingredient;
         this.count = count;
         this.fluidCost = fluidCost;
-        this.needsTannin = needsTannin;
-        this.brewsTannin = brewsTannin;
         this.result = result;
-        this.yield = amount;
+        this.yield = hasItem ? amount : produced;
         this.ticks = ticks;
     }
 

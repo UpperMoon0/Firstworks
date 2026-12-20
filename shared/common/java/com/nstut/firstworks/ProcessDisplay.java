@@ -6,6 +6,7 @@ final class ProcessDisplay {
             "quern", "pottery_wheel", "stone_anvil", "crucible_furnace"};
     final String station, input, output, extra, detail, instruction;
     final int count, yieldCount, extraCount;
+    final StackPatch components;
 
     static final String COOLING = "cooling_treatment";
 
@@ -27,6 +28,7 @@ final class ProcessDisplay {
     }
 
     ProcessDisplay(ProcessSpec spec, String item, String catalystItem) {
+        components = spec.manual != null ? spec.manual.components : spec.barrel != null ? spec.barrel.components : null;
         input = item;
         extraCount = spec.manual == null ? 1 : spec.manual.catalystCount;
         CoolingRule cooling = spec.cooling;
@@ -45,11 +47,12 @@ final class ProcessDisplay {
         if (barrel != null) {
             station = "barrel";
             count = barrel.count;
-            extra = barrel.needsTannin ? "firstworks:tannin_solution_bucket" : "minecraft:water_bucket";
-            output = barrel.brewsTannin ? "firstworks:tannin_solution_bucket" : barrel.result;
-            yieldCount = barrel.brewsTannin ? 1 : barrel.yield;
-            detail = barrel.fluidCost + " mB / " + barrel.ticks + " ticks";
-            instruction = barrel.brewsTannin ? barrel.yield + " mB tannin" : "Seal the barrel";
+            extra = barrel.fluid.startsWith("#") ? null : barrel.fluid + "_bucket";
+            output = barrel.hasItem ? barrel.result : barrel.outputFluid + "_bucket";
+            yieldCount = barrel.hasItem ? barrel.yield : 1;
+            detail = barrel.fluidCost + " mB " + barrel.fluid + " / " + barrel.ticks + " ticks";
+            instruction = (barrel.sealed ? "Seal the barrel" : "Leave open")
+                    + (barrel.produced == 0 ? "" : " / " + barrel.produced + " mB " + barrel.outputFluid);
             return;
         }
         ManualRecipe recipe = spec.manual;

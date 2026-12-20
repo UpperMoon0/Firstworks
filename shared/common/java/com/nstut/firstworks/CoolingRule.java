@@ -1,10 +1,7 @@
 package com.nstut.firstworks;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import java.util.function.Function;
@@ -12,7 +9,7 @@ import java.util.function.ToIntFunction;
 
 final class CoolingRule {
     String id;
-    final List<String> items = new ArrayList<>(), tags = new ArrayList<>();
+    final ProcessIngredient input;
     final String medium, result, marker, excluded;
     final double minimum, completion;
     final int count, amount, priority, stackLimit;
@@ -20,15 +17,14 @@ final class CoolingRule {
 
     final JsonObject components;
     final CoolingPatch patch;
+    StackPatch nativePatch;
 
     CoolingRule(JsonObject data) {
         this(data, false);
     }
 
     CoolingRule(JsonObject data, boolean nativeComponents) {
-        JsonElement ingredient = data.get("ingredient");
-        if (ingredient.isJsonArray()) for (JsonElement member : ingredient.getAsJsonArray()) add(member);
-        else add(ingredient);
+        input = new ProcessIngredient(data.get("ingredient"));
         medium = data.get("medium").getAsString();
         minimum = data.get("minimum_entry_temperature").getAsDouble();
         completion = data.get("completion_temperature").getAsDouble();
@@ -44,23 +40,14 @@ final class CoolingRule {
         components = output == null ? null : output.getAsJsonObject("components");
         patch = nativeComponents || components == null ? null : new CoolingPatch(components);
         stackLimit = components == null || !components.has("minecraft:max_stack_size") ? 0 : ProcessSpec.number(components, "minecraft:max_stack_size", 64, 99);
-        if (items.isEmpty() && tags.isEmpty() || medium.trim().isEmpty()
+        if (medium.trim().isEmpty()
                 || !Double.isFinite(minimum) || !Double.isFinite(completion)
                 || minimum <= completion || minimum > 5000 || completion < 20)
             throw new JsonParseException("Invalid cooling treatment");
     }
 
-    private void add(JsonElement entry) {
-        JsonObject ingredient = entry.getAsJsonObject();
-        if (ingredient.has("item") == ingredient.has("tag")) throw new JsonParseException("Expected one item or tag");
-        if (ingredient.has("tag")) tags.add(ProcessSpec.id(ingredient, "tag"));
-        else items.add(ProcessSpec.id(ingredient, "item"));
-    }
-
     boolean accepts(String item, BiPredicate<String, String> matchesTag) {
-        if (items.contains(item)) return true;
-        for (String tag : tags) if (matchesTag.test(tag, item)) return true;
-        return false;
+        return input.matches(item, matchesTag);
     }
 
     int resultCount(int size, String currentMarker) {

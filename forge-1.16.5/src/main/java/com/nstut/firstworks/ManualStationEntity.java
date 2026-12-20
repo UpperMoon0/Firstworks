@@ -24,12 +24,18 @@ public final class ManualStationEntity extends VisibleStation {
     }
 
     final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override ManualRecipe offered(String station, ItemStack stack) {
+            return ProcessRecipe.select(level, station, id(stack), limit(stack), null, 0, stack, null);
+        }
+        @Override boolean offeredCatalyst(ItemStack stack) {
+            return ProcessRecipe.catalyst(level, "pottery_wheel", id(stack), stack);
+        }
         @Override boolean acceptsCatalyst(String item) {
             return ProcessRecipe.catalyst(level, "pottery_wheel", item);
         }
         @Override ManualRecipe active(String station, String item, int available) {
             return ProcessRecipe.select(level, station, item, available,
-                    catalyst.isEmpty() ? "" : id(catalyst), count(catalyst));
+                    catalyst.isEmpty() ? "" : id(catalyst), count(catalyst), input, catalyst);
         }
         @Override ManualRecipe select(String station, String item, int count) {
             return ProcessRecipe.select(level, station, item, count);
@@ -46,6 +52,7 @@ public final class ManualStationEntity extends VisibleStation {
         }
         String id(ItemStack stack) { return ForgeRegistries.ITEMS.getKey(stack.getItem()).toString(); }
         boolean same(ItemStack a, ItemStack b) { return ItemStack.isSame(a, b) && ItemStack.tagMatches(a, b); }
+        @Override ItemStack decorate(ItemStack stack, StackPatch patch) { return StackPatch.apply(stack, patch); }
         ItemStack create(String id, int count) {
             return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);
         }

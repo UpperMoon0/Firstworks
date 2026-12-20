@@ -351,9 +351,12 @@ public final class ViewerSmoke {
         simulatedUse = false;
     }
 
+    // A slow frame can dispatch more ticks before the main loop exits.
+    private static boolean finished;
+
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
     public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+        if (finished || event.phase != TickEvent.Phase.END) return;
         if (!Boolean.getBoolean("firstworks.testViewer")) return;
         Minecraft client = Minecraft.getInstance();
         if (System.getenv("FIRSTWORKS_SERVER_PORT") != null) {
@@ -379,6 +382,7 @@ public final class ViewerSmoke {
             }
             dedicatedComplete = true;
             System.out.println("FIRSTWORKS_DEDICATED_PASS " + System.getenv("FIRSTWORKS_SERVER_PORT"));
+            finished = true;
             client.stop();
             return;
         }
@@ -431,6 +435,7 @@ public final class ViewerSmoke {
                 throw new java.io.UncheckedIOException(e);
             }
             System.out.println("FIRSTWORKS_VIEWER_PASS");
+            finished = true;
             client.stop();
         } else if (!started && title != null && ticks > 120) {
             started = true;

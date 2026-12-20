@@ -103,7 +103,41 @@ The server selects a spinning recipe from the offhand stack on every use tick. S
 
 Loom recipes accept an optional `"weaving": {"pattern": ["B", "B", "A"], "passes": 5}` object. This example raises B, B, A, B, B over five passes. The pattern may contain 1 to 16 A or B entries. The default alternates A and B. Passes override `strokes` and both accept 1 to 64. The default is 16 when neither field is set. Shuttle travel still alternates direction.
 
+### Custom processing recipes
+
+The five ports use the same [ingredient matcher](../shared/common/java/com/nstut/firstworks/ProcessIngredient.java) and [recipe decoder](../shared/common/java/com/nstut/firstworks/ProcessSpec.java). Use item or tag objects, an array of alternatives, or nested intersection and difference ingredients. Component predicates use the actual input or catalyst. For example, the following recipe spins either flint or a brick named Pack result.
+
+```json
+{
+  "type": "firstworks:spinning",
+  "ingredient": [
+    {"item": "minecraft:flint"},
+    {"type": "neoforge:components", "items": "minecraft:brick",
+     "components": {"minecraft:custom_name": "Pack result"}}
+  ],
+  "result": {"id": "minecraft:string", "components": {"minecraft:custom_name": "Spun"}}
+}
+```
+
+NeoForge 26.x decodes component patches with the recipe registry context. Older Forge uses the same NBT equivalents as cooling treatments. Ingredient types from other mods need explicit support. The loader rejects unknown ingredient types instead of matching them by item ID alone.
+
+| Recipe | Default when omitted |
+| --- | --- |
+| Barrel | Sealed, 200 ticks |
+| Spinning | 32 ticks |
+| Mortar | 40 ticks of grinding |
+| Brick mold | 1 press |
+| Quern | 60 work |
+| Workshop | 20 work |
+| Loom | 16 passes, alternating A and B |
+
+Mortar `processing` accepts up to 16 ordered stages. Use `{"action":"crush","count":2}` for two strikes or `{"action":"grind","duration":30}` for 30 grinding ticks. The sequence can repeat either action.
+
 ### Barrels and hides
+
+Barrel recipes can match a registered fluid ID or a fluid tag with a leading `#`. Set `sealed` to false to run with the lid open. A recipe can produce an item, a fluid, or both. See the [open barrel fixture](../forge-1.20.1/src/test/resources/data/firstworks/recipes/gametest_extended_barrel_processing.json). Both tanks share 4,000 mB. The batch must fit the item slot and leave room for the net volume change. An output tank containing a different fluid blocks processing. Use the bottom fluid handler to drain the output.
+
+Forge 1.12.2 has no native fluid tags. It recognizes `#minecraft:water` and `#minecraft:lava` by identity. Use exact Forge fluid registry IDs for other fluids. The tank accepts plain fluids without additional stack data. The open-barrel display uses the existing water and tannin models for the liquid surface.
 
 Craft the barrel with four matching planks in the middle of each edge, matching slabs in the corners and the middle empty. All targets have eleven finishes. Use matching native wood where available.
 

@@ -16,7 +16,7 @@ final class LoomView extends StationView {
     static <S> StationView snapshot(LoomInventory<S> slots) {
         int count = slots.count(slots.input);
         if (count <= 0) return EMPTY;
-        ManualRecipe recipe = slots.recipe(slots.id(slots.input));
+        ManualRecipe recipe = slots.forStack(slots.input);
         if (recipe == null) return EMPTY;
         int strands = (int) Math.ceil(Math.min(1D, (double) count / recipe.required) * 12);
         int shuttle = Math.round(slots.shuttle * 4096);

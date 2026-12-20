@@ -16,6 +16,9 @@ public final class WorkshopBarrelEntity extends VisibleStation implements ITicka
             return WorkshopItems.INSTANCE.fleece(WorkshopCraft.CLEAN, amount, WorkshopItems.INSTANCE.color(stack));
         }
         @Override BarrelRule find(String item) { return LegacyProcesses.active.barrel(item); }
+        @Override BarrelRule matching(ItemStack stack, java.util.function.Predicate<BarrelRule> test) {
+            return LegacyProcesses.active.barrel(id(stack), stack, test);
+        }
         @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
             return ScriptHooks.fire(WorkshopBarrelEntity.this, action, start, id, input, result, catalyst);
         }
@@ -29,6 +32,7 @@ public final class WorkshopBarrelEntity extends VisibleStation implements ITicka
         @Override String appearance(ItemStack stack) { return WorkshopItems.INSTANCE.appearance(stack); }
         String id(ItemStack stack) { return stack.getItem().getRegistryName().toString(); }
         boolean same(ItemStack a, ItemStack b) { return ItemStack.areItemsEqual(a, b) && ItemStack.areItemStackTagsEqual(a, b); }
+        @Override ItemStack decorate(ItemStack stack, StackPatch patch) { return StackPatch.apply(stack, patch); }
         ItemStack create(String id, int count) {
             return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);
         }
@@ -69,7 +73,7 @@ public final class WorkshopBarrelEntity extends VisibleStation implements ITicka
                 held.shrink(1);
                 give.accept(new ItemStack(Items.GLASS_BOTTLE));
             }
-        } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET
+        } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET && !slots.process.customDrain()
                 || held.getItem() instanceof ClayBucket || Tannin.isBucket(held)) {
             if (!slots.transferBucket(held, player.isCreative(), give)) return;
         } else if (!net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player,
@@ -94,6 +98,10 @@ public final class WorkshopBarrelEntity extends VisibleStation implements ITicka
         tag.setInteger("Water", slots.process.water);
         tag.setInteger("Tannin", slots.process.tannin);
         tag.setInteger("Brewed", slots.process.brewed);
+        tag.setString("OtherFluid", slots.process.otherId);
+        tag.setInteger("OtherVolume", slots.process.other);
+        tag.setString("OutputFluid", slots.process.outputId);
+        tag.setString("ActiveRecipe", slots.process.activeRecipe);
         tag.setInteger("Progress", slots.process.progress);
         tag.setTag("Ingredient", slots.input.writeToNBT(new NBTTagCompound()));
         tag.setTag("Output", slots.output.writeToNBT(new NBTTagCompound()));
@@ -104,6 +112,8 @@ public final class WorkshopBarrelEntity extends VisibleStation implements ITicka
         super.readFromNBT(tag);
         slots.process.restore(tag.getInteger("Water"), tag.getInteger("Progress"));
         slots.process.restoreTannin(tag.getInteger("Tannin"), tag.getInteger("Brewed"));
+        slots.process.restoreFluids(tag.getString("OtherFluid"), tag.getInteger("OtherVolume"),
+                tag.getString("OutputFluid"), tag.getString("ActiveRecipe"));
         slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));
         slots.output = new ItemStack(tag.getCompoundTag("Output"));
     }

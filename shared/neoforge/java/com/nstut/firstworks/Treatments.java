@@ -86,7 +86,7 @@ final class Treatments {
         state.completion = tag.getDoubleOr("FirstworksCompletion", 20);
         if (!state.needsUpdate(contact, degrees)) return stack;
         String item = WorkshopItems.INSTANCE.id(stack);
-        java.util.List<CoolingRule> rules = ProcessRecipe.treatments(level, item);
+        java.util.List<CoolingRule> rules = ProcessRecipe.treatments(level, item, stack);
         ItemStack updated = state.apply(rules, contact, entry, degrees,
                 rule -> candidate(level, stack, rule), ItemStack::getCount, slotLimit, stack::copy);
         tag = data(updated);

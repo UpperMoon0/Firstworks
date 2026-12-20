@@ -52,16 +52,16 @@ final class HandSpindle extends Item implements SpindleWork<World, EntityPlayer,
 
     @Override public ManualRecipe spinning(World level, ItemStack input) {
         if (input.isEmpty()) return null;
-        ManualRecipe recipe = LegacyProcesses.active.select("hand_spindle", WorkshopItems.INSTANCE.id(input), input.getCount());
+        ManualRecipe recipe = LegacyProcesses.active.select("hand_spindle", WorkshopItems.INSTANCE.id(input), input.getCount(), null, 0, input, null);
         return recipe == null || output(recipe).isEmpty() ? null : recipe;
     }
 
     private ItemStack output(ManualRecipe recipe) {
         if ("minecraft:bone_meal".equals(recipe.result))
-            return new ItemStack(net.minecraft.init.Items.DYE, recipe.yieldCount, 15);
+            return StackPatch.apply(new ItemStack(net.minecraft.init.Items.DYE, recipe.yieldCount, 15), recipe.components);
         ItemStack output = WorkshopItems.INSTANCE.create(recipe.result);
         output.setCount(recipe.yieldCount);
-        return output;
+        return StackPatch.apply(output, recipe.components);
     }
 
     @Override public ItemStack snapshot(ItemStack input, int count) {

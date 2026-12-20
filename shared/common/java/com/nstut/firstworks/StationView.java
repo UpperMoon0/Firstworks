@@ -41,7 +41,8 @@ class StationView {
         ManualRecipe recipe = slots.active(station, id, slots.count(slots.input));
         int work = recipe == null ? 1 : recipe.work + recipe.crushes;
         if (recipe != null && "pottery_wheel".equals(station)) id = recipe.result;
-        return new StationView(station, id, slots.progress, work, 0, recipe == null ? 0 : recipe.crushes);
+        return new StationView(station, id, slots.progress, work, 0, recipe == null ? 0 : recipe.mortarStages == null ? recipe.crushes
+                : recipe.crushing(slots.progress - 1) ? slots.progress : 0);
     }
 
     static <S> StationView thermal(HeatInventory.Station kind, HeatInventory<S> slots, long now) {

@@ -64,7 +64,13 @@ public final class ViewerSmoke {
     // Exercise the real binding and packet path without letting vanilla startUseItem grind for us.
     private static boolean checkInput(Minecraft client) {
         if (!"true".equals(System.getenv("FIRSTWORKS_INPUT"))) return true;
-        if (++inputTicks > 300) throw new AssertionError("Input timed out at grind=" + grindProgress + ", grip=" + gripped + ", release=" + released + ", hopper=" + hopperPassed);
+        // A background launch can finish loading without focus. Request it once before
+        // the simulated keypress and let vanilla enforce its mouse capture checks.
+        if (inputTicks == 0 && !client.isWindowActive())
+            org.lwjgl.glfw.GLFW.glfwFocusWindow(client.getWindow().handle());
+        if (client.isWindowActive() && !client.mouseHandler.isMouseGrabbed()) client.mouseHandler.grabMouse();
+        if (++inputTicks > 300) throw new AssertionError("Input timed out at grind=" + grindProgress + ", grip=" + gripped + ", release=" + released + ", hopper=" + hopperPassed
+                + ", active=" + client.isWindowActive() + ", grabbed=" + client.mouseHandler.isMouseGrabbed());
         net.minecraft.server.MinecraftServer server = client.getSingleplayerServer();
         final boolean setup = inputTicks == 1;
         final int weaving = loomStart == 0 ? 0 : inputTicks - loomStart;

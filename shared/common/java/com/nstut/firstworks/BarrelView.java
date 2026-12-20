@@ -24,7 +24,7 @@ final class BarrelView extends StationView {
         int amount = process.amount(false) + process.amount(true);
         if (amount == 0 && input.isEmpty() && output.isEmpty()) return EMPTY;
         return new BarrelView(input.isEmpty() ? output : input, input.isEmpty() ? "" : output,
-                amount, process.brewed > 0 || process.tannin > 0,
+                amount, BarrelRule.TANNIN.equals(process.fluid(process.brewed > 0)),
                 input.isEmpty() && output.isEmpty() ? "" : slots.appearance(input.isEmpty() ? slots.output : slots.input),
                 input.isEmpty() || output.isEmpty() ? "" : slots.appearance(slots.output));
     }

@@ -23,6 +23,9 @@ public final class WorkshopBarrelEntity extends VisibleStation {
             return WorkshopItems.INSTANCE.fleece(WorkshopCraft.CLEAN, amount, WorkshopItems.INSTANCE.color(stack));
         }
         @Override BarrelRule find(String item) { return ProcessRecipe.find(level, item); }
+        @Override BarrelRule matching(ItemStack stack, java.util.function.Predicate<BarrelRule> test) {
+            return ProcessRecipe.find(level, id(stack), stack, test);
+        }
         @Override boolean event(String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
             return ScriptHooks.fire(WorkshopBarrelEntity.this, action, start, id, input, result, catalyst);
         }
@@ -36,6 +39,7 @@ public final class WorkshopBarrelEntity extends VisibleStation {
         @Override String appearance(ItemStack stack) { return WorkshopItems.INSTANCE.appearance(stack); }
         String id(ItemStack stack) { return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(); }
         boolean same(ItemStack a, ItemStack b) { return ItemStack.isSameItemSameComponents(a, b); }
+        @Override ItemStack decorate(ItemStack stack, StackPatch patch) { return StackPatch.apply(stack, patch); }
         ItemStack create(String id, int count) {
             return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)), count);
         }
@@ -65,7 +69,7 @@ public final class WorkshopBarrelEntity extends VisibleStation {
                 held.shrink(1);
                 give.accept(new ItemStack(Items.GLASS_BOTTLE));
             }
-        } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET
+        } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET && !slots.process.customDrain()
                 || held.getItem() instanceof ClayBucket || Tannin.isBucket(held)) {
             if (!slots.transferBucket(held, player.hasInfiniteMaterials(), give)) return;
         } else if (!net.neoforged.neoforge.transfer.fluid.FluidUtil.interactWithFluidHandler(player,
@@ -81,6 +85,10 @@ public final class WorkshopBarrelEntity extends VisibleStation {
         tag.putInt("Water", slots.process.water);
         tag.putInt("Tannin", slots.process.tannin);
         tag.putInt("Brewed", slots.process.brewed);
+        tag.putString("OtherFluid", slots.process.otherId);
+        tag.putInt("OtherVolume", slots.process.other);
+        tag.putString("OutputFluid", slots.process.outputId);
+        tag.putString("ActiveRecipe", slots.process.activeRecipe);
         tag.putInt("Progress", slots.process.progress);
         tag.store("Ingredient", ItemStack.OPTIONAL_CODEC, slots.input);
         tag.store("Output", ItemStack.OPTIONAL_CODEC, slots.output);
@@ -90,6 +98,8 @@ public final class WorkshopBarrelEntity extends VisibleStation {
         super.loadAdditional(tag);
         slots.process.restore(tag.getIntOr("Water", 0), tag.getIntOr("Progress", 0));
         slots.process.restoreTannin(tag.getIntOr("Tannin", 0), tag.getIntOr("Brewed", 0));
+        slots.process.restoreFluids(tag.getStringOr("OtherFluid", ""), tag.getIntOr("OtherVolume", 0),
+                tag.getStringOr("OutputFluid", ""), tag.getStringOr("ActiveRecipe", ""));
         slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.output = tag.read("Output", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
     }

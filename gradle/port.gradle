@@ -32,6 +32,16 @@ processResources {
 
 sourceSets.main.java.srcDir '../shared/common/java'
 sourceSets.test.java.srcDir '../shared/common/test'
+
+// All five ports exercise the same pack. NeoForge uses singular recipe directories.
+if (project.name.contains("neoforge")) {
+    processTestResources {
+        from('../forge-1.20.1/src/test/resources/data/firstworks/recipes') {
+            include 'gametest_extended_*.json'
+            into 'data/firstworks/recipe'
+        }
+    }
+}
 dependencies { testImplementation 'junit:junit:4.13.2' }
 
 // The reference manifest pins each loader API, including pre-Maven KubeJS releases.

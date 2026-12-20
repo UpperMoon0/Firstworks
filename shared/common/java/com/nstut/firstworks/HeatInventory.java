@@ -75,6 +75,9 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         return recipe;
     }
 
+    boolean offeredCatalyst(String station, S stack) { return catalyst(station, id(stack)); }
+    ManualRecipe offered(String station, S stack) { return recipe(station, id(stack)); }
+
     boolean catalyst(String station, String item) {
         return station.equals("crucible_furnace") && item.equals("firstworks:casting_mold");
     }
@@ -146,16 +149,16 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         boolean cast = station == Station.CRUCIBLE_FURNACE;
         if (preferFuel && station != Station.STONE_ANVIL && duration(held) > 0 && fits(fuel, held)) {
             fuel = copy(held, count(fuel) + 1);
-        } else if (cast && catalyst("crucible_furnace", key) && count(mold) == 0) {
+        } else if (cast && offeredCatalyst("crucible_furnace", held) && count(mold) == 0) {
             mold = copy(held, 1);
-        } else if (cast && recipe("crucible_furnace", key) != null && fits(input, held)) {
+        } else if (cast && offered("crucible_furnace", held) != null && fits(input, held)) {
             input = copy(held, count(input) + 1);
         } else if (!cast && space(station, held) > 0) {
             int accepted = place(station, held, worked(held) == 0 ? 1 : count(held), false);
             if (accepted == 0) return false;
             if (!creative) consume(held, accepted);
             return true;
-        } else if (station == Station.STONE_ANVIL && catalyst("stone_anvil", key) && count(output) == 0
+        } else if (station == Station.STONE_ANVIL && offeredCatalyst("stone_anvil", held) && count(output) == 0
                 && progress == 0 && (count(input) == 0 || worked(input) == 0) && fits(mold, held)) {
             mold = copy(held, count(mold) + 1);
         } else if (station != Station.STONE_ANVIL && duration(held) > 0 && fits(fuel, held)) {
@@ -210,14 +213,14 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             progress = 0;
         } else if (!cancelled && burning && temperature >= recipe.minimum) {
             if (progress == 0 && event("workshopProcessing", true, recipe.recipeId, copy(input, recipe.required),
-                    create(recipe.result, recipe.yieldCount), mold)) {
+                    result(recipe, recipe.yieldCount), mold)) {
                 cancelled = true;
                 return;
             }
             if (++progress < recipe.work) return;
             S consumed = copy(input, recipe.required);
             consume(input, recipe.required);
-            output = create(recipe.result, recipe.yieldCount);
+            output = result(recipe, recipe.yieldCount);
             if (recipe.stationHeat) heat(output, temperature, now);
             finish(recipe, consumed);
             progress = 0;
@@ -273,14 +276,14 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         // A new manual strike is an explicit retry, unlike a furnace tick.
         cancelled = false;
         if (step == 0 && event("workshopProcessing", true, recipe.recipeId, input,
-                create(recipe.result, recipe.yieldCount), mold)) {
+                result(recipe, recipe.yieldCount), mold)) {
             cancelled = true;
             return false;
         }
         lastStrike = now;
         if (++step == required) {
             progress = 0;
-            output = create(recipe.result, recipe.yieldCount);
+            output = result(recipe, recipe.yieldCount);
             copyHeat(input, output, now);
             finish(recipe, input);
             input = empty;

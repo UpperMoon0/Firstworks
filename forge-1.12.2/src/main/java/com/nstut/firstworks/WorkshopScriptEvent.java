@@ -57,14 +57,16 @@ public final class WorkshopScriptEvent extends EventJS {
     public FluidStack getInputFluid() {
         BarrelRule rule = spec == null ? null : spec.barrel;
         if (rule == null) return null;
-        return new FluidStack(rule.needsTannin ? Tannin.block.getFluid() : net.minecraftforge.fluids.FluidRegistry.WATER,
+        String fluid = owner instanceof WorkshopBarrelEntity
+                ? ((WorkshopBarrelEntity) owner).slots.process.lastInput : rule.fluid;
+        return new FluidStack(BarrelFluids.resolve(fluid),
                 input.getCount() / rule.count * rule.fluidCost);
     }
 
     public FluidStack getOutputFluid() {
         BarrelRule rule = spec == null ? null : spec.barrel;
-        if (rule == null || !rule.brewsTannin) return null;
-        return new FluidStack(Tannin.block.getFluid(), input.getCount() / rule.count * rule.yield);
+        if (rule == null || rule.produced == 0) return null;
+        return new FluidStack(BarrelFluids.resolve(rule.outputFluid), input.getCount() / rule.count * rule.produced);
     }
 
     public String getRecipeId() { return recipeId; }

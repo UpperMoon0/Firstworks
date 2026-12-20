@@ -10,6 +10,15 @@ abstract class ProcessingSlots<S> {
 
     boolean event(String action, boolean starting, String id, S input, S result, S catalyst) { return false; }
 
+    S decorate(S stack, StackPatch components) {
+        if (components != null) throw new UnsupportedOperationException("Stack patch adapter required");
+        return stack;
+    }
+
+    S result(ManualRecipe recipe, int amount) {
+        return decorate(create(recipe.result, amount), recipe.components);
+    }
+
     abstract int count(S stack);
     abstract int limit(S stack);
     abstract S copy(S stack, int count);

@@ -842,6 +842,31 @@ public final class BarrelGameTests {
                 ? new ResourceLocation("kubejs:smoked_oak_barrel") : id("barrel")));
         var barrel = (WorkshopBarrelEntity) helper.getBlockEntity(pos);
         var slots = barrel.slots;
+        var custom = ProcessRecipe.spin(helper.getLevel(), new ItemStack(Items.FLINT));
+        helper.assertTrue(custom != null && custom.work == 32
+                && ProcessRecipe.result(custom).getHoverName().getString().equals("Pack result"), "default spinning recipe");
+        helper.assertTrue(ProcessRecipe.spin(helper.getLevel(), new ItemStack(Items.BRICK)) == null
+                && ProcessRecipe.spin(helper.getLevel(), ProcessRecipe.result(custom)) == custom,
+                "component ingredient accepted a plain brick or rejected the named one");
+        var tanks = new BarrelFluids(barrel, null);
+        var lava = new net.minecraftforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 500);
+        var simulate = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
+        var execute = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        helper.assertTrue(tanks.fill(lava, simulate) == 500 && slots.process.amount(false) == 0, "simulated insertion mutated tank");
+        helper.assertTrue(tanks.fill(lava, execute) == 500, "tagged fluid insertion");
+        slots.input = new ItemStack(Items.DIRT, 2);
+        slots.tick(true);
+        helper.assertTrue(slots.process.progress == 0, "wrong lid started open recipe");
+        slots.tick(false);
+        helper.assertTrue(slots.process.progress == 1 && slots.output.isEmpty(), "open recipe failed to start");
+        slots.tick(false);
+        helper.assertTrue(slots.input.isEmpty() && slots.output.getItem() == Items.BRICK && slots.output.getCount() == 2
+                && slots.output.getHoverName().getString().equals("Pack result") && slots.process.amount(false) == 0
+                && slots.process.brewed == 250, "item and fluid results did not commit together");
+        var water = tanks.drain(250, execute);
+        helper.assertTrue(water.getAmount() == 250 && water.getFluid() == net.minecraft.world.level.material.Fluids.WATER,
+                "wrong output fluid");
+        slots.output = ItemStack.EMPTY;
         ItemStack input = new ItemStack(Items.DIRT, 2);
         helper.assertTrue(slots.insert(input, false) && slots.insert(input, false), "test recipe was ignored");
         helper.assertTrue(input.isEmpty() && slots.process.fill(1000), "failed to load test ingredients");

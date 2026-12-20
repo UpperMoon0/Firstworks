@@ -41,11 +41,16 @@ final class ProcessRecipe implements Recipe<Container> {
     private ProcessRecipe(ResourceLocation id, String kind, JsonObject data) {
         this.id = id;
         spec = new ProcessSpec(kind, data);
+        spec.bind(json -> new StackPatch(new CoolingPatch(json)));
+        if (spec.cooling != null && spec.cooling.patch != null) spec.cooling.nativePatch = new StackPatch(spec.cooling.patch);
+        if (spec.barrel != null) spec.barrel.fluidTag = BarrelFluids::tagged;
         if (spec.manual != null && spec.manual.catalystTag)
-            spec.manual.catalystMatches = key -> matchesTag(spec.catalyst, key);
+            spec.manual.catalystMatches = key -> spec.extra.matches(key, ProcessRecipe::matchesTag);
         spec.identify(id.toString());
         if (spec.cooling != null && spec.cooling.result == null) return;
-        if (spec.barrel == null || !spec.barrel.brewsTannin) {
+        if (spec.barrel != null && spec.barrel.outputFluid != null && BarrelFluids.resolve(spec.barrel.outputFluid) == null)
+            throw new com.google.gson.JsonParseException("Unknown barrel output fluid");
+        if (spec.barrel == null || spec.barrel.hasItem) {
             ItemStack output = result();
             if (output.isEmpty() || output.getCount() > output.getMaxStackSize())
                 throw new com.google.gson.JsonParseException("Invalid processing result " + data);
@@ -57,21 +62,29 @@ final class ProcessRecipe implements Recipe<Container> {
     }
 
     boolean accepts(String item) {
-        if (spec.cooling != null) return spec.cooling.accepts(item, ProcessRecipe::matchesTag);
-        if (!spec.tag) return spec.ingredient.equals(item);
-        return matchesTag(spec.ingredient, item);
+        return accepts(item, null);
+    }
+
+    boolean accepts(String item, ItemStack stack) {
+        return spec.input.matches(item, ProcessRecipe::matchesTag,
+                stack == null ? null : condition -> StackPatch.matches(stack, condition));
     }
 
     private static boolean matchesTag(String tagId, String item) {
         return stack(item, 1).is(TagKey.create(Registries.ITEM, new ResourceLocation(tagId)));
     }
 
+    static ItemStack result(ManualRecipe recipe) {
+        return StackPatch.apply(stack(recipe.result, recipe.yieldCount), recipe.components);
+    }
+
     private ItemStack result() {
         if (spec.cooling != null) return spec.cooling.result == null ? ItemStack.EMPTY
                 : stack(spec.cooling.result, spec.cooling.amount);
         if (spec.barrel != null)
-            return spec.barrel.brewsTannin ? ItemStack.EMPTY : stack(spec.barrel.result, spec.barrel.yield);
-        return stack(spec.manual.result, spec.manual.yieldCount);
+            return !spec.barrel.hasItem ? ItemStack.EMPTY
+                    : StackPatch.apply(stack(spec.barrel.result, spec.barrel.yield), spec.barrel.components);
+        return result(spec.manual);
     }
 
     // Server resources own a new recipe manager after reload. Never retain the old world.
@@ -103,31 +116,39 @@ final class ProcessRecipe implements Recipe<Container> {
         return false;
     }
 
-    static List<CoolingRule> treatments(Level level, String item) {
+    static List<CoolingRule> treatments(Level level, String item, ItemStack stack) {
         List<CoolingRule> found = new ArrayList<>();
         for (ProcessRecipe recipe : recipes(level)) {
-            if (recipe.spec.cooling != null && recipe.accepts(item)) found.add(recipe.spec.cooling);
+            if (recipe.spec.cooling != null && recipe.accepts(item, stack)) found.add(recipe.spec.cooling);
         }
         return found;
     }
 
     static boolean catalyst(Level level, String station, String item) {
+        return catalyst(level, station, item, null);
+    }
+
+    static boolean catalyst(Level level, String station, String item, ItemStack stack) {
         for (ProcessRecipe recipe : recipes(level)) {
-            ManualRecipe candidate = recipe.spec.manual;
-            if (candidate != null && candidate.station.equals(station) && candidate.catalyst != null
-                    && candidate.acceptsCatalyst(item, 64)) return true;
+            if (recipe.spec.extra != null && recipe.spec.manual.station.equals(station)
+                    && recipe.spec.extra.matches(item, ProcessRecipe::matchesTag,
+                    stack == null ? null : condition -> StackPatch.matches(stack, condition))) return true;
         }
         return false;
     }
 
     static ManualRecipe spin(Level level, ItemStack input) {
         if (input.isEmpty()) return null;
-        return select(level, "hand_spindle", ForgeRegistries.ITEMS.getKey(input.getItem()).toString(), input.getCount());
+        return select(level, "hand_spindle", ForgeRegistries.ITEMS.getKey(input.getItem()).toString(), input.getCount(), null, 0, input, null);
     }
 
     static BarrelRule find(Level level, String item) {
+        return find(level, item, null, rule -> true);
+    }
+
+    static BarrelRule find(Level level, String item, ItemStack stack, java.util.function.Predicate<BarrelRule> test) {
         for (ProcessRecipe recipe : recipes(level))
-            if (recipe.spec.barrel != null && recipe.accepts(item)) return recipe.spec.barrel;
+            if (recipe.spec.barrel != null && recipe.accepts(item, stack) && test.test(recipe.spec.barrel)) return recipe.spec.barrel;
         return null;
     }
 
@@ -157,12 +178,17 @@ final class ProcessRecipe implements Recipe<Container> {
     }
 
     static ManualRecipe select(Level level, String station, String item, int available, String extra, int amount) {
+        return select(level, station, item, available, extra, amount, null, null);
+    }
+
+    static ManualRecipe select(Level level, String station, String item, int available, String extra, int amount,
+                               ItemStack input, ItemStack catalyst) {
         ManualRecipe best = null;
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe candidate = recipe.spec.manual;
-            if (candidate != null && candidate.station.equals(station) && candidate.required <= available
-                    && (extra == null || candidate.acceptsCatalyst(extra, amount))
-                    && candidate.preferredTo(best) && recipe.accepts(item)) best = candidate;
+            if (recipe.spec.eligible(station, available, extra, amount, ProcessRecipe::matchesTag,
+                    catalyst == null ? null : condition -> StackPatch.matches(catalyst, condition))
+                    && candidate.preferredTo(best) && recipe.accepts(item, input)) best = candidate;
         }
         return best;
     }
@@ -172,7 +198,7 @@ final class ProcessRecipe implements Recipe<Container> {
     @Override public boolean isSpecial() { return true; }
     @Override public boolean matches(Container input, Level level) {
         if (input.getContainerSize() == 0 || input.getItem(0).isEmpty()) return false;
-        return accepts(ForgeRegistries.ITEMS.getKey(input.getItem(0).getItem()).toString())
+        return accepts(ForgeRegistries.ITEMS.getKey(input.getItem(0).getItem()).toString(), input.getItem(0))
                 && input.getItem(0).getCount() >= (spec.cooling != null ? spec.cooling.count : spec.barrel != null ? spec.barrel.count : spec.manual.required);
     }
     @Override public ResourceLocation getId() { return id; }

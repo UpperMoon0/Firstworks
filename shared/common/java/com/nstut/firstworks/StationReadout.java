@@ -27,17 +27,18 @@ final class StationReadout {
     <S> void barrel(BarrelInventory<S> slots, boolean sealed) {
         BarrelProcess tank = slots.process;
         line("barrel.fluid_capacity", BarrelProcess.CAPACITY - tank.freeSpace(), BarrelProcess.CAPACITY);
+        if (tank.other > 0) line("barrel.input_fluid", tank.otherId, tank.other);
         if (tank.water > 0) line("barrel.input_fluid", "minecraft:water", tank.water);
         if (tank.tannin > 0) line("barrel.input_fluid", "firstworks:tannin_solution", tank.tannin);
-        if (tank.brewed > 0) line("barrel.output_fluid", "firstworks:tannin_solution", tank.brewed);
+        if (tank.brewed > 0) line("barrel.output_fluid", tank.outputId, tank.brewed);
         boolean loaded = items(slots);
         if (slots.cancelled) line("barrel.cancelled");
-        else if (!sealed) line("barrel.open");
+        else if (!sealed && tank.progress == 0) line("barrel.open");
         else if (loaded) {
-            BarrelRule rule = slots.find(slots.id(slots.input));
+            BarrelRule rule = slots.current(sealed);
             if (rule == null || tank.progress == 0) line("barrel.waiting");
             else {
-                line("barrel.making", rule.brewsTannin ? "firstworks:tannin_solution" : rule.result);
+                line("barrel.making", rule.result);
                 line("barrel.processing", seconds(rule.ticks - tank.progress) + " s");
             }
         }

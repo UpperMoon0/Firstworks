@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 /** Minecraft 1.12 has no server datapacks. Load indexed defaults plus server config at startup. */
@@ -55,9 +56,11 @@ final class LegacyProcesses {
         if (!type.startsWith("firstworks:")) throw new IllegalArgumentException(type);
         ProcessSpec spec = new ProcessSpec(type.substring("firstworks:".length()), data);
         if (PortSettings.active.disabledRecipe(name)) return;
-        if (spec.cooling != null && spec.cooling.patch != null) spec.cooling.patch.nbt(true);
+        spec.bind(json -> new StackPatch(new CoolingPatch(json)));
+        if (spec.cooling != null && spec.cooling.patch != null) spec.cooling.nativePatch = new StackPatch(spec.cooling.patch);
+        if (spec.barrel != null) spec.barrel.fluidTag = BarrelFluids::tagged;
         if (spec.manual != null && spec.manual.catalystTag)
-            spec.manual.catalystMatches = key -> matchesTag(spec.catalyst, key);
+            spec.manual.catalystMatches = key -> spec.extra.matches(key, this::matchesTag);
         spec.identify("firstworks:" + name);
         entries.put(name, spec);
     }
@@ -65,12 +68,21 @@ final class LegacyProcesses {
     void validateOutputs() {
         for (Map.Entry<String, ProcessSpec> entry : entries.entrySet()) {
             ProcessSpec spec = entry.getValue();
-            if (spec.barrel != null && spec.barrel.brewsTannin) continue;
+            if (spec.barrel != null && spec.barrel.outputFluid != null && BarrelFluids.resolve(spec.barrel.outputFluid) == null)
+                throw new IllegalArgumentException("Unknown fluid output in " + entry.getKey());
+            if (spec.barrel != null && !spec.barrel.hasItem) continue;
             String output = spec.cooling != null ? spec.cooling.result
                     : spec.manual != null ? spec.manual.result : spec.barrel.result;
             if (output == null) continue;
             if (!output.equals("minecraft:bone_meal") && !ForgeRegistries.ITEMS.containsKey(new ResourceLocation(output)))
                 throw new IllegalArgumentException("Unknown output " + output + " in " + entry.getKey());
+            if (spec.cooling == null && !output.equals("minecraft:bone_meal")) {
+                net.minecraft.item.ItemStack stack = WorkshopItems.INSTANCE.create(output);
+                stack.setCount(spec.manual == null ? spec.barrel.yield : spec.manual.yieldCount);
+                stack = StackPatch.apply(stack, spec.manual == null ? spec.barrel.components : spec.manual.components);
+                if (stack.isEmpty() || stack.getCount() > stack.getMaxStackSize())
+                    throw new IllegalArgumentException("Invalid output in " + entry.getKey());
+            }
         }
     }
 
@@ -88,17 +100,20 @@ final class LegacyProcesses {
         return false;
     }
 
-    java.util.List<CoolingRule> treatments(String item) {
+    java.util.List<CoolingRule> treatments(String item, ItemStack stack) {
         java.util.List<CoolingRule> found = new java.util.ArrayList<>();
         for (ProcessSpec spec : entries.values())
-            if (spec.cooling != null && spec.cooling.accepts(item, this::matchesTag)) found.add(spec.cooling);
+            if (spec.cooling != null && matches(spec, item, stack)) found.add(spec.cooling);
         return found;
     }
 
     boolean matches(ProcessSpec spec, String item) {
-        if (spec.cooling != null) return spec.cooling.accepts(item, this::matchesTag);
-        if (!spec.tag) return spec.ingredient.equals(item);
-        return matchesTag(spec.ingredient, item);
+        return matches(spec, item, null);
+    }
+
+    boolean matches(ProcessSpec spec, String item, ItemStack stack) {
+        return spec.input.matches(item, this::matchesTag,
+                stack == null ? null : condition -> StackPatch.matches(stack, condition));
     }
 
     private boolean matchesTag(String tag, String item) {
@@ -119,16 +134,24 @@ final class LegacyProcesses {
     }
 
     BarrelRule barrel(String item) {
+        return barrel(item, null, rule -> true);
+    }
+
+    BarrelRule barrel(String item, ItemStack stack, java.util.function.Predicate<BarrelRule> test) {
         for (ProcessSpec spec : entries.values())
-            if (spec.barrel != null && matches(spec, item)) return spec.barrel;
+            if (spec.barrel != null && matches(spec, item, stack) && test.test(spec.barrel)) return spec.barrel;
         return null;
     }
 
     boolean catalyst(String station, String item) {
+        return catalyst(station, item, null);
+    }
+
+    boolean catalyst(String station, String item, ItemStack stack) {
         for (ProcessSpec spec : entries.values()) {
-            ManualRecipe candidate = spec.manual;
-            if (candidate != null && candidate.station.equals(station) && candidate.catalyst != null
-                    && candidate.acceptsCatalyst(item, 64)) return true;
+            if (spec.extra != null && spec.manual.station.equals(station)
+                    && spec.extra.matches(item, this::matchesTag,
+                    stack == null ? null : condition -> StackPatch.matches(stack, condition))) return true;
         }
         return false;
     }
@@ -157,12 +180,17 @@ final class LegacyProcesses {
     }
 
     ManualRecipe select(String station, String item, int count, String extra, int amount) {
+        return select(station, item, count, extra, amount, null, null);
+    }
+
+    ManualRecipe select(String station, String item, int count, String extra, int amount,
+                               ItemStack input, ItemStack catalyst) {
         ManualRecipe best = null;
         for (ProcessSpec spec : entries.values()) {
             ManualRecipe recipe = spec.manual;
-            if (recipe != null && recipe.station.equals(station) && count >= recipe.required
-                    && (extra == null || recipe.acceptsCatalyst(extra, amount))
-                    && recipe.preferredTo(best) && matches(spec, item)) best = recipe;
+            if (spec.eligible(station, count, extra, amount, this::matchesTag,
+                    catalyst == null ? null : condition -> StackPatch.matches(catalyst, condition))
+                    && recipe.preferredTo(best) && matches(spec, item, input)) best = recipe;
         }
         return best;
     }

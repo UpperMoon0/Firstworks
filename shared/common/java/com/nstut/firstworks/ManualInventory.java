@@ -11,6 +11,9 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
         return recipe != null && recipe.acceptsCatalyst(count(catalyst) == 0 ? "" : id(catalyst), count(catalyst))
                 ? recipe : null;
     }
+    ManualRecipe offered(String station, S stack) { return select(station, id(stack), limit(stack)); }
+    boolean offeredCatalyst(S stack) { return acceptsCatalyst(id(stack)); }
+
     int progress;
     boolean cancelled;
     private long lastWork = Long.MIN_VALUE;
@@ -70,11 +73,11 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
                 int batch = action == Action.LOAD_THREE ? 3 : action == Action.LOAD_TWO ? 2 : 1;
                 if (creative || count(held) >= batch) offered = batch;
             }
-            ManualRecipe largest = select(station, id(held), limit(held));
+            ManualRecipe largest = offered(station, held);
             if (largest != null && count(input) < largest.required && (count(input) == 0 || same(input, held))) {
                 offered = Math.min(offered, largest.required - count(input));
                 input = copy(held, count(input) + offered);
-            } else if (station.equals("pottery_wheel") && acceptsCatalyst(id(held))
+            } else if (station.equals("pottery_wheel") && offeredCatalyst(held)
                     && (count(catalyst) == 0 || same(catalyst, held)) && count(catalyst) < limit(held)) {
                 offered = 1;
                 catalyst = copy(held, count(catalyst) + 1);
@@ -85,7 +88,7 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
         }
         if (recipe == null) return false;
         if (station.equals("mortar_and_pestle")) {
-            boolean crush = progress < recipe.crushes;
+            boolean crush = recipe.crushing(progress);
             if (action != (crush ? Action.CRUSH : Action.GRIND) || lastWork == time) return false;
             if (crush && lastCrush != Long.MIN_VALUE && time - lastCrush < 4) return false;
             lastWork = time;
@@ -94,13 +97,13 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
         String eventName = station.equals("mortar_and_pestle") ? "mortarGrinding" : station.equals("quern")
                 ? "quernGrinding" : station.equals("brick_mold") ? "brickMolding" : "workshopProcessing";
         if (progress == 0 && event(eventName, true, recipe.recipeId, copy(input, recipe.required),
-                create(recipe.result, recipe.yieldCount), catalyst)) {
+                result(recipe, recipe.yieldCount), catalyst)) {
             cancelled = true;
             return true;
         }
         progress += station.equals("quern") ? PortSettings.active.quernManualWorkPerCrank : 1;
         if (progress >= recipe.crushes + recipe.work) {
-            output = create(recipe.result, recipe.yieldCount);
+            output = result(recipe, recipe.yieldCount);
             S consumed = copy(input, recipe.required);
             consume(input, recipe.required);
             S extra = copy(catalyst, count(catalyst));

@@ -14,6 +14,9 @@ public final class WeavingLoomEntity extends VisibleStation implements net.minec
     }
 
     final LoomInventory<ItemStack> slots = new LoomInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override ManualRecipe forStack(ItemStack stack) {
+            return LegacyProcesses.active.select("loom", id(stack), 64, null, 0, stack, null);
+        }
         @Override ManualRecipe recipe(String item) {
             return LegacyProcesses.active.select("loom", item, 64);
         }
@@ -29,6 +32,7 @@ public final class WeavingLoomEntity extends VisibleStation implements net.minec
         }
         String id(ItemStack stack) { return stack.getItem().getRegistryName().toString(); }
         boolean same(ItemStack a, ItemStack b) { return ItemStack.areItemsEqual(a, b) && ItemStack.areItemStackTagsEqual(a, b); }
+        @Override ItemStack decorate(ItemStack stack, StackPatch patch) { return StackPatch.apply(stack, patch); }
         ItemStack create(String id, int count) {
             return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(id)), count);
         }

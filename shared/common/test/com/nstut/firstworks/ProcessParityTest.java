@@ -1,0 +1,76 @@
+package com.nstut.firstworks;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class ProcessParityTest {
+    private ProcessSpec recipe(String kind, String fields) {
+        return new ProcessSpec(kind, new Gson().fromJson("{ingredient:{item:'test:in'},result:{id:'test:out'}"
+                + fields + "}", JsonObject.class));
+    }
+
+    @Test public void omittedFieldsFollowReferenceDefaults() {
+        assertEquals(32, recipe("spinning", "").manual.work);
+        assertEquals(1, recipe("brick_molding", "").manual.work);
+        assertEquals(60, recipe("quern_grinding", "").manual.work);
+        assertEquals(40, recipe("mortar_grinding", "").manual.work);
+        assertEquals(20, recipe("workshop_processing", ",station:'pottery_wheel'").manual.work);
+        BarrelRule barrel = recipe("barrel_processing", ",fluid:'minecraft:water',fluid_amount:1").barrel;
+        assertTrue(barrel.sealed);
+        assertEquals(200, barrel.ticks);
+        assertThrows(JsonParseException.class, () -> recipe("brick_molding", ",presses:65"));
+        assertThrows(JsonParseException.class, () -> recipe("quern_grinding", ",work:72001"));
+    }
+
+    @Test public void stagesRespectOrderAndBounds() {
+        ManualRecipe recipe = recipe("mortar_grinding", ",processing:[{action:grind,duration:2},"
+                + "{action:crush,count:1},{action:grind,duration:1}]").manual;
+        assertEquals(4, recipe.work + recipe.crushes);
+        assertFalse(recipe.crushing(1));
+        assertTrue(recipe.crushing(2));
+        assertFalse(recipe.crushing(3));
+        assertThrows(JsonParseException.class, () -> recipe("mortar_grinding", ",processing:[{action:grind,count:1}]"));
+    }
+
+    @Test public void mixedAlternativesAndNestedTagsResolveAtUseTime() {
+        String expression = "{type:'neoforge:difference',base:[{tag:'test:ores'},'test:clay'],subtracted:'test:tin'}";
+        ProcessIngredient input = new ProcessIngredient(new Gson().fromJson(expression, JsonObject.class));
+        assertTrue(input.matches("test:clay", (tag, item) -> false));
+        assertFalse(input.matches("test:tin", (tag, item) -> true));
+        assertTrue(input.matches("test:iron", (tag, item) -> true));
+        assertFalse(input.matches("test:iron", (tag, item) -> false));
+        ProcessIngredient all = new ProcessIngredient(new Gson().fromJson(
+                "{type:'forge:intersection',children:['test:iron','#test:ores']}", JsonObject.class));
+        assertTrue(all.matches("test:iron", (tag, item) -> true));
+        assertFalse(all.matches("test:iron", (tag, item) -> false));
+    }
+
+    @Test public void sharedCapacityRejectsExpansionAndMismatchedOutputWithoutLoss() {
+        BarrelProcess process = new BarrelProcess();
+        BarrelRule rule = recipe("barrel_processing", ",fluid:'test:juice',fluid_amount:100,"
+                + "output_fluid:'test:wine',output_fluid_amount:200,duration:1,sealed:false").barrel;
+        assertEquals(4000, process.transfer(false, "test:juice", true, 4000, true));
+        assertFalse(process.rain());
+        assertEquals(0, process.tick(false, rule, 8, 8));
+        assertEquals(200, process.transfer(false, "test:juice", false, 200, true));
+        assertEquals(0, process.tick(true, rule, 8, 8));
+        assertEquals(2, process.tick(false, rule, 8, 8));
+        assertEquals(3600, process.amount(false));
+        assertEquals(400, process.amount(true));
+        assertEquals("test:wine", process.fluid(true));
+        assertEquals(0, process.transfer(true, BarrelRule.TANNIN, false, 100, true));
+        BarrelProcess restored = new BarrelProcess();
+        restored.restoreTannin(0, process.brewed);
+        restored.restoreFluids(process.otherId, process.other, process.outputId, "");
+        assertEquals(0, restored.freeSpace());
+        assertEquals(300, restored.transfer(false, "test:juice", false, 300, true));
+        rule = recipe("barrel_processing", ",fluid:'test:juice',fluid_amount:100,"
+                + "output_fluid:'test:other',output_fluid_amount:100,duration:1,sealed:false").barrel;
+        assertEquals(0, restored.tick(false, rule, 3, 3));
+        assertEquals(3300, restored.amount(false));
+        assertEquals(400, restored.amount(true));
+    }
+}

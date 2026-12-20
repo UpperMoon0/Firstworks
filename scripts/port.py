@@ -185,6 +185,13 @@ def generate_boards(target, assets, recipes, names):
                 emit(recipes.parent / "tags/items" / (tag + ".json"), {"replace": False, "values": values})
 
 
+def bundled_rule(spec, item, field):
+    """The same Java decoder owns defaults and stage validation in fixtures and live recipes."""
+    data = {**spec, "ingredient": {"item": item}}
+    encoded = json.dumps(json.dumps(data, separators=(",", ":")))
+    return f'ProcessSpec.bundled({encoded}).{field}'
+
+
 def generate_barrels(target, out, names, lang, recipes):
     legacy = target.endswith("1.12.2")
     modern = "neoforge-26." in target
@@ -236,26 +243,13 @@ def generate_barrels(target, out, names, lang, recipes):
     for recipe in ("ret_plant_fibre", "mix_mortar", "recover_raw_hide", "soak_raw_hide", "wash_raw_fleece",
                    "brew_tannin_solution", "tan_scraped_hide", "heavy_leather"):
         spec = read(RESOURCES / f"data/firstworks/recipe/{recipe}.json")
-        brews = "output_fluid" in spec
-        tannin = spec["fluid"] == "firstworks:tannin_solution"
-        if (spec["type"] != "firstworks:barrel_processing" or (not tannin and spec["fluid"] != "minecraft:water")
-                or not spec["sealed"]):
-            raise ValueError(f"Unsupported barrel rule {recipe}")
         ingredient = spec["ingredient"]
         if "tag" in ingredient:
             ns, tag = ingredient["tag"].split(":")
-            item, = read(RESOURCES / f"data/{ns}/tags/item/{tag}.json")["values"]
+            items = read(RESOURCES / f"data/{ns}/tags/item/{tag}.json")["values"]
         else:
-            item = ingredient["item"]
-        if brews:
-            if (spec["output_fluid"] != "firstworks:tannin_solution" or tannin or "result" in spec
-                    or spec["output_fluid_amount"] != spec["fluid_amount"]):
-                raise ValueError(f"Unsupported brewing rule {recipe}")
-            result, amount = spec["output_fluid"], spec["output_fluid_amount"]
-        else:
-            result, amount = spec["result"]["id"], spec["result"].get("count", 1)
-        rules.append(f'new BarrelRule("{item}", {spec.get("input_count", 1)}, {spec["fluid_amount"]}, '
-                     f'{str(tannin).lower()}, "{result}", {amount}, {spec["duration"]}, {str(brews).lower()})')
+            items = [ingredient["item"]]
+        rules.extend(bundled_rule(spec, item, "barrel") for item in items)
     ids = ", ".join(map(json.dumps, blocks))
     entries = ",\n        ".join(rules)
     write(out / "java/com/nstut/firstworks/BarrelData.java", f"""package com.nstut.firstworks;
@@ -567,20 +561,10 @@ def generate_stations(target, out, names, lang):
                 items = ["minecraft:egg"]
                 if modern:
                     items.extend(["minecraft:blue_egg", "minecraft:brown_egg"])
-            crushes = 0
-            if station == "mortar_and_pestle":
-                crush, grind = spec["processing"]
-                if (crush["action"], grind["action"]) != ("crush", "grind"):
-                    raise ValueError(path)
-                crushes, work = crush["count"], grind["duration"]
-            else:
-                work = spec["presses" if station == "brick_mold" else "work"]
             for item in items:
                 if not item or spec.get("station", station) != station:
                     raise ValueError(path)
-                result = spec["result"]
-                rules.append(f'new ManualRecipe("{station}", "{item}", {spec.get("input_count", 1)}, '
-                             f'"{result["id"]}", {result.get("count", 1)}, {crushes}, {work})')
+                rules.append(bundled_rule(spec, item, "manual"))
     ids = ", ".join(map(json.dumps, STATIONS))
     entries = ",\n        ".join(rules)
     write(out / "java/com/nstut/firstworks/ManualData.java", f"""package com.nstut.firstworks;
