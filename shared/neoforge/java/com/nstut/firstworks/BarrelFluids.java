@@ -42,7 +42,7 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
             barrel.slots.output = state.output;
         }
 
-        @Override protected void onRootCommit(State original) { barrel.setChanged(); }
+        @Override protected void onRootCommit(State original) { barrel.inventoryChanged(); }
     }
 
     BarrelFluids(WorkshopBarrelEntity barrel, Direction side) {

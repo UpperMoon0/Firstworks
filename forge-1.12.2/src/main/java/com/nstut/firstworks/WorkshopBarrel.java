@@ -92,7 +92,7 @@ public final class WorkshopBarrel extends BlockContainer {
         if (!world.isRemote && !world.getBlockState(pos).getValue(SEALED)
                 && world.getTileEntity(pos) instanceof WorkshopBarrelEntity) {
             WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) world.getTileEntity(pos);
-            if (barrel.slots.process.rain()) barrel.markDirty();
+            if (barrel.slots.process.rain()) barrel.inventoryChanged();
         }
     }
 }

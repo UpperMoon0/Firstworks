@@ -39,7 +39,7 @@ final class BarrelFluids implements IFluidHandler {
     @Override public int fill(FluidStack resource, boolean action) {
         if (!input || barrel.locked() || !supported(resource)) return 0;
         int moved = process.transfer(false, solution(resource), true, resource.amount, action);
-        if (action && moved > 0) barrel.markDirty();
+        if (action && moved > 0) barrel.inventoryChanged();
         return moved;
     }
 
@@ -50,7 +50,7 @@ final class BarrelFluids implements IFluidHandler {
         FluidStack result = contents(bottom, Math.min(resource.amount, process.amount(bottom)));
         int moved = process.transfer(bottom, solution(resource), false, resource.amount, action);
         if (moved == 0) return null;
-        if (action) barrel.markDirty();
+        if (action) barrel.inventoryChanged();
         return result;
     }
 

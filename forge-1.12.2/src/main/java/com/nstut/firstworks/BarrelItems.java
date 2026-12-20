@@ -30,7 +30,7 @@ final class BarrelItems implements IItemHandler {
         if (!input || slot != 0 || barrel.locked()) return stack;
         int amount = barrel.slots.accept(stack, stack.getCount(), simulate);
         if (amount <= 0) return stack;
-        if (!simulate) barrel.markDirty();
+        if (!simulate) barrel.inventoryChanged();
         if (amount == stack.getCount()) return ItemStack.EMPTY;
         return barrel.slots.copy(stack, stack.getCount() - amount);
     }
@@ -43,7 +43,7 @@ final class BarrelItems implements IItemHandler {
         if (!simulate) {
             stack.shrink(result.getCount());
             if (stack.isEmpty()) barrel.slots.output = ItemStack.EMPTY;
-            barrel.markDirty();
+            barrel.inventoryChanged();
         }
         return result;
     }

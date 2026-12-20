@@ -20,6 +20,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ManualStation.TYPE.get(), context -> new StationRenderer());
+        event.registerBlockEntityRenderer(WorkshopBarrel.TYPE.get(), context -> new StationRenderer());
         event.registerBlockEntityRenderer(HeatStation.TYPE.get(), context -> new StationRenderer());
     }
 
@@ -40,7 +41,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
                     client.getModelManager().getModel(key), 1, 1, 1, part.emissive ? 15728880 : light, overlay);
             matrices.popPose();
         }
-        renderItem(station, matrices, buffers, light, overlay, station.catalyst, StationView.CATALYST);
+        renderItem(station, matrices, buffers, light, overlay, station.secondary, station.display.secondaryPose());
         renderItem(station, matrices, buffers, light, overlay, station.visible, station.pose(partial));
     }
 
@@ -49,7 +50,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         if (stack.isEmpty()) return;
         float facing = station.facing();
         matrices.pushPose();
-        matrices.translate(.5F, pose.y, .5F);
+        matrices.translate(pose.x, pose.y, .5F);
         matrices.mulPose(Axis.YP.rotationDegrees(facing));
         matrices.translate(0F, 0F, pose.z - .5F);
         matrices.mulPose(Axis.YP.rotationDegrees(pose.rotation));

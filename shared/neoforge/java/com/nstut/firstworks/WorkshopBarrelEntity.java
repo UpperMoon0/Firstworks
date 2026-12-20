@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-public final class WorkshopBarrelEntity extends BlockEntity {
+public final class WorkshopBarrelEntity extends VisibleStation {
     public WorkshopBarrelEntity(BlockPos pos, BlockState state) {
         super(WorkshopBarrel.TYPE.get(), pos, state);
     }
@@ -44,6 +44,10 @@ public final class WorkshopBarrelEntity extends BlockEntity {
     final BarrelFluids.Journal journal = new BarrelFluids.Journal(this);
     final BarrelFluids combined = new BarrelFluids(this, null);
 
+    @Override StationView snapshot() {
+        return BarrelView.snapshot(slots, locked());
+    }
+
     boolean locked() {
         return level == null || isRemoved() || getBlockState().getValue(WorkshopBarrel.SEALED);
     }
@@ -68,7 +72,7 @@ public final class WorkshopBarrelEntity extends BlockEntity {
                 && !slots.insert(held, player.hasInfiniteMaterials())) return;
         slots.cancelled = false;
         slots.process.progress = 0;
-        setChanged();
+        inventoryChanged();
     }
 
     @Override protected void saveAdditional(ValueOutput tag) {

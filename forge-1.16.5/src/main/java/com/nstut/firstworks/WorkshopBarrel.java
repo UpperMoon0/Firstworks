@@ -95,7 +95,7 @@ final class WorkshopBarrel extends ContainerBlock {
         if (!level.isClientSide() && !level.getBlockState(pos).getValue(SEALED)
                 && level.getBlockEntity(pos) instanceof WorkshopBarrelEntity) {
             WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(pos);
-            if (barrel.slots.process.rain()) barrel.setChanged();
+            if (barrel.slots.process.rain()) barrel.inventoryChanged();
         }
     }
 }

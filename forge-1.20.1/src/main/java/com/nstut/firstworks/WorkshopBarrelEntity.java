@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
 
-public final class WorkshopBarrelEntity extends BlockEntity {
+public final class WorkshopBarrelEntity extends VisibleStation {
     public WorkshopBarrelEntity(BlockPos pos, BlockState state) {
         super(WorkshopBarrel.TYPE.get(), pos, state);
     }
@@ -42,6 +42,10 @@ public final class WorkshopBarrelEntity extends BlockEntity {
         }
         void consume(ItemStack stack, int amount) { stack.shrink(amount); }
     };
+
+    @Override StationView snapshot() {
+        return BarrelView.snapshot(slots, locked());
+    }
 
     boolean locked() {
         return level == null || isRemoved() || getBlockState().getValue(WorkshopBarrel.SEALED);
@@ -87,7 +91,7 @@ public final class WorkshopBarrelEntity extends BlockEntity {
                 && !slots.insert(held, player.isCreative())) return;
         slots.cancelled = false;
         slots.process.progress = 0;
-        setChanged();
+        inventoryChanged();
     }
 
     @Override protected void saveAdditional(CompoundTag tag) {

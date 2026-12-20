@@ -14,6 +14,7 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
                     new net.minecraft.util.ResourceLocation("firstworks", model));
         StationRenderer renderer = new StationRenderer();
         ClientRegistry.bindTileEntitySpecialRenderer(ManualStationEntity.class, renderer);
+        ClientRegistry.bindTileEntitySpecialRenderer(WorkshopBarrelEntity.class, renderer);
         ClientRegistry.bindTileEntitySpecialRenderer(HeatStationEntity.class, renderer);
     }
 
@@ -41,7 +42,7 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
                 GlStateManager.popMatrix();
             }
         }
-        renderItem(station, x, y, z, station.catalyst, StationView.CATALYST);
+        renderItem(station, x, y, z, station.secondary, station.display.secondaryPose());
         renderItem(station, x, y, z, station.visible, station.pose(partial));
     }
 
@@ -53,7 +54,7 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
         float oldY = OpenGlHelper.lastBrightnessY;
         GlStateManager.pushMatrix();
         try {
-            GlStateManager.translate(x + .5, y + pose.y, z + .5);
+            GlStateManager.translate(x + pose.x, y + pose.y, z + .5);
             GlStateManager.rotate(facing, 0, 1, 0);
             GlStateManager.translate(0, 0, pose.z - .5);
             GlStateManager.rotate(pose.rotation, 0, 1, 0);

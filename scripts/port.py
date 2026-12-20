@@ -84,8 +84,6 @@ def board_ids(target):
 
 def wood_texture(path, wood, kind):
     """Draw original 16 px boards, grain and end rings without a new build dependency."""
-    import struct
-    import zlib
     base = FINISHES[wood][2]
     pixels = bytearray()
     for y in range(16):
@@ -102,6 +100,13 @@ def wood_texture(path, wood, kind):
                 ring = max(abs(x - 7.5), abs(y - 7.5))
                 shift = -36 if ring > 6 else 5 - int(ring) % 3 * 8
             pixels.extend(max(0, min(255, c + grain + shift)) for c in base)
+
+    write_sprite(path, pixels)
+
+
+def write_sprite(path, pixels):
+    import struct
+    import zlib
 
     def chunk(tag, data):
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
@@ -383,10 +388,25 @@ def generate_stations(target, out, names, lang):
     textures.update(bricks="brick", mud_bricks="brick", terracotta="hardened_clay", blackstone="coal_block",
                     copper_block="hardened_clay_stained_orange", gray_concrete_powder="concrete_powder_gray",
                     brown_wool="wool_colored_brown", brown_terracotta="hardened_clay_stained_brown")
-    for part in ("pottery_wheel_head", "pottery_wheel_inventory", "quern_runner", "kiln_embers", "pestle",
+    for part in ("barrel_water", "barrel_tannin", "pottery_wheel_head", "pottery_wheel_inventory", "quern_runner", "kiln_embers", "pestle",
                  "bellows_bag", "bellows_top", "bellows_inventory", "crucible_furnace_contents",
                  "furnace_casting_mold", "furnace_casting_metal"):
-        if part == "pestle":
+        if part.startswith("barrel_"):
+            # Baked top surface, centered vertically so the renderer can place it at the exact fill level.
+            color = (107, 63, 34) if part == "barrel_tannin" else (63, 118, 228)
+            pixels = bytearray()
+            for y in range(16):
+                pixels.append(0)
+                for x in range(16):
+                    value = (x * 13 + y * 21 + x * y) % 17 - 8
+                    if (x + 2 * y) % 13 < 3 and y % 5 == 1:
+                        value += 26
+                    pixels.extend(min(255, c + value) for c in color)
+            write_sprite(assets / f"textures/block/{part}.png", pixels)
+            model = {"parent": "minecraft:block/block", "textures": {"particle": f"firstworks:block/{part}"},
+                     "elements": [{"from": [3.05, 8, 3.05], "to": [12.95, 8, 12.95],
+                                   "faces": {"up": {"texture": "#particle", "uv": [0, 0, 16, 16]}}}]}
+        elif part == "pestle":
             model = {"parent": "minecraft:block/block", "textures": {"particle": "minecraft:block/stone",
                      "stone": "minecraft:block/stone"}, "elements": [{"from": [6.5, 3, 6.5], "to": [9.5, 13, 9.5],
                      "faces": {side: {"texture": "#stone"} for side in ("down", "up", "north", "south", "east", "west")}}]}

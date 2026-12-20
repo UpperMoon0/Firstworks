@@ -15,7 +15,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.registries.ForgeRegistries;
 
-public final class WorkshopBarrelEntity extends TileEntity implements ITickableTileEntity {
+public final class WorkshopBarrelEntity extends VisibleStation implements ITickableTileEntity {
     public WorkshopBarrelEntity() {
         super(WorkshopBarrel.TYPE.get());
     }
@@ -42,6 +42,10 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickableT
         }
         void consume(ItemStack stack, int amount) { stack.shrink(amount); }
     };
+
+    @Override StationView snapshot() {
+        return BarrelView.snapshot(slots, locked());
+    }
 
     boolean locked() {
         return level == null || isRemoved() || getBlockState().getValue(WorkshopBarrel.SEALED);
@@ -87,11 +91,11 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickableT
                 && !slots.insert(held, player.isCreative())) return;
         slots.cancelled = false;
         slots.process.progress = 0;
-        setChanged();
+        inventoryChanged();
     }
 
     @Override public void tick() {
-        if (level != null && !level.isClientSide() && slots.tick(getBlockState().getValue(WorkshopBarrel.SEALED))) setChanged();
+        if (level != null && !level.isClientSide() && slots.tick(getBlockState().getValue(WorkshopBarrel.SEALED))) inventoryChanged();
     }
 
     @Override public CompoundNBT save(CompoundNBT tag) {

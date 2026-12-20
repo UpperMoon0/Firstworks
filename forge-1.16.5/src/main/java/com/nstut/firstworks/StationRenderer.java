@@ -25,6 +25,7 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
     @SubscribeEvent public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             ClientRegistry.bindTileEntityRenderer(ManualStation.TYPE.get(), StationRenderer::new);
+            ClientRegistry.bindTileEntityRenderer(WorkshopBarrel.TYPE.get(), StationRenderer::new);
             ClientRegistry.bindTileEntityRenderer(HeatStation.TYPE.get(), StationRenderer::new);
         });
     }
@@ -46,7 +47,7 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
                     client.getModelManager().getModel(key), 1, 1, 1, part.emissive ? 15728880 : light, overlay);
             matrices.popPose();
         }
-        renderItem(station, matrices, buffers, light, overlay, station.catalyst, StationView.CATALYST);
+        renderItem(station, matrices, buffers, light, overlay, station.secondary, station.display.secondaryPose());
         renderItem(station, matrices, buffers, light, overlay, station.visible, station.pose(partial));
     }
 
@@ -55,7 +56,7 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
         if (stack.isEmpty()) return;
         float facing = station.facing();
         matrices.pushPose();
-        matrices.translate(.5F, pose.y, .5F);
+        matrices.translate(pose.x, pose.y, .5F);
         matrices.mulPose(Vector3f.YP.rotationDegrees(facing));
         matrices.translate(0F, 0F, pose.z - .5F);
         matrices.mulPose(Vector3f.YP.rotationDegrees(pose.rotation));

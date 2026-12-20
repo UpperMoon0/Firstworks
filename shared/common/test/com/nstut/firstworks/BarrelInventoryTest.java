@@ -6,6 +6,32 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class BarrelInventoryTest {
+    @Test public void openBarrelShowsBothTanksAndBothItemsAtTheirSurface() {
+        assertSame(StationView.EMPTY, BarrelView.snapshot(slots, false));
+        slots.input = slots.create("example:input", 1);
+        StationView dry = BarrelView.snapshot(slots, false);
+        assertEquals(.5F, dry.pose(0).x, 0);
+        assertEquals(0, dry.parts(0, 0).length);
+        slots.process.fill(2000);
+        StationView.Part half = BarrelView.snapshot(slots, false).parts(0, 0)[0];
+        assertEquals("barrel_water", half.model);
+        assertEquals(7.825F / 16, half.y, .0001F);
+        slots.process.brewed = 2000;
+        slots.output = slots.create("example:output", 1);
+        StationView full = BarrelView.snapshot(slots, false);
+        assertEquals("barrel_tannin", full.parts(0, 0)[0].model);
+        assertEquals(.85F, full.parts(0, 0)[0].y, .0001F);
+        assertEquals(.86F, full.pose(0).y, .0001F);
+        assertEquals(.37F, full.pose(0).x, .0001F);
+        assertEquals(.63F, full.secondaryPose().x, .0001F);
+        assertSame(StationView.EMPTY, BarrelView.snapshot(slots, true));
+        slots.input.size = 0;
+        StationView single = BarrelView.snapshot(slots, false);
+        assertEquals("example:output", single.item);
+        assertTrue(single.secondary.isEmpty());
+        assertEquals(.5F, single.pose(0).x, 0);
+    }
+
     static final class Stack {
         final String item;
         int size;

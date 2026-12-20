@@ -10,7 +10,7 @@ abstract class VisibleStation extends BlockEntity {
     private StationView sent = StationView.EMPTY;
     StationView display = StationView.EMPTY;
     ItemStack visible = ItemStack.EMPTY;
-    ItemStack catalyst = ItemStack.EMPTY;
+    ItemStack secondary = ItemStack.EMPTY;
     long changedAt = Long.MIN_VALUE;
 
     VisibleStation(net.minecraft.world.level.block.entity.BlockEntityType<?> type,
@@ -45,7 +45,7 @@ abstract class VisibleStation extends BlockEntity {
         tag.putInt("Glow", view.glow);
         tag.putInt("Crushes", view.grindingStart);
         tag.putInt("Features", view.features);
-        tag.putString("Catalyst", view.catalyst);
+        tag.putString("Secondary", view.secondary);
         return tag;
     }
 
@@ -61,19 +61,20 @@ abstract class VisibleStation extends BlockEntity {
 
     private void updateDisplay(CompoundTag tag, boolean animate) {
         if (tag == null) return;
-        StationView next = new StationView(tag.getString("Station"), tag.getString("Display"),
+        StationView next = StationView.restore(tag.getString("Station"), tag.getString("Display"),
                 tag.getInt("Step"), tag.getInt("Total"), tag.getInt("Glow"), tag.getInt("Crushes"),
-                tag.getInt("Features"), tag.getString("Catalyst"));
+                tag.getInt("Features"), tag.getString("Secondary"));
         if (next.step != display.step || !next.item.equals(display.item))
             changedAt = animate && level != null ? level.getGameTime() : Long.MIN_VALUE;
         if (!next.item.equals(display.item))
             visible = next.item.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.create(next.item);
-        if (!next.catalyst.equals(display.catalyst))
-            catalyst = next.catalyst.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.create(next.catalyst);
+        if (!next.secondary.equals(display.secondary))
+            secondary = next.secondary.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.create(next.secondary);
         display = next;
     }
 
     float facing() {
+        if (this instanceof WorkshopBarrelEntity) return 0;
         if (level == null) return 0;
         String direction = getBlockState().getValue(HeatStation.FACING).toString();
         switch (direction) {
@@ -90,7 +91,7 @@ abstract class VisibleStation extends BlockEntity {
             StationView.Part part = display.part(((ManualStation) state.getBlock()).name(), facing(), age(partial));
             return part == null ? StationView.NONE : new StationView.Part[] {part};
         }
-        return display.thermalParts(facing(), age(partial));
+        return display.parts(facing(), age(partial));
     }
 
     private float age(float partial) {

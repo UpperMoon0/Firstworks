@@ -1,13 +1,14 @@
 package com.nstut.firstworks;
 
 /** Only public display information crosses the network. Item tags, fuel and inventories stay on the server. */
-final class StationView {
+class StationView {
     static final String[] PARTS = {"pottery_wheel_head", "quern_runner", "pestle", "kiln_embers",
-            "bellows_bag", "bellows_top", "crucible_furnace_contents", "furnace_casting_mold", "furnace_casting_metal"};
+            "bellows_bag", "bellows_top", "crucible_furnace_contents", "furnace_casting_mold", "furnace_casting_metal",
+            "barrel_water", "barrel_tannin"};
     static final Part[] NONE = {};
     private static final int EMBERS = 1, MOLD = 2, MOLTEN = 4, POURED = 8;
     final int features;
-    final String catalyst;
+    final String secondary;
 
     static final StationView EMPTY = new StationView("", "", 0, 0, 0);
     final String station, item;
@@ -22,9 +23,9 @@ final class StationView {
     }
 
     StationView(String station, String item, int step, int total, int glow, int grindingStart,
-                int features, String catalyst) {
+                int features, String secondary) {
         this.features = features;
-        this.catalyst = catalyst;
+        this.secondary = secondary;
         this.grindingStart = grindingStart;
         this.station = station;
         this.item = item;
@@ -82,7 +83,7 @@ final class StationView {
 
     boolean same(StationView other) {
         return station.equals(other.station) && item.equals(other.item)
-                && features == other.features && catalyst.equals(other.catalyst)
+                && features == other.features && secondary.equals(other.secondary)
                 && grindingStart == other.grindingStart && step == other.step && total == other.total && glow == other.glow;
     }
 
@@ -136,7 +137,7 @@ final class StationView {
         }
     }
 
-    Part[] thermalParts(float facing, float elapsed) {
+    Part[] parts(float facing, float elapsed) {
         if ("bellows".equals(station)) {
             float compression = step == 0 || elapsed < 0 || elapsed >= 10 ? 0 : (float) Math.sin(Math.PI * elapsed / 10);
             float scale = 1F - .42F * compression;
@@ -156,7 +157,13 @@ final class StationView {
         return result;
     }
 
-    static final Pose CATALYST = new Pose(.82F, .82F, .28F, .28F, .28F, 0, true);
+    Pose secondaryPose() { return new Pose(.82F, .82F, .28F, .28F, .28F, 0, true); }
+
+    static StationView restore(String station, String item, int step, int total, int glow, int grindingStart,
+                               int features, String secondary) {
+        if ("barrel".equals(station)) return new BarrelView(item, secondary, step, features != 0);
+        return new StationView(station, item, step, total, glow, grindingStart, features, secondary);
+    }
 
     Part part(String kind, float facing, float elapsed) {
         switch (kind) {
@@ -178,9 +185,14 @@ final class StationView {
     }
 
     static final class Pose {
-        final float y, z, width, height, depth, rotation;
+        final float x, y, z, width, height, depth, rotation;
         final boolean flat;
         Pose(float y, float z, float width, float height, float depth, float rotation, boolean flat) {
+            this(.5F, y, z, width, height, depth, rotation, flat);
+        }
+
+        Pose(float x, float y, float z, float width, float height, float depth, float rotation, boolean flat) {
+            this.x = x;
             this.y = y;
             this.z = z;
             this.width = width;

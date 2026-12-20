@@ -29,14 +29,15 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ManualStation.TYPE.get(), StationRenderer::new);
+        event.registerBlockEntityRenderer(WorkshopBarrel.TYPE.get(), StationRenderer::new);
         event.registerBlockEntityRenderer(HeatStation.TYPE.get(), StationRenderer::new);
     }
 
     static final class State extends BlockEntityRenderState {
         final ItemStackRenderState item = new ItemStackRenderState();
-        StationView.Pose pose;
+        StationView.Pose pose, secondaryPose;
         StationView.Part[] parts;
-        final ItemStackRenderState catalyst = new ItemStackRenderState();
+        final ItemStackRenderState secondary = new ItemStackRenderState();
         final ItemStackRenderState[] models = {
             new ItemStackRenderState(), new ItemStackRenderState(), new ItemStackRenderState()
         };
@@ -50,7 +51,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         BlockEntityRenderer.super.extractRenderState(station, state, partial, camera, overlay);
         resolver.updateForTopItem(state.item, station.visible, ItemDisplayContext.FIXED,
                 station.getLevel(), null, station.getBlockPos().hashCode());
-        resolver.updateForTopItem(state.catalyst, station.catalyst, ItemDisplayContext.FIXED,
+        resolver.updateForTopItem(state.secondary, station.secondary, ItemDisplayContext.FIXED,
                 station.getLevel(), null, station.getBlockPos().hashCode());
         state.parts = station.parts(partial);
         for (int i = 0; i < state.parts.length; i++) {
@@ -63,6 +64,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
             resolver.updateForTopItem(state.models[i], model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
         }
         state.pose = station.pose(partial);
+        state.secondaryPose = station.display.secondaryPose();
         state.facing = station.facing();
         state.lightCoords = Math.max(state.lightCoords & 0xffff, station.display.glow << 4) | (state.lightCoords & 0xffff0000);
     }
@@ -79,7 +81,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
                     : state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             matrices.popPose();
         }
-        submitItem(state, matrices, collector, state.catalyst, StationView.CATALYST);
+        submitItem(state, matrices, collector, state.secondary, state.secondaryPose);
         submitItem(state, matrices, collector, state.item, state.pose);
     }
 
@@ -88,7 +90,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         if (stack.isEmpty()) return;
         float facing = state.facing;
         matrices.pushPose();
-        matrices.translate(.5F, pose.y, .5F);
+        matrices.translate(pose.x, pose.y, .5F);
         matrices.mulPose(Axis.YP.rotationDegrees(facing));
         matrices.translate(0F, 0F, pose.z - .5F);
         matrices.mulPose(Axis.YP.rotationDegrees(pose.rotation));

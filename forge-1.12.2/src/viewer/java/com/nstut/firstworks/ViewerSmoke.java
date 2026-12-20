@@ -33,8 +33,14 @@ public final class ViewerSmoke {
                     || !(client.world.getTileEntity(testPos.east()) instanceof HeatStationEntity)) return false;
             ManualStationEntity mold = (ManualStationEntity) client.world.getTileEntity(testPos);
             HeatStationEntity kiln = (HeatStationEntity) client.world.getTileEntity(testPos.east());
+            WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) client.world.getTileEntity(testPos.west().north());
             HeatStationEntity bellows = (HeatStationEntity) client.world.getTileEntity(testPos.east().north());
             HeatStationEntity furnace = (HeatStationEntity) client.world.getTileEntity(testPos.east().north().north());
+            if (barrel == null) return false;
+            if (stage == 2) {
+                if (!barrel.visible.isEmpty() || barrel.parts(0).length != 0) return false;
+            } else if (!"minecraft:clay_ball".equals(barrel.display.item) || barrel.display.step != 1000
+                    || barrel.parts(0).length != 1 || !"barrel_water".equals(barrel.parts(0)[0].model)) return false;
             if (bellows == null || furnace == null || bellows.parts(0).length != 2
                     || bellows.display.step != (stage == 1 ? 0 : 1)
                     || furnace.parts(0).length != (stage == 3 ? 0 : 1)) return false;
@@ -61,11 +67,13 @@ public final class ViewerSmoke {
                     level.setBlockState(testPos.south(), ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", "mortar_and_pestle")).getDefaultState(), 3);
                     level.setBlockState(testPos, ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", "brick_mold")).getDefaultState(), 3);
                     level.setBlockState(testPos.east(), ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", "kiln")).getDefaultState(), 3);
+                    level.setBlockState(testPos.west().north(), ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", "barrel")).getDefaultState(), 3);
                     level.setBlockState(testPos.east().north(), ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", "bellows")).getDefaultState(), 3);
                     level.setBlockState(testPos.east().north().north(), ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks", "crucible_furnace")).getDefaultState(), 3);
                 }
                 ManualStationEntity mold = (ManualStationEntity) level.getTileEntity(testPos);
                 HeatStationEntity kiln = (HeatStationEntity) level.getTileEntity(testPos.east());
+                WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getTileEntity(testPos.west().north());
                 HeatStationEntity bellows = (HeatStationEntity) level.getTileEntity(testPos.east().north());
                 HeatStationEntity furnace = (HeatStationEntity) level.getTileEntity(testPos.east().north().north());
                 if (action == 0) {
@@ -85,6 +93,14 @@ public final class ViewerSmoke {
                     furnace.slots.mold = net.minecraft.item.ItemStack.EMPTY;
                     mold.slots.progress = 0;
                 }
+                if (action == 0) {
+                    barrel.slots.input = WorkshopItems.INSTANCE.create("minecraft:clay_ball");
+                    barrel.slots.process.fill(1000);
+                } else {
+                    level.setBlockState(testPos.west().north(), level.getBlockState(testPos.west().north())
+                            .withProperty(WorkshopBarrel.SEALED, action == 1), 3);
+                }
+                barrel.inventoryChanged();
                 furnace.inventoryChanged();
                 mold.inventoryChanged();
                 kiln.inventoryChanged();

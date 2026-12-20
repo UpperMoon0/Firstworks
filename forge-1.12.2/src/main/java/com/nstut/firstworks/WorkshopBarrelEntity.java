@@ -10,7 +10,7 @@ import net.minecraft.util.ITickable;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
-public final class WorkshopBarrelEntity extends TileEntity implements ITickable {
+public final class WorkshopBarrelEntity extends VisibleStation implements ITickable {
     final BarrelInventory<ItemStack> slots = new BarrelInventory<ItemStack>(ItemStack.EMPTY) {
         ItemStack wash(ItemStack stack, int amount) {
             return WorkshopItems.INSTANCE.fleece(WorkshopCraft.CLEAN, amount, WorkshopItems.INSTANCE.color(stack));
@@ -48,6 +48,10 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickable 
         return super.getCapability(cap, side);
     }
 
+    @Override StationView snapshot() {
+        return BarrelView.snapshot(slots, locked());
+    }
+
     boolean locked() {
         return world == null || isInvalid() || world.getBlockState(pos).getValue(WorkshopBarrel.SEALED);
     }
@@ -72,7 +76,7 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickable 
                 && !slots.insert(held, player.isCreative())) return;
         slots.cancelled = false;
         slots.process.progress = 0;
-        markDirty();
+        inventoryChanged();
     }
 
     @Override public boolean shouldRefresh(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos,
@@ -81,7 +85,7 @@ public final class WorkshopBarrelEntity extends TileEntity implements ITickable 
     }
 
     @Override public void update() {
-        if (!world.isRemote && slots.tick(world.getBlockState(pos).getValue(WorkshopBarrel.SEALED))) markDirty();
+        if (!world.isRemote && slots.tick(world.getBlockState(pos).getValue(WorkshopBarrel.SEALED))) inventoryChanged();
     }
 
     @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {

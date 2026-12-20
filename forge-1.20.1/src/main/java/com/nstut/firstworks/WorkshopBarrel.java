@@ -68,7 +68,7 @@ final class WorkshopBarrel extends BaseEntityBlock {
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide() ? null : createTickerHelper(type, TYPE.get(), (world, pos, current, barrel) -> {
-            if (barrel.slots.tick(current.getValue(SEALED))) barrel.setChanged();
+            if (barrel.slots.tick(current.getValue(SEALED))) barrel.inventoryChanged();
         });
     }
 
@@ -104,6 +104,6 @@ final class WorkshopBarrel extends BaseEntityBlock {
         if (!level.isClientSide() && !state.getValue(SEALED)
                 && precipitation == net.minecraft.world.level.biome.Biome.Precipitation.RAIN
                 && level.getBlockEntity(pos) instanceof WorkshopBarrelEntity barrel
-                && barrel.slots.process.rain()) barrel.setChanged();
+                && barrel.slots.process.rain()) barrel.inventoryChanged();
     }
 }
