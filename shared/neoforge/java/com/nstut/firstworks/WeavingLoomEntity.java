@@ -74,6 +74,7 @@ public final class WeavingLoomEntity extends VisibleStation {
         super.saveAdditional(tag);
         tag.putInt("Passes", slots.passes);
         tag.putBoolean("ProcessCancelled", slots.cancelled);
+        tag.putString("ActiveRecipe", slots.activeRecipe);
         tag.putInt("Packing", slots.packing);
         tag.putInt("Shuttle", Float.floatToIntBits(slots.shuttle));
         tag.putInt("Started", slots.started ? 1 : 0);
@@ -86,6 +87,7 @@ public final class WeavingLoomEntity extends VisibleStation {
         slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.output = tag.read("Output", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.cancelled = tag.getBooleanOr("ProcessCancelled", false);
+        slots.activeRecipe = tag.getStringOr("ActiveRecipe", "");
         slots.restore(tag.getIntOr("Passes", 0), tag.getIntOr("Packing", 0),
                 Float.intBitsToFloat(tag.getIntOr("Shuttle", 0)), tag.getIntOr("Started", 0) != 0);
     }

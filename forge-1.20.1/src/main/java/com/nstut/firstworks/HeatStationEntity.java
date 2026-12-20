@@ -37,6 +37,9 @@ public final class HeatStationEntity extends VisibleStation {
         @Override ManualRecipe offered(String station, ItemStack stack) {
             return ProcessRecipe.select(level, station, id(stack), limit(stack), null, 0, stack, null);
         }
+        @Override boolean prefersMold(ItemStack held) {
+            return ProcessRecipe.prefersCatalyst(level, "crucible_furnace", input, held, count(mold));
+        }
         @Override boolean offeredCatalyst(String station, ItemStack stack) {
             return ProcessRecipe.catalyst(level, station, id(stack), stack);
         }
@@ -79,6 +82,9 @@ public final class HeatStationEntity extends VisibleStation {
             return tag == null ? 0 : tag.getInt("FirstworksWorked");
         }
         @Override int batchLimit(ItemStack stack) { return ProcessRecipe.batchLimit(level, stack); }
+        @Override boolean matchesCondition(ItemStack stack, ProcessIngredient condition) {
+            return StackPatch.matches(stack, condition);
+        }
         @Override ManualRecipe castingRecipe(ItemStack stack) {
             return ProcessRecipe.select(level, "crucible_furnace", id(stack), count(stack),
                     mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
@@ -95,8 +101,9 @@ public final class HeatStationEntity extends VisibleStation {
         }
         @Override long gameTime() { return level.getGameTime(); }
         @Override int window(ItemStack stack) { return HotItems.capacity(stack); }
-        @Override void eraseHeat(ItemStack stack) {
-            if (HotItems.hasHeat(stack)) HotItems.clear(stack);
+        @Override boolean pendingTreatment(ItemStack stack) { return Treatments.keepForMerge(stack, true); }
+        @Override void eraseHeat(ItemStack stack, boolean cold) {
+            HotItems.prepareMerge(stack, cold);
         }
         @Override void combinedHeat(ItemStack stack, double degrees, int window) {
             HotItems.heat(stack, degrees, gameTime(), PortSettings.active.maximum(id(stack)), window);
@@ -187,16 +194,6 @@ public final class HeatStationEntity extends VisibleStation {
         inventoryChanged();
     }
 
-    private ItemStack cool(ItemStack stack, long now, java.util.function.ToIntFunction<ItemStack> limit) {
-        if (!HotItems.hasHeat(stack)) return stack;
-        double degrees = slots.heat(stack, now);
-        ItemStack updated = Treatments.observe(level, stack, CoolingProfiles.active.medium(CoolingProfiles.AIR),
-                degrees, degrees, limit);
-        if (degrees <= 20) HotItems.clear(updated);
-        if (updated != stack || degrees <= 20) setChanged();
-        return updated;
-    }
-
     void advance() {
         HeatInventory.Station station = HeatStation.kind(getBlockState());
         if (station == null) return;
@@ -221,6 +218,7 @@ public final class HeatStationEntity extends VisibleStation {
     @Override protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putInt("progress", slots.progress);
+        tag.putString("ActiveRecipe", slots.activeRecipe);
         tag.putBoolean("ProcessCancelled", slots.cancelled);
         tag.putInt("burn", slots.burn);
         tag.putInt("boost", slots.boost);
@@ -237,9 +235,10 @@ public final class HeatStationEntity extends VisibleStation {
         super.load(tag);
         slots.cancelled = tag.getBoolean("ProcessCancelled");
         slots.progress = Math.max(0, tag.getInt("progress"));
+        slots.activeRecipe = tag.getString("ActiveRecipe");
         slots.burn = Math.max(0, tag.getInt("burn"));
         slots.boost = Math.max(0, tag.getInt("boost"));
-        slots.temperature = Math.max(20, Math.min(1150, tag.getDouble("temperature")));
+        slots.temperature = HeatInventory.restoredTemperature(tag.getDouble("temperature"));
         slots.lastStrike = tag.contains("LastForgeTick") ? tag.getLong("LastForgeTick") : Long.MIN_VALUE;
         slots.lastBlow = tag.getLong("lastBlow");
         slots.input = ItemStack.of(tag.getCompound("Ingredient"));

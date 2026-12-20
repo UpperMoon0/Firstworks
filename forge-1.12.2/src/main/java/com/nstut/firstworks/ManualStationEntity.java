@@ -9,7 +9,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
-public final class ManualStationEntity extends VisibleStation {
+public final class ManualStationEntity extends VisibleStation implements net.minecraft.util.ITickable {
     @Override StationView snapshot() {
         if (world == null || !(world.getBlockState(pos).getBlock() instanceof ManualStation)) return StationView.EMPTY;
         return StationView.manual(((ManualStation) world.getBlockState(pos).getBlock()).name(), slots);
@@ -21,6 +21,9 @@ public final class ManualStationEntity extends VisibleStation {
         }
         @Override ManualRecipe offered(String station, ItemStack stack) {
             return LegacyProcesses.active.select(station, id(stack), limit(stack), null, 0, stack, null);
+        }
+        @Override boolean prefersCatalyst(ItemStack held) {
+            return LegacyProcesses.active.prefersCatalyst("pottery_wheel", input, held, count(catalyst));
         }
         @Override boolean offeredCatalyst(ItemStack stack) {
             return LegacyProcesses.active.catalyst("pottery_wheel", id(stack), stack);
@@ -84,6 +87,7 @@ public final class ManualStationEntity extends VisibleStation {
         super.writeToNBT(tag);
         tag.setInteger("Progress", slots.progress);
         tag.setBoolean("ProcessCancelled", slots.cancelled);
+        tag.setString("ActiveRecipe", slots.activeRecipe);
         tag.setInteger("RotationSteps", slots.rotationSteps);
         tag.setTag("Ingredient", slots.input.writeToNBT(new NBTTagCompound()));
         tag.setTag("Catalyst", slots.catalyst.writeToNBT(new NBTTagCompound()));
@@ -94,6 +98,7 @@ public final class ManualStationEntity extends VisibleStation {
     @Override public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         slots.cancelled = tag.getBoolean("ProcessCancelled");
+        slots.activeRecipe = tag.getString("ActiveRecipe");
         slots.progress = Math.max(0, tag.getInteger("Progress"));
         slots.rotationSteps = tag.hasKey("RotationSteps") ? tag.getInteger("RotationSteps") : slots.progress;
         slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));
@@ -113,5 +118,17 @@ public final class ManualStationEntity extends VisibleStation {
         if (cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY)
             return net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(new StationItems(automation, side));
         return super.getCapability(cap, side);
+    }
+
+    @Override public void update() {
+        if (world != null && !world.isRemote && world.getBlockState(pos).getBlock() instanceof ManualStation
+                && "pottery_wheel".equals(((ManualStation) world.getBlockState(pos).getBlock()).name())) coolWheel();
+    }
+
+    void coolWheel() {
+        if (!HotItems.hasHeat(slots.input) && !HotItems.hasHeat(slots.catalyst) && !HotItems.hasHeat(slots.output)) return;
+        long now = world.getTotalWorldTime();
+        slots.coolWheel(stack -> cool(stack, now, ItemStack::getMaxStackSize));
+        visualChanged();
     }
 }

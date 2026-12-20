@@ -30,6 +30,15 @@ final class HotItems {
 
     static void clear(ItemStack stack) {
         Treatments.reset(stack);
+        removeTemperature(stack);
+    }
+
+    static void prepareMerge(ItemStack stack, boolean cold) {
+        if (!Treatments.keepForMerge(stack, cold)) Treatments.reset(stack);
+        if (hasHeat(stack)) removeTemperature(stack);
+    }
+
+    private static void removeTemperature(ItemStack stack) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
             tag.remove("FirstworksCelsius");
             tag.remove("FirstworksHeated");
@@ -89,18 +98,21 @@ final class HotItems {
         return heat(stack, changed ? heatedAt(stack) : now);
     }
 
-    static void carried(ItemStack stack, long now, String dimension, double biome, boolean checkpoint) {
-        if (!hasHeat(stack)) return;
+    static boolean carried(ItemStack stack, long now, String dimension, double biome, boolean checkpoint) {
+        if (!hasHeat(stack)) return false;
         String previous = dimensionOf(stack);
         double temperature = carriedTemperature(stack, now, dimension, previous);
         if (temperature <= 20) {
             clear(stack);
-            return;
+            return true;
         }
-        if (!checkpoint && dimension.equals(previous)) return;
         CoolingProfiles.Profile air = CoolingProfiles.active.medium(CoolingProfiles.AIR);
         double rate = air.multiplier * Exposure.multiplier(false, biome);
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        if (!checkpoint && dimension.equals(previous)
+                && tag.getDoubleOr("FirstworksRate", 1) == rate && tag.getDoubleOr("FirstworksEndpoint", 20) == air.endpoint) return false;
         heat(stack, temperature, now, maximum(stack), capacity(stack), rate, air.endpoint, dimension);
+        return true;
     }
 
     private static void heat(ItemStack stack, double value, long now, int maximum, int capacity,
@@ -128,7 +140,7 @@ final class HotItems {
         return !stack.isEmpty() && "firstworks:primitive_tongs".equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
     }
 
-    private static boolean protects(ItemStack stack) {
+    static boolean protects(ItemStack stack) {
         if (stack.isEmpty()) return false;
         return stack.is(TagKey.create(Registries.ITEM, Identifier.parse("firstworks:heat_protection")));
     }

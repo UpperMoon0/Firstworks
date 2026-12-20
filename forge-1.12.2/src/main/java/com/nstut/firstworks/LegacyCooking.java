@@ -46,6 +46,13 @@ final class LegacyCooking {
         if (duration <= 0 || count < 1 || count > 64) throw new IllegalArgumentException(output);
     }
 
+    static void applyMasonry(PortSettings settings, Map<ItemStack, ItemStack> smelting) {
+        if (!settings.changeVanilla("brick")) return;
+        smelting.entrySet().removeIf(entry ->
+                entry.getKey().getItem() == net.minecraft.init.Items.CLAY_BALL
+                        && entry.getValue().getItem() == net.minecraft.init.Items.BRICK);
+    }
+
     private Iterable<ItemStack> inputs() {
         return ore != null ? OreDictionary.getOres(ore, false)
                 : Collections.singletonList(WorkshopItems.INSTANCE.create(input));

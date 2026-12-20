@@ -45,7 +45,7 @@ final class ProcessRecipe implements Recipe<Container> {
         if (spec.cooling != null && spec.cooling.patch != null) spec.cooling.nativePatch = new StackPatch(spec.cooling.patch);
         if (spec.barrel != null) spec.barrel.fluidTag = BarrelFluids::tagged;
         if (spec.manual != null && spec.manual.catalystTag)
-            spec.manual.catalystMatches = key -> spec.extra.matches(key, ProcessRecipe::matchesTag);
+            spec.manual.catalystMatches = (key, test) -> spec.extra.matches(key, ProcessRecipe::matchesTag, test);
         spec.identify(id.toString());
         if (spec.cooling != null && spec.cooling.result == null) return;
         if (spec.barrel != null && spec.barrel.outputFluid != null && BarrelFluids.resolve(spec.barrel.outputFluid) == null)
@@ -97,7 +97,13 @@ final class ProcessRecipe implements Recipe<Container> {
     }
 
     private static synchronized List<ProcessRecipe> recipes(Level level) {
-        if (level == null || level.getServer() == null) return Collections.emptyList();
+        if (level == null) return Collections.emptyList();
+        if (level.getServer() == null) {
+            List<ProcessRecipe> client = new ArrayList<>();
+            for (Object recipe : level.getRecipeManager().getRecipes())
+                if (recipe instanceof ProcessRecipe) client.add((ProcessRecipe) recipe);
+            return client;
+        }
         return CACHE.computeIfAbsent(level.getServer().getRecipeManager(), manager -> {
             Map<String, ProcessRecipe> sorted = new TreeMap<>();
             for (Recipe<?> recipe : manager.getRecipes())
@@ -106,12 +112,13 @@ final class ProcessRecipe implements Recipe<Container> {
         });
     }
 
-    static boolean liveBatch(Level level, String input, String output, int size, int steps, String signature) {
+    static boolean liveBatch(Level level, ItemStack input, ItemStack output, int size, int steps, String signature) {
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe manual = recipe.spec.manual;
             if (manual != null && manual.actions != null && manual.required == size
                     && steps > 0 && steps < manual.actions.length && HeatInventory.signature(manual).equals(signature)
-                    && recipe.accepts(input) && recipe.accepts(output)) return true;
+                    && recipe.accepts(WorkshopItems.INSTANCE.id(input), input)
+                    && recipe.accepts(WorkshopItems.INSTANCE.id(output), output)) return true;
         }
         return false;
     }
@@ -122,6 +129,11 @@ final class ProcessRecipe implements Recipe<Container> {
             if (recipe.spec.cooling != null && recipe.accepts(item, stack)) found.add(recipe.spec.cooling);
         }
         return found;
+    }
+
+    static boolean prefersCatalyst(Level level, String station, ItemStack input, ItemStack held, int extra) {
+        return ProcessSpec.prefersCatalyst(() -> recipes(level).stream().map(recipe -> recipe.spec).iterator(),
+                station, WorkshopItems.INSTANCE.id(held), input.getCount(), extra, ProcessRecipe::matchesTag, condition -> StackPatch.matches(held, condition));
     }
 
     static boolean catalyst(Level level, String station, String item) {
@@ -200,11 +212,13 @@ final class ProcessRecipe implements Recipe<Container> {
 
     static ManualRecipe select(Level level, String station, String item, int available, String extra, int amount,
                                ItemStack input, ItemStack catalyst) {
+        String signature = input != null && "stone_anvil".equals(station) ? HotItems.forgeSignature(input) : "";
         ManualRecipe best = null;
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe candidate = recipe.spec.manual;
             if (recipe.eligible(station, available, extra, amount, catalyst)
-                    && candidate.preferredTo(best) && recipe.accepts(item, input)) best = candidate;
+                    && candidate.matchesWorkpiece(signature)
+                    && candidate.preferredTo(best, input == null ? available : input.getCount()) && recipe.accepts(item, input)) best = candidate;
         }
         return best;
     }

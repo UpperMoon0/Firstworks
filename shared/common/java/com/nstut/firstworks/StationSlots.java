@@ -94,12 +94,11 @@ final class StationSlots<S> {
             ManualInventory<S> manual = (ManualInventory<S>) slots;
             if (manual.progress > 0) return 0;
             if (slot == 1) return manual.offeredCatalyst(stack) ? limit : 0;
-            ManualRecipe recipe = manual.offered(name, stack);
-            return recipe == null ? 0 : recipe.required;
+            return Math.min(limit, manual.inputLimit(name, stack));
         }
         if (slot == 1) {
+            if ("stone_anvil".equals(name)) return Math.min(limit, heat.anvilCatalystLimit(stack));
             if ("kiln".equals(name) || !heat.offeredCatalyst(name, stack)) return 0;
-            if ("stone_anvil".equals(name) && (heat.progress > 0 || heat.worked(heat.input) > 0)) return 0;
             return "crucible_furnace".equals(name) ? 1 : limit;
         }
         if ("crucible_furnace".equals(name)) return heat.offered(name, stack) != null ? limit : 0;

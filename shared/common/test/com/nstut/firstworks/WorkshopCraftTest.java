@@ -17,6 +17,7 @@ public class WorkshopCraftTest {
         public String id(String s) { return s.split("/")[0]; }
         public int dye(String s) { return s.startsWith("dye/") ? color(s) : -1; }
         public int color(String s) { return Integer.parseInt(s.split("/")[1]); }
+        public boolean wheatFlour(String s) { return s.equals("example:flour") || s.equals("firstworks:flour"); }
         public boolean waterBottle(String s) { return s.equals("water"); }
         public boolean knife(String s) { return s.equals("knife"); }
         public String create(String s) { return s; }
@@ -93,6 +94,7 @@ public class WorkshopCraftTest {
 
     @Test public void scrapingAndDoughRejectExtraOrSubstitutedInputs() {
         String flour = "firstworks:flour";
+        assertEquals("firstworks:dough", craft(WorkshopCraft.DOUGH, "water", "example:flour", "", ""));
         String hide = "firstworks:soaked_hide";
         assertEquals("firstworks:scraped_hide", craft(WorkshopCraft.SCRAPE, "knife", "", hide, ""));
         assertEquals("", craft(WorkshopCraft.SCRAPE, hide, hide, "knife", ""));

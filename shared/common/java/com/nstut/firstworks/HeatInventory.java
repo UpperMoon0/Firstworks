@@ -75,6 +75,13 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         return recipe;
     }
 
+    boolean matchesCondition(S stack, ProcessIngredient condition) { return false; }
+
+    boolean hasCatalyst(ManualRecipe recipe) {
+        return recipe.acceptsCatalyst(count(mold) == 0 ? "" : id(mold), count(mold),
+                condition -> matchesCondition(mold, condition));
+    }
+
     boolean offeredCatalyst(String station, S stack) { return catalyst(station, id(stack)); }
     ManualRecipe offered(String station, S stack) { return recipe(station, id(stack)); }
 
@@ -95,6 +102,10 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         return recipe("stone_anvil", id(stack));
     }
 
+    static double restoredTemperature(double value) {
+        return Double.isFinite(value) ? Math.max(ThermalModel.AMBIENT, Math.min(5000, value)) : ThermalModel.AMBIENT;
+    }
+
     static String signature(ManualRecipe recipe) {
         return recipe.recipeId + "/" + recipe.required + "/" + String.join(",", recipe.actions);
     }
@@ -104,7 +115,8 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
                 && worked(stack) < recipe.actions.length;
     }
 
-    abstract void eraseHeat(S stack);
+    abstract void eraseHeat(S stack, boolean cold);
+    boolean pendingTreatment(S stack) { return false; }
     long gameTime() { return 0; }
     int window(S stack) { return capacity(stack); }
     void combinedHeat(S stack, double degrees, int window) { heat(stack, degrees, gameTime()); }
@@ -115,14 +127,15 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         if (kiln && capacity(stack) <= 0) return 0;
         if (worked(stack) != 0) {
             return count(input) == 0 && count(stack) <= limit(stack)
-                    && matchesProgress(stack, anvilRecipe(stack)) ? count(stack) : 0;
+                    && matchesProgress(stack, offered("stone_anvil", stack)) ? count(stack) : 0;
         }
         int max = kiln ? 1 : Math.min(batchLimit(stack), limit(stack));
         if (count(input) == 0) return max;
         if (kiln || progress > 0 || count(input) >= max || worked(input) != 0) return 0;
         S stored = copy(input, 1), incoming = copy(stack, 1);
-        eraseHeat(stored);
-        eraseHeat(incoming);
+        boolean cold = heat(input, gameTime()) <= ThermalModel.AMBIENT || heat(stack, gameTime()) <= ThermalModel.AMBIENT;
+        eraseHeat(stored, cold);
+        eraseHeat(incoming, cold);
         return same(stored, incoming) ? max - count(input) : 0;
     }
 
@@ -135,7 +148,8 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         else {
             S combined = copy(input, count(input) + accepted);
             double lower = Math.min(heat(input, gameTime()), heat(stack, gameTime()));
-            if (lower <= ThermalModel.AMBIENT) eraseHeat(combined);
+            // Pending treatments still require one server observation, even at ambient temperature.
+            if (lower <= ThermalModel.AMBIENT && !pendingTreatment(combined)) eraseHeat(combined, true);
             else combinedHeat(combined, lower, Math.min(window(input), window(stack)));
             input = combined;
         }
@@ -148,15 +162,16 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
 
     boolean insert(Station station, S held, boolean creative, boolean preferFuel) {
         if (count(held) == 0) return false;
-        String key = id(held);
-        boolean cast = station == Station.CRUCIBLE_FURNACE;
+        boolean cast = station == Station.CRUCIBLE_FURNACE && count(output) == 0;
         if (preferFuel && station != Station.STONE_ANVIL && duration(held) > 0 && fits(fuel, held)) {
             fuel = copy(held, count(fuel) + 1);
-        } else if (cast && offeredCatalyst("crucible_furnace", held) && count(mold) == 0) {
+        } else if (cast && fits(input, held) && offered("crucible_furnace", held) != null) {
+            if (count(input) > 0 && count(mold) == 0 && offeredCatalyst("crucible_furnace", held)
+                    && prefersMold(held)) mold = copy(held, 1);
+            else input = copy(held, count(input) + 1);
+        } else if (cast && count(mold) == 0 && offeredCatalyst("crucible_furnace", held)) {
             mold = copy(held, 1);
-        } else if (cast && offered("crucible_furnace", held) != null && fits(input, held)) {
-            input = copy(held, count(input) + 1);
-        } else if (!cast && space(station, held) > 0) {
+        } else if (station != Station.CRUCIBLE_FURNACE && space(station, held) > 0) {
             int accepted = place(station, held, worked(held) == 0 ? 1 : count(held), false);
             if (accepted == 0) return false;
             if (!creative) consume(held, accepted);
@@ -169,6 +184,12 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         cancelled = false;
         if (!creative) consume(held, 1);
         return true;
+    }
+
+    boolean prefersMold(S held) {
+        ManualRecipe recipe = offered("crucible_furnace", held);
+        return recipe != null && count(input) >= recipe.required && recipe.acceptsCatalyst(id(held), 1,
+                condition -> matchesCondition(held, condition));
     }
 
     private boolean fits(S stack, S held) {
@@ -218,8 +239,12 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         temperature = burning ? ThermalModel.approach(temperature, ceiling, PortSettings.active.crucibleHeatingRate)
                 : ThermalModel.cool(Math.min(temperature, ceiling), 1, PortSettings.active.stationCoolingRate);
         ManualRecipe recipe = count(input) == 0 ? null : castingRecipe(input);
+        if (changedRecipe(recipe)) {
+            progress = 0;
+            cancelled = false;
+        }
         if (recipe == null || count(input) < recipe.required || count(output) != 0
-                || !recipe.acceptsCatalyst(count(mold) == 0 ? "" : id(mold), count(mold))) {
+                || !hasCatalyst(recipe)) {
             progress = 0;
             cancelled = false;
         } else if (!cancelled && burning && temperature >= recipe.minimum) {
@@ -257,9 +282,9 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         ManualRecipe recipe = anvilRecipe(input);
         if (recipe == null) recipe = recipe("stone_anvil", id(input));
         if (recipe == null) return text.apply("hint.firstworks.unsupported", none);
-        if (count(input) != recipe.required)
+        if (!validAnvilCount(recipe))
             return text.apply("hint.firstworks.input_count", new Object[]{count(input), recipe.required});
-        if (!recipe.acceptsCatalyst(count(mold) == 0 ? "" : id(mold), count(mold)))
+        if (!hasCatalyst(recipe))
             return text.apply("hint.firstworks.catalyst", new Object[]{recipe.catalystCount});
         if (worked(input) != 0 && !matchesProgress(input, recipe))
             return text.apply("hint.firstworks.unsupported", none);
@@ -275,20 +300,27 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
                 : text.apply("hint.firstworks.anvil.action", new Object[]{aimed, next, remaining});
     }
 
+    private boolean validAnvilCount(ManualRecipe recipe) {
+        return recipe.actions == null ? count(input) >= recipe.required : count(input) == recipe.required;
+    }
+
     boolean strike(String action, long now) {
         if (lastStrike == now || count(output) > 0 || count(input) == 0) return false;
         ManualRecipe recipe = anvilRecipe(input);
-        if (recipe == null || count(input) != recipe.required
-                || !recipe.acceptsCatalyst(count(mold) == 0 ? "" : id(mold), count(mold))
+        if (recipe == null || !validAnvilCount(recipe)
+                || !hasCatalyst(recipe)
                 || worked(input) != 0 && !matchesProgress(input, recipe)
                 || (recipe.heatTicks > 0 && heat(input, now) < recipe.minimum)) return false;
         String[] actions = recipe.actions;
+        if (changedRecipe(recipe)) {
+            progress = 0;
+        }
         int step = actions == null ? progress : worked(input);
         int required = actions == null ? recipe.work : actions.length;
         if (step < 0 || step >= required || actions != null && !actions[step].equals(action)) return false;
         // A new manual strike is an explicit retry, unlike a furnace tick.
         cancelled = false;
-        if (step == 0 && event("workshopProcessing", true, recipe.recipeId, input,
+        if (step == 0 && event("workshopProcessing", true, recipe.recipeId, copy(input, recipe.required),
                 result(recipe, recipe.yieldCount), mold)) {
             cancelled = true;
             return false;
@@ -299,16 +331,35 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             progress = 0;
             output = result(recipe, recipe.yieldCount);
             copyHeat(input, output, now);
-            finish(recipe, input);
-            input = empty;
+            S consumed = copy(input, recipe.required);
+            consume(input, recipe.required);
+            if (count(input) == 0) input = empty;
+            finish(recipe, consumed);
         } else if (actions == null) progress = step;
         else remember(input, recipe, step);
         return true;
     }
 
+    int anvilCatalystLimit(S held) {
+        if (count(output) > 0 || progress > 0 || worked(held) > 0 || !fits(mold, held)
+                || !offeredCatalyst("stone_anvil", held)) return 0;
+        if (count(input) == 0 || worked(input) == 0) return limit(held);
+        ManualRecipe recipe = offered("stone_anvil", input);
+        if (!matchesProgress(input, recipe) || recipe.catalyst == null
+                || !recipe.acceptsCatalyst(id(held), recipe.catalystCount,
+                        condition -> matchesCondition(held, condition))) return 0;
+        return Math.min(limit(held), recipe.catalystCount);
+    }
+
     private boolean canInsertAnvilCatalyst(S held) {
-        return count(output) == 0 && progress == 0 && (count(input) == 0 || worked(input) == 0)
-                && fits(mold, held) && offeredCatalyst("stone_anvil", held);
+        return anvilCatalystLimit(held) > count(mold);
+    }
+
+    boolean sneakUse(Station station, S held, boolean protectedOffhand, boolean hammer, boolean offhandHammer) {
+        if (station == null) return false;
+        if (count(held) == 0 && protectedOffhand) return true;
+        if (station == Station.STONE_ANVIL) return hammer || offhandHammer && useOffhandHammer(held);
+        return count(held) > 0 && duration(held) > 0 && fits(fuel, held);
     }
 
     boolean useOffhandHammer(S held) {

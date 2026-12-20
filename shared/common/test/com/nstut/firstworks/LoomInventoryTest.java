@@ -182,6 +182,42 @@ public class LoomInventoryTest {
 
     private ManualRecipe custom;
 
+    @Test public void previewSmallestThenPreferLargestAffordableLoomBatch() {
+        ManualRecipe small = new ManualRecipe("loom", "example:thread", 4, "example:cloth", 1, 0, 4);
+        ManualRecipe large = new ManualRecipe("loom", "example:thread", 8, "example:cloth", 3, 0, 6);
+        for (int available : new int[]{1, 4, 7, 8, 16}) {
+            assertEquals(available < 8, small.preferredTo(large, available));
+            assertEquals(available >= 8, large.preferredTo(small, available));
+        }
+    }
+
+    @Test public void changingRecipeDuringPackingCannotSkipStart() {
+        slots.input = slots.create("example:thread", 3);
+        slots.restore(1, 1, 0, true);
+        slots.activeRecipe = "example:original";
+        custom = new ManualRecipe("loom", "example:thread", 3, "example:cloth", 1, 0, 2);
+        custom.recipeId = "example:replacement";
+        assertTrue(slots.tick());
+        assertFalse(slots.started);
+        assertEquals(0, slots.output.size);
+        assertEquals(3, slots.input.size);
+    }
+
+    @Test public void customLoomBatchSurvivesLoadBeforeLevelAttachment() {
+        slots.input = slots.create("example:thread", 3);
+        slots.restore(1, 2, 0, true);
+        custom = new ManualRecipe("loom", "example:thread", 3, "example:cloth", 1, 0, 4);
+        assertTrue(slots.tick());
+        assertTrue(slots.started);
+        assertEquals(1, slots.passes);
+        assertEquals(1, slots.packing);
+        slots.tick();
+        assertEquals(2, slots.passes);
+        slots.restore(4, 0, 0, true);
+        assertTrue(slots.tick());
+        assertFalse(slots.started);
+    }
+
     private ManualRecipe parse(String weaving) {
         String json = "{\"ingredient\":{\"item\":\"minecraft:string\"},\"result\":{\"id\":\"firstworks:cloth\"},"
                 + "\"strokes\":7,\"weaving\":" + weaving + "}";

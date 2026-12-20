@@ -192,19 +192,90 @@ public class HeatInventoryTest {
     }
 
     private final java.util.List<StationCue> cues = new java.util.ArrayList<>();
-    private boolean veto;
+    private boolean veto, catalystRequired;
+    private ManualRecipe selectedCast;
+
+    @Test public void restorePreservesHighConfiguredTemperaturesAndRejectsInvalidData() {
+        assertEquals(1700, HeatInventory.restoredTemperature(1700), 0);
+        assertEquals(5000, HeatInventory.restoredTemperature(6000), 0);
+        assertEquals(20, HeatInventory.restoredTemperature(Double.NaN), 0);
+    }
+
+    @Test public void progressPinsOriginalRecipeBeforePrioritySelection() {
+        ManualRecipe original = slots.anvilRecipe(new Stack(HeatData.INGOT, 1));
+        original.recipeId = "example:path/original";
+        String signature = HeatInventory.signature(original);
+        ManualRecipe other = slots.anvilRecipe(new Stack(HeatData.INGOT, 1));
+        other.recipeId = "example:path/other";
+        other.priority = original.priority + 1;
+        assertTrue(other.preferredTo(original));
+        assertFalse(other.matchesWorkpiece(signature));
+        assertTrue(original.matchesWorkpiece(signature));
+        assertTrue(other.matchesWorkpiece(""));
+    }
+
+    @Test public void changingCastRestartsWorkAndChecksCancellation() {
+        slots.input = new Stack(HeatData.RAW, 1);
+        slots.burn = 10;
+        selectedCast = new ManualRecipe("crucible_furnace", HeatData.RAW, 1, "example:one", 1, 0, 2);
+        selectedCast.recipeId = "example:one";
+        slots.tick(CRUCIBLE_FURNACE, 0);
+        assertEquals(1, slots.progress);
+        assertTrue(slots.insert(CRUCIBLE_FURNACE, new Stack(HeatData.RAW, 1), false));
+        selectedCast = new ManualRecipe("crucible_furnace", HeatData.RAW, 2, "example:two", 1, 0, 2);
+        selectedCast.recipeId = "example:two";
+        veto = true;
+        slots.tick(CRUCIBLE_FURNACE, 1);
+        assertTrue(slots.cancelled);
+        assertEquals(0, slots.progress);
+        assertEquals(0, slots.output.count);
+        assertEquals(2, slots.input.count);
+    }
+
+    @Test public void kilnValidatesWorkpieceWithoutAnvilCatalyst() {
+        catalystRequired = true;
+        Stack unfinished = new Stack(HeatData.INGOT, 1);
+        unfinished.steps = 1;
+        assertEquals(1, slots.space(STONE_ANVIL, unfinished));
+        assertEquals(1, slots.space(KILN, unfinished));
+        unfinished.steps = 100;
+        assertEquals(0, slots.space(KILN, unfinished));
+        assertFalse(slots.insert(STONE_ANVIL, unfinished, false));
+        unfinished.steps = 1;
+        assertTrue(slots.insert(STONE_ANVIL, unfinished, false));
+        assertEquals(1, slots.input.steps);
+        assertTrue(slots.insert(STONE_ANVIL, new Stack(HeatData.INGOT, 1), false));
+        assertEquals(1, slots.take().count);
+        StationSlots<Stack> automation = new StationSlots<>(slots, () -> "stone_anvil", () -> {});
+        assertEquals(1, automation.insert(1, new Stack(HeatData.INGOT, 2), 2, false, false));
+        assertEquals(1, slots.input.steps);
+    }
     private final HeatInventory<Stack> slots = new HeatInventory<Stack>(new Stack("", 0)) {
         @Override void cue(StationCue cue) { cues.add(cue); }
         @Override boolean event(String name, boolean start, String id, Stack input, Stack output, Stack catalyst) {
             return start && veto;
         }
+        @Override ManualRecipe offered(String station, Stack stack) {
+            if (station.equals("crucible_furnace") && stack.item.equals("example:both")) {
+                ManualRecipe recipe = new ManualRecipe(station, stack.item, 2, "example:product", 1, 0, 3);
+                recipe.catalyst = stack.item;
+                return recipe;
+            }
+            ManualRecipe offered = super.offered(station, stack);
+            if (offered != null && catalystRequired) offered.catalyst = HeatData.INGOT;
+            return offered;
+        }
+        @Override ManualRecipe castingRecipe(Stack stack) {
+            return selectedCast == null ? super.castingRecipe(stack) : selectedCast;
+        }
         @Override ManualRecipe anvilRecipe(Stack stack) {
+            if (catalystRequired && mold.count == 0) return null;
             if (stack.item.equals("example:smash"))
                 return new ManualRecipe("stone_anvil", stack.item, 1, "example:dust", 1, 0, 2);
             return super.anvilRecipe(stack);
         }
         @Override boolean catalyst(String station, String item) {
-            return item.equals("example:dual") || super.catalyst(station, item);
+            return catalystRequired && item.equals(HeatData.INGOT) || item.equals("example:dual") || item.equals("example:both") || super.catalyst(station, item);
         }
         int count(Stack stack) { return stack.count; }
         int limit(Stack stack) { return 64; }
@@ -235,7 +306,7 @@ public class HeatInventoryTest {
         }
         int worked(Stack stack) { return stack.steps; }
         void remember(Stack stack, ManualRecipe recipe, int steps) { stack.steps = steps; }
-        void eraseHeat(Stack stack) { stack.degrees = 20; }
+        void eraseHeat(Stack stack, boolean cold) { stack.degrees = 20; }
     };
 
     @Test public void heatPreviewPrefersUsableRecipeUnlessProgressPinsAnother() {
@@ -261,7 +332,7 @@ public class HeatInventoryTest {
     }
 
     @Test public void simpleAnvilSmashDoesNotRequireAForgeZoneOrEmitForgeSparks() {
-        slots.input = new Stack("example:smash", 1);
+        slots.input = new Stack("example:smash", 2);
         veto = true;
         assertFalse(slots.strike("none", 1));
         assertTrue(slots.cancelled);
@@ -274,6 +345,7 @@ public class HeatInventoryTest {
         StationCue.SMASH.particles((type, x, y, z, n, dx, dy, dz, speed) -> fail("Unexpected sparks"), 0, 0);
         assertTrue(slots.strike("none", 3));
         assertEquals("example:dust", slots.output.item);
+        assertEquals(1, slots.input.count);
     }
 
     @Test public void rejectedMainHandAllowsIgnitionOrDefaultCollection() {
@@ -340,6 +412,31 @@ public class HeatInventoryTest {
         treated.steps = 1;
         assertEquals(4, slots.sourceLimit(KILN, slots.input, treated));
         assertEquals(4, slots.sourceLimit(STONE_ANVIL, slots.input, treated));
+    }
+
+    @Test public void sneakingDoesNotFireBellowsAndSupportsEitherHammerHand() {
+        Stack fuel = new Stack("coal", 1);
+        assertFalse(slots.sneakUse(null, fuel, false, false, false));
+        assertTrue(slots.sneakUse(CRUCIBLE_FURNACE, fuel, false, false, false));
+        slots.fuel = new Stack("example:dual", 1);
+        assertFalse(slots.sneakUse(KILN, fuel, false, false, false));
+        assertTrue(slots.sneakUse(KILN, slots.input, true, false, false));
+        assertTrue(slots.sneakUse(STONE_ANVIL, slots.input, false, false, true));
+        assertTrue(slots.sneakUse(STONE_ANVIL, new Stack("firstworks:stone_hammer", 1), false, true, false));
+        assertFalse(slots.sneakUse(STONE_ANVIL, slots.input, false, false, false));
+    }
+
+    @Test public void crucibleFillsInputBeforeMoldAndReservesFinishedOutput() {
+        Stack dual = new Stack("example:both", 4);
+        for (int i = 0; i < 3; i++) assertTrue(slots.insert(CRUCIBLE_FURNACE, dual, false));
+        assertEquals(2, slots.input.count);
+        assertEquals(1, slots.mold.count);
+        slots.output = new Stack("example:product", 1);
+        slots.mold = new Stack("", 0);
+        assertFalse(slots.insert(CRUCIBLE_FURNACE, dual, false));
+        assertFalse(slots.insert(CRUCIBLE_FURNACE, new Stack("firstworks:casting_mold", 1), false));
+        assertEquals(1, dual.count);
+        assertTrue(slots.insert(CRUCIBLE_FURNACE, new Stack("coal", 1), false));
     }
 
     @Test public void sneakInsertionDisambiguatesCrucibleFuelFromCatalyst() {

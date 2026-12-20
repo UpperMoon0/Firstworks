@@ -79,6 +79,7 @@ public final class WeavingLoomEntity extends VisibleStation implements net.minec
         super.save(tag);
         tag.putInt("Passes", slots.passes);
         tag.putBoolean("ProcessCancelled", slots.cancelled);
+        tag.putString("ActiveRecipe", slots.activeRecipe);
         tag.putInt("Packing", slots.packing);
         tag.putInt("Shuttle", Float.floatToIntBits(slots.shuttle));
         tag.putInt("Started", slots.started ? 1 : 0);
@@ -92,6 +93,7 @@ public final class WeavingLoomEntity extends VisibleStation implements net.minec
         slots.input = ItemStack.of(tag.getCompound("Ingredient"));
         slots.output = ItemStack.of(tag.getCompound("Output"));
         slots.cancelled = tag.getBoolean("ProcessCancelled");
+        slots.activeRecipe = tag.getString("ActiveRecipe");
         slots.restore(tag.getInt("Passes"), tag.getInt("Packing"),
                 Float.intBitsToFloat(tag.getInt("Shuttle")), tag.getInt("Started") != 0);
     }

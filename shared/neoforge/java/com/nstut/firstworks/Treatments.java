@@ -32,6 +32,12 @@ final class Treatments {
         return tag == null ? "" : tag.getStringOr("FirstworksMarker", "");
     }
 
+    static boolean keepForMerge(ItemStack stack, boolean cold) {
+        CompoundTag tag = data(stack);
+        return tag != null && !tag.getStringOr("FirstworksTreatment", "").isEmpty()
+                && !(cold && tag.getBooleanOr("FirstworksFinished", false));
+    }
+
     static void reset(ItemStack stack) {
         CompoundTag tag = data(stack);
         if (tag == null || tag.getStringOr("FirstworksMedium", "").isEmpty()) return;
@@ -68,8 +74,7 @@ final class Treatments {
             }
         }
         if (ItemStack.validateStrict(output).isError()) return ItemStack.EMPTY;
-        if (steps != 0 && !ProcessRecipe.liveBatch(level, WorkshopItems.INSTANCE.id(source),
-                WorkshopItems.INSTANCE.id(output), count, steps, tag.getStringOr("FirstworksForge", ""))) return ItemStack.EMPTY;
+        if (steps != 0 && !ProcessRecipe.liveBatch(level, source, output, count, steps, tag.getStringOr("FirstworksForge", ""))) return ItemStack.EMPTY;
         tag = data(output);
         if (rule.marker != null) tag.putString("FirstworksMarker", rule.marker);
         if (rule.locked) tag.putBoolean("FirstworksLocked", true);

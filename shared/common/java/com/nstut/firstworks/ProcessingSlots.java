@@ -3,6 +3,15 @@ package com.nstut.firstworks;
 abstract class ProcessingSlots<S> {
     S input;
     S output;
+    String activeRecipe = "";
+
+    // Server recipe managers replace recipe objects during reload. Track their stable IDs instead.
+    boolean changedRecipe(ManualRecipe recipe) {
+        String next = recipe == null ? "" : java.util.Objects.toString(recipe.recipeId, "");
+        boolean changed = !activeRecipe.equals(next);
+        activeRecipe = next;
+        return changed;
+    }
 
     ProcessingSlots(S empty) {
         input = output = empty;

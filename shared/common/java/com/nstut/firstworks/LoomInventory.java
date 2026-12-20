@@ -70,6 +70,7 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
     }
 
     boolean guide(UUID player, long now, double x, double y, double z, boolean assisted) {
+        validateBatch();
         if (!ready() || lastSample == now || !Double.isFinite(x + y + z)
                 || x < 0 || x > 1 || y < .1 || y > 1 || z < 0 || z > .4) return false;
         if (operator != null && !operator.equals(player) && now - lastSample > 5) operator = null;
@@ -105,6 +106,7 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
     }
 
     boolean tick() {
+        if ((started || cancelled) && !validateBatch()) return true;
         if (packing == 0) return false;
         if (--packing == 0 && ready() && ++passes >= forStack(input).work) {
             ManualRecipe recipe = forStack(input);
@@ -118,10 +120,21 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
         return true;
     }
 
+    private boolean validateBatch() {
+        ManualRecipe recipe = count(input) == 0 ? null : forStack(input);
+        boolean changed = changedRecipe(recipe);
+        if (!started && !cancelled) return true;
+        if (!changed && ready() && passes < recipe.work) return true;
+        cancelled = false;
+        restore(0, 0, 0, false);
+        return false;
+    }
+
     void restore(int completed, int remaining, float position, boolean active) {
         operator = null;
         lastSample = Long.MIN_VALUE;
-        started = active && ready() && completed >= 0 && completed < forStack(input).work && Float.isFinite(position);
+        // Block entities deserialize before they have a level and its recipe manager.
+        started = active && count(input) > 0 && completed >= 0 && Float.isFinite(position);
         passes = started ? completed : 0;
         shuttle = started ? Math.max(0, Math.min(1, position)) : 0;
         packing = started && shuttle == (passes % 2 == 0 ? 1 : 0) ? Math.max(0, Math.min(6, remaining)) : 0;

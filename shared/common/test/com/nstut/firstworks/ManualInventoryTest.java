@@ -80,9 +80,17 @@ public class ManualInventoryTest {
     }
 
     private final java.util.List<StationCue> cues = new java.util.ArrayList<>();
+    private ManualRecipe override;
     private boolean veto;
     private int attemptsToStart;
     private final ManualInventory<Stack> slots = new ManualInventory<Stack>(new Stack("", 0, 0)) {
+        @Override boolean acceptsCatalyst(String item) {
+            return override != null && item.equals(override.catalyst);
+        }
+        @Override ManualRecipe select(String station, String item, int count) {
+            if (override != null && override.ingredient.equals(item)) return override;
+            return super.select(station, item, count);
+        }
         @Override void cue(StationCue cue) { cues.add(cue); }
         @Override boolean event(String name, boolean start, String id, Stack input, Stack output, Stack catalyst) {
             if (start) attemptsToStart++;
@@ -139,6 +147,41 @@ public class ManualInventoryTest {
         assertTrue(use(station, returned.get(0), ManualInventory.Action.NONE, 8));
         assertTrue(use(station, empty, ManualInventory.Action.CRUSH, 9));
         assertEquals(2, attemptsToStart);
+    }
+
+    @Test public void wheelCapacityAndCoolingUseTheActualBatch() {
+        String wheel = "pottery_wheel";
+        Stack clay = slots.create("example:clay", 3);
+        override = new ManualRecipe(wheel, clay.item, 1, "example:small", 1, 0, 3);
+        override.recipeId = "example:small";
+        assertTrue(slots.interact(wheel, clay, false, true, ManualInventory.Action.LOAD_THREE, 0, returned::add));
+        assertEquals(3, slots.input.size);
+        slots.progress = 2;
+        slots.coolWheel(stack -> stack == slots.input ? slots.create("example:cooled", 3) : stack);
+        assertEquals(0, slots.progress);
+        slots.input = empty;
+        StationSlots<Stack> automation = new StationSlots<>(slots, () -> wheel, () -> {});
+        assertEquals(3, automation.insert(0, slots.create("example:clay", 3), 3, false, false));
+        slots.input = empty;
+        override.catalyst = "example:clay";
+        Stack dual = slots.create("example:clay", 2);
+        assertTrue(use(wheel, dual, ManualInventory.Action.NONE, 1));
+        assertTrue(use(wheel, dual, ManualInventory.Action.NONE, 2));
+        assertEquals(1, slots.input.size);
+        assertEquals(1, slots.catalyst.size);
+    }
+
+    @Test public void mortarReloadDoesNotInheritProgressOrVeto() {
+        String mortar = "mortar_and_pestle";
+        slots.input = slots.create("example:clay", 1);
+        override = new ManualRecipe(mortar, slots.input.item, 1, "example:small", 2, 2, 3);
+        override.recipeId = "example:replacement";
+        slots.activeRecipe = "example:old";
+        slots.progress = 2;
+        slots.cancelled = true;
+        assertTrue(use(mortar, empty, ManualInventory.Action.CRUSH, 10));
+        assertEquals(1, attemptsToStart);
+        assertEquals(1, slots.progress);
     }
 
     @Test public void wheelRingsChooseBatchOnlyOnAnEmptyWheel() {

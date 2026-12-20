@@ -12,6 +12,35 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
                 ? recipe : null;
     }
     ManualRecipe offered(String station, S stack) { return select(station, id(stack), limit(stack)); }
+    int inputLimit(String station, S stack) {
+        ManualRecipe recipe = offered(station, stack);
+        if (recipe == null) return 0;
+        return station.equals("pottery_wheel") ? limit(stack) : recipe.required;
+    }
+
+    private String wheelRecipe() {
+        ManualRecipe recipe = count(input) == 0 ? null : active("pottery_wheel", id(input), count(input));
+        return recipe == null ? null : recipe.recipeId;
+    }
+
+    void coolWheel(java.util.function.UnaryOperator<S> cool) {
+        boolean processing = progress > 0 || cancelled;
+        String before = processing ? wheelRecipe() : null;
+        input = cool.apply(input);
+        catalyst = cool.apply(catalyst);
+        output = cool.apply(output);
+        if (processing && !java.util.Objects.equals(before, wheelRecipe())) {
+            progress = 0;
+            cancelled = false;
+        }
+    }
+
+    boolean prefersCatalyst(S held) {
+        ManualRecipe recipe = offered("pottery_wheel", held);
+        return recipe != null && count(input) >= recipe.required && count(catalyst) < recipe.catalystCount
+                && recipe.catalyst != null && recipe.acceptsCatalyst(id(held), recipe.catalystCount);
+    }
+
     boolean offeredCatalyst(S stack) { return acceptsCatalyst(id(stack)); }
 
     int progress;
@@ -92,8 +121,13 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
             if (station.equals("mortar_and_pestle")) cue(resultTaken ? StationCue.MORTAR_TAKE : StationCue.WITHDRAW);
             return true;
         }
-        if (bare && cancelled && station.equals("mortar_and_pestle")) return false;
         ManualRecipe recipe = count(input) == 0 ? null : active(station, id(input), count(input));
+        if (changedRecipe(recipe)) {
+            progress = 0;
+            cancelled = false;
+            lastWork = lastCrush = Long.MIN_VALUE;
+        }
+        if (bare && cancelled && station.equals("mortar_and_pestle")) return false;
         if (!bare && !(station.equals("brick_mold") && recipe != null)) {
             int offered = 1;
             boolean batchLoad = false;
@@ -104,16 +138,18 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
                     batchLoad = action == Action.LOAD_ONE || action == Action.LOAD_TWO || action == Action.LOAD_THREE;
                 }
             }
-            ManualRecipe largest = offered(station, held);
-            if (largest != null && count(input) < largest.required && (count(input) == 0 || same(input, held))) {
-                offered = Math.min(offered, largest.required - count(input));
+            int capacity = inputLimit(station, held);
+            boolean canAddCatalyst = station.equals("pottery_wheel") && offeredCatalyst(held)
+                    && (count(catalyst) == 0 || same(catalyst, held)) && count(catalyst) < limit(held);
+            if (count(input) < capacity && (count(input) == 0 || same(input, held))
+                    && !(canAddCatalyst && count(input) > 0 && prefersCatalyst(held))) {
+                offered = Math.min(offered, capacity - count(input));
                 input = copy(held, count(input) + offered);
                 if (batchLoad) cue(offered == 3 ? StationCue.BATCH_THREE
                         : offered == 2 ? StationCue.BATCH_TWO : StationCue.BATCH_ONE);
                 if (station.equals("brick_mold")) cue(StationCue.MOLD_LOAD);
                 if (station.equals("mortar_and_pestle")) cue(StationCue.MORTAR_LOAD);
-            } else if (station.equals("pottery_wheel") && offeredCatalyst(held)
-                    && (count(catalyst) == 0 || same(catalyst, held)) && count(catalyst) < limit(held)) {
+            } else if (canAddCatalyst) {
                 offered = 1;
                 catalyst = copy(held, count(catalyst) + 1);
             } else {

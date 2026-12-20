@@ -30,6 +30,7 @@ enum WorkshopCraft {
         int color(S stack);
         boolean planks(S stack);
         boolean waterBottle(S stack);
+        default boolean wheatFlour(S stack) { return "firstworks:flour".equals(id(stack)); }
         boolean knife(S stack);
         S create(String id);
         S fleece(String item, int amount, int color);
@@ -44,8 +45,8 @@ enum WorkshopCraft {
             for (int i = 0; i < width * height; i++) {
                 S stack = at.apply(i);
                 if (items.empty(stack)) continue;
-                String expected = this == SCRAPE ? "firstworks:soaked_hide" : "firstworks:flour";
-                if (!base && expected.equals(items.id(stack))) base = true;
+                if (!base && (this == SCRAPE ? "firstworks:soaked_hide".equals(items.id(stack))
+                        : items.wheatFlour(stack))) base = true;
                 else if (!tool && (this == SCRAPE ? items.knife(stack) : items.waterBottle(stack))) tool = true;
                 else return empty;
             }

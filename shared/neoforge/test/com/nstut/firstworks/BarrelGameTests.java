@@ -131,9 +131,13 @@ public final class BarrelGameTests {
                 helper.assertTrue(stack.getMaxDamage() == durability, name + " durability");
                 helper.assertTrue(stack.isValidRepairItem(repair), name + " repair");
                 helper.assertTrue(!stack.isValidRepairItem(new ItemStack(Items.STICK)), name + " invalid repair");
-                String binding = material.equals("copper") ? "hafting_compound" : "crude_cordage";
-                for (String recipe : new String[]{name, name + "_from_" + binding}) {
-                    helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(recipe))).isPresent(), recipe);
+                helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id(name))).isPresent(), name);
+                if (tool.equals("knife")) {
+                    String air = "minecraft:air";
+                    String head = material.equals("copper") ? "minecraft:copper_ingot" : "minecraft:" + material;
+                    String binding = material.equals("copper") ? "hafting_compound" : "crude_cordage";
+                    for (String cord : new String[]{"firstworks:rope", "firstworks:" + binding})
+                        craft(helper, "firstworks:" + name, head, air, air, cord, air, air, "minecraft:stick", air, air);
                 }
             }
         }
@@ -335,6 +339,8 @@ public final class BarrelGameTests {
         var mix = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(water, flour));
         var dough = recipes.getRecipeFor(type, mix, helper.getLevel()).orElseThrow().value();
         helper.assertTrue(items.id(dough.assemble(mix)).equals("firstworks:dough"), "water bottle dough");
+        mix = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(water, new ItemStack(Items.PAPER)));
+        helper.assertTrue(dough.matches(mix, helper.getLevel()), "tagged flour rejected");
         var invalid = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(potion, flour));
         helper.assertTrue(!dough.matches(invalid, helper.getLevel()), "healing potion accepted");
         BlockPos pos = new BlockPos(1, 1, 1);
@@ -465,6 +471,16 @@ public final class BarrelGameTests {
         var slots = kiln.slots;
         var anvil = HeatInventory.Station.STONE_ANVIL;
         var now = helper.getLevel().getGameTime();
+        var cooled = new ItemStack(Items.PRISMARINE_SHARD, 2);
+        HotItems.heat(cooled, 900, now - 5000, 1100, 1200);
+        var due = Treatments.observe(helper.getLevel(), cooled, new CoolingProfiles().medium(CoolingProfiles.ICE),
+                900, 900, 64);
+        helper.assertTrue(slots.insert(anvil, due, false) && slots.insert(anvil, due, false),
+                "matching pending parts failed to merge");
+        helper.assertTrue(HotItems.hasHeat(slots.input), "pending treatment lost its thermal record");
+        var complete = Treatments.observe(helper.getLevel(), slots.take(), new CoolingProfiles().medium(CoolingProfiles.AIR),
+                20, 20, 64);
+        helper.assertTrue("processed".equals(Treatments.marker(complete)), "overdue merged treatment did not finish");
         var first = new ItemStack(Items.PRISMARINE_SHARD);
         var second = first.copy();
         HotItems.heat(first, 800, now, 1100, 1200);
@@ -567,6 +583,15 @@ public final class BarrelGameTests {
         HotItems.heat(iron, 900, 10);
         var selected = Treatments.observe(level, iron, water, 900, 897, 64);
         helper.assertTrue(selected.getItem() == Items.IRON_NUGGET && !Treatments.locked(selected), "early treatment");
+        BlockPos wheelPos = new BlockPos(1, 1, 2);
+        helper.setBlock(wheelPos, BuiltInRegistries.BLOCK.getValue(id("pottery_wheel")));
+        var coolingWheel = helper.getBlockEntity(wheelPos, ManualStationEntity.class);
+        checkProtectedUse(helper, wheelPos);
+        coolingWheel.slots.input = selected.copy();
+        HotItems.heat(coolingWheel.slots.input, 790, level.getGameTime());
+        coolingWheel.coolWheel();
+        helper.assertTrue(coolingWheel.slots.input.getItem() == Items.GOLD_NUGGET
+                && coolingWheel.slots.input.getCount() == 2, "wheel ignored pending cooling");
         var gold = Treatments.observe(level, selected.copy(), air, 801, 800, 64);
         helper.assertTrue(gold.getItem() == Items.GOLD_NUGGET && gold.getCount() == 2, "priority and batch size");
         helper.assertTrue(Treatments.locked(gold) && "quenched".equals(Treatments.marker(gold)), "lost lock or marker");
@@ -710,6 +735,7 @@ public final class BarrelGameTests {
         helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("crucible_furnace")));
         var furnace = helper.getBlockEntity(pos, HeatStationEntity.class);
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        checkProtectedUse(helper, pos);
         for (ItemStack stack : new ItemStack[]{new ItemStack(Items.RAW_COPPER, 3),
                 new ItemStack(BuiltInRegistries.ITEM.getValue(id("casting_mold"))),
                 new ItemStack(Items.COAL), new ItemStack(Items.FLINT_AND_STEEL)}) {
@@ -887,6 +913,7 @@ public final class BarrelGameTests {
         String iron = "minecraft:iron_ingot";
         String string = "minecraft:string", twine = "firstworks:twine";
         craft(helper, "firstworks:rope", string, twine, "minecraft:rabbit_hide", air, air, air, air, air, air);
+        craft(helper, "firstworks:hand_spindle", "minecraft:flint", cord, air, air, stick, air, air, air, air);
         craft(helper, "firstworks:basket", stick, string, stick, twine, air, string, stick, twine, stick);
         craft(helper, null, rock, rock, rock, rock, air, rock, rock, rock, rock);
         craft(helper, "minecraft:furnace", rock, rock, rock, rock, "firstworks:copper_fasteners", rock, rock, rock, rock);
@@ -904,7 +931,33 @@ public final class BarrelGameTests {
         craft(helper, "minecraft:iron_pickaxe", iron, iron, iron, "firstworks:rope", stick, air, air, stick, air);
         craft(helper, null, wheat, wheat, wheat, air, air, air, air, air, air);
         craft(helper, "minecraft:bread", dough, dough, dough, air, air, air, air, air, air);
+        craft(helper, "firstworks:dough", "minecraft:paper", "minecraft:paper", "minecraft:paper",
+                "minecraft:water_bucket", air, air, air, air, air);
+        String copper = "minecraft:copper_ingot";
+        craft(helper, null, copper, copper, copper, air, stick, air, air, stick, air);
+        craft(helper, "minecraft:copper_pickaxe", copper, copper, copper, "firstworks:rope", stick, air, air, stick, air);
+        String milk = "minecraft:milk_bucket", sugar = "minecraft:sugar", flour = "firstworks:flour";
+        for (String egg : new String[]{"minecraft:egg", "minecraft:blue_egg", "minecraft:brown_egg"})
+            craft(helper, "minecraft:cake", milk, milk, milk, sugar, egg, sugar, flour, flour, flour);
         helper.succeed();
+    }
+
+    private static void checkProtectedUse(GameTestHelper helper, BlockPos pos) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.OFF_HAND, WorkshopItems.INSTANCE.create("firstworks:primitive_tongs"));
+        var target = helper.absolutePos(pos);
+        var click = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(target),
+                net.minecraft.core.Direction.UP, target, false);
+        var retrieve = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, target, click);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(retrieve);
+        helper.assertTrue(retrieve.getUseBlock() == net.minecraft.util.TriState.TRUE, "sneak retrieval with tongs");
+        var denied = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, target, click);
+        denied.setUseBlock(net.minecraft.util.TriState.FALSE);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(denied);
+        helper.assertTrue(denied.getUseBlock() == net.minecraft.util.TriState.FALSE, "overrode denied interaction");
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(false);
     }
 
     private static void craft(GameTestHelper helper, String result, String... names) {
@@ -916,7 +969,7 @@ public final class BarrelGameTests {
         var match = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level);
         if (result == null) helper.assertTrue(match.isEmpty(), "unexpected recipe " + match);
         else {
-            var output = match.orElseThrow().value().assemble(grid);
+            var output = match.orElseThrow(() -> new AssertionError("Missing craft " + result + " " + java.util.Arrays.toString(names))).value().assemble(grid);
             helper.assertTrue(output.getItem() == BuiltInRegistries.ITEM.getValue(Identifier.parse(result)), result);
         }
     }
@@ -941,6 +994,12 @@ public final class BarrelGameTests {
         emerald.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Named input"));
         helper.assertTrue(ProcessRecipe.capacity(helper.getLevel(), emerald) == 777
                 && ProcessRecipe.batchLimit(helper.getLevel(), emerald) == 3, "named anvil input ignored");
+        var namedRecipe = ProcessRecipe.previewForge(helper.getLevel(), emerald);
+        String signature = HeatInventory.signature(namedRecipe);
+        helper.assertTrue(ProcessRecipe.liveBatch(helper.getLevel(), emerald, emerald.copy(), 3, 1, signature),
+                "valid named forge batch rejected");
+        helper.assertTrue(!ProcessRecipe.liveBatch(helper.getLevel(), emerald, new ItemStack(Items.EMERALD, 3), 3, 1, signature),
+                "cooling stripped required name from a worked batch");
         var custom = ProcessRecipe.spin(helper.getLevel(), new ItemStack(Items.FLINT));
         helper.assertTrue(custom != null && custom.work == 32
                 && ProcessRecipe.result(custom).getHoverName().getString().equals("Pack result"), "default spinning recipe");
@@ -1066,13 +1125,15 @@ public final class BarrelGameTests {
         var stack = new ItemStack(billet);
         HotItems.heat(stack, 500, 100, 1100, 3600);
         HotItems.carried(stack, 100, "minecraft:overworld", -.5, false);
-        HotItems.carried(stack, 110, "minecraft:overworld", .5, false);
+        HotItems.carried(stack, 105, "minecraft:overworld", -.5, false);
         helper.assertTrue(HotItems.heatedAt(stack) == 100, "unchanged inventory observation reset clock");
+        HotItems.carried(stack, 110, "minecraft:overworld", .5, false);
+        helper.assertTrue(HotItems.heatedAt(stack) == 110, "biome change did not update cooling");
         HotItems.carried(stack, 120, "minecraft:overworld", -.5, true);
         var moved = stack.copy();
         HotItems.carried(moved, 90000, "minecraft:the_nether", 2, false);
-        helper.assertTrue(Math.abs(HotItems.heat(moved, 90000) - 488) < .001, "world clock leaked across transfer");
-        helper.assertTrue(Math.abs(HotItems.heat(moved, 90020) - 485) < .001, "new biome rate");
+        helper.assertTrue(Math.abs(HotItems.heat(moved, 90000) - 491) < .001, "world clock leaked across transfer");
+        helper.assertTrue(Math.abs(HotItems.heat(moved, 90020) - 488) < .001, "new biome rate");
         HotItems.carried(moved, 95000, "minecraft:the_nether", 2, false);
         helper.assertTrue(!HotItems.hasHeat(moved), "stale carried heat");
         HotItems.heat(stack, 20, level.getGameTime());
@@ -1253,6 +1314,7 @@ public final class BarrelGameTests {
         var at = helper.absolutePos(pos);
         var mortar = (ManualStationEntity) helper.getLevel().getBlockEntity(at);
         mortar.slots.input = new ItemStack(Items.BONE);
+        mortar.slots.activeRecipe = mortar.slots.active("mortar_and_pestle", "minecraft:bone", 1).recipeId;
         mortar.slots.progress = 2;
         var sample = new HeldWork(at, true);
         player.setPos(at.getX() + .75, at.getY() + 12, at.getZ() + .5);

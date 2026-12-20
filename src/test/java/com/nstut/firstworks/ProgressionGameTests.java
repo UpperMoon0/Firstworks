@@ -92,6 +92,18 @@ public final class ProgressionGameTests {
             if (result.is(ModItems.CLAY_BUCKET.get())) fluids.add("minecraft:water");
         }
         h.assertTrue(available.contains(ModItems.COPPER_FASTENERS.get()), "No fasteners");
+        for (Item binding : List.of(ModItems.CRUDE_CORDAGE.get(), ModItems.ROPE.get())) {
+            var knife = CraftingInput.of(1, 3, List.of(new ItemStack(Items.FLINT), new ItemStack(binding),
+                    new ItemStack(Items.STICK)));
+            var spindle = CraftingInput.of(2, 2, List.of(new ItemStack(Items.FLINT), new ItemStack(binding),
+                    ItemStack.EMPTY, new ItemStack(Items.STICK)));
+            for (var input : List.of(knife, spindle)) {
+                var matches = manager.getRecipesFor(RecipeType.CRAFTING, input, h.getLevel());
+                h.assertTrue(matches.size() == 1 && matches.get(0).value().assemble(input, h.getLevel().registryAccess())
+                        .is(input == knife ? ModItems.FLINT_KNIFE.get() : ModItems.HAND_SPINDLE.get()),
+                        "Knife and spindle must craft unambiguously with " + binding);
+            }
+        }
         var grid = new ArrayList<>(Collections.nCopies(9, new ItemStack(Items.COBBLESTONE)));
         for (boolean fastener : List.of(false, true)) {
             grid.set(4, fastener ? new ItemStack(ModItems.COPPER_FASTENERS.get()) : ItemStack.EMPTY);

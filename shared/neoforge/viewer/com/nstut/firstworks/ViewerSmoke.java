@@ -80,6 +80,7 @@ public final class ViewerSmoke {
             ManualStationEntity mortar = (ManualStationEntity) level.getBlockEntity(testPos.south());
             if (setup) {
                 mortar.slots.input = WorkshopItems.INSTANCE.create("minecraft:bone");
+                mortar.slots.activeRecipe = mortar.slots.active("mortar_and_pestle", "minecraft:bone", 1).recipeId;
                 mortar.slots.progress = 2;
                 server.getPlayerList().getPlayers().get(0).connection.teleport(
                         testPos.getX() + .75, testPos.getY() + 1, testPos.getZ() + 1.5, 0, 90);
@@ -319,9 +320,11 @@ public final class ViewerSmoke {
                     if (!furnace.slots.blow(0)) throw new AssertionError("Bellows rejected");
                     bellows.press();
                     if (furnace.slots.blow(0)) throw new AssertionError("Cooldown ignored");
+                    loom.slots.activeRecipe = loom.slots.forStack(loom.slots.input).recipeId;
                     loom.slots.started = true;
                     loom.slots.passes = 1;
                     loom.slots.shuttle = .5F;
+                    mold.slots.activeRecipe = mold.slots.active("brick_mold", "minecraft:clay_ball", 1).recipeId;
                     mold.slots.progress = 1;
                 } else {
                     mold.slots.input = net.minecraft.world.item.ItemStack.EMPTY;

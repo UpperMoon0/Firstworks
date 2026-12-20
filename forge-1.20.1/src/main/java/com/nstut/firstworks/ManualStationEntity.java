@@ -31,6 +31,9 @@ public final class ManualStationEntity extends VisibleStation {
         @Override ManualRecipe offered(String station, ItemStack stack) {
             return ProcessRecipe.select(level, station, id(stack), limit(stack), null, 0, stack, null);
         }
+        @Override boolean prefersCatalyst(ItemStack held) {
+            return ProcessRecipe.prefersCatalyst(level, "pottery_wheel", input, held, count(catalyst));
+        }
         @Override boolean offeredCatalyst(ItemStack stack) {
             return ProcessRecipe.catalyst(level, "pottery_wheel", id(stack), stack);
         }
@@ -84,6 +87,7 @@ public final class ManualStationEntity extends VisibleStation {
         super.saveAdditional(tag);
         tag.putInt("Progress", slots.progress);
         tag.putBoolean("ProcessCancelled", slots.cancelled);
+        tag.putString("ActiveRecipe", slots.activeRecipe);
         tag.putInt("RotationSteps", slots.rotationSteps);
         tag.put("Ingredient", slots.input.save(new CompoundTag()));
         tag.put("Catalyst", slots.catalyst.save(new CompoundTag()));
@@ -93,6 +97,7 @@ public final class ManualStationEntity extends VisibleStation {
     @Override public void load(CompoundTag tag) {
         super.load(tag);
         slots.cancelled = tag.getBoolean("ProcessCancelled");
+        slots.activeRecipe = tag.getString("ActiveRecipe");
         slots.progress = Math.max(0, tag.getInt("Progress"));
         slots.rotationSteps = tag.contains("RotationSteps") ? tag.getInt("RotationSteps") : slots.progress;
         slots.input = ItemStack.of(tag.getCompound("Ingredient"));
@@ -116,5 +121,12 @@ public final class ManualStationEntity extends VisibleStation {
         super.invalidateCaps();
         handlers.values().forEach(LazyOptional::invalidate);
         handlers.clear();
+    }
+
+    void coolWheel() {
+        if (!HotItems.hasHeat(slots.input) && !HotItems.hasHeat(slots.catalyst) && !HotItems.hasHeat(slots.output)) return;
+        long now = level.getGameTime();
+        slots.coolWheel(stack -> cool(stack, now, ItemStack::getMaxStackSize));
+        visualChanged();
     }
 }

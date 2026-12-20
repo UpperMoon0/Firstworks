@@ -43,6 +43,11 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
                 && PotionUtils.getMobEffects(stack).isEmpty();
     }
 
+    @Override public boolean wheatFlour(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        return stack.is(ItemTags.create(new ResourceLocation("c", "flours/wheat")));
+    }
+
     static boolean tagged(ItemStack stack, String tag) {
         if (stack.isEmpty()) return false;
         return stack.is(ItemTags.create(new ResourceLocation("firstworks", tag)));

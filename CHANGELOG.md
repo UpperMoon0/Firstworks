@@ -1,5 +1,9 @@
 ## 0.0.19
 
+- Craft a hand spindle in a 2x2 grid with flint beside a binding and a stick below the binding. The vertical flint, binding and stick recipe always makes a knife.
+- Sneak with tongs in the offhand to retrieve hot work. Sneak controls also support hammering, pottery batches, fuel selection and barrel ingredients.
+- Keep custom loom progress, high furnace temperatures and the selected forging recipe across reloads. Reheat unfinished workpieces without adding the anvil catalyst to the kiln. Switching crucible recipes restarts casting.
+- Respect pack-defined binding, flour and dough tags on 1.16.5 and newer. On 26.x, copper tools require strong bindings when enabled and cakes accept all vanilla eggs. On 1.12.2, disabling masonry restores vanilla brick smelting.
 - On Forge 1.12.2 and 1.16.5, disable new copper veins or use another mod's raw copper and ingots. Newer versions keep vanilla copper and its textures.
 - Distinguish the squat cast copper billet, round annealed billet and flat finished ingot in inventory. Forge 1.12.2 and 1.16.5 also have separate raw copper and ingot sprites.
 

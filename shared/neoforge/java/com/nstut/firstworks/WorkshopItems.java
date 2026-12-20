@@ -45,6 +45,12 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
         return stack.getItem() == Items.POTION && potion != null && potion.is(Potions.WATER) && !potion.hasEffects();
     }
 
+    @Override public boolean wheatFlour(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        return stack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                Identifier.fromNamespaceAndPath("c", "flours/wheat")));
+    }
+
     static boolean tagged(ItemStack stack, String tag) {
         if (stack.isEmpty()) return false;
         return stack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,

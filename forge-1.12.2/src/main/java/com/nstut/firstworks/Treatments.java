@@ -30,6 +30,12 @@ final class Treatments {
         return tag == null ? "" : tag.getString("FirstworksMarker");
     }
 
+    static boolean keepForMerge(ItemStack stack, boolean cold) {
+        NBTTagCompound tag = data(stack);
+        return tag != null && !tag.getString("FirstworksTreatment").isEmpty()
+                && !(cold && tag.getBoolean("FirstworksFinished"));
+    }
+
     static void reset(ItemStack stack) {
         NBTTagCompound tag = data(stack);
         if (tag == null || tag.getString("FirstworksMedium").isEmpty()) return;
@@ -57,8 +63,7 @@ final class Treatments {
         output = StackPatch.apply(output, rule.nativePatch);
         if (output.isEmpty()) return ItemStack.EMPTY;
         if (count > output.getMaxStackSize()) return ItemStack.EMPTY;
-        if (steps != 0 && !LegacyProcesses.active.liveBatch(WorkshopItems.INSTANCE.id(source),
-                WorkshopItems.INSTANCE.id(output), count, steps, tag.getString("FirstworksForge"))) return ItemStack.EMPTY;
+        if (steps != 0 && !LegacyProcesses.active.liveBatch(source, output, count, steps, tag.getString("FirstworksForge"))) return ItemStack.EMPTY;
         tag = data(output);
         if (rule.marker != null) tag.setString("FirstworksMarker", rule.marker);
         if (rule.locked) tag.setBoolean("FirstworksLocked", true);

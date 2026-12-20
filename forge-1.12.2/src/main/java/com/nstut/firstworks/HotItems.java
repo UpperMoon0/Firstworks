@@ -27,6 +27,15 @@ public final class HotItems {
 
     static void clear(ItemStack stack) {
         Treatments.reset(stack);
+        removeTemperature(stack);
+    }
+
+    static void prepareMerge(ItemStack stack, boolean cold) {
+        if (!Treatments.keepForMerge(stack, cold)) Treatments.reset(stack);
+        if (hasHeat(stack)) removeTemperature(stack);
+    }
+
+    private static void removeTemperature(ItemStack stack) {
         stack.getTagCompound().removeTag("FirstworksCelsius");
         stack.getTagCompound().removeTag("FirstworksHeated");
         stack.getTagCompound().removeTag("FirstworksMaximum");
@@ -85,18 +94,21 @@ public final class HotItems {
         return heat(stack, changed ? heatedAt(stack) : now);
     }
 
-    static void carried(ItemStack stack, long now, String dimension, double biome, boolean checkpoint) {
-        if (!hasHeat(stack)) return;
+    static boolean carried(ItemStack stack, long now, String dimension, double biome, boolean checkpoint) {
+        if (!hasHeat(stack)) return false;
         String previous = dimensionOf(stack);
         double temperature = carriedTemperature(stack, now, dimension, previous);
         if (temperature <= 20) {
             clear(stack);
-            return;
+            return true;
         }
-        if (!checkpoint && dimension.equals(previous)) return;
         CoolingProfiles.Profile air = CoolingProfiles.active.medium(CoolingProfiles.AIR);
         double rate = air.multiplier * Exposure.multiplier(false, biome);
+        NBTTagCompound tag = stack.getTagCompound();
+        if (!checkpoint && dimension.equals(previous)
+                && tag.getDouble("FirstworksRate") == rate && tag.getDouble("FirstworksEndpoint") == air.endpoint) return false;
         heat(stack, temperature, now, maximum(stack), capacity(stack), rate, air.endpoint, dimension);
+        return true;
     }
 
     private static void heat(ItemStack stack, double value, long now, int maximum, int capacity,
@@ -124,7 +136,7 @@ public final class HotItems {
         return !stack.isEmpty() && "firstworks:primitive_tongs".equals(stack.getItem().getRegistryName().toString());
     }
 
-    private static boolean protects(ItemStack stack) {
+    static boolean protects(ItemStack stack) {
         if (stack.isEmpty()) return false;
         if (tongs(stack)) return true;
         for (int key : OreDictionary.getOreIDs(stack))

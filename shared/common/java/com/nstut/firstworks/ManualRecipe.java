@@ -20,11 +20,16 @@ final class ManualRecipe {
     boolean catalystTag;
 
     boolean acceptsCatalyst(String key, int amount) {
-        return catalyst == null || amount >= catalystCount && (catalystTag
-                ? catalystMatches.test(key) : catalyst.equals(key));
+        return acceptsCatalyst(key, amount, null);
     }
 
-    java.util.function.Predicate<String> catalystMatches = key -> false;
+    boolean acceptsCatalyst(String key, int amount, java.util.function.Predicate<ProcessIngredient> test) {
+        return catalyst == null || amount >= catalystCount && (catalystTag
+                ? catalystMatches.test(key, test) : catalyst.equals(key));
+    }
+
+    java.util.function.BiPredicate<String, java.util.function.Predicate<ProcessIngredient>> catalystMatches =
+            (key, test) -> false;
     int minimum, priority;
     int heatTicks;
     boolean stationHeat = true;
@@ -50,6 +55,10 @@ final class ManualRecipe {
 
     // Loose workpieces preview a no-catalyst recipe they can already satisfy.
     // Once worked, only the saved recipe id can supply their temperature window.
+    boolean matchesWorkpiece(String signature) {
+        return signature.isEmpty() || actions != null && HeatInventory.signature(this).equals(signature);
+    }
+
     boolean previewOver(ManualRecipe other, int available, String signature) {
         if (!station.equals("stone_anvil") || heatTicks <= 0) return false;
         if (!signature.isEmpty()) {
@@ -60,6 +69,14 @@ final class ManualRecipe {
         boolean ready = catalyst == null && required <= available;
         boolean previous = other.catalyst == null && other.required <= available;
         return ready != previous ? ready : preferredTo(other);
+    }
+
+    // The loom accepts partial loads. Preview the smallest batch until a recipe is affordable.
+    boolean preferredTo(ManualRecipe other, int available) {
+        if (other == null || !station.equals("loom")) return preferredTo(other);
+        if (required == other.required) return recipeId.compareTo(other.recipeId) < 0;
+        if (required > available || other.required > available) return required < other.required;
+        return required > other.required;
     }
 
     boolean preferredTo(ManualRecipe other) {

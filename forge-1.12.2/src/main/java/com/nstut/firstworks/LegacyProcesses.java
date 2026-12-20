@@ -80,7 +80,7 @@ final class LegacyProcesses {
         if (spec.cooling != null && spec.cooling.patch != null) spec.cooling.nativePatch = new StackPatch(spec.cooling.patch);
         if (spec.barrel != null) spec.barrel.fluidTag = this::tagged;
         if (spec.manual != null && spec.manual.catalystTag)
-            spec.manual.catalystMatches = key -> spec.extra.matches(key, this::matchesTag);
+            spec.manual.catalystMatches = (key, test) -> spec.extra.matches(key, this::matchesTag, test);
         spec.identify("firstworks:" + name);
         entries.put(name, spec);
     }
@@ -110,12 +110,13 @@ final class LegacyProcesses {
         return java.util.Collections.unmodifiableCollection(entries.values());
     }
 
-    boolean liveBatch(String input, String output, int size, int steps, String signature) {
+    boolean liveBatch(ItemStack input, ItemStack output, int size, int steps, String signature) {
         for (ProcessSpec spec : entries.values()) {
             ManualRecipe manual = spec.manual;
             if (manual != null && manual.actions != null && manual.required == size
                     && steps > 0 && steps < manual.actions.length && HeatInventory.signature(manual).equals(signature)
-                    && matches(spec, input) && matches(spec, output)) return true;
+                    && matches(spec, WorkshopItems.INSTANCE.id(input), input)
+                    && matches(spec, WorkshopItems.INSTANCE.id(output), output)) return true;
         }
         return false;
     }
@@ -161,6 +162,11 @@ final class LegacyProcesses {
         for (ProcessSpec spec : entries.values())
             if (spec.barrel != null && matches(spec, item, stack) && test.test(spec.barrel)) return spec.barrel;
         return null;
+    }
+
+    boolean prefersCatalyst(String station, ItemStack input, ItemStack held, int extra) {
+        return ProcessSpec.prefersCatalyst(entries.values(),
+                station, WorkshopItems.INSTANCE.id(held), input.getCount(), extra, this::matchesTag, condition -> StackPatch.matches(held, condition));
     }
 
     boolean catalyst(String station, String item) {
@@ -222,12 +228,14 @@ final class LegacyProcesses {
 
     ManualRecipe select(String station, String item, int count, String extra, int amount,
                                ItemStack input, ItemStack catalyst) {
+        String signature = input != null && "stone_anvil".equals(station) ? HotItems.forgeSignature(input) : "";
         ManualRecipe best = null;
         for (ProcessSpec spec : entries.values()) {
             ManualRecipe recipe = spec.manual;
             if (spec.eligible(station, count, extra, amount, this::matchesTag,
                     catalyst == null ? null : condition -> StackPatch.matches(catalyst, condition))
-                    && recipe.preferredTo(best) && matches(spec, item, input)) best = recipe;
+                    && recipe.matchesWorkpiece(signature)
+                    && recipe.preferredTo(best, input == null ? count : input.getCount()) && matches(spec, item, input)) best = recipe;
         }
         return best;
     }

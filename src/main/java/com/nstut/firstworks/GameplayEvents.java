@@ -53,8 +53,22 @@ public final class GameplayEvents {
         }
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void allowWorkshopLoading(PlayerInteractEvent.RightClickBlock event) {
+        if (event.isCanceled() || !event.getUseBlock().isDefault() || event.getItemStack().isEmpty()
+                || !event.getEntity().isShiftKeyDown()
+                || !(event.getLevel().getBlockEntity(event.getPos()) instanceof
+                        com.nstut.firstworks.content.workshop.WorkshopBlockEntity station)) return;
+        ItemStack held = event.getItemStack();
+        if (station.canInsertFuel(held) || event.getFace() == Direction.UP
+                && station.getBlockState().getBlock() instanceof com.nstut.firstworks.content.workshop.PotteryWheelBlock
+                && station.getInput().isEmpty() && station.getItemHandler(null).isItemValid(0, held))
+            event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
+    }
+
     @SubscribeEvent
     public static void allowAnvilHammerControls(PlayerInteractEvent.RightClickBlock event) {
+        if (event.isCanceled() || !event.getUseBlock().isDefault()) return;
         if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof com.nstut.firstworks.content.workshop.StoneAnvilBlock
                 && event.getItemStack().is(ModTags.HAMMERS)) {
             event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);

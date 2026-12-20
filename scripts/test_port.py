@@ -189,7 +189,11 @@ class PortTest(unittest.TestCase):
         for target, root in self.targets.items():
             package = root.parent / "java/com/nstut/firstworks"
             routes = (package / "Progression.java").read_text()
-            self.assertEqual(routes.count('REPLACE.put("'), 30)
+            self.assertEqual(routes.count('REPLACE.put("'), 35 if target.startswith('neoforge') else 30)
+            if target.startswith('neoforge'):
+                self.assertIn('#minecraft:eggs', routes)
+                for tier in ("wooden", "stone", "iron", "gold", "diamond", "copper"):
+                    self.assertIn(f"#minecraft:{tier}_tool_materials", routes)
             self.assertIn('"black_bed"', routes)
             self.assertIn('"white_bed"', routes)
             self.assertEqual("copper_ingot_from_smelting_raw_copper" in routes, port.native_copper(target))
@@ -216,7 +220,7 @@ class PortTest(unittest.TestCase):
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
             cooking = 0 if target == "forge-1.12.2" else 27
-            self.assertEqual(len(recipes), (73 if target == "forge-1.12.2" else 90) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking, target)
+            self.assertEqual(len(recipes), (73 if target == "forge-1.12.2" else 71) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking, target)
             for name in (*tools, *metal, "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "basket", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
@@ -225,6 +229,8 @@ class PortTest(unittest.TestCase):
                     variants.append(("_from_hafting_compound", "firstworks:hafting_compound"))
                 elif name in (*tools, "fire_starter", "bone_knife", "flint_knife", "hand_spindle"):
                     variants.append(("_from_crude_cordage", "firstworks:crude_cordage"))
+                if target != "forge-1.12.2":
+                    variants = [("", None)]
                 for suffix, binding in variants:
                     with self.subTest(target=target, recipe=name + suffix):
                         actual = recipes[name + suffix]
@@ -244,6 +250,9 @@ class PortTest(unittest.TestCase):
                                 expected = ({"type": "forge:ore_dict", "ore": "string"}
                                             if target == "forge-1.12.2" else "#c:strings" if modern else reference)
                                 self.assertEqual(value, expected)
+                                continue
+                            if "tag" in reference and binding is None:
+                                self.assertEqual(value, "#" + reference["tag"] if modern else reference)
                                 continue
                             item = reference.get("item", binding)
                             if item == "minecraft:copper_ingot" and target in ("forge-1.12.2", "forge-1.16.5"):
@@ -281,6 +290,10 @@ class PortTest(unittest.TestCase):
                     self.assertEqual(recipe["result"].get("count", 1), source["result"].get("count", 1))
                     for field in ("type", "experience", "cookingtime"):
                         self.assertEqual(recipe[field], source[field])
+            for path in folder.glob("bread_from_*dough.json"):
+                self.assertEqual(port.read(path)["ingredient"], "#c:doughs/wheat" if modern else {"tag": "c:doughs/wheat"})
+            for path in (folder / "dough_from_water_bucket.json", folder / "dough_from_clay_water.json"):
+                self.assertIn("#c:flours/wheat" if modern else {"tag": "c:flours/wheat"}, port.read(path)["ingredients"])
             for prefix in ("campfire", "smelt"):
                 recipe = port.read(folder / f"{prefix}_lime_from_small_shell.json")
                 tag = "firstworks:lime_sources/small_shell"

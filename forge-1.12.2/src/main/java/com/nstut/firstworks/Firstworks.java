@@ -81,9 +81,7 @@ public final class Firstworks {
             net.minecraftforge.oredict.OreDictionary.registerOre("ingotCopper", COPPER_INGOT);
         if (CopperSupply.active.registers("copper_ore"))
             net.minecraftforge.oredict.OreDictionary.registerOre("oreCopper", COPPER_ORE);
-        net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList().entrySet().removeIf(entry ->
-                entry.getKey().getItem() == net.minecraft.init.Items.CLAY_BALL
-                        && entry.getValue().getItem() == net.minecraft.init.Items.BRICK);
+        LegacyCooking.applyMasonry(PortSettings.active, net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList());
         LegacyProcesses.active.validateOutputs();
     }
 
@@ -242,5 +240,31 @@ public final class Firstworks {
             return net.minecraft.item.crafting.Ingredient.fromItems(ForgeRegistries.ITEMS.getValue(
                     new ResourceLocation(CopperSupply.active.ingot)));
         }
+    }
+
+    // Vanilla skips block use when sneaking with a nonempty hand. Only opt in existing workshop actions.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void sneakUse(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (event.isCanceled() || event.getUseBlock() != net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT
+                || !event.getEntityPlayer().isSneaking()) return;
+        ItemStack held = event.getItemStack();
+        Object tile = event.getWorld().getTileEntity(event.getPos());
+        boolean allow = false;
+        if (tile instanceof HeatStationEntity) {
+            HeatInventory.Station kind = HeatStation.kind(event.getWorld().getBlockState(event.getPos()));
+            if (kind == null || event.getHand() != net.minecraft.util.EnumHand.MAIN_HAND) return;
+            ItemStack off = event.getEntityPlayer().getHeldItemOffhand();
+            allow = ((HeatStationEntity) tile).slots.sneakUse(kind, held, HotItems.protects(off),
+                    WorkshopItems.tagged(held, "hammers"), WorkshopItems.tagged(off, "hammers"));
+        } else if (tile instanceof WorkshopBarrelEntity) {
+            WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) tile;
+            allow = !barrel.locked() && barrel.slots.accept(held, 1, true) == 1;
+        } else if (tile instanceof ManualStationEntity) {
+            ManualStation block = (ManualStation) event.getWorld().getBlockState(event.getPos()).getBlock();
+            allow = block.name().equals("pottery_wheel")
+                    && (held.isEmpty() ? event.getHand() == net.minecraft.util.EnumHand.MAIN_HAND && HotItems.protects(event.getEntityPlayer().getHeldItemOffhand())
+                    : ((ManualStationEntity) tile).slots.offered("pottery_wheel", held) != null);
+        }
+        if (allow) event.setUseBlock(net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW);
     }
 }

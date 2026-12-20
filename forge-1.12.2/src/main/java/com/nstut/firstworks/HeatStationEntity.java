@@ -28,6 +28,9 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         @Override ManualRecipe offered(String station, ItemStack stack) {
             return LegacyProcesses.active.select(station, id(stack), limit(stack), null, 0, stack, null);
         }
+        @Override boolean prefersMold(ItemStack held) {
+            return LegacyProcesses.active.prefersCatalyst("crucible_furnace", input, held, count(mold));
+        }
         @Override boolean offeredCatalyst(String station, ItemStack stack) {
             return LegacyProcesses.active.catalyst(station, id(stack), stack);
         }
@@ -70,10 +73,14 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
             return tag == null ? 0 : tag.getInteger("FirstworksWorked");
         }
         @Override int batchLimit(ItemStack stack) { return LegacyProcesses.active.batchLimit(stack); }
+        @Override boolean matchesCondition(ItemStack stack, ProcessIngredient condition) {
+            return StackPatch.matches(stack, condition);
+        }
         @Override ManualRecipe castingRecipe(ItemStack stack) {
             return LegacyProcesses.active.select("crucible_furnace", id(stack), count(stack),
                     mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
         }
+        @Override ManualRecipe previewForge(ItemStack stack) { return LegacyProcesses.active.previewForge(stack); }
         @Override ManualRecipe anvilRecipe(ItemStack stack) {
             return LegacyProcesses.active.select("stone_anvil", id(stack), count(stack),
                     mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
@@ -85,8 +92,9 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         }
         @Override long gameTime() { return world.getTotalWorldTime(); }
         @Override int window(ItemStack stack) { return HotItems.capacity(stack); }
-        @Override void eraseHeat(ItemStack stack) {
-            if (HotItems.hasHeat(stack)) HotItems.clear(stack);
+        @Override boolean pendingTreatment(ItemStack stack) { return Treatments.keepForMerge(stack, true); }
+        @Override void eraseHeat(ItemStack stack, boolean cold) {
+            HotItems.prepareMerge(stack, cold);
         }
         @Override void combinedHeat(ItemStack stack, double degrees, int window) {
             HotItems.heat(stack, degrees, gameTime(), PortSettings.active.maximum(id(stack)), window);
@@ -178,16 +186,6 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         inventoryChanged();
     }
 
-    private ItemStack cool(ItemStack stack, long now, java.util.function.ToIntFunction<ItemStack> limit) {
-        if (!HotItems.hasHeat(stack)) return stack;
-        double degrees = slots.heat(stack, now);
-        ItemStack updated = Treatments.observe(world, stack, CoolingProfiles.active.medium(CoolingProfiles.AIR),
-                degrees, degrees, limit);
-        if (degrees <= 20) HotItems.clear(updated);
-        if (updated != stack || degrees <= 20) markDirty();
-        return updated;
-    }
-
     void advance() {
         HeatInventory.Station station = HeatStation.kind(world.getBlockState(pos));
         if (station == null) return;
@@ -222,6 +220,7 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
     @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setInteger("progress", slots.progress);
+        tag.setString("ActiveRecipe", slots.activeRecipe);
         tag.setBoolean("ProcessCancelled", slots.cancelled);
         tag.setInteger("burn", slots.burn);
         tag.setInteger("boost", slots.boost);
@@ -239,9 +238,10 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         super.readFromNBT(tag);
         slots.cancelled = tag.getBoolean("ProcessCancelled");
         slots.progress = Math.max(0, tag.getInteger("progress"));
+        slots.activeRecipe = tag.getString("ActiveRecipe");
         slots.burn = Math.max(0, tag.getInteger("burn"));
         slots.boost = Math.max(0, tag.getInteger("boost"));
-        slots.temperature = Math.max(20, Math.min(1150, tag.getDouble("temperature")));
+        slots.temperature = HeatInventory.restoredTemperature(tag.getDouble("temperature"));
         slots.lastStrike = tag.hasKey("LastForgeTick") ? tag.getLong("LastForgeTick") : Long.MIN_VALUE;
         slots.lastBlow = tag.getLong("lastBlow");
         slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));

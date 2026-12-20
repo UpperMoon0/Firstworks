@@ -15,5 +15,5 @@
   "catalyst_count": 2,
   "result": {"id": "minecraft:flint"},
   "work": 1,
-  "forge": {"actions": ["draw"], "heat_ticks": 777}
+  "forge": {"actions": ["draw", "flatten"], "heat_ticks": 777}
 }

@@ -21,6 +21,39 @@ public class LegacyManualTest {
         GameRegistry.registerTileEntity(ManualStationEntity.class, new ResourceLocation("firstworks", "manual_station"));
     }
 
+    @Test public void mergingStripsTemperatureButKeepsPendingTreatmentsDistinct() {
+        ItemStack a = new ItemStack(Items.IRON_INGOT);
+        HotItems.heat(a, 900, 10);
+        a.getTagCompound().setString("FirstworksMedium", "water");
+        a.getTagCompound().setString("FirstworksTreatment", "example:first");
+        ItemStack b = a.copy();
+        b.getTagCompound().setString("FirstworksTreatment", "example:second");
+        HotItems.prepareMerge(a, false);
+        HotItems.prepareMerge(b, false);
+        assertFalse(HotItems.hasHeat(a));
+        assertFalse(ItemStack.areItemStackTagsEqual(a, b));
+        assertFalse(ItemStack.areItemStackTagsEqual(b, a));
+        b.getTagCompound().setBoolean("FirstworksFinished", true);
+        HotItems.prepareMerge(b, true);
+        assertFalse(Treatments.keepForMerge(b, true));
+        assertTrue(Treatments.keepForMerge(a, true));
+    }
+
+    @Test public void masonryRespectsVanillaBrickSmeltingSwitch() {
+        java.util.Map<ItemStack, ItemStack> recipes = new java.util.HashMap<>(
+                net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList());
+        java.util.Properties options = new java.util.Properties();
+        options.setProperty("enableMasonryProgression", "false");
+        LegacyCooking.applyMasonry(new PortSettings(options), recipes);
+        assertTrue(recipes.entrySet().stream().anyMatch(entry -> entry.getKey().getItem() == Items.CLAY_BALL
+                && entry.getValue().getItem() == Items.BRICK));
+        int original = recipes.size();
+        LegacyCooking.applyMasonry(new PortSettings(new java.util.Properties()), recipes);
+        assertEquals(original - 1, recipes.size());
+        assertFalse(recipes.entrySet().stream().anyMatch(entry -> entry.getKey().getItem() == Items.CLAY_BALL
+                && entry.getValue().getItem() == Items.BRICK));
+    }
+
     @Test public void wheelRoundTripKeepsCatalystCountNameAndInputSeparate() {
         ManualStationEntity original = new ManualStationEntity();
         original.slots.input = new ItemStack(Items.EMERALD);
@@ -81,7 +114,8 @@ public class LegacyManualTest {
         assertTrue(original.slots.ignite());
         original.slots.mold = new ItemStack(Items.BRICK);
         original.slots.progress = 23;
-        original.slots.temperature = 1087.5;
+        original.slots.activeRecipe = "example:casting";
+        original.slots.temperature = 1487.5;
         assertTrue(original.slots.blow(100));
         HeatStationEntity restored = new HeatStationEntity();
         restored.readFromNBT(original.writeToNBT(new NBTTagCompound()));
@@ -92,7 +126,8 @@ public class LegacyManualTest {
         assertSame(Items.BUCKET, restored.slots.fuel.getItem());
         assertSame(Items.BRICK, restored.slots.mold.getItem());
         assertEquals(23, restored.slots.progress);
-        assertEquals(1087.5, restored.slots.temperature, 0);
+        assertEquals("example:casting", restored.slots.activeRecipe);
+        assertEquals(1487.5, restored.slots.temperature, 0);
         assertEquals(900, restored.slots.boost);
         assertEquals(100, restored.slots.lastBlow);
     }

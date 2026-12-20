@@ -253,7 +253,7 @@ final class StationReadout {
         }
         ManualRecipe recipe = forge ? anvil : slots.castingRecipe(stack);
         if (recipe == null || recipe.required > slots.count(stack)
-                || !recipe.acceptsCatalyst(slots.count(slots.mold) == 0 ? "" : slots.id(slots.mold), slots.count(slots.mold))) {
+                || !slots.hasCatalyst(recipe)) {
             line("workshop.incomplete");
             return;
         }

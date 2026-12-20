@@ -670,7 +670,7 @@ def generate_cooking(target, out, recipes):
         if "tag" in ingredient:
             tag = ingredient["tag"]
             if tag == "c:doughs/wheat":
-                item = "firstworks:dough"
+                item = "#" + tag
             elif tag.startswith("firstworks:lime_sources/"):
                 values = read(RESOURCES / ("data/firstworks/tags/item/" + tag.split(":")[1] + ".json"))["values"]
                 if target.endswith("1.16.5") and "minecraft:calcite" in values:
@@ -737,9 +737,13 @@ def generate_progression(target, out, resources, modern):
         output = {"id" if modern else "item": result or "minecraft:" + name, "count": count}
         replacements[name] = {"type": "minecraft:crafting_shaped", "pattern": rows, "key": keys, "result": output}
 
-    for tier, material in (("wooden", "#minecraft:planks"), ("stone", "#minecraft:stone_tool_materials"),
+    tiers = [("wooden", "#minecraft:planks"), ("stone", "#minecraft:stone_tool_materials"),
                            ("iron", "minecraft:iron_ingot"), ("golden", "minecraft:gold_ingot"),
-                           ("diamond", "minecraft:diamond")):
+                           ("diamond", "minecraft:diamond")]
+    if modern:
+        tiers = [(tier, "#minecraft:" + ("gold" if tier == "golden" else tier) + "_tool_materials")
+                 for tier in ("wooden", "stone", "iron", "golden", "diamond", "copper")]
+    for tier, material in tiers:
         binding = "primitive" if tier in ("wooden", "stone") else "strong"
         for tool, rows in (("pickaxe", ["MMM", "BS ", " S "]), ("axe", ["MM ", "MSB", " S "]),
                            ("shovel", [" M", "BS", " S"]), ("hoe", ["MM", "BS", " S"]),
@@ -751,7 +755,7 @@ def generate_progression(target, out, resources, modern):
     shaped("bread", ["###"], {"#": "#c:doughs/wheat"})
     shaped("cookie", ["#X#"], {"#": "#c:doughs/wheat", "X": "minecraft:cocoa_beans"}, count=8)
     shaped("cake", ["AAA", "BCB", "###"], {"A": "minecraft:milk_bucket", "B": "minecraft:sugar",
-                                          "C": "minecraft:egg", "#": "#c:flours/wheat"})
+                                          "C": "#minecraft:eggs" if modern else "minecraft:egg", "#": "#c:flours/wheat"})
     remove = ["brick_block", "string_to_wool"] if legacy else ["brick", "brick_from_blasting", "bricks", "white_wool_from_string"]
     colors = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black"
     remove.extend(color + "_bed" for color in colors.split())
@@ -1121,9 +1125,11 @@ final class Materials {{
             **{tool: ("firstworks:primitive_bindings", ("firstworks:rope", "firstworks:crude_cordage"))
                for tool in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)},
         }.get(name, (None, (None,)))
-        for index, replacement in enumerate(variants):
+        for index, replacement in enumerate(variants if legacy else (None,)):
             def ingredient(entry):
                 key = entry.get("tag")
+                if key and key == tag and not legacy:
+                    return "#" + key if modern else entry
                 if key == "c:strings":
                     if legacy:
                         return {"type": "forge:ore_dict", "ore": "string"}

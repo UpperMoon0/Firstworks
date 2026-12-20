@@ -29,6 +29,9 @@ public final class ManualStationEntity extends VisibleStation {
         @Override ManualRecipe offered(String station, ItemStack stack) {
             return ProcessRecipe.select(level, station, id(stack), limit(stack), null, 0, stack, null);
         }
+        @Override boolean prefersCatalyst(ItemStack held) {
+            return ProcessRecipe.prefersCatalyst(level, "pottery_wheel", input, held, count(catalyst));
+        }
         @Override boolean offeredCatalyst(ItemStack stack) {
             return ProcessRecipe.catalyst(level, "pottery_wheel", id(stack), stack);
         }
@@ -82,6 +85,7 @@ public final class ManualStationEntity extends VisibleStation {
         super.saveAdditional(tag);
         tag.putInt("Progress", slots.progress);
         tag.putBoolean("ProcessCancelled", slots.cancelled);
+        tag.putString("ActiveRecipe", slots.activeRecipe);
         tag.putInt("RotationSteps", slots.rotationSteps);
         tag.store("Ingredient", ItemStack.OPTIONAL_CODEC, slots.input);
         tag.store("Catalyst", ItemStack.OPTIONAL_CODEC, slots.catalyst);
@@ -91,6 +95,7 @@ public final class ManualStationEntity extends VisibleStation {
     @Override protected void loadAdditional(ValueInput tag) {
         super.loadAdditional(tag);
         slots.cancelled = tag.getBooleanOr("ProcessCancelled", false);
+        slots.activeRecipe = tag.getStringOr("ActiveRecipe", "");
         slots.progress = Math.max(0, tag.getIntOr("Progress", 0));
         slots.rotationSteps = tag.getIntOr("RotationSteps", slots.progress);
         slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
@@ -111,4 +116,11 @@ public final class ManualStationEntity extends VisibleStation {
             () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::inventoryChanged,
             (source, limit) -> HotItems.departure(level, worldPosition, source, limit));
     final StationItems.Journal journal = new StationItems.Journal(automation);
+
+    void coolWheel() {
+        if (!HotItems.hasHeat(slots.input) && !HotItems.hasHeat(slots.catalyst) && !HotItems.hasHeat(slots.output)) return;
+        long now = level.getGameTime();
+        slots.coolWheel(stack -> cool(stack, now, ItemStack::getMaxStackSize));
+        visualChanged();
+    }
 }

@@ -93,14 +93,16 @@ For charcoal, surround four connected logs with dirt except for one face. Use a 
 
 Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. The [validation record](validation/PR50.md) lists tested integrations and limitations. Dedicated server restarts and simultaneous player checks use the [loopback harness](../scripts/dedicated.py). Physical input and visual inspection still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
-All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. See the survival routes below, including craftable wood substitutes where the tree is absent. The following table lists a selection of early crafting recipes.
+All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. See the survival routes below, including craftable wood substitutes where the tree is absent. The table below shows the 1.12.2 recipe IDs. From 1.16.5 onward, the base recipe accepts any item in the corresponding binding tag. The separate `_from_crude_cordage` and `_from_hafting_compound` variants only exist on 1.12.2.
+
+On 26.1.2 and 26.2, the metal binding switch also covers copper axes, hoes, pickaxes, shovels and swords. These recipes retain the vanilla material tags. Spears keep their vanilla recipes. Cake accepts all eggs in `#minecraft:eggs`. From 1.16.5 onward, bottled and bucket dough recipes use `#c:flours/wheat` and bread cooking uses `#c:doughs/wheat`.
 
 | Recipe ID | Inputs | Output |
 | --- | --- | --- |
 | `crude_cordage` | 3 Plant Fibre | 1 Crude Cordage |
 | `rope` | Any 3 string ingredients, including Twine | 1 Rope |
-| `hand_spindle` | Stick, Flint, Rope | 1 Hand Spindle |
-| `hand_spindle_from_crude_cordage` | Stick, Flint, Crude Cordage | 1 Hand Spindle |
+| `hand_spindle` | Flint left of Rope, Stick below Rope | 1 Hand Spindle |
+| `hand_spindle_from_crude_cordage` | Flint left of Crude Cordage, Stick below Crude Cordage | 1 Hand Spindle |
 | `hafting_compound` | Resin, Charcoal Powder, Twine | 2 Hafting Compound |
 | `refractory_clay` | 2 Clay Balls, Grog | 2 Refractory Clay |
 | `fire_starter` | Flint, Plant Fibre, Rope | 1 Fire Starter |

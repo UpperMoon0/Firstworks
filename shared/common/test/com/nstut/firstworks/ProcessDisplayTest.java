@@ -89,6 +89,18 @@ public class ProcessDisplayTest {
         assertEquals(1099.7, HeatInventory.cooled(1100, 40, 41, 1100, 72001), .0001);
     }
 
+    @Test public void catalystExclusionChecksTheActualStack() {
+        ProcessIngredient filter = new ProcessIngredient(new Gson().fromJson(
+                "{type:'neoforge:difference',base:{item:'minecraft:stick'},subtracted:{type:'neoforge:components',"
+                + "items:'minecraft:stick',components:{'minecraft:custom_name':'Excluded'}}}", JsonObject.class));
+        ManualRecipe recipe = new ManualRecipe("stone_anvil", "minecraft:gold_ingot", 1, "example:out", 1, 0, 1);
+        recipe.catalyst = filter.first;
+        recipe.catalystTag = true;
+        recipe.catalystMatches = (id, test) -> filter.matches(id, (tag, key) -> false, test);
+        assertTrue(recipe.acceptsCatalyst("minecraft:stick", 1, condition -> false));
+        assertFalse(recipe.acceptsCatalyst("minecraft:stick", 1, condition -> true));
+    }
+
     @Test public void catalystsRequireIdentityAndCountAndRenderTheResolvedItem() throws Exception {
         JsonObject data;
         try (Reader reader = Files.newBufferedReader(Paths.get(
@@ -102,7 +114,7 @@ public class ProcessDisplayTest {
         assertThrows(com.google.gson.JsonParseException.class, () -> new ProcessSpec("workshop_processing", data));
         catalyst.remove("item");
         ProcessSpec spec = new ProcessSpec("workshop_processing", data);
-        spec.manual.catalystMatches = "minecraft:stick"::equals;
+        spec.manual.catalystMatches = (key, test) -> "minecraft:stick".equals(key);
         assertFalse(spec.manual.acceptsCatalyst("minecraft:stick", 1));
         assertFalse(spec.manual.acceptsCatalyst("minecraft:brick", 2));
         assertTrue(spec.manual.acceptsCatalyst("minecraft:stick", 2));

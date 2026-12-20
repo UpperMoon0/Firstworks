@@ -71,6 +71,7 @@ public final class ViewerSmoke {
                 net.minecraft.entity.player.ServerPlayerEntity player = server.getPlayerList().getPlayers().get(0);
                 player.refreshContainer(player.inventoryMenu);
                 mortar.slots.input = WorkshopItems.INSTANCE.create("minecraft:bone");
+                mortar.slots.activeRecipe = mortar.slots.active("mortar_and_pestle", "minecraft:bone", 1).recipeId;
                 mortar.slots.progress = 2;
                 server.getPlayerList().getPlayers().get(0).connection.teleport(
                         testPos.getX() + .75, testPos.getY() + 1, testPos.getZ() + 1.5, 0, 90);
@@ -330,9 +331,11 @@ public final class ViewerSmoke {
                     if (!furnace.slots.blow(0)) throw new AssertionError("Bellows rejected");
                     bellows.press();
                     if (furnace.slots.blow(0)) throw new AssertionError("Cooldown ignored");
+                    loom.slots.activeRecipe = loom.slots.forStack(loom.slots.input).recipeId;
                     loom.slots.started = true;
                     loom.slots.passes = 1;
                     loom.slots.shuttle = .5F;
+                    mold.slots.activeRecipe = mold.slots.active("brick_mold", "minecraft:clay_ball", 1).recipeId;
                     mold.slots.progress = 1;
                 } else {
                     mold.slots.input = net.minecraft.item.ItemStack.EMPTY;
@@ -600,11 +603,13 @@ public final class ViewerSmoke {
                     || !ingotId.equals(ProcessRecipe.select(server.overworld(), "stone_anvil", "firstworks:annealed_copper_billet", 1).result)
                     || !"firstworks:copper_fasteners".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", ingotId, 1).result))
                 throw new AssertionError("Copper processing provider mismatch");
-            for (String suffix : new String[]{"", "_from_hafting_compound"}) {
-                ResourceLocation key = new ResourceLocation("firstworks:copper_knife" + suffix);
-                if (!server.getRecipeManager().byKey(key).get().getIngredients().stream().anyMatch(ingredient -> ingredient.test(ingot)))
-                    throw new AssertionError("Copper knife provider mismatch");
-            }
+            ResourceLocation key = new ResourceLocation("firstworks:copper_knife");
+            java.util.List<net.minecraft.item.crafting.Ingredient> ingredients =
+                    server.getRecipeManager().byKey(key).get().getIngredients();
+            for (ItemStack expected : new ItemStack[]{ingot, WorkshopItems.INSTANCE.create("firstworks:rope"),
+                    WorkshopItems.INSTANCE.create("firstworks:hafting_compound")})
+                if (ingredients.stream().noneMatch(ingredient -> ingredient.test(expected)))
+                    throw new AssertionError("Copper knife ingredient mismatch " + expected);
             System.out.println("FIRSTWORKS_COPPER_PROVIDER_PASS");
         } else if (CopperSupply.active.registers("copper_ore")) {
             net.minecraft.block.Block ore = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("firstworks:copper_ore"));

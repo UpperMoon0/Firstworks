@@ -159,7 +159,8 @@ def check_jar(path, target, release, version):
             jar.getinfo(f"{directory}/fire_clay_bucket_from_smelting.json")
         copper = ("copper_knife", "copper_knife_from_hafting_compound")
         secondary = [name + "_from_crude_cordage" for name in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)]
-        for name in (*RECIPES, *secondary, *copper, "stone_hammer_from_hafting_compound", "basket"):
+        extra = (*secondary, copper[1], "stone_hammer_from_hafting_compound") if old else ()
+        for name in (*RECIPES, *extra, copper[0], "basket"):
             recipe = json.loads(jar.read(f"{directory}/{name}.json"))
             output = recipe["result"]["id" if modern else "item"]
             if output != "firstworks:" + name.split("_from_")[0]:
@@ -183,6 +184,9 @@ def check_jar(path, target, release, version):
                 ):
                     continue
                 if name in copper and not native_copper(target) and ingredient == {"type": "firstworks:copper_ingot"}:
+                    continue
+                if not old and any(ingredient == ("#" + tag if modern else {"tag": tag})
+                                   for tag in ("firstworks:primitive_bindings", "firstworks:strong_bindings")):
                     continue
                 item = ingredient if modern else ingredient["item"]
                 if not isinstance(item, str) or (

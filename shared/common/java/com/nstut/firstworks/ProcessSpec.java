@@ -187,6 +187,20 @@ final class ProcessSpec {
         if (actions != null) manual.heatTicks = bounded(data.getAsJsonObject("forge"), "heat_ticks", 3600, 0, 72000);
     }
 
+    // The incoming stack can fill either slot and stacks with the current input.
+    static boolean prefersCatalyst(Iterable<ProcessSpec> recipes, String station, String item, int loaded, int extra,
+                               java.util.function.BiPredicate<String, String> tags,
+                               java.util.function.Predicate<ProcessIngredient> test) {
+        boolean needsCatalyst = false;
+        for (ProcessSpec spec : recipes) {
+            if (spec.manual == null || !station.equals(spec.manual.station)
+                    || !spec.input.matches(item, tags, test)) continue;
+            if (loaded < spec.manual.required) return false;
+            if (spec.extra != null && extra < spec.manual.catalystCount && spec.extra.matches(item, tags, test)) needsCatalyst = true;
+        }
+        return needsCatalyst;
+    }
+
     boolean eligible(String station, int available, String catalystId, int amount,
                      java.util.function.BiPredicate<String, String> tags,
                      java.util.function.Predicate<ProcessIngredient> catalystTest) {

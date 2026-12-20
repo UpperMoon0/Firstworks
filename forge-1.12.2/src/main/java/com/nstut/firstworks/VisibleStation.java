@@ -25,6 +25,18 @@ abstract class VisibleStation extends TileEntity {
         world.notifyBlockUpdate(pos, state, state, 2);
     }
 
+    final ItemStack cool(ItemStack stack, long now, java.util.function.ToIntFunction<ItemStack> limit) {
+        if (!HotItems.hasHeat(stack)) return stack;
+        double degrees = HotItems.heat(stack, now);
+        ItemStack updated = Treatments.observe(world, stack, CoolingProfiles.active.medium(CoolingProfiles.AIR),
+                degrees, degrees, limit);
+        boolean changed = (degrees <= 20 || now % 20 == 0 || updated != stack)
+                && HotItems.carried(updated, now, Integer.toString(world.provider.getDimension()),
+                        world.getBiome(pos).getDefaultTemperature(), false);
+        if (updated != stack || changed) markDirty();
+        return updated;
+    }
+
     final void inventoryChanged() {
         markDirty();
         visualChanged();
