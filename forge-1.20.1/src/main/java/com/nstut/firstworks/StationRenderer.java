@@ -20,6 +20,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ManualStation.TYPE.get(), context -> new StationRenderer());
+        event.registerBlockEntityRenderer(WeavingLoom.TYPE.get(), context -> new StationRenderer());
         event.registerBlockEntityRenderer(WorkshopBarrel.TYPE.get(), context -> new StationRenderer());
         event.registerBlockEntityRenderer(HeatStation.TYPE.get(), context -> new StationRenderer());
     }
@@ -31,7 +32,8 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
             matrices.translate(part.x, part.y, part.z);
             matrices.mulPose(Axis.YP.rotationDegrees(part.rotation));
             matrices.mulPose(Axis.ZP.rotationDegrees(part.tilt));
-            matrices.scale(1F, part.scaleY, 1F);
+            matrices.translate(part.offsetX, 0F, 0F);
+            matrices.scale(part.scaleX, part.scaleY, 1F);
             matrices.translate(-.5F, -.5F, -.5F);
             Minecraft client = Minecraft.getInstance();
             net.minecraft.resources.ResourceLocation key =

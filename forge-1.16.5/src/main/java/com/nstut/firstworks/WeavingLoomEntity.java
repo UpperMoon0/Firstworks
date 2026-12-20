@@ -13,9 +13,13 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.registries.ForgeRegistries;
 
-public final class WeavingLoomEntity extends TileEntity implements net.minecraft.tileentity.ITickableTileEntity {
+public final class WeavingLoomEntity extends VisibleStation implements net.minecraft.tileentity.ITickableTileEntity {
     public WeavingLoomEntity() {
         super(WeavingLoom.TYPE.get());
+    }
+
+    @Override StationView snapshot() {
+        return LoomView.snapshot(slots);
     }
 
     final LoomInventory<ItemStack> slots = new LoomInventory<ItemStack>(ItemStack.EMPTY) {
@@ -43,12 +47,12 @@ public final class WeavingLoomEntity extends TileEntity implements net.minecraft
     boolean transfer(PlayerEntity player, ItemStack held) {
         Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(level, stack);
         if (!held.isEmpty()) {
-            if (slots.insert(held, player.isCreative())) setChanged();
+            if (slots.insert(held, player.isCreative())) inventoryChanged();
             return true;
         }
         boolean withdraw = player.isShiftKeyDown();
         if (!slots.collect(withdraw, give)) return withdraw;
-        setChanged();
+        inventoryChanged();
         return true;
     }
 
@@ -57,11 +61,11 @@ public final class WeavingLoomEntity extends TileEntity implements net.minecraft
     }
 
     void guide(PlayerEntity player, long time, double across, double height, double depth, boolean assisted) {
-        if (slots.guide(player.getUUID(), time, across, height, depth, assisted)) setChanged();
+        if (slots.guide(player.getUUID(), time, across, height, depth, assisted)) inventoryChanged();
     }
 
     @Override public void tick() {
-        if (level != null && !level.isClientSide() && slots.tick()) setChanged();
+        if (level != null && !level.isClientSide() && slots.tick()) inventoryChanged();
     }
 
     @Override public CompoundNBT save(CompoundNBT tag) {
@@ -84,7 +88,7 @@ public final class WeavingLoomEntity extends TileEntity implements net.minecraft
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> level == null || isRemoved() ? null : "loom", this::setChanged);
+            () -> level == null || isRemoved() ? null : "loom", this::inventoryChanged);
 
     private final java.util.Map<Direction, LazyOptional<StationItems>> handlers = new java.util.HashMap<>();
 

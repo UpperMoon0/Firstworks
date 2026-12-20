@@ -2,9 +2,9 @@ package com.nstut.firstworks;
 
 /** Only public display information crosses the network. Item tags, fuel and inventories stay on the server. */
 class StationView {
-    static final String[] PARTS = {"pottery_wheel_head", "quern_runner", "pestle", "kiln_embers",
+    static final String[] PARTS = LoomView.models(new String[] {"pottery_wheel_head", "quern_runner", "pestle", "kiln_embers",
             "bellows_bag", "bellows_top", "crucible_furnace_contents", "furnace_casting_mold", "furnace_casting_metal",
-            "barrel_water", "barrel_tannin"};
+            "barrel_water", "barrel_tannin"});
     static final Part[] NONE = {};
     private static final int EMBERS = 1, MOLD = 2, MOLTEN = 4, POURED = 8;
     final int features;
@@ -118,7 +118,7 @@ class StationView {
 
     static final class Part {
         final String model;
-        final float x, y, z, rotation, tilt, scaleY;
+        final float x, y, z, rotation, tilt, scaleY, scaleX, offsetX;
         final boolean emissive;
 
         Part(String model, float x, float y, float z, float rotation, float tilt, boolean emissive) {
@@ -126,6 +126,13 @@ class StationView {
         }
 
         Part(String model, float x, float y, float z, float rotation, float tilt, boolean emissive, float scaleY) {
+            this(model, x, y, z, rotation, tilt, emissive, scaleY, 1, 0);
+        }
+
+        Part(String model, float x, float y, float z, float rotation, float tilt, boolean emissive,
+             float scaleY, float scaleX, float offsetX) {
+            this.scaleX = scaleX;
+            this.offsetX = offsetX;
             this.scaleY = scaleY;
             this.model = model;
             this.x = x;
@@ -161,6 +168,7 @@ class StationView {
 
     static StationView restore(String station, String item, int step, int total, int glow, int grindingStart,
                                int features, String secondary) {
+        if ("loom".equals(station)) return new LoomView(step, total, features, grindingStart);
         if ("barrel".equals(station)) return new BarrelView(item, secondary, step, features != 0);
         return new StationView(station, item, step, total, glow, grindingStart, features, secondary);
     }

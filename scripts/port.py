@@ -379,6 +379,29 @@ final class LoomData {{
 """)
 
 
+def loom_parts(legacy):
+    texture = "minecraft:blocks/wool_colored_white" if legacy else "minecraft:block/white_wool"
+
+    def model(elements):
+        return {"parent": "minecraft:block/block", "textures": {"particle": texture}, "elements": elements}
+
+    def strand(x, y, z, w, h, depth):
+        return {"from": [x, y, z], "to": [x + w, y + h, z + depth],
+                "faces": {side: {"texture": "#particle", "uv": [0, 0, 16, 16]}
+                          for side in ("north", "south", "east", "west", "up", "down")}}
+
+    parts = {"woven_cloth": model([strand(3.75, 5.625, 7.35, 8.5, 4.75, .04)]),
+             "loose_weft": model([strand(0, 7.904, 7.2, 16, .192, .2)])}
+    for shed in ("a", "b"):
+        strands = []
+        for index in range(12):
+            x = 3.75 + (index + .5) * 8.5 / 12
+            lift = .5 if (index % 2 == 0) == (shed == "a") else -.5
+            strands.append(strand(x - .11, 6.75 + lift, 7.5 + lift, .22, 4.75, .04))
+            parts[f"warp_{shed}_{index + 1}"] = model(strands.copy())
+    return parts
+
+
 def generate_stations(target, out, names, lang):
     legacy = target.endswith("1.12.2")
     modern = "neoforge-26." in target
@@ -388,10 +411,13 @@ def generate_stations(target, out, names, lang):
     textures.update(bricks="brick", mud_bricks="brick", terracotta="hardened_clay", blackstone="coal_block",
                     copper_block="hardened_clay_stained_orange", gray_concrete_powder="concrete_powder_gray",
                     brown_wool="wool_colored_brown", brown_terracotta="hardened_clay_stained_brown")
-    for part in ("barrel_water", "barrel_tannin", "pottery_wheel_head", "pottery_wheel_inventory", "quern_runner", "kiln_embers", "pestle",
+    weaving = loom_parts(legacy)
+    for part in (*weaving, "barrel_water", "barrel_tannin", "pottery_wheel_head", "pottery_wheel_inventory", "quern_runner", "kiln_embers", "pestle",
                  "bellows_bag", "bellows_top", "bellows_inventory", "crucible_furnace_contents",
                  "furnace_casting_mold", "furnace_casting_metal"):
-        if part.startswith("barrel_"):
+        if part in weaving:
+            model = weaving[part]
+        elif part.startswith("barrel_"):
             # Baked top surface, centered vertically so the renderer can place it at the exact fill level.
             color = (107, 63, 34) if part == "barrel_tannin" else (63, 118, 228)
             pixels = bytearray()

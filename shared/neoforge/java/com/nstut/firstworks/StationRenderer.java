@@ -29,6 +29,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ManualStation.TYPE.get(), StationRenderer::new);
+        event.registerBlockEntityRenderer(WeavingLoom.TYPE.get(), StationRenderer::new);
         event.registerBlockEntityRenderer(WorkshopBarrel.TYPE.get(), StationRenderer::new);
         event.registerBlockEntityRenderer(HeatStation.TYPE.get(), StationRenderer::new);
     }
@@ -76,7 +77,8 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
             matrices.translate(part.x, part.y, part.z);
             matrices.mulPose(Axis.YP.rotationDegrees(part.rotation));
             matrices.mulPose(Axis.ZP.rotationDegrees(part.tilt));
-            matrices.scale(1F, part.scaleY, 1F);
+            matrices.translate(part.offsetX, 0F, 0F);
+            matrices.scale(part.scaleX, part.scaleY, 1F);
             state.models[i].submit(matrices, collector, part.emissive ? net.minecraft.util.LightCoordsUtil.FULL_BRIGHT
                     : state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             matrices.popPose();

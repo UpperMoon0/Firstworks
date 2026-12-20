@@ -8,7 +8,11 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
-public final class WeavingLoomEntity extends TileEntity implements net.minecraft.util.ITickable {
+public final class WeavingLoomEntity extends VisibleStation implements net.minecraft.util.ITickable {
+    @Override StationView snapshot() {
+        return LoomView.snapshot(slots);
+    }
+
     final LoomInventory<ItemStack> slots = new LoomInventory<ItemStack>(ItemStack.EMPTY) {
         @Override ManualRecipe recipe(String item) {
             return LegacyProcesses.active.select("loom", item, 64);
@@ -34,12 +38,12 @@ public final class WeavingLoomEntity extends TileEntity implements net.minecraft
     boolean transfer(EntityPlayer player, ItemStack held) {
         Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(world, stack);
         if (!held.isEmpty()) {
-            if (slots.insert(held, player.isCreative())) markDirty();
+            if (slots.insert(held, player.isCreative())) inventoryChanged();
             return true;
         }
         boolean withdraw = player.isSneaking();
         if (!slots.collect(withdraw, give)) return withdraw;
-        markDirty();
+        inventoryChanged();
         return true;
     }
 
@@ -48,11 +52,11 @@ public final class WeavingLoomEntity extends TileEntity implements net.minecraft
     }
 
     void guide(EntityPlayer player, long time, double across, double height, double depth, boolean assisted) {
-        if (slots.guide(player.getUniqueID(), time, across, height, depth, assisted)) markDirty();
+        if (slots.guide(player.getUniqueID(), time, across, height, depth, assisted)) inventoryChanged();
     }
 
     @Override public void update() {
-        if (world != null && !world.isRemote && slots.tick()) markDirty();
+        if (world != null && !world.isRemote && slots.tick()) inventoryChanged();
     }
 
     @Override public boolean shouldRefresh(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos,
@@ -80,7 +84,7 @@ public final class WeavingLoomEntity extends TileEntity implements net.minecraft
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> world == null || isInvalid() ? null : "loom", this::markDirty);
+            () -> world == null || isInvalid() ? null : "loom", this::inventoryChanged);
 
     @Override public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> cap, net.minecraft.util.EnumFacing side) {
         return cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(cap, side);

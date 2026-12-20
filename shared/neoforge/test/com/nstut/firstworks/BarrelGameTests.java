@@ -224,6 +224,8 @@ public final class BarrelGameTests {
         helper.runAfterDelay(61, () -> {
             helper.assertTrue(loom.slots.output.getItem() == BuiltInRegistries.ITEM.getValue(id("cloth")), "cloth");
             helper.assertTrue(loom.slots.input.getCount() == 1, "wrong string cost");
+            var threads = loom.snapshot().parts(0, 0);
+            helper.assertTrue(threads.length == 1 && "warp_a_3".equals(threads[0].model), "remaining warp");
             helper.useBlock(pos, player);
             helper.assertTrue(loom.slots.output.isEmpty(), "cloth collection");
             helper.succeed();
@@ -679,8 +681,21 @@ public final class BarrelGameTests {
         helper.useBlock(pos.south(), player);
         helper.useBlock(pos.south(), player);
         helper.assertTrue(furnace.slots.boost == 900 && player.getFoodData().getFoodLevel() == food - 1, "bellows cooldown");
+        helper.assertTrue(helper.getBlockEntity(pos.south(), HeatStationEntity.class).snapshot().step == 1,
+                "backwards or rejected stroke animated");
         furnace.slots.temperature = 1084;
+        helper.runAfterDelay(60, () -> {
+            var view = furnace.snapshot();
+            helper.assertTrue(view.item.isEmpty() && view.parts(0, 0).length == 2, "early pour");
+        });
+        helper.runAfterDelay(180, () -> {
+            var parts = furnace.snapshot().parts(0, 0);
+            helper.assertTrue(parts.length == 3 && parts[2].emissive, "missing hot metal");
+        });
         helper.runAfterDelay(241, () -> {
+            var view = furnace.snapshot();
+            var parts = view.parts(0, 0);
+            helper.assertTrue(view.item.isEmpty() && parts.length == 2 && !parts[1].emissive, "finished casting display");
             helper.assertTrue(furnace.slots.input.isEmpty() && furnace.slots.mold.getCount() == 1
                     && furnace.slots.output.getItem() == BuiltInRegistries.ITEM.getValue(id("cast_copper_billet")),
                     "cast did not consume exactly three raw copper and preserve the mold");

@@ -25,6 +25,7 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
     @SubscribeEvent public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             ClientRegistry.bindTileEntityRenderer(ManualStation.TYPE.get(), StationRenderer::new);
+            ClientRegistry.bindTileEntityRenderer(WeavingLoom.TYPE.get(), StationRenderer::new);
             ClientRegistry.bindTileEntityRenderer(WorkshopBarrel.TYPE.get(), StationRenderer::new);
             ClientRegistry.bindTileEntityRenderer(HeatStation.TYPE.get(), StationRenderer::new);
         });
@@ -37,7 +38,8 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
             matrices.translate(part.x, part.y, part.z);
             matrices.mulPose(Vector3f.YP.rotationDegrees(part.rotation));
             matrices.mulPose(Vector3f.ZP.rotationDegrees(part.tilt));
-            matrices.scale(1F, part.scaleY, 1F);
+            matrices.translate(part.offsetX, 0F, 0F);
+            matrices.scale(part.scaleX, part.scaleY, 1F);
             matrices.translate(-.5F, -.5F, -.5F);
             Minecraft client = Minecraft.getInstance();
             net.minecraft.util.ResourceLocation key =

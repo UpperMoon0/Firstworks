@@ -39,9 +39,12 @@ public final class ViewerSmoke {
                     || !(client.level.getBlockEntity(testPos.east()) instanceof HeatStationEntity)) return false;
             ManualStationEntity mold = (ManualStationEntity) client.level.getBlockEntity(testPos);
             HeatStationEntity kiln = (HeatStationEntity) client.level.getBlockEntity(testPos.east());
+            WeavingLoomEntity loom = (WeavingLoomEntity) client.level.getBlockEntity(testPos.west().south());
             WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) client.level.getBlockEntity(testPos.west().north());
             HeatStationEntity bellows = (HeatStationEntity) client.level.getBlockEntity(testPos.east().north());
             HeatStationEntity furnace = (HeatStationEntity) client.level.getBlockEntity(testPos.east().north().north());
+            if (loom == null || loom.parts(0).length != (stage == 1 ? 1 : stage == 2 ? 3 : 0)) return false;
+            if (stage == 2 && !"warp_b_12".equals(loom.parts(0)[0].model)) return false;
             if (barrel == null) return false;
             if (stage == 2) {
                 if (!barrel.visible.isEmpty() || barrel.parts(0).length != 0) return false;
@@ -73,12 +76,14 @@ public final class ViewerSmoke {
                     level.setBlock(testPos.south(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("firstworks:mortar_and_pestle")).defaultBlockState(), 3);
                     level.setBlock(testPos, net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("firstworks:brick_mold")).defaultBlockState(), 3);
                     level.setBlock(testPos.east(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("firstworks:kiln")).defaultBlockState(), 3);
+                    level.setBlock(testPos.west().south(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("firstworks:loom")).defaultBlockState(), 3);
                     level.setBlock(testPos.west().north(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("firstworks:barrel")).defaultBlockState(), 3);
                     level.setBlock(testPos.east().north(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("firstworks:bellows")).defaultBlockState(), 3);
                     level.setBlock(testPos.east().north().north(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("firstworks:crucible_furnace")).defaultBlockState(), 3);
                 }
                 ManualStationEntity mold = (ManualStationEntity) level.getBlockEntity(testPos);
                 HeatStationEntity kiln = (HeatStationEntity) level.getBlockEntity(testPos.east());
+                WeavingLoomEntity loom = (WeavingLoomEntity) level.getBlockEntity(testPos.west().south());
                 WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(testPos.west().north());
                 HeatStationEntity bellows = (HeatStationEntity) level.getBlockEntity(testPos.east().north());
                 HeatStationEntity furnace = (HeatStationEntity) level.getBlockEntity(testPos.east().north().north());
@@ -86,16 +91,20 @@ public final class ViewerSmoke {
                     mold.slots.input = WorkshopItems.INSTANCE.create("minecraft:clay_ball");
                     furnace.slots.mold = WorkshopItems.INSTANCE.create("firstworks:casting_mold");
                     furnace.slots.burn = 200;
+                    loom.slots.input = loom.slots.create("minecraft:string", LoomData.COST);
                     kiln.slots.input = WorkshopItems.INSTANCE.create(HeatData.INGOT);
                     HotItems.heat(kiln.slots.input, 900, level.getGameTime());
                 } else if (action == 1) {
                     if (!furnace.slots.blow(0)) throw new AssertionError("Bellows rejected");
                     bellows.press();
                     if (furnace.slots.blow(0)) throw new AssertionError("Cooldown ignored");
+                    loom.slots.passes = 1;
+                    loom.slots.shuttle = .5F;
                     mold.slots.progress = 1;
                 } else {
                     mold.slots.input = net.minecraft.world.item.ItemStack.EMPTY;
                     kiln.slots.input = net.minecraft.world.item.ItemStack.EMPTY;
+                    loom.slots.input = net.minecraft.world.item.ItemStack.EMPTY;
                     furnace.slots.mold = net.minecraft.world.item.ItemStack.EMPTY;
                     mold.slots.progress = 0;
                 }
@@ -106,6 +115,7 @@ public final class ViewerSmoke {
                     level.setBlock(testPos.west().north(), level.getBlockState(testPos.west().north())
                             .setValue(WorkshopBarrel.SEALED, action == 1), 3);
                 }
+                loom.inventoryChanged();
                 barrel.inventoryChanged();
                 furnace.inventoryChanged();
                 mold.inventoryChanged();

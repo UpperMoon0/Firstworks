@@ -62,7 +62,8 @@ abstract class VisibleStation extends TileEntity {
         StationView next = StationView.restore(tag.getString("Station"), tag.getString("Display"),
                 tag.getInteger("Step"), tag.getInteger("Total"), tag.getInteger("Glow"), tag.getInteger("Crushes"),
                 tag.getInteger("Features"), tag.getString("Secondary"));
-        if (next.step != display.step || !next.item.equals(display.item))
+        if (next.step != display.step || !next.item.equals(display.item)
+                || next instanceof LoomView && next.grindingStart != display.grindingStart)
             changedAt = animate && world != null ? world.getTotalWorldTime() : Long.MIN_VALUE;
         if (!next.item.equals(display.item))
             visible = next.item.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.create(next.item);

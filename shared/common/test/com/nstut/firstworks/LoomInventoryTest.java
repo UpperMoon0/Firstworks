@@ -7,6 +7,28 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LoomInventoryTest {
+    @Test public void warpFillShedAndPackingFollowWork() {
+        assertSame(StationView.EMPTY, LoomView.snapshot(slots));
+        slots.input = slots.create("minecraft:string", 1);
+        StationView partial = LoomView.snapshot(slots);
+        assertEquals("warp_a_" + (int) Math.ceil(12D / LoomData.COST), partial.parts(0, 0)[0].model);
+        slots.input.size = LoomData.COST;
+        slots.passes = 1;
+        slots.shuttle = .5F;
+        StationView moving = LoomView.snapshot(slots);
+        StationView.Part[] parts = moving.parts(90, 0);
+        assertEquals("warp_b_12", parts[0].model);
+        assertEquals(1F / LoomData.PASSES, parts[1].scaleY, .001F);
+        assertEquals(.20F, parts[2].scaleX, .001F);
+        assertEquals(.10F, parts[2].offsetX, .001F);
+        slots.shuttle = 0;
+        slots.packing = 6;
+        StationView packing = LoomView.snapshot(slots);
+        assertFalse(packing.same(moving));
+        assertEquals(9F / 16, packing.parts(0, 0)[2].y, .001F);
+        assertEquals((6.75F + 4.75F * 2 / LoomData.PASSES) / 16, packing.parts(0, 6)[2].y, .001F);
+    }
+
     static final class Stack {
         final String item;
         int size;

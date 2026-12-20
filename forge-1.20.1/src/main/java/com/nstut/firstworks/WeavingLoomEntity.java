@@ -14,9 +14,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
 
-public final class WeavingLoomEntity extends BlockEntity {
+public final class WeavingLoomEntity extends VisibleStation {
     public WeavingLoomEntity(BlockPos pos, BlockState state) {
         super(WeavingLoom.TYPE.get(), pos, state);
+    }
+
+    @Override StationView snapshot() {
+        return LoomView.snapshot(slots);
     }
 
     final LoomInventory<ItemStack> slots = new LoomInventory<ItemStack>(ItemStack.EMPTY) {
@@ -44,12 +48,12 @@ public final class WeavingLoomEntity extends BlockEntity {
     boolean transfer(Player player, ItemStack held) {
         Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
         if (!held.isEmpty()) {
-            if (slots.insert(held, player.isCreative())) setChanged();
+            if (slots.insert(held, player.isCreative())) inventoryChanged();
             return true;
         }
         boolean withdraw = player.isShiftKeyDown();
         if (!slots.collect(withdraw, give)) return withdraw;
-        setChanged();
+        inventoryChanged();
         return true;
     }
 
@@ -58,7 +62,7 @@ public final class WeavingLoomEntity extends BlockEntity {
     }
 
     void guide(Player player, long time, double across, double height, double depth, boolean assisted) {
-        if (slots.guide(player.getUUID(), time, across, height, depth, assisted)) setChanged();
+        if (slots.guide(player.getUUID(), time, across, height, depth, assisted)) inventoryChanged();
     }
 
     @Override protected void saveAdditional(CompoundTag tag) {
@@ -80,7 +84,7 @@ public final class WeavingLoomEntity extends BlockEntity {
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> level == null || isRemoved() ? null : "loom", this::setChanged);
+            () -> level == null || isRemoved() ? null : "loom", this::inventoryChanged);
 
     private final java.util.Map<Direction, LazyOptional<StationItems>> handlers = new java.util.HashMap<>();
 

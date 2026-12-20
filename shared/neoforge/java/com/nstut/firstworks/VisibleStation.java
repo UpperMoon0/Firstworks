@@ -64,7 +64,8 @@ abstract class VisibleStation extends BlockEntity {
         StationView next = StationView.restore(tag.getStringOr("Station", ""), tag.getStringOr("Display", ""),
                 tag.getIntOr("Step", 0), tag.getIntOr("Total", 0), tag.getIntOr("Glow", 0), tag.getIntOr("Crushes", 0),
                 tag.getIntOr("Features", 0), tag.getStringOr("Secondary", ""));
-        if (next.step != display.step || !next.item.equals(display.item))
+        if (next.step != display.step || !next.item.equals(display.item)
+                || next instanceof LoomView && next.grindingStart != display.grindingStart)
             changedAt = animate && level != null ? level.getGameTime() : Long.MIN_VALUE;
         if (!next.item.equals(display.item))
             visible = next.item.isEmpty() ? ItemStack.EMPTY : WorkshopItems.INSTANCE.create(next.item);

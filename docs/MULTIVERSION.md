@@ -78,7 +78,7 @@ Test the first furnace from a fresh world. Fire molded clay bricks on a campfire
 For charcoal, surround four connected logs with dirt except for one face. Use a fire starter on the exposed log. Seal the opening within 1,200 ticks, then wait 6,000 ticks. Check for three charcoal, or one after an early shell breach.
 
 
-Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. The [validation record](validation/PR50.md) lists tested integrations and limitations. Physical input, rendering, world restarts, multiplayer and live reload still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Never load a full-mod world or move saves between targets. No experimental build requires Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. The [validation record](validation/PR50.md) lists tested integrations and limitations. Physical input, visual inspection, world restarts, multiplayer and live reload still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
 All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. See the survival routes below, including craftable wood substitutes where the tree is absent. The following table lists a selection of early crafting recipes.
 
@@ -240,3 +240,9 @@ The Forge 1.16.5 [startup example](../forge-1.16.5/src/viewer/wood.js) uses `onE
 ### Custom families without KubeJS on 26.x
 
 Copy [wood_families.json](../shared/neoforge/wood_families.json) to `config/firstworks/wood_families.json` on both client and server, choose a unique namespace and replace the example ingredients. The object keys are material IDs. The properties match the startup script. Keep each family ID stable for existing worlds. Registration happens at startup. Avoid defining the same family in both a script and JSON. Firstworks supplies the generated models, names, axe tag, loot tables and enabled recipes as built-in packs.
+
+### Station displays
+
+Open barrels show the combined volume of their two tanks. Tannin takes color priority when it is present in the output tank. Sealing hides both items and liquid. Looms show up to twelve warp strands. Each completed pass changes which strands are raised and adds a row to the woven area. The loose thread moves into the cloth over six ticks.
+
+The ports use generated liquid textures and white thread models. Resource-pack fluid animations, custom output colors and exact visual matching with 1.21.1 remain open. The display packets carry item IDs, so custom stack components do not change a workpiece's appearance.

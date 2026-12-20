@@ -14,6 +14,7 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
                     new net.minecraft.util.ResourceLocation("firstworks", model));
         StationRenderer renderer = new StationRenderer();
         ClientRegistry.bindTileEntitySpecialRenderer(ManualStationEntity.class, renderer);
+        ClientRegistry.bindTileEntitySpecialRenderer(WeavingLoomEntity.class, renderer);
         ClientRegistry.bindTileEntitySpecialRenderer(WorkshopBarrelEntity.class, renderer);
         ClientRegistry.bindTileEntitySpecialRenderer(HeatStationEntity.class, renderer);
     }
@@ -33,7 +34,8 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
                 GlStateManager.translate(x + part.x, y + part.y, z + part.z);
                 GlStateManager.rotate(part.rotation, 0, 1, 0);
                 GlStateManager.rotate(part.tilt, 0, 0, 1);
-                GlStateManager.scale(1F, part.scaleY, 1F);
+                GlStateManager.translate(part.offsetX, 0F, 0F);
+                GlStateManager.scale(part.scaleX, part.scaleY, 1F);
                 if (part.emissive) OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
                 client.getTextureManager().bindTexture(net.minecraft.client.renderer.texture.TextureMap.LOCATION_BLOCKS_TEXTURE);
                 client.getRenderItem().renderItem(new net.minecraft.item.ItemStack(net.minecraft.init.Items.STICK), manager.getModel(key));

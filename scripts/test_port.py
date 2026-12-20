@@ -316,6 +316,18 @@ class PortTest(unittest.TestCase):
     def test_station_parts_and_bellows_inventory(self):
         for target, root in self.targets.items():
             assets = root / "assets/firstworks"
+            for liquid in ("barrel_water", "barrel_tannin"):
+                self.assertTrue((assets / f"textures/block/{liquid}.png").is_file())
+                surface = port.read(assets / f"models/block/{liquid}.json")["elements"][0]
+                self.assertEqual(surface["from"], [3.05, 8, 3.05])
+                self.assertEqual(surface["to"], [12.95, 8, 12.95])
+            for size in range(1, 13):
+                a = port.read(assets / f"models/block/warp_a_{size}.json")["elements"]
+                b = port.read(assets / f"models/block/warp_b_{size}.json")["elements"]
+                self.assertEqual(len(a), size)
+                self.assertEqual(len(b), size)
+                for i in range(size):
+                    self.assertEqual(a[i]["from"][1] - b[i]["from"][1], 1 if i % 2 == 0 else -1)
             item = port.read(assets / "models/item/bellows.json")
             self.assertEqual(item["parent"], "firstworks:block/bellows_inventory")
             for part in ("bellows_bag", "bellows_top", "bellows_inventory", "furnace_casting_mold",
