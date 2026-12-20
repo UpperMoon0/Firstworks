@@ -15,6 +15,22 @@ public class WoodFamilyTest {
         return values;
     }
 
+    @Test public void tagsExtendBothRegistriesAcrossPackFormats() {
+        for (boolean modern : new boolean[]{false, true}) {
+            Map<String, JsonObject> files = new HashMap<>();
+            WoodFamily.tags(java.util.Arrays.asList("pack:smoked", "pack:decorative"), modern, files::put);
+            assertEquals(4, files.size());
+            for (String registry : new String[]{"block", "item"}) {
+                for (String station : new String[]{"loom", "barrel"}) {
+                    JsonObject json = files.get("tags/" + registry + (modern ? "/" : "s/") + station + "s");
+                    assertFalse(json.get("replace").getAsBoolean());
+                    assertEquals("pack:smoked_" + station, json.getAsJsonArray("values").get(0).getAsString());
+                    assertEquals("pack:decorative_" + station, json.getAsJsonArray("values").get(1).getAsString());
+                }
+            }
+        }
+    }
+
     @Test public void defaultsAndRequiredInputs() {
         Map<String, Object> values = oak();
         WoodFamily wood = new WoodFamily("pack:smoked_oak", values);
@@ -73,7 +89,12 @@ public class WoodFamilyTest {
         Map<String, Object> values = oak();
         values.put("log", "pack:rough_trunk");
         values.put("strippedLog", "pack:smooth_trunk");
+        values.put("displayName", "Coastal Cedar");
         new WoodFamily("pack:cedar", values).register();
+        assertEquals("Coastal Cedar", WoodFamily.barkName("pack:cedar"));
+        assertEquals("Oak", WoodFamily.barkName(""));
+        assertEquals("Dark Oak", WoodFamily.barkName("dark_oak"));
+        assertEquals("Red Fir", WoodFamily.barkName("example:red_fir"));
         assertTrue(WoodFamily.canStrip("pack:rough_trunk"));
         assertFalse(WoodFamily.canStrip("pack:smooth_trunk"));
         assertNull(WoodFamily.bark("pack:rough_trunk", "pack:rough_trunk"));

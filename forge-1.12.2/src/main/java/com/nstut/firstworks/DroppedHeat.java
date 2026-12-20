@@ -64,18 +64,29 @@ public final class DroppedHeat {
         return value > 20;
     }
 
+    private static CoolingProfiles.Profile selectFluid(CoolingProfiles profiles, String id) {
+        LegacyProcesses recipes = LegacyProcesses.active;
+        return profiles.fluid(recipes.tagged("minecraft:lava", id), recipes.tagged(CoolingProfiles.WATER, id),
+                tag -> recipes.tagged(tag, id));
+    }
+
     private static CoolingProfiles.Profile medium(EntityItem item, World level, BlockPos pos) {
         IBlockState state = level.getBlockState(pos);
         Block block = state.getBlock();
         double y = item.posY - pos.getY();
         CoolingProfiles profiles = CoolingProfiles.active;
         if ((block == Blocks.WATER || block == Blocks.FLOWING_WATER)
-                && y < 1 - BlockLiquid.getLiquidHeightPercent(state.getValue(BlockLiquid.LEVEL))) return profiles.medium(CoolingProfiles.WATER);
+                && y < 1 - BlockLiquid.getLiquidHeightPercent(state.getValue(BlockLiquid.LEVEL))) return selectFluid(profiles, CoolingProfiles.WATER);
         if (block == Blocks.LAVA || block == Blocks.FLOWING_LAVA) return profiles.medium(CoolingProfiles.AIR);
+        if (block instanceof net.minecraftforge.fluids.IFluidBlock) {
+            net.minecraftforge.fluids.IFluidBlock fluid = (net.minecraftforge.fluids.IFluidBlock) block;
+            if (Exposure.insideFluid(y, fluid.getFilledPercentage(level, pos)))
+                return selectFluid(profiles, BarrelFluids.id(fluid.getFluid()));
+        }
         if (block == Blocks.CAULDRON) {
             if (Exposure.submerged(item.posX - pos.getX(), y, item.posZ - pos.getZ(),
                     item.getEntityBoundingBox().maxY - pos.getY(), state.getValue(BlockCauldron.LEVEL)))
-                return profiles.medium(CoolingProfiles.WATER);
+                return selectFluid(profiles, CoolingProfiles.WATER);
             return profiles.medium(CoolingProfiles.AIR);
         }
         if (block == Blocks.SNOW_LAYER && y <= state.getValue(BlockSnow.LAYERS) / 8.0) return profiles.medium(CoolingProfiles.SNOW);

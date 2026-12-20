@@ -1,6 +1,11 @@
 package com.nstut.firstworks;
 
 final class Exposure {
+    // Forge 1.12 IFluidBlock uses a negative fraction for a top-down fill.
+    static boolean insideFluid(double y, double fill) {
+        return fill > 0 ? y < fill : fill < 0 && y >= 1 + fill;
+    }
+
     static boolean submerged(double x, double y, double z, double top, int fill) {
         return fill > 0 && y <= (6 + 3 * fill) / 16.0 && top > .25
                 && x > .125 && x < .875 && z > .125 && z < .875;

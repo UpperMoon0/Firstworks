@@ -63,6 +63,7 @@ public final class Firstworks {
 
     @Mod.EventHandler
     public void init(net.minecraftforge.fml.common.event.FMLInitializationEvent event) {
+        CreativeGroup.assignItems();
         WoodCompatibility.registerBackports();
         PrimitiveTools.COPPER.setRepairItem(new net.minecraft.item.ItemStack(COPPER_INGOT));
         net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new CopperOre.Generator(), 0);
@@ -127,6 +128,9 @@ public final class Firstworks {
         for (String id : Materials.IDS) {
             Item item;
             switch (id) {
+                case "tree_bark": item = new BarkItem(); break;
+                case "raw_fleece":
+                case "clean_wool": item = new CreativeGroup.MaterialItem(); break;
                 case "raw_copper": item = RAW_COPPER; break;
                 case "copper_ingot": item = COPPER_INGOT; break;
                 case "plant_fibre": item = PLANT; break;

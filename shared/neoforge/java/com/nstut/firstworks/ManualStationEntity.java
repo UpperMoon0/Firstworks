@@ -23,6 +23,9 @@ public final class ManualStationEntity extends VisibleStation {
     }
 
     final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override void cue(StationCue cue) {
+            StationEffects.play(level, worldPosition, cue, input);
+        }
         @Override ManualRecipe offered(String station, ItemStack stack) {
             return ProcessRecipe.select(level, station, id(stack), limit(stack), null, 0, stack, null);
         }
@@ -60,14 +63,25 @@ public final class ManualStationEntity extends VisibleStation {
 
     void interact(Player player, ItemStack held, String station, ManualInventory.Action action, long time) {
         Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
-        if (slots.interact(station, held, player.hasInfiniteMaterials(), player.isShiftKeyDown(), action, time, give)) {
+        if (slots.interactChecked(station, held, player.hasInfiniteMaterials(), player.isShiftKeyDown(), action, time, stack -> {
+            if (station.equals("pottery_wheel"))
+                return HotItems.collect(player, slots, stack, ItemStack::getMaxStackSize, give);
+            give.accept(stack);
+            return true;
+        })) {
             inventoryChanged();
+            if (!slots.cancelled) return;
+        }
+        if (held.isEmpty() && station.equals("mortar_and_pestle") && action != ManualInventory.Action.NONE) {
+            net.minecraft.network.chat.Component hint = slots.mortarHint(action, (key, args) -> net.minecraft.network.chat.Component.translatable(key, args));
+            if (hint != null) HeatStationEntity.feedback(player, hint);
         }
     }
 
     @Override protected void saveAdditional(ValueOutput tag) {
         super.saveAdditional(tag);
         tag.putInt("Progress", slots.progress);
+        tag.putBoolean("ProcessCancelled", slots.cancelled);
         tag.putInt("RotationSteps", slots.rotationSteps);
         tag.store("Ingredient", ItemStack.OPTIONAL_CODEC, slots.input);
         tag.store("Catalyst", ItemStack.OPTIONAL_CODEC, slots.catalyst);
@@ -76,6 +90,7 @@ public final class ManualStationEntity extends VisibleStation {
 
     @Override protected void loadAdditional(ValueInput tag) {
         super.loadAdditional(tag);
+        slots.cancelled = tag.getBooleanOr("ProcessCancelled", false);
         slots.progress = Math.max(0, tag.getIntOr("Progress", 0));
         slots.rotationSteps = tag.getIntOr("RotationSteps", slots.progress);
         slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
@@ -85,14 +100,15 @@ public final class ManualStationEntity extends VisibleStation {
 
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level != null && !level.isClientSide()) {
-            Block.popResource(level, pos, slots.input);
-            Block.popResource(level, pos, slots.catalyst);
-            Block.popResource(level, pos, slots.output);
+            Block.popResource(level, pos, automation.drop(slots.input, ((ManualStation) state.getBlock()).name()));
+            Block.popResource(level, pos, automation.drop(slots.catalyst, ((ManualStation) state.getBlock()).name()));
+            Block.popResource(level, pos, automation.drop(slots.output, ((ManualStation) state.getBlock()).name()));
         }
         super.preRemoveSideEffects(pos, state);
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::inventoryChanged);
+            () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::inventoryChanged,
+            (source, limit) -> HotItems.departure(level, worldPosition, source, limit));
     final StationItems.Journal journal = new StationItems.Journal(automation);
 }

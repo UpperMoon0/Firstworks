@@ -51,15 +51,15 @@ enum PrimitiveTier implements IItemTier {
     }
 
     void register(DeferredRegister<Item> items, String prefix) {
-        items.register(prefix + "_axe", () -> new AxeItem(this, 7, -3.2F, new Item.Properties()));
-        items.register(prefix + "_pickaxe", () -> new PickaxeItem(this, 1, -2.8F, new Item.Properties()));
-        items.register(prefix + "_shovel", () -> new ShovelItem(this, 1.5F, -3, new Item.Properties()));
-        items.register(prefix + "_hoe", () -> new HoeItem(this, -1, -2, new Item.Properties()));
-        items.register(prefix + "_sword", () -> new SwordItem(this, 3, -2.4F, new Item.Properties()));
+        items.register(prefix + "_axe", () -> new AxeItem(this, 7, -3.2F, CreativeGroup.properties()));
+        items.register(prefix + "_pickaxe", () -> new PickaxeItem(this, 1, -2.8F, CreativeGroup.properties()));
+        items.register(prefix + "_shovel", () -> new ShovelItem(this, 1.5F, -3, CreativeGroup.properties()));
+        items.register(prefix + "_hoe", () -> new HoeItem(this, -1, -2, CreativeGroup.properties()));
+        items.register(prefix + "_sword", () -> new SwordItem(this, 3, -2.4F, CreativeGroup.properties()));
     }
 
     Item knife(float attackSpeed) {
-        return new TieredItem(this, new Item.Properties()) {
+        return new TieredItem(this, CreativeGroup.properties()) {
             private final Multimap<Attribute, AttributeModifier> modifiers =
                     ImmutableMultimap.<Attribute, AttributeModifier>builder()
                     .put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID,

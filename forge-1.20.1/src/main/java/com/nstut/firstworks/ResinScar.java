@@ -128,7 +128,7 @@ final class ResinScar extends Block {
 
     @Override public InteractionResult use(BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
-        if (state.getValue(AGE) < 3 || !player.getItemInHand(hand).isEmpty()) return InteractionResult.PASS;
+        if (state.getValue(AGE) < 3 || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!level.isClientSide()) {
             if (!living(level, pos.relative(state.getValue(FACING)))) level.removeBlock(pos, false);
             else {

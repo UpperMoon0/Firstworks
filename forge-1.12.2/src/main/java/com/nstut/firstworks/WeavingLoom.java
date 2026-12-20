@@ -73,11 +73,8 @@ public final class WeavingLoom extends BlockContainer {
         if (!(world.getTileEntity(pos) instanceof WeavingLoomEntity)) return false;
         if (!world.isRemote) {
             WeavingLoomEntity loom = (WeavingLoomEntity) world.getTileEntity(pos);
-            if (!loom.transfer(player, player.getHeldItem(hand)) && player.isAllowEdit() && player.isEntityAlive() && !player.isSpectator() && hand == EnumHand.MAIN_HAND) {
-                sample(world, pos, state, player, loom, false);
-            } else {
-                updateShuttle(world, pos, state, loom);
-            }
+            loom.transfer(player, player.getHeldItem(hand));
+            updateShuttle(world, pos, state, loom);
         }
         return true;
     }
@@ -96,9 +93,54 @@ public final class WeavingLoom extends BlockContainer {
         return getDefaultState().withProperty(FACING, placer.getHorizontalFacing().getOpposite());
     }
 
+    private static final AxisAlignedBB[][] FRAMES = new AxisAlignedBB[4][];
+    static {
+        for (int t = 0; t < 4; t++) {
+            double[][] boxes = LoomShape.frame(t);
+            FRAMES[t] = new AxisAlignedBB[boxes.length];
+            for (int i = 0; i < boxes.length; i++) FRAMES[t][i] = bounds(boxes[i]);
+        }
+    }
+
+    private static AxisAlignedBB bounds(double[] b) {
+        return new AxisAlignedBB(b[0] / 16, b[1] / 16, b[2] / 16, b[3] / 16, b[4] / 16, b[5] / 16);
+    }
+
+    private int turns(IBlockState state) {
+        switch (state.getValue(FACING)) {
+            case EAST: return 1;
+            case SOUTH: return 2;
+            case WEST: return 3;
+            default: return 0;
+        }
+    }
+
     @Override public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return state.getValue(FACING).getAxis() == EnumFacing.Axis.X
-                ? new AxisAlignedBB(.27, 0, 0, .73, 1, 1) : new AxisAlignedBB(0, 0, .27, 1, 1, .73);
+        return bounds((turns(state) & 1) == 0 ? new double[]{.5, 0, 2, 15.5, 16, 14}
+                : new double[]{2, 0, .5, 14, 16, 15.5});
+    }
+
+    @Override public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos,
+            AxisAlignedBB mask, java.util.List<AxisAlignedBB> result, net.minecraft.entity.Entity entity, boolean actual) {
+        for (AxisAlignedBB box : FRAMES[turns(state)]) addCollisionBoxToList(pos, mask, result, box);
+    }
+
+    @Override public RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos,
+            net.minecraft.util.math.Vec3d start, net.minecraft.util.math.Vec3d end) {
+        int turns = turns(state);
+        RayTraceResult closest = null;
+        TileEntity entity = world.getTileEntity(pos);
+        if (entity instanceof WeavingLoomEntity) {
+            WeavingLoomEntity loom = (WeavingLoomEntity) entity;
+            double[] grip = LoomShape.grip(turns, loom.slots, loom.display);
+            if (grip != null) closest = rayTrace(pos, start, end, bounds(grip));
+        }
+        for (AxisAlignedBB box : FRAMES[turns]) {
+            RayTraceResult hit = rayTrace(pos, start, end, box);
+            if (hit != null && (closest == null || hit.hitVec.squareDistanceTo(start) < closest.hitVec.squareDistanceTo(start)))
+                closest = hit;
+        }
+        return closest;
     }
 
     static LoomAim track(World world, BlockPos pos, IBlockState state, EntityPlayer player) {

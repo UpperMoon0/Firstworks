@@ -12,7 +12,14 @@ final class FabricModel extends BakedModelWrapper<BakedModel> {
     private final TextureAtlasSprite sprite;
 
     FabricModel(BakedModel model, TextureAtlasSprite sprite) {
+        this(model, sprite, null);
+    }
+
+    private final StationView.Part part;
+
+    FabricModel(BakedModel model, TextureAtlasSprite sprite, StationView.Part part) {
         super(model);
+        this.part = part;
         this.sprite = sprite;
     }
 
@@ -36,6 +43,8 @@ final class FabricModel extends BakedModelWrapper<BakedModel> {
             for (int i = 0; i < data.length; i += data.length / 4) {
                 float u = (Float.intBitsToFloat(data[i + 4]) - from.getU0()) / (from.getU1() - from.getU0());
                 float v = (Float.intBitsToFloat(data[i + 5]) - from.getV0()) / (from.getV1() - from.getV0());
+                u = LoomView.textureU(part, u, q.getDirection().getAxis() == net.minecraft.core.Direction.Axis.X);
+                v = LoomView.textureV(part, v);
                 data[i + 4] = Float.floatToRawIntBits(sprite.getU0() + u * (sprite.getU1() - sprite.getU0()));
                 data[i + 5] = Float.floatToRawIntBits(sprite.getV0() + v * (sprite.getV1() - sprite.getV0()));
             }

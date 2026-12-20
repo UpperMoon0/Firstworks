@@ -13,6 +13,10 @@ import net.minecraftforge.oredict.OreDictionary;
 
 @Mod.EventBusSubscriber(modid = "firstworks")
 public final class HotItems {
+    static String forgeSignature(ItemStack stack) {
+        return stack.getTagCompound() == null ? "" : stack.getTagCompound().getString("FirstworksForge");
+    }
+
     static boolean hasHeat(ItemStack stack) {
         return !stack.isEmpty() && stack.getTagCompound() != null && stack.getTagCompound().hasKey("FirstworksCelsius");
     }
@@ -147,7 +151,11 @@ public final class HotItems {
     @SubscribeEvent
     public static void before(EntityItemPickupEvent event) {
         EntityPlayer player = event.getEntityPlayer();
-        if (hazardous(player, event.getItem().getItem()) && !protectedByEquipment(player)) event.setCanceled(true);
+        if (hazardous(player, event.getItem().getItem()) && !protectedByEquipment(player)) {
+            event.setCanceled(true);
+            if (PlayerFeedback.HEAT.due(player, player.world.getTotalWorldTime()))
+                HeatStationEntity.feedback(player, new net.minecraft.util.text.TextComponentTranslation("hint.firstworks.heat_protection"));
+        }
     }
 
     @SubscribeEvent
@@ -155,6 +163,47 @@ public final class HotItems {
         EntityPlayer player = event.player;
         if (!event.getStack().isEmpty() && hazardous(player, event.getStack())) wear(player);
         if (hasHeat(event.getStack())) observe(player, false);
+    }
+
+    private static ItemStack observeCarried(net.minecraft.world.World level, ItemStack stack, long now, String dimension,
+                                            double biome, boolean checkpoint, java.util.function.ToIntFunction<ItemStack> limit) {
+        double degrees = carriedTemperature(stack, now, dimension, dimensionOf(stack));
+        ItemStack treated = Treatments.observe(level, stack, CoolingProfiles.active.medium(CoolingProfiles.AIR),
+                degrees, degrees, limit);
+        carried(treated, now, dimension, biome, checkpoint);
+        return treated;
+    }
+
+    static ItemStack departure(net.minecraft.world.World level, net.minecraft.util.math.BlockPos pos,
+                               ItemStack source, java.util.function.ToIntFunction<ItemStack> limit) {
+        ItemStack delivered = source.copy();
+        if (hasHeat(delivered)) {
+            long now = level.getTotalWorldTime();
+            String dimension = Integer.toString(level.provider.getDimension());
+            double biome = level.getBiome(pos).getDefaultTemperature();
+            delivered = observeCarried(level, delivered, now, dimension, biome, true, limit);
+        }
+        return delivered;
+    }
+
+    static boolean collect(EntityPlayer player, ProcessingSlots<ItemStack> slots, ItemStack source,
+                           java.util.function.ToIntFunction<ItemStack> limit, java.util.function.Consumer<ItemStack> give) {
+        long now = player.world.getTotalWorldTime();
+        boolean hot = hazardous(player, source);
+        if (hot && !protectedByEquipment(player)) {
+            if (PlayerFeedback.HEAT.due(player, now))
+                HeatStationEntity.feedback(player, new net.minecraft.util.text.TextComponentTranslation("hint.firstworks.heat_protection"));
+            return false;
+        }
+        // Resolve due treatment on a copy so a failed fit leaves the original batch intact.
+        ItemStack delivered = departure(player.world, player.getPosition(), source, limit);
+        if (!PlayerFeedback.fits(slots, delivered, player.inventory::getStackInSlot, player.getHeldItemOffhand())) {
+            HeatStationEntity.feedback(player, new net.minecraft.util.text.TextComponentTranslation("hint.firstworks.inventory_full"));
+            return false;
+        }
+        give.accept(delivered);
+        if (hot) wear(player);
+        return true;
     }
 
     static void observe(EntityPlayer player, boolean checkpoint) {
@@ -169,10 +218,7 @@ public final class HotItems {
                 biome = player.world.getBiome(player.getPosition()).getDefaultTemperature();
             }
             long now = player.world.getTotalWorldTime();
-            double degrees = carriedTemperature(stack, now, dimension, dimensionOf(stack));
-            ItemStack treated = Treatments.observe(player.world, stack, CoolingProfiles.active.medium(CoolingProfiles.AIR),
-                    degrees, degrees, 64);
-            carried(treated, now, dimension, biome, checkpoint);
+            ItemStack treated = observeCarried(player.world, stack, now, dimension, biome, checkpoint, result -> 64);
             if (treated != stack) player.inventory.setInventorySlotContents(i, treated);
         }
     }

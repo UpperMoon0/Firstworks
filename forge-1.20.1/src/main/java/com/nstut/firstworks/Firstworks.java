@@ -44,7 +44,8 @@ public final class Firstworks {
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
             }
-            items.register(id, () -> new Item(new Item.Properties()));
+            items.register(id, () -> id.equals("tree_bark") ? new BarkItem(new Item.Properties())
+                    : new Item(new Item.Properties()));
         }
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
         Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.CALCITE)));
@@ -67,6 +68,7 @@ public final class Firstworks {
         WorkshopRecipe.register(FMLJavaModLoadingContext.get().getModEventBus());
         ProcessRecipe.register(FMLJavaModLoadingContext.get().getModEventBus());
         items.register(FMLJavaModLoadingContext.get().getModEventBus());
+        CreativeGroup.register(FMLJavaModLoadingContext.get().getModEventBus());
 
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent event) -> {
             if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel)

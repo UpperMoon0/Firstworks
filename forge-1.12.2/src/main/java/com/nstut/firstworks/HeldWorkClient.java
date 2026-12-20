@@ -10,45 +10,98 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 @Mod.EventBusSubscriber(modid = "firstworks", value = Side.CLIENT)
 public final class HeldWorkClient {
-    private static BlockPos previous;
-    private static java.lang.ref.WeakReference<Object> connection = new java.lang.ref.WeakReference<>(null);
+    private static final LoomGrip<BlockPos> GRIP = new LoomGrip<>();
+
+    // Forge 1.12 fires input events after updating keybindings but before processKeyBinds.
+    // Temporarily consume only the use binding and restore its physical state at tick end.
+    private static boolean suppressed;
+
+    @SubscribeEvent public static void input(net.minecraftforge.fml.common.gameevent.InputEvent event) {
+        suppressUse(Minecraft.getMinecraft());
+    }
+
+    private static void suppressUse(Minecraft mc) {
+        net.minecraft.client.settings.KeyBinding use = mc.gameSettings.keyBindUseItem;
+        if (!use.isKeyDown() || update(mc, false) == null) return;
+        while (use.isPressed()) { /* drain queued vanilla uses */ }
+        net.minecraft.client.settings.KeyBinding.setKeyBindState(use.getKeyCode(), false);
+        suppressed = true;
+    }
 
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.getConnection() != connection.get()) {
-            connection = new java.lang.ref.WeakReference<>(mc.getConnection());
-            previous = null;
+        if (event.phase == TickEvent.Phase.START) {
+            suppressUse(mc);
+            return;
         }
-        if (mc.getConnection() == null) return;
-        BlockPos current = null;
-        if (mc.player != null && mc.world != null && mc.currentScreen == null && !mc.isGamePaused() && mc.gameSettings.keyBindUseItem.isKeyDown()
-                && mc.player.getHeldItemMainhand().isEmpty() && !mc.player.isSneaking()) {
-            if (previous != null && mc.world.getTileEntity(previous) instanceof WeavingLoomEntity
-                    && WeavingLoom.track(mc.world, previous, mc.world.getBlockState(previous), mc.player) != null) {
-                current = previous;
-            } else if (mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == RayTraceResult.Type.BLOCK) {
-                BlockPos pos = mc.objectMouseOver.getBlockPos();
-                Object target = mc.world.getTileEntity(pos);
-                if (target instanceof WeavingLoomEntity || target instanceof ManualStationEntity
-                        && ((ManualStation) mc.world.getBlockState(pos).getBlock()).name().equals("mortar_and_pestle"))
-                    current = pos;
-            }
+        if (suppressed) {
+            suppressed = false;
+            net.minecraft.client.settings.KeyBinding use = mc.gameSettings.keyBindUseItem;
+            if (mc.inGameHasFocus && use.isActiveAndMatches(use.getKeyCode())
+                    && net.minecraft.client.settings.GameSettings.isKeyDown(use))
+                net.minecraft.client.settings.KeyBinding.setKeyBindState(use.getKeyCode(), true);
         }
-        if (previous != null && !previous.equals(current)) HeldWork.CHANNEL.sendToServer(new HeldWork(previous, false));
-        if (current != null) HeldWork.CHANNEL.sendToServer(new HeldWork(current, true, PortSettings.active.loomInputAssistance));
-        previous = current;
+        update(mc, true);
+    }
+
+    private static BlockPos update(Minecraft mc, boolean sample) {
+        boolean using = mc.getConnection() != null && mc.player != null
+                && mc.world != null && mc.currentScreen == null && !mc.isGamePaused() && mc.gameSettings.keyBindUseItem.isKeyDown()
+                && mc.player.getHeldItemMainhand().isEmpty() && !mc.player.isSneaking();
+        BlockPos target = using && mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == RayTraceResult.Type.BLOCK ? mc.objectMouseOver.getBlockPos() : null;
+        BlockPos held = GRIP.update(mc.world, using, target,
+                pos -> mc.world.getTileEntity(pos) instanceof WeavingLoomEntity
+                        && WeavingLoom.track(mc.world, pos, mc.world.getBlockState(pos), mc.player) != null,
+                pos -> {
+                    Object blockEntity = mc.world.getTileEntity(pos);
+                    if (!(blockEntity instanceof WeavingLoomEntity)) return false;
+                    WeavingLoomEntity loom = (WeavingLoomEntity) blockEntity;
+                    if (!(loom.display instanceof LoomView)) return false;
+                    LoomView view = (LoomView) loom.display;
+                    return view.canGrab() && shuttleHit(loom, view);
+                },
+                pos -> {
+                    if (mc.getConnection() != null) HeldWork.CHANNEL.sendToServer(new HeldWork(pos, false));
+                });
+        if (sample) {
+            BlockPos current = held;
+            if (current == null && target != null && mc.world.getTileEntity(target) instanceof ManualStationEntity
+                    && ((ManualStation) mc.world.getBlockState(target).getBlock()).name().equals("mortar_and_pestle"))
+                current = target;
+            if (current != null) HeldWork.CHANNEL.sendToServer(new HeldWork(current, true, PortSettings.active.loomInputAssistance));
+        }
+        return held;
     }
 
     @SubscribeEvent public static void tooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+        if (event.getItemStack().getItem() instanceof net.minecraft.item.ItemBlock) {
+            Object block = ((net.minecraft.item.ItemBlock) event.getItemStack().getItem()).getBlock();
+            if (block instanceof WeavingLoom) {
+                event.getToolTip().add(net.minecraft.client.resources.I18n.format("hint.firstworks.loom.controls"));
+                event.getToolTip().add(net.minecraft.client.resources.I18n.format("hint.firstworks.loom.retrieve"));
+            } else if (block instanceof ManualStation && "mortar_and_pestle".equals(((ManualStation) block).name())) {
+                event.getToolTip().add(net.minecraft.client.resources.I18n.format("hint.firstworks.mortar.controls"));
+            } else if (block instanceof HeatStation) {
+                HeatInventory.Station kind = HeatStation.kind(((HeatStation) block).getDefaultState());
+                if (kind == HeatInventory.Station.KILN || kind == HeatInventory.Station.CRUCIBLE_FURNACE)
+                    event.getToolTip().add(net.minecraft.client.resources.I18n.format("hint.firstworks.workshop.ignite"));
+            }
+        }
         if (event.getItemStack().getItem() instanceof HandSpindle)
             event.getToolTip().add(net.minecraft.util.text.TextFormatting.GRAY + net.minecraft.client.resources.I18n.format(SpindleWork.TIP));
+        String itemId = WorkshopItems.INSTANCE.id(event.getItemStack());
+        if (WorkshopCraft.RAW.equals(itemId) || WorkshopCraft.CLEAN.equals(itemId)) {
+            int dye = WorkshopItems.INSTANCE.color(event.getItemStack());
+            event.getToolTip().add(net.minecraft.util.text.TextFormatting.GRAY + net.minecraft.client.resources.I18n.format("color.firstworks." + dye));
+        }
+        String materialTip = MaterialTips.key(itemId);
+        if (materialTip != null)
+            event.getToolTip().add(net.minecraft.util.text.TextFormatting.GRAY + net.minecraft.client.resources.I18n.format(materialTip));
         if (event.getEntityPlayer() == null) return;
         net.minecraft.item.ItemStack stack = event.getItemStack();
         net.minecraft.world.World level = event.getEntityPlayer().world;
         if (stack.isEmpty() || level == null) return;
-        String id = WorkshopItems.INSTANCE.id(stack);
-        ManualRecipe forge = LegacyProcesses.active.select("stone_anvil", id, stack.getCount(), null, 0, stack, null);
+        ManualRecipe forge = LegacyProcesses.active.previewForge(stack);
         boolean heatable = LegacyProcesses.active.capacity(stack) > 0;
         if (Treatments.locked(stack)) event.getToolTip().add(net.minecraft.client.resources.I18n.format("heat.firstworks.locked"));
         if (!heatable && !HotItems.hasHeat(stack)) return;

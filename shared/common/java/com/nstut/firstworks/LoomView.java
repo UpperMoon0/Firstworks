@@ -19,16 +19,41 @@ final class LoomView extends StationView {
     static <S> StationView snapshot(LoomInventory<S> slots) {
         int count = slots.count(slots.input);
         if (count <= 0) return slots.count(slots.output) == 0 ? EMPTY
-                : new LoomView(0, 1, 0, 0, slots.id(slots.output));
+                : new LoomView(0, 1, 0, 0, "");
         ManualRecipe recipe = slots.forStack(slots.input);
-        if (recipe == null) return EMPTY;
+        if (recipe == null) return new LoomView(0, 1, 0, 0, "");
         int strands = (int) Math.ceil(Math.min(1D, (double) count / recipe.required) * 12);
+        if (count >= recipe.required && !slots.cancelled) strands |= GRABBABLE;
         int shuttle = Math.round(slots.shuttle * 4096);
         // Low four bits carry the strand count, bit four the raised shed.
         if ((slots.started || slots.passes > 0) && recipe.pattern.charAt(slots.passes % recipe.pattern.length()) == 'B')
             strands |= 16;
         return new LoomView(slots.passes, recipe.work, strands, (shuttle << 3) | slots.packing, recipe.result);
     }
+
+    // Woven fabric exposes the bottom of a centered, aspect-correct sprite crop.
+    // A scaled loose weft samples only its physical width, except on the end caps.
+    static float textureU(Part part, float u, boolean endCap) {
+        if (part == null) return u;
+        if ("woven_cloth".equals(part.model)) return u < .5F ? 0F : 1F;
+        if ("loose_weft".equals(part.model) && !endCap)
+            return .5F + (u < .5F ? -.5F : .5F) * part.scaleX;
+        return u;
+    }
+
+    static float textureV(Part part, float v) {
+        if (part == null || !"woven_cloth".equals(part.model)) return v;
+        final float span = 4.75F / 8.5F;
+        return .5F + span * (.5F - (v < .5F ? part.scaleY : 0F));
+    }
+
+    static boolean usesWood(Part part, boolean empty) {
+        return part.woodenLoomPart() || empty && "shuttle_thread".equals(part.model);
+    }
+
+    private static final int GRABBABLE = 32;
+
+    boolean canGrab() { return (features & GRABBABLE) != 0; }
 
     static final int GOLD = 0xffffdf85;
     private float previous;
@@ -38,7 +63,7 @@ final class LoomView extends StationView {
         previous = center();
     }
 
-    private float center() {
+    float center() {
         return .3F + .4F * (grindingStart >> 3) / 4096F;
     }
 

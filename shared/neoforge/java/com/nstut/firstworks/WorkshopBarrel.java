@@ -1,5 +1,10 @@
 package com.nstut.firstworks;
 
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
 import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +32,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 final class WorkshopBarrel extends BaseEntityBlock {
     static final BooleanProperty SEALED = BooleanProperty.create("sealed");
+    static final BooleanProperty POWERED = BooleanProperty.create("powered");
     static Supplier<BlockEntityType<WorkshopBarrelEntity>> TYPE;
 
     static final List<Block> scripted = new ArrayList<>();
@@ -52,11 +58,11 @@ final class WorkshopBarrel extends BaseEntityBlock {
 
     WorkshopBarrel(Properties props) {
         super(props.strength(2.5F).sound(SoundType.WOOD).noOcclusion());
-        registerDefaultState(stateDefinition.any().setValue(SEALED, false));
+        registerDefaultState(stateDefinition.any().setValue(SEALED, false).setValue(POWERED, false));
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(SEALED);
+        builder.add(SEALED, POWERED);
     }
 
     private static final MapCodec<WorkshopBarrel> CODEC = simpleCodec(WorkshopBarrel::new);
@@ -88,15 +94,14 @@ final class WorkshopBarrel extends BaseEntityBlock {
             InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof WorkshopBarrelEntity)) return InteractionResult.PASS;
         if (!state.getValue(SEALED) && hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()
-                && (player.getOffhandItem().getItem() == Items.WATER_BUCKET
-                || player.getOffhandItem().getItem() == Items.BUCKET
-                || Tannin.isBucket(player.getOffhandItem())
-                || WorkshopItems.INSTANCE.waterBottle(player.getOffhandItem())
-                || player.getOffhandItem().getItem() instanceof ClayBucket)) return InteractionResult.PASS;
+                && WorkshopBarrelEntity.container(player.getOffhandItem())) return InteractionResult.PASS;
         if (!level.isClientSide()) {
             WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(pos);
             barrel.interact(player, player.getItemInHand(hand), state.getValue(SEALED),
-                    sealed -> level.setBlock(pos, state.setValue(SEALED, sealed), 3));
+                    sealed -> {
+                        barrel.slots.lidChanged();
+                        level.setBlock(pos, state.setValue(SEALED, sealed), 3);
+                    });
         }
         return InteractionResult.SUCCESS;
     }
@@ -107,5 +112,50 @@ final class WorkshopBarrel extends BaseEntityBlock {
                 && precipitation == net.minecraft.world.level.biome.Biome.Precipitation.RAIN
                 && level.getBlockEntity(pos) instanceof WorkshopBarrelEntity barrel
                 && barrel.slots.process.rain()) barrel.inventoryChanged();
+    }
+
+    private static final VoxelShape OPEN = shape(Shapes.empty(), BarrelShape.OPEN);
+    private static final VoxelShape CLOSED = shape(OPEN, BarrelShape.LID);
+
+    private static VoxelShape shape(VoxelShape base, int[][] parts) {
+        for (int[] b : parts) base = Shapes.or(base, Block.box(b[0], b[1], b[2], b[3], b[4], b[5]));
+        return base;
+    }
+
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(SEALED) ? CLOSED : OPEN;
+    }
+
+    @Override public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return getShape(state, level, pos, context);
+    }
+
+    @Override public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+        if (state.getBlock() != old.getBlock()) checkPulse(state, level, pos);
+    }
+
+    @Override public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block,
+            net.minecraft.world.level.redstone.Orientation orientation, boolean moved) {
+        checkPulse(state, level, pos);
+    }
+
+    private static void checkPulse(BlockState state, Level level, BlockPos pos) {
+        if (level.isClientSide()) return;
+        boolean powered = level.hasNeighborSignal(pos);
+        if (powered == state.getValue(POWERED)) return;
+        BlockState updated = state.setValue(POWERED, powered);
+        if (!powered) {
+            level.setBlock(pos, updated, 3);
+            return;
+        }
+        boolean sealed = !state.getValue(SEALED);
+        level.setBlock(pos, updated.setValue(SEALED, sealed), 3);
+        if (level.getBlockEntity(pos) instanceof WorkshopBarrelEntity) {
+            WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(pos);
+            barrel.slots.lidChanged();
+            barrel.inventoryChanged();
+        }
+        level.playSound(null, pos, sealed ? net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_CLOSE
+                : net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 0.9F);
     }
 }

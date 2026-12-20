@@ -35,7 +35,7 @@ final class BasketBlock extends ContainerBlock {
         DeferredRegister<TileEntityType<?>> types = DeferredRegister.create(ForgeRegistries.TILE_ENTITIES, "firstworks");
         Supplier<? extends Block> block = blocks.register("basket",
                 () -> new BasketBlock(Properties.copy(Blocks.OAK_PLANKS)));
-        items.register("basket", () -> new BlockItem(block.get(), new Item.Properties()));
+        items.register("basket", () -> new BlockItem(block.get(), CreativeGroup.properties()));
         TYPE = types.register("basket", () -> TileEntityType.Builder.of(BasketEntity::new, block.get()).build(null));
         blocks.register(bus);
         types.register(bus);

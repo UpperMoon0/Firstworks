@@ -1,5 +1,9 @@
 package com.nstut.firstworks;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -40,6 +44,32 @@ public class WorkshopCraftTest {
         assertEquals("", craft(WorkshopCraft.DYE, RAW, CLEAN, "dye/3", ""));
         assertEquals("", craft(WorkshopCraft.DYE, RAW, RAW, "dye/3", "dye/4"));
         assertEquals("", craft(WorkshopCraft.DYE, "dye/3", "", "", ""));
+    }
+
+    @Test public void textileExamplesTrackEnabledRecipesAndCraftEveryDisplayedColor() {
+        assertTrue(TextileDisplay.active(id -> false).isEmpty());
+        assertEquals(32, TextileDisplay.active(id -> true).size());
+        Set<String> ids = new HashSet<>();
+        for (boolean bed : new boolean[]{false, true}) {
+            String name = bed ? "textile_bed" : "wool_block";
+            List<TextileDisplay> displays = TextileDisplay.active(("firstworks:" + name)::equals);
+            assertEquals(16, displays.size());
+            for (int color = 0; color < 16; color++) {
+                TextileDisplay display = displays.get(color);
+                assertEquals(bed, display.bed);
+                assertEquals(color, display.color);
+                assertEquals(bed ? 3 : 2, display.width());
+                String dye = color == 14 ? "red" : Integer.toString(color);
+                assertEquals("firstworks:jei/" + name + "_" + dye, display.id(dye));
+                assertTrue(ids.add(display.id(dye)));
+                List<String> grid = new ArrayList<>();
+                display.fill(grid, CLOTH, items.fleece(CLEAN, 1, display.color), "planks");
+                assertEquals(display.width() * display.width(), grid.size());
+                WorkshopCraft craft = bed ? WorkshopCraft.BED : WorkshopCraft.WOOL;
+                assertEquals(items.vanilla(bed, color),
+                        craft.craft(display.width(), display.width(), grid::get, items, ""));
+            }
+        }
     }
 
     @Test public void bedsAndWoolRequireMatchingCleanColors() {

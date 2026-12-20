@@ -57,25 +57,88 @@ public final class WorkshopBarrelEntity extends VisibleStation {
         return level == null || isRemoved() || getBlockState().getValue(WorkshopBarrel.SEALED);
     }
 
+    static boolean container(ItemStack stack) {
+        return stack.getItem() == Items.WATER_BUCKET || stack.getItem() == Items.BUCKET
+                || Tannin.isBucket(stack) || WorkshopItems.INSTANCE.waterBottle(stack)
+                || stack.getItem() instanceof ClayBucket || fluidContainer(stack);
+    }
+
+    private static boolean fluidContainer(ItemStack stack) {
+        if (stack.isEmpty() || stack.getItem() instanceof net.minecraft.world.item.MobBucketItem) return false;
+        return net.neoforged.neoforge.transfer.access.ItemAccess.forStack(stack).oneByOne()
+                .getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.ITEM) != null;
+    }
+
+    // Infinite-materials access suppresses duplicate results. Match the reference by filling
+    // one independent container even if a matching full one is already in the inventory.
+    boolean creativeTransfer(Player player, ItemStack stack, Consumer<ItemStack> give) {
+        var copy = net.minecraft.core.NonNullList.withSize(1, stack.copyWithCount(1));
+        var handler = new net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler(copy);
+        var access = net.neoforged.neoforge.transfer.access.ItemAccess.forHandlerIndexStrict(handler, 0);
+        return transferOne(player, access, give);
+    }
+
+    private boolean transferOne(Player player, net.neoforged.neoforge.transfer.access.ItemAccess access,
+                                Consumer<ItemStack> returnCopy) {
+        var tank = access.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.ITEM);
+        if (tank == null) return false;
+        var source = new BarrelFluids(this, slots.process.brewed > 0
+                ? net.minecraft.core.Direction.DOWN : net.minecraft.core.Direction.UP);
+        var moved = net.neoforged.neoforge.transfer.ResourceHandlerUtil.moveFirst(
+                source, tank, fluid -> true, Integer.MAX_VALUE, null);
+        boolean pickup = moved != null;
+        if (!pickup) moved = net.neoforged.neoforge.transfer.ResourceHandlerUtil.moveFirst(
+                tank, combined, fluid -> true, Integer.MAX_VALUE, null);
+        if (moved == null) return false;
+        if (pickup && returnCopy != null) returnCopy.accept(access.getResource().toStack(access.getAmount()));
+        net.neoforged.neoforge.transfer.fluid.FluidUtil.triggerSoundAndGameEvent(moved.resource(),
+                level, net.minecraft.world.phys.Vec3.atCenterOf(worldPosition), player, pickup);
+        return true;
+    }
+
+    private BarrelInventory.Use nativeTransfer(Player player, net.minecraft.world.InteractionHand hand,
+                                               ItemStack stack, Consumer<ItemStack> give) {
+        if (!fluidContainer(stack)) return BarrelInventory.Use.IGNORED;
+        if (player.hasInfiniteMaterials() ? creativeTransfer(player, stack, give)
+                : transferOne(player, net.neoforged.neoforge.transfer.access.ItemAccess.forPlayerInteraction(player, hand).oneByOne(), null))
+            return BarrelInventory.Use.NATIVE;
+        var fluid = net.neoforged.neoforge.transfer.fluid.FluidUtil.getFirstStackContained(stack);
+        if (fluid.isEmpty()) return slots.rejected("", 0, null);
+        return slots.rejected(BarrelFluids.id(fluid.getFluid()), fluid.getAmount(),
+                fluid.getComponentsPatch().isEmpty() ? null : fluid.getComponentsPatch());
+    }
+
     void interact(Player player, ItemStack held, boolean sealed, Consumer<Boolean> lid) {
         Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
-        if (sealed) {
-            lid.accept(false);
-        } else if (held.isEmpty()) {
-            if (!slots.collect(player.isShiftKeyDown(), give)) lid.accept(true);
-        } else if (WorkshopItems.INSTANCE.waterBottle(held)) {
-            if (!slots.process.fill(250)) return;
-            if (!player.hasInfiniteMaterials()) {
-                held.shrink(1);
-                give.accept(new ItemStack(Items.GLASS_BOTTLE));
+        boolean bucket = held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET && !slots.process.customDrain()
+                || held.getItem() instanceof ClayBucket || Tannin.isBucket(held);
+        net.minecraft.world.InteractionHand hand = held == player.getOffhandItem() ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+        BarrelInventory.Use result = slots.use(held, sealed, player.isShiftKeyDown(), player.hasInfiniteMaterials(),
+                WorkshopItems.INSTANCE.waterBottle(held), bucket, give, () -> nativeTransfer(player, hand, held, give));
+        if (result == BarrelInventory.Use.IGNORED) {
+            if (hand == net.minecraft.world.InteractionHand.MAIN_HAND && held == player.getMainHandItem() && container(player.getOffhandItem())) {
+                interact(player, player.getOffhandItem(), false, lid);
+                return;
             }
-        } else if (held.getItem() == Items.WATER_BUCKET || held.getItem() == Items.BUCKET && !slots.process.customDrain()
-                || held.getItem() instanceof ClayBucket || Tannin.isBucket(held)) {
-            if (!slots.transferBucket(held, player.hasInfiniteMaterials(), give)) return;
-        } else if (!net.neoforged.neoforge.transfer.fluid.FluidUtil.interactWithFluidHandler(player,
-                net.minecraft.world.InteractionHand.MAIN_HAND, worldPosition, combined)
-                && !slots.insert(held, player.hasInfiniteMaterials())) return;
-        slots.cancelled = false;
+            result = slots.collect(player.isShiftKeyDown(), give) ? BarrelInventory.Use.COLLECT : BarrelInventory.Use.CLOSE;
+        }
+        if (result == BarrelInventory.Use.OPEN || result == BarrelInventory.Use.CLOSE)
+            lid.accept(result == BarrelInventory.Use.CLOSE);
+        switch (result) {
+            case EMPTY: case INCOMPATIBLE: case CAPACITY: case REFUSED:
+                if (PlayerFeedback.BARREL.due(player, player.level().getGameTime()))
+                    HeatStationEntity.feedback(player, net.minecraft.network.chat.Component.translatable(
+                            "message.firstworks.barrel." + result.name().toLowerCase(java.util.Locale.ROOT)));
+                return;
+            case OPEN: level.playSound(null, getBlockPos(), net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 0.9F); break;
+            case CLOSE: level.playSound(null, getBlockPos(), net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_CLOSE, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 0.9F); break;
+            case INSERT: level.playSound(null, getBlockPos(), net.minecraft.sounds.SoundEvents.COMPOSTER_FILL_SUCCESS, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1F); break;
+            case POUR: level.playSound(null, getBlockPos(), net.minecraft.sounds.SoundEvents.BUCKET_EMPTY, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F); break;
+            case FILL: level.playSound(null, getBlockPos(), net.minecraft.sounds.SoundEvents.BUCKET_FILL, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F); break;
+            case BOTTLE: level.playSound(null, getBlockPos(), net.minecraft.sounds.SoundEvents.BOTTLE_EMPTY, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F); break;
+            default: break;
+        }
+        if (result != BarrelInventory.Use.NATIVE && result != BarrelInventory.Use.FILL) slots.process.cancelled = false;
         slots.process.progress = 0;
         inventoryChanged();
     }
@@ -83,6 +146,7 @@ public final class WorkshopBarrelEntity extends VisibleStation {
     @Override protected void saveAdditional(ValueOutput tag) {
         super.saveAdditional(tag);
         tag.putInt("Water", slots.process.water);
+        tag.putBoolean("ProcessCancelled", slots.process.cancelled);
         tag.putInt("Tannin", slots.process.tannin);
         tag.putInt("Brewed", slots.process.brewed);
         tag.putString("OtherFluid", slots.process.otherId);
@@ -99,6 +163,7 @@ public final class WorkshopBarrelEntity extends VisibleStation {
     @Override protected void loadAdditional(ValueInput tag) {
         super.loadAdditional(tag);
         slots.process.restore(tag.getIntOr("Water", 0), tag.getIntOr("Progress", 0));
+        slots.process.cancelled = tag.getBooleanOr("ProcessCancelled", false);
         slots.process.restoreTannin(tag.getIntOr("Tannin", 0), tag.getIntOr("Brewed", 0));
         slots.process.restoreFluids(tag.getStringOr("OtherFluid", ""), tag.getIntOr("OtherVolume", 0),
                 tag.getStringOr("OutputFluid", ""), tag.getStringOr("ActiveRecipe", ""));

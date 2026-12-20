@@ -55,8 +55,11 @@ final class CharcoalPile extends Block {
         ItemStack stack = player.getHeldItem(hand);
         if (n == 4 || !(stack.getItem() == Items.COAL && stack.getMetadata() == 1
                 || stack.getItem() == Item.getItemFromBlock(this) && !player.isSneaking())) return false;
-        if (!world.isRemote && world.setBlockState(pos, state.withProperty(AMOUNT, n + 1), 3)
-                && !player.isCreative()) stack.shrink(1);
+        if (!world.isRemote && world.setBlockState(pos, state.withProperty(AMOUNT, n + 1), 3)) {
+            if (!player.isCreative()) stack.shrink(1);
+            world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_STONE_PLACE,
+                    net.minecraft.util.SoundCategory.BLOCKS, .8F, .8F);
+        }
         return true;
     }
 }

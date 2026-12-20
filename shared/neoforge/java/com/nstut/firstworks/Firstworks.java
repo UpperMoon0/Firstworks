@@ -43,7 +43,8 @@ public final class Firstworks {
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
             }
-            items.registerSimpleItem(id);
+            if (id.equals("tree_bark")) items.registerItem(id, BarkItem::new);
+            else items.registerSimpleItem(id);
         }
         DeferredRegister.Blocks blocks = DeferredRegister.createBlocks("firstworks");
         items.registerSimpleBlockItem("plaster_block", blocks.registerSimpleBlock("plaster_block",
@@ -67,6 +68,7 @@ public final class Firstworks {
         WorkshopRecipe.register(bus);
         ProcessRecipe.register(bus);
         items.register(bus);
+        CreativeGroup.register(bus);
 
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BreakBlockEvent event) -> {
             if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel)

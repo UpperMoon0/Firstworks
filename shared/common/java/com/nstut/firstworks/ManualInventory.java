@@ -21,6 +21,11 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
     private long lastWork = Long.MIN_VALUE;
     private long lastCrush = Long.MIN_VALUE;
 
+    boolean grinding(long now) {
+        return progress > 0 && lastWork != Long.MIN_VALUE && lastWork != lastCrush
+                && now >= lastWork && now - lastWork <= 1;
+    }
+
     ManualInventory(S empty) {
         super(empty);
         this.empty = catalyst = empty;
@@ -28,6 +33,22 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
 
     ManualRecipe select(String station, String item, int count) {
         return ManualRecipe.select(station, item, count);
+    }
+
+    <T> T mortarHint(Action action, java.util.function.BiFunction<String, Object[], T> text) {
+        Object[] none = {};
+        if (count(output) > 0) return text.apply("hint.firstworks.collect", none);
+        if (count(input) == 0) return null;
+        ManualRecipe recipe = offered("mortar_and_pestle", input);
+        if (recipe == null) return text.apply("hint.firstworks.unsupported", none);
+        if (count(input) < recipe.required)
+            return text.apply("hint.firstworks.input_count", new Object[]{count(input), recipe.required});
+        if (cancelled) return text.apply("hint.firstworks.cancelled", none);
+        Action required = recipe.crushing(progress) ? Action.CRUSH : Action.GRIND;
+        String name = required == Action.CRUSH ? "crush" : "grind";
+        if (action != required)
+            return text.apply("hint.firstworks.mortar.requires", new Object[]{text.apply("action.firstworks." + name, none)});
+        return text.apply("hint.firstworks.mortar." + name, none);
     }
 
     enum Action { NONE, CRUSH, GRIND, LOAD_ONE, LOAD_TWO, LOAD_THREE }
@@ -48,42 +69,59 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
     }
 
     boolean interact(String station, S held, boolean creative, boolean sneak, Action action, long time, Consumer<S> give) {
+        return interactChecked(station, held, creative, sneak, action, time, stack -> {
+            give.accept(stack);
+            return true;
+        });
+    }
+
+    boolean interactChecked(String station, S held, boolean creative, boolean sneak, Action action, long time,
+                            java.util.function.Predicate<S> collect) {
         boolean bare = count(held) == 0;
         if (count(output) > 0 || (bare && sneak && (count(input) > 0 || count(catalyst) > 0))) {
-            if (!bare) return false;
-            S taken;
-            if (count(output) > 0) {
-                taken = output;
-                output = empty;
-            } else if (count(catalyst) > 0) {
-                taken = catalyst;
-                catalyst = empty;
-            } else {
-                taken = input;
-                input = empty;
-            }
+            if (!bare && !station.equals("pottery_wheel") && !station.equals("quern")) return false;
+            boolean resultTaken = count(output) > 0;
+            boolean catalystTaken = !resultTaken && count(catalyst) > 0;
+            if (!collect.test(resultTaken ? output : catalystTaken ? catalyst : input)) return false;
+            if (resultTaken) output = empty;
+            else if (catalystTaken) catalyst = empty;
+            else input = empty;
             progress = 0;
             cancelled = false;
-            give.accept(taken);
+            if (station.equals("brick_mold")) cue(resultTaken ? StationCue.MOLD_TAKE : StationCue.WITHDRAW);
+            if (station.equals("mortar_and_pestle")) cue(resultTaken ? StationCue.MORTAR_TAKE : StationCue.WITHDRAW);
             return true;
         }
-        if (cancelled) return false;
+        if (bare && cancelled && station.equals("mortar_and_pestle")) return false;
         ManualRecipe recipe = count(input) == 0 ? null : active(station, id(input), count(input));
         if (!bare && !(station.equals("brick_mold") && recipe != null)) {
             int offered = 1;
+            boolean batchLoad = false;
             if (sneak && count(input) == 0 && station.equals("pottery_wheel")) {
                 int batch = action == Action.LOAD_THREE ? 3 : action == Action.LOAD_TWO ? 2 : 1;
-                if (creative || count(held) >= batch) offered = batch;
+                if (creative || count(held) >= batch) {
+                    offered = batch;
+                    batchLoad = action == Action.LOAD_ONE || action == Action.LOAD_TWO || action == Action.LOAD_THREE;
+                }
             }
             ManualRecipe largest = offered(station, held);
             if (largest != null && count(input) < largest.required && (count(input) == 0 || same(input, held))) {
                 offered = Math.min(offered, largest.required - count(input));
                 input = copy(held, count(input) + offered);
+                if (batchLoad) cue(offered == 3 ? StationCue.BATCH_THREE
+                        : offered == 2 ? StationCue.BATCH_TWO : StationCue.BATCH_ONE);
+                if (station.equals("brick_mold")) cue(StationCue.MOLD_LOAD);
+                if (station.equals("mortar_and_pestle")) cue(StationCue.MORTAR_LOAD);
             } else if (station.equals("pottery_wheel") && offeredCatalyst(held)
                     && (count(catalyst) == 0 || same(catalyst, held)) && count(catalyst) < limit(held)) {
                 offered = 1;
                 catalyst = copy(held, count(catalyst) + 1);
-            } else return false;
+            } else {
+                // Only the wheel and quern pass non-insertable stacks to default block use.
+                if (!station.equals("pottery_wheel") && !station.equals("quern")) return false;
+                return interactChecked(station, empty, creative, sneak, action, time, collect);
+            }
+            cancelled = false;
             if (!creative) consume(held, offered);
             progress = 0;
             return true;
@@ -98,14 +136,23 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
         }
         String eventName = station.equals("mortar_and_pestle") ? "mortarGrinding" : station.equals("quern")
                 ? "quernGrinding" : station.equals("brick_mold") ? "brickMolding" : "workshopProcessing";
+        // A wheel click is an explicit retry. A mortar veto stays latched until its contents change.
+        if (station.equals("pottery_wheel")) cancelled = false;
         if (progress == 0 && event(eventName, true, recipe.recipeId, copy(input, recipe.required),
                 result(recipe, recipe.yieldCount), catalyst)) {
-            cancelled = true;
-            return true;
+            cancelled = station.equals("mortar_and_pestle") || station.equals("pottery_wheel");
+            return cancelled;
         }
         int work = station.equals("quern") ? PortSettings.active.quernManualWorkPerCrank : 1;
         if (station.equals("quern")) rotationSteps += work;
         progress += work;
+        if (station.equals("quern")) cue(StationCue.CRANK);
+        if (station.equals("brick_mold")) cue(StationCue.PRESS);
+        if (station.equals("pottery_wheel")) cue(StationCue.SHAPE);
+        if (station.equals("mortar_and_pestle")) {
+            if (action == Action.CRUSH) cue(StationCue.CRUSH);
+            else if (time % 10 == 0) cue(StationCue.GRIND);
+        }
         if (progress >= recipe.crushes + recipe.work) {
             output = result(recipe, recipe.yieldCount);
             S consumed = copy(input, recipe.required);
@@ -114,6 +161,8 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
             if (recipe.consumeCatalyst) consume(catalyst, recipe.catalystCount);
             if (count(catalyst) == 0) catalyst = empty;
             event(eventName, false, recipe.recipeId, consumed, output, extra);
+            if (station.equals("pottery_wheel")) cue(StationCue.COMPLETE);
+            if (station.equals("quern")) cue(StationCue.QUERN_DONE);
             if (count(input) == 0) input = empty;
             progress = 0;
         }

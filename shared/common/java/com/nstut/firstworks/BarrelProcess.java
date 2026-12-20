@@ -9,10 +9,10 @@ final class BarrelProcess {
     int tannin;
     int brewed;
     int progress;
+    boolean cancelled;
     int other;
     String otherId = "", outputId = BarrelRule.TANNIN;
     String activeRecipe = "";
-    String lastInput = BarrelRule.WATER;
 
     boolean customDrain() {
         String id = fluid(brewed > 0);
@@ -53,6 +53,7 @@ final class BarrelProcess {
         if (amount(output) > 0 && !id.equals(fluid(output))) return 0;
         int moved = Math.min(requested, insert ? freeSpace() : amount(output));
         if (execute && moved > 0) {
+            if (!output) cancelled = false;
             if (insert) inputData = data;
             int delta = insert ? moved : -moved;
             if (output) brewed += delta;
@@ -76,6 +77,7 @@ final class BarrelProcess {
     boolean fillTannin(int amount) {
         if (inputData != null || amount <= 0 || other > 0 || water > 0 || amount > freeSpace()) return false;
         tannin += amount;
+        cancelled = false;
         progress = 0;
         return true;
     }
@@ -85,7 +87,7 @@ final class BarrelProcess {
         if (brewed > 0 && !BarrelRule.TANNIN.equals(outputId)) return false;
         if (amount <= 0 || (brewed > 0 ? brewed : tannin) < amount) return false;
         if (brewed > 0) brewed -= amount;
-        else tannin -= amount;
+        else { tannin -= amount; cancelled = false; }
         progress = 0;
         return true;
     }
@@ -93,6 +95,7 @@ final class BarrelProcess {
 
     void restore(int savedWater, int savedProgress) {
         water = Math.max(0, Math.min(CAPACITY, savedWater));
+        cancelled = false;
         inputData = null;
         tannin = brewed = other = 0;
         activeRecipe = otherId = "";
@@ -101,12 +104,13 @@ final class BarrelProcess {
     }
 
     boolean rain() {
-        return PortSettings.active.rainFillsBarrels && progress == 0 && fill(Math.min(PortSettings.active.rainFillAmount, freeSpace()));
+        return !cancelled && PortSettings.active.rainFillsBarrels && progress == 0 && fill(Math.min(PortSettings.active.rainFillAmount, freeSpace()));
     }
 
     boolean fill(int amount) {
         if (inputData != null || amount <= 0 || other > 0 || tannin > 0 || amount > freeSpace()) return false;
         water += amount;
+        cancelled = false;
         progress = 0;
         return true;
     }
@@ -114,6 +118,7 @@ final class BarrelProcess {
     boolean drain(int amount) {
         if (inputData != null || amount <= 0 || amount > water) return false;
         water -= amount;
+        cancelled = false;
         progress = 0;
         return true;
     }

@@ -11,7 +11,7 @@ from matrix import BASE, ROOT, TARGETS
 PORTS = [target for target in TARGETS if target != BASE]
 
 
-def launch(target, mode, offline, physical=False, capture=False):
+def launch(target, mode, offline, physical=False, capture=False, scripts=False, backports=False):
     cwd = ROOT / target
     env = os.environ.copy()
     jdk = TARGETS[target][0]
@@ -32,6 +32,12 @@ def launch(target, mode, offline, physical=False, capture=False):
     else:
         env["FIRSTWORKS_RESTART"] = mode
     cmd = [str(cwd / "gradlew.bat")] if os.name == "nt" else ["sh", "./gradlew"]
+    if backports:
+        cmd.append("-PtestBackports")
+        if target == "forge-1.16.5":
+            cmd.append("-PtestGrotto")
+    if scripts:
+        cmd.append("-PtestScripts")
     if offline:
         cmd.append("--offline")
     log = cwd / "build" / f"restart-{mode}.log"
@@ -41,6 +47,13 @@ def launch(target, mode, offline, physical=False, capture=False):
         subprocess.run([*cmd, f"-Ppython={sys.executable}", "-PtestViewer", "runClient"],
                        cwd=cwd, env=env, stdout=output, stderr=subprocess.STDOUT, check=True)
     output = log.read_text(encoding="utf-8", errors="replace")
+    if backports:
+        if "FIRSTWORKS_BACKPORTS_PASS" not in output:
+            raise ValueError("Missing wood backport checks")
+        if target == "forge-1.16.5" and "FIRSTWORKS_GROTTO_PLAYER_PASS" not in output:
+            raise ValueError("Missing Grotto player check")
+    if scripts and "FIRSTWORKS_SCRIPTS_PASS" not in output:
+        raise ValueError("Missing KubeJS event checks")
     verify_evidence(output, physical, cwd / "build" / "viewer-run" / "screenshots", env.get("FIRSTWORKS_CAPTURE"),
                     jade=target != "forge-1.12.2")
     return output
@@ -73,11 +86,14 @@ def verify(output, mode, expected=None):
 def verify_input(output, physical=False):
     if not physical and output.count("FIRSTWORKS_SHUTTLE_PASS") != 1:
         raise ValueError("Missing or duplicate shuttle targeting check")
+    for category in ("kiln_heating", "cooling_treatment", "barrel", "loom"):
+        if not re.search(rf"Firstworks JEI {category} rows [1-9]\d*", output):
+            raise ValueError(f"Missing JEI rows for {category}")
     samples = re.findall(r"FIRSTWORKS_INPUT_PASS grind=(\d+) loom=grip,move,release", output)
     if len(samples) != 1 or int(samples[0]) < 6:
         raise ValueError("Incomplete held-use fixture")
     for check in ("STATION_DISPLAY", "PART_MODELS", "STAGE", "HOPPER", "RELOAD", "TREATMENT_RELOAD",
-                    "BARK", "FABRIC", "HEAT_MODEL", "VIEWER"):
+                    "BARK", "FABRIC", "HEAT_MODEL", "CREATIVE", "VIEWER"):
         if f"FIRSTWORKS_{check}_PASS" not in output:
             raise ValueError(f"Missing {check} marker")
 
@@ -89,10 +105,16 @@ def main():
     parser.add_argument("--input-only", action="store_true", help="Exercise the client Use binding in one fresh world")
     parser.add_argument("--physical", action="store_true", help="Wait for real mouse input in the client")
     parser.add_argument("--capture", action="store_true", help="Save fresh mortar and loom frames")
+    parser.add_argument("--scripts", action="store_true", help="Include the legacy KubeJS event fixture")
+    parser.add_argument("--backports", action="store_true", help="Load legacy wood fixtures including Grotto on 1.16.5")
     args = parser.parse_args()
+    if args.backports and args.target not in ("forge-1.12.2", "forge-1.16.5"):
+        parser.error("Wood backport fixtures are available on Forge 1.12.2 and 1.16.5.")
+    if args.scripts and args.target not in ("forge-1.12.2", "forge-1.16.5"):
+        parser.error("Use --scripts on Forge 1.12.2 or 1.16.5. Newer KubeJS targets use runGameTestServer.")
     for target in PORTS if args.target == "all" else [args.target]:
-        if args.input_only or args.physical or args.capture:
-            verify_input(launch(target, "input", args.offline, args.physical, args.capture), args.physical)
+        if args.input_only or args.physical or args.capture or args.scripts or args.backports:
+            verify_input(launch(target, "input", args.offline, args.physical, args.capture, args.scripts, args.backports), args.physical)
             print(f"Verified {target} held use and display", flush=True)
             continue
         world = verify(launch(target, "write", args.offline), "write")

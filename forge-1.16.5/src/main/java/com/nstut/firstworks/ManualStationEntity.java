@@ -24,6 +24,9 @@ public final class ManualStationEntity extends VisibleStation {
     }
 
     final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override void cue(StationCue cue) {
+            StationEffects.play(level, worldPosition, cue, input);
+        }
         @Override ManualRecipe offered(String station, ItemStack stack) {
             return ProcessRecipe.select(level, station, id(stack), limit(stack), null, 0, stack, null);
         }
@@ -61,14 +64,25 @@ public final class ManualStationEntity extends VisibleStation {
 
     void interact(PlayerEntity player, ItemStack held, String station, ManualInventory.Action action, long time) {
         Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(level, stack);
-        if (slots.interact(station, held, player.isCreative(), player.isShiftKeyDown(), action, time, give)) {
+        if (slots.interactChecked(station, held, player.isCreative(), player.isShiftKeyDown(), action, time, stack -> {
+            if (station.equals("pottery_wheel"))
+                return HotItems.collect(player, slots, stack, ItemStack::getMaxStackSize, give);
+            give.accept(stack);
+            return true;
+        })) {
             inventoryChanged();
+            if (!slots.cancelled) return;
+        }
+        if (held.isEmpty() && station.equals("mortar_and_pestle") && action != ManualInventory.Action.NONE) {
+            net.minecraft.util.text.ITextComponent hint = slots.mortarHint(action, (key, args) -> new net.minecraft.util.text.TranslationTextComponent(key, args));
+            if (hint != null) HeatStationEntity.feedback(player, hint);
         }
     }
 
     @Override public CompoundNBT save(CompoundNBT tag) {
         super.save(tag);
         tag.putInt("Progress", slots.progress);
+        tag.putBoolean("ProcessCancelled", slots.cancelled);
         tag.putInt("RotationSteps", slots.rotationSteps);
         tag.put("Ingredient", slots.input.save(new CompoundNBT()));
         tag.put("Catalyst", slots.catalyst.save(new CompoundNBT()));
@@ -78,6 +92,7 @@ public final class ManualStationEntity extends VisibleStation {
 
     @Override public void load(BlockState state, CompoundNBT tag) {
         super.load(state, tag);
+        slots.cancelled = tag.getBoolean("ProcessCancelled");
         slots.progress = Math.max(0, tag.getInt("Progress"));
         slots.rotationSteps = tag.contains("RotationSteps") ? tag.getInt("RotationSteps") : slots.progress;
         slots.input = ItemStack.of(tag.getCompound("Ingredient"));
@@ -86,7 +101,8 @@ public final class ManualStationEntity extends VisibleStation {
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::inventoryChanged);
+            () -> level == null || isRemoved() ? null : ((ManualStation) getBlockState().getBlock()).name(), this::inventoryChanged,
+            (source, limit) -> HotItems.departure(level, worldPosition, source, limit));
 
     private final java.util.Map<Direction, LazyOptional<StationItems>> handlers = new java.util.HashMap<>();
 

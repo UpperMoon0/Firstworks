@@ -24,6 +24,9 @@ public final class WeavingLoomEntity extends VisibleStation {
     }
 
     final LoomInventory<ItemStack> slots = new LoomInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override void cue(StationCue cue) {
+            StationEffects.play(level, worldPosition, cue, input);
+        }
         @Override ManualRecipe forStack(ItemStack stack) {
             return level == null ? super.forStack(stack) : ProcessRecipe.select(level, "loom", id(stack), 64, null, 0, stack, null);
         }
@@ -72,6 +75,7 @@ public final class WeavingLoomEntity extends VisibleStation {
     @Override protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putInt("Passes", slots.passes);
+        tag.putBoolean("ProcessCancelled", slots.cancelled);
         tag.putInt("Packing", slots.packing);
         tag.putInt("Shuttle", Float.floatToIntBits(slots.shuttle));
         tag.putInt("Started", slots.started ? 1 : 0);
@@ -83,6 +87,7 @@ public final class WeavingLoomEntity extends VisibleStation {
         super.load(tag);
         slots.input = ItemStack.of(tag.getCompound("Ingredient"));
         slots.output = ItemStack.of(tag.getCompound("Output"));
+        slots.cancelled = tag.getBoolean("ProcessCancelled");
         slots.restore(tag.getInt("Passes"), tag.getInt("Packing"),
                 Float.intBitsToFloat(tag.getInt("Shuttle")), tag.getInt("Started") != 0);
     }

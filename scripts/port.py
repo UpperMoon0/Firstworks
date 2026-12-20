@@ -394,18 +394,26 @@ def loom_parts(legacy):
     def model(elements):
         return {"parent": "minecraft:block/block", "textures": {"particle": texture}, "elements": elements}
 
-    def strand(x, y, z, w, h, depth, *, warp=False):
-        # LoomRenderer samples the central 1/32 of the output sprite for warp threads.
-        # Full item UVs include transparent borders that cut gaps into narrow strands.
-        uv = [7.75, 7.75, 8.25, 8.25] if warp else [0, 0, 16, 16]
-        return {"from": [x, y, z], "to": [x + w, y + h, z + depth],
-                "faces": {side: {"texture": "#particle", "uv": uv}
-                          for side in ("north", "south", "east", "west", "up", "down")}}
+    def strand(x, y, z, w, h, depth, *, warp=False, cloth=False):
+        # Warp and fabric are two-sided sheets. The wraps and moving wood use
+        # centered, face-sized texture samples like LoomBlockEntityRenderer.renderBox.
+        faces = {}
+        for side in ("north", "south", "east", "west", "up", "down"):
+            if warp or cloth:
+                if side not in ("north", "south"):
+                    continue
+                uv = [7.75, 7.75, 8.25, 8.25] if warp else [16, 0, 0, 16]
+            else:
+                du = (depth if side in ("east", "west") else w) / 2
+                dv = (depth if side in ("up", "down") else h) / 2
+                uv = [8 + du, 8 - dv, 8 - du, 8 + dv] if side not in ("up", "down") else [8 - du, 8 + dv, 8 + du, 8 - dv]
+            faces[side] = {"texture": "#particle", "uv": uv}
+        return {"from": [x, y, z], "to": [x + w, y + h, z + depth], "faces": faces}
 
-    parts = {"woven_cloth": model([strand(3.75, 5.625, 7.35, 8.5, 4.75, .04)]),
+    parts = {"woven_cloth": model([strand(3.75, 5.625, 7.35, 8.5, 4.75, .032, cloth=True)]),
              "loose_weft": model([strand(0, 7.904, 7.2, 16, .192, .2)])}
     # Dimensions in sixteenths from LoomBlockEntityRenderer.renderShuttle.
-    parts["shuttle_thread"] = model([strand(x, 8.1, 4.45, w, 1.8, 1.8, warp=True)
+    parts["shuttle_thread"] = model([strand(x, 8.1, 4.45, w, 1.8, 1.8)
                                       for x, w in ((7.2, .42), (7.78, .44), (8.38, .42))])
     # The client substitutes the placed loom's particle sprite, including pack-defined woods.
     parts["loom_shuttle"] = model([strand(5, 8.35, 4.7, 6, 1.3, 1.3), strand(4.5, 8.7, 5.05, .65, .6, .6),
@@ -416,7 +424,7 @@ def loom_parts(legacy):
         for index in range(12):
             x = 3.75 + (index + .5) * 8.5 / 12
             lift = .5 if (index % 2 == 0) == (shed == "a") else -.5
-            strands.append(strand(x - .11, 6.75 + lift, 7.5 + lift, .22, 4.75, .04, warp=True))
+            strands.append(strand(x - .11, 6.75 + lift, 7.5 + lift, .22, 4.75, .032, warp=True))
             parts[f"warp_{shed}_{index + 1}"] = model(strands.copy())
     return parts
 
@@ -898,9 +906,17 @@ def generate(target, out):
     resources = out / "resources"
     assets = resources / "assets/firstworks"
     lang = read(ASSETS / "lang/en_us.json")
-    names = {"tooltip.firstworks.hand_spindle.use": lang["tooltip.firstworks.hand_spindle.use"]}
+    names = {key: lang[key] for key in ("itemGroup.firstworks", "item.firstworks.tree_bark_named",
+                                       "block.firstworks.tannin_solution")}
+    if legacy:
+        dyes = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black"
+        for index, dye in enumerate(dyes.split()):
+            names[f"color.firstworks.{index}"] = dye.replace("_", " ").title()
     if not legacy:
         tool_tags(resources, target, modern)
+        for name in ("barrels", "looms"):
+            tag = read(RESOURCES / f"data/firstworks/tags/block/{name}.json")
+            emit(resources / "data/firstworks" / ("tags/block" if modern else "tags/blocks") / f"{name}.json", tag)
         # Preserve reference item tags including the pack extension points for workshop tools.
         for path in sorted((RESOURCES / "data/firstworks/tags/item").glob("*.json")):
             tag = read(path)
@@ -1069,16 +1085,22 @@ final class Materials {{
     generate_stations(target, out, names, lang)
     generate_looms(target, out, names, lang, recipes)
     generate_simple_blocks(target, out, names, lang)
-    names.update({k: v for k, v in lang.items() if k.startswith(("heat.firstworks.", "hint.firstworks.", "action.firstworks.")) or k == "jade.firstworks.workshop.empty"})
-    names["jei.firstworks.cooling"] = lang["jei.firstworks.cooling"]
+    names.update({k: v for k, v in lang.items() if k.startswith(("heat.firstworks.", "tooltip.firstworks.", "message.firstworks.", "hint.firstworks.", "action.firstworks.")) or k == "jade.firstworks.workshop.empty"})
+    for key, text in lang.items():
+        if key.startswith("jei.firstworks."):
+            # Legacy JEI reads escaped line breaks in single-line .lang entries.
+            names[key] = text.replace("\n", "\\n") if legacy else text
     names["jade.firstworks.workshop.progress"] = lang["jade.firstworks.workshop.progress"]
     if legacy:
-        write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith(('container.', 'heat.', 'jade.', 'jei.', 'hint.', 'action.')) else '.name'}={v}\n" for k, v in names.items()))
+        write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith(('container.', 'itemGroup.', 'item.firstworks.tree_bark_named', 'color.firstworks.', 'tooltip.', 'message.', 'heat.', 'jade.', 'jei.', 'hint.', 'action.')) else '.name'}={v}\n" for k, v in names.items()))
     else:
-        names.update({k: v for k, v in lang.items() if k.startswith("jade.firstworks.")})
+        names.update({k: v for k, v in lang.items() if k.startswith(("jade.firstworks.", "config.jade.plugin_firstworks."))})
         names["config.jade.plugin_firstworks.station_progress"] = "Station progress"
         names["config.jade.plugin_firstworks.charcoal_mound"] = "Charcoal mound"
         names["config.jade.plugin_firstworks.station_data"] = "Station data"
+        if target.endswith("1.16.5"):
+            names.update({k.replace("config.jade.", "config.waila."): v
+                          for k, v in names.items() if k.startswith("config.jade.")})
         emit(assets / "lang/en_us.json", names)
 
     for name in (*RECIPES, *EXTRA_CRAFTS, "copper_knife"):

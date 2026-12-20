@@ -30,11 +30,13 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
     }
 
     boolean insert(S stack, boolean creative) {
-        if (started || cancelled || !valid(stack) || (count(input) > 0 && !same(input, stack))) return false;
+        if (started || packing > 0 || !valid(stack) || (count(input) > 0 && !same(input, stack))) return false;
         int amount = Math.min(count(stack), limit(stack) - count(input));
         if (amount <= 0) return false;
         input = copy(stack, count(input) + amount);
+        cancelled = false;
         if (!creative) consume(stack, amount);
+        cue(StationCue.LOOM_LOAD);
         return true;
     }
 
@@ -45,6 +47,7 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
             input = empty;
             cancelled = false;
             restore(0, 0, 0, false);
+            cue(StationCue.WITHDRAW);
         } else {
             output = empty;
         }
@@ -90,7 +93,10 @@ abstract class LoomInventory<S> extends ProcessingSlots<S> {
         if (target < .05F) target = 0;
         if (target > .95F) target = 1;
         shuttle += Math.max(-.125F, Math.min(.125F, target - shuttle));
-        if (shuttle == (passes % 2 == 0 ? 1 : 0)) packing = 6;
+        if (shuttle == (passes % 2 == 0 ? 1 : 0)) {
+            packing = 6;
+            cue(StationCue.STROKE);
+        }
         return true;
     }
 

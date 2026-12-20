@@ -5,6 +5,16 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class CoolingProfilesTest {
+    @Test public void physicalResourceNamesMatchTheRecipeMediumId() {
+        CoolingProfiles profiles = new CoolingProfiles();
+        profiles.read("pack:firstworks/cooling_profiles/custom/brine.json",
+                () -> new StringReader("{'medium':'pack:coolants','multiplier':12}"));
+        assertEquals("pack:custom/brine", profiles.fluid(false, true, "pack:coolants"::equals).id);
+        assertEquals("firstworks:water", CoolingProfiles.profileId("water.json"));
+        assertEquals("firstworks:water", CoolingProfiles.profileId("firstworks:water"));
+        assertEquals("firstworks:water", CoolingProfiles.profileId("firstworks:firstworks/cooling_profiles/water.json"));
+    }
+
     @Test public void highestPriorityThenNameWinsAndLavaCannotQuench() {
         CoolingProfiles profiles = new CoolingProfiles();
         profiles.read("a", () -> new StringReader("{\"medium\":\"test:oil\",\"multiplier\":12}"));

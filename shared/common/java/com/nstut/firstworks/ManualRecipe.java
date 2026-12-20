@@ -48,6 +48,20 @@ final class ManualRecipe {
         this.work = work;
     }
 
+    // Loose workpieces preview a no-catalyst recipe they can already satisfy.
+    // Once worked, only the saved recipe id can supply their temperature window.
+    boolean previewOver(ManualRecipe other, int available, String signature) {
+        if (!station.equals("stone_anvil") || heatTicks <= 0) return false;
+        if (!signature.isEmpty()) {
+            int end = signature.lastIndexOf('/', signature.lastIndexOf('/') - 1);
+            if (end < 0 || !signature.substring(0, end).equals(recipeId)) return false;
+        }
+        if (other == null) return true;
+        boolean ready = catalyst == null && required <= available;
+        boolean previous = other.catalyst == null && other.required <= available;
+        return ready != previous ? ready : preferredTo(other);
+    }
+
     boolean preferredTo(ManualRecipe other) {
         if (other == null) return true;
         if (priority != other.priority) return priority > other.priority;

@@ -1,5 +1,7 @@
 package com.nstut.firstworks;
 
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.init.SoundEvents;
 import com.nstut.firstworks.CharcoalMounds.Material;
 import com.nstut.firstworks.CharcoalMounds.Pos;
 import com.nstut.firstworks.CharcoalMounds.Probe;
@@ -58,6 +60,34 @@ public final class MoundData extends WorldSavedData {
                 if (b == Blocks.DIRT || b == Blocks.GRASS || b == Blocks.CLAY) return Material.SEAL;
                 return Material.OTHER;
             }
+            public void sound(Pos p, CharcoalMounds.Sound cue, float volume, float pitch) {
+                net.minecraft.util.SoundEvent sound;
+                switch (cue) {
+                    case IGNITE: sound = SoundEvents.ITEM_FIRECHARGE_USE; break;
+                    case FIRE: sound = SoundEvents.BLOCK_FIRE_AMBIENT; break;
+                    case SEAL: sound = SoundEvents.ENTITY_GENERIC_EXTINGUISH_FIRE; break;
+                    case GRAVEL: sound = SoundEvents.BLOCK_GRAVEL_PLACE; break;
+                    case EXTINGUISH: sound = SoundEvents.BLOCK_FIRE_EXTINGUISH; break;
+                    case BREAK: sound = SoundEvents.BLOCK_WOOD_BREAK; break;
+                    case CRACKLE: sound = SoundEvents.BLOCK_FIRE_AMBIENT; break;
+                    default: throw new AssertionError(cue);
+                }
+                level.playSound(null, block(p), sound, net.minecraft.util.SoundCategory.BLOCKS, volume, pitch);
+            }
+            public void particles(CharcoalMounds.Particle cue, double x, double y, double z,
+                                  int count, double width, double height, double speed) {
+                net.minecraft.util.EnumParticleTypes particle;
+                switch (cue) {
+                    case COSY: particle = EnumParticleTypes.SMOKE_LARGE; break;
+                    case FLAME: particle = EnumParticleTypes.FLAME; break;
+                    case SMALL_FLAME: particle = EnumParticleTypes.FLAME; break;
+                    case SIGNAL: particle = EnumParticleTypes.SMOKE_LARGE; break;
+                    case SMOKE: particle = EnumParticleTypes.SMOKE_NORMAL; break;
+                    case ASH: particle = EnumParticleTypes.SMOKE_NORMAL; break;
+                    default: throw new AssertionError(cue);
+                }
+                level.spawnParticle(particle, x, y, z, count, width, height, width, speed);
+            }
             public void remove(Pos p) { level.setBlockToAir(block(p)); }
             public void pile(Pos p, int amount) {
                 level.setBlockState(block(p), Firstworks.PILE.getDefaultState().withProperty(CharcoalPile.AMOUNT, amount), 3);
@@ -82,7 +112,11 @@ public final class MoundData extends WorldSavedData {
         if (result == Probe.PASS) return;
         event.setCanceled(true);
         event.setCancellationResult(EnumActionResult.SUCCESS);
-        if (result == Probe.LIT && !player.isCreative())
+        if (result != Probe.LIT) {
+            HeatStationEntity.feedback(player, new net.minecraft.util.text.TextComponentTranslation(result.key(), result.arguments()));
+            return;
+        }
+        if (!player.isCreative())
             held.damageItem(1, player);
     }
 

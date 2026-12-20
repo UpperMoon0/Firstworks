@@ -92,7 +92,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
                     int color = source == null ? -1 : source.colorAsStack(resource.toStack(view.surfaceAmount));
                     retexture(capture.layer, capture.layer.prepareQuadList().getFirst().materialInfo(), surface.stillMaterial().sprite(), color);
                 }
-            } else if (state.parts[i].woodenLoomPart()) {
+            } else if (LoomView.usesWood(state.parts[i], station.secondary.isEmpty())) {
                 part.clear();
                 var capture = new HotModel.LayerCapture(part);
                 resolver.updateForTopItem(capture, model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
@@ -100,13 +100,14 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
                     var client = net.minecraft.client.Minecraft.getInstance();
                     var wood = client.getModelManager().getBlockStateModelSet()
                             .getParticleMaterial(station.getBlockState(), client.level, station.getBlockPos());
-                    retexture(capture.layer, capture.layer.prepareQuadList().getFirst().materialInfo(), wood.sprite(), -1);
+                    retexture(capture.layer, capture.layer.prepareQuadList().getFirst().materialInfo(), wood.sprite(),
+                            state.parts[i].highlighted ? LoomView.GOLD : -1);
                 }
             } else if (loom && fabric.layer != null && !fabric.layer.prepareQuadList().isEmpty()) {
                 part.clear();
                 var capture = new HotModel.LayerCapture(part);
                 resolver.updateForTopItem(capture, model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
-                if (capture.layer != null) weave(capture.layer, fabric.layer, state.parts[i].highlighted);
+                if (capture.layer != null) weave(capture.layer, fabric.layer, state.parts[i]);
             } else resolver.updateForTopItem(part, model, ItemDisplayContext.NONE, station.getLevel(), null, 0);
         }
         if (loom) state.secondary.clear();
@@ -118,31 +119,38 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
     }
 
     static void weave(ItemStackRenderState.LayerRenderState part, ItemStackRenderState.LayerRenderState fabric) {
-        weave(part, fabric, false);
+        weave(part, fabric, null);
     }
 
     private static void weave(ItemStackRenderState.LayerRenderState part, ItemStackRenderState.LayerRenderState fabric,
-                              boolean highlighted) {
+                              StationView.Part geometry) {
         var source = fabric.prepareQuadList().getFirst().materialInfo();
-        retexture(part, source, source.sprite(), highlighted ? LoomView.GOLD : fabric.tintLayers().isEmpty() ? -1 : fabric.tintLayers().getInt(0) | 0xff000000);
+        int color = fabric.tintLayers().isEmpty() ? -1 : fabric.tintLayers().getInt(0) | 0xff000000;
+        retexture(part, source, source.sprite(), geometry != null && geometry.highlighted ? LoomView.GOLD : color, geometry);
     }
 
     private static void retexture(ItemStackRenderState.LayerRenderState part, BakedQuad.MaterialInfo source,
                                   TextureAtlasSprite sprite, int color) {
+        retexture(part, source, sprite, color, null);
+    }
+
+    private static void retexture(ItemStackRenderState.LayerRenderState part, BakedQuad.MaterialInfo source,
+                                  TextureAtlasSprite sprite, int color, StationView.Part geometry) {
         int tint = part.tintLayers().size();
         part.tintLayers().add(color);
         var material = new BakedQuad.MaterialInfo(sprite, source.layer(), source.itemRenderType(),
                 tint, true, 0, false);
         part.prepareQuadList().replaceAll(q -> new BakedQuad(q.position0(), q.position1(), q.position2(), q.position3(),
-                uv(q, 0, sprite), uv(q, 1, sprite), uv(q, 2, sprite), uv(q, 3, sprite), q.direction(),
+                uv(q, 0, sprite, geometry), uv(q, 1, sprite, geometry), uv(q, 2, sprite, geometry), uv(q, 3, sprite, geometry), q.direction(),
                 material, q.bakedNormals(), q.bakedColors()));
     }
 
-    private static long uv(BakedQuad quad, int i, TextureAtlasSprite sprite) {
+    private static long uv(BakedQuad quad, int i, TextureAtlasSprite sprite, StationView.Part geometry) {
         var base = quad.materialInfo().sprite();
         float u = (UVPair.unpackU(quad.packedUV(i)) - base.getU0()) / (base.getU1() - base.getU0());
         float v = (UVPair.unpackV(quad.packedUV(i)) - base.getV0()) / (base.getV1() - base.getV0());
-        return UVPair.pack(sprite.getU(u), sprite.getV(v));
+        u = LoomView.textureU(geometry, u, quad.direction().getAxis() == net.minecraft.core.Direction.Axis.X);
+        return UVPair.pack(sprite.getU(u), sprite.getV(LoomView.textureV(geometry, v)));
     }
 
     @Override public void submit(State state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {

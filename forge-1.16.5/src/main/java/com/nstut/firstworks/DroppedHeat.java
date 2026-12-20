@@ -59,26 +59,30 @@ final class DroppedHeat {
         return value > 20;
     }
 
+    private static CoolingProfiles.Profile selectFluid(CoolingProfiles profiles, net.minecraft.fluid.FluidState fluid) {
+        return profiles.fluid(fluid.is(FluidTags.LAVA), fluid.is(FluidTags.WATER),
+                name -> fluid.is(FluidTags.getAllTags().getTagOrEmpty(new net.minecraft.util.ResourceLocation(name))));
+    }
+
     private static CoolingProfiles.Profile medium(ItemEntity item, World level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         Block block = state.getBlock();
         double y = item.getY() - pos.getY();
         CoolingProfiles profiles = CoolingProfiles.active;
         if (!state.getFluidState().isEmpty() && y < state.getFluidState().getHeight(level, pos)) {
-            return profiles.fluid(state.getFluidState().is(FluidTags.LAVA), state.getFluidState().is(FluidTags.WATER),
-                    name -> state.getFluidState().is(FluidTags.getAllTags().getTagOrEmpty(new net.minecraft.util.ResourceLocation(name))));
+            return selectFluid(profiles, state.getFluidState());
         }
         if (block == Blocks.CAULDRON) {
             if (Exposure.submerged(item.getX() - pos.getX(), y, item.getZ() - pos.getZ(),
                     item.getBoundingBox().maxY - pos.getY(), state.getValue(CauldronBlock.LEVEL)))
-                return profiles.medium(CoolingProfiles.WATER);
+                return selectFluid(profiles, net.minecraft.fluid.Fluids.WATER.defaultFluidState());
             return profiles.medium(CoolingProfiles.AIR);
         }
         if (block == Blocks.SNOW && y <= state.getValue(SnowBlock.LAYERS) / 8.0) return profiles.medium(CoolingProfiles.SNOW);
         if (y >= .0001) return profiles.medium(CoolingProfiles.AIR);
-        Block support = level.getBlockState(pos.below()).getBlock();
-        if (support == Blocks.ICE || support == Blocks.PACKED_ICE || support == Blocks.FROSTED_ICE || support == Blocks.BLUE_ICE)
-            return profiles.medium(CoolingProfiles.ICE);
+        net.minecraft.block.BlockState below = level.getBlockState(pos.below());
+        if (below.is(net.minecraft.tags.BlockTags.ICE)) return profiles.medium(CoolingProfiles.ICE);
+        Block support = below.getBlock();
         if (support == Blocks.SNOW_BLOCK || support == Blocks.SNOW)
             return profiles.medium(CoolingProfiles.SNOW);
         return profiles.medium(CoolingProfiles.AIR);

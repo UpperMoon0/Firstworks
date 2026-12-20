@@ -1,5 +1,7 @@
 package com.nstut.firstworks;
 
+import net.minecraft.util.math.RayTraceContext;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -48,7 +50,7 @@ final class WeavingLoom extends ContainerBlock {
         for (String name : LoomData.BLOCKS) {
             Supplier<? extends Block> block = blocks.register(name, () -> new WeavingLoom(Properties.of(Material.WOOD)));
             variants.add(block);
-            items.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+            items.register(name, () -> new BlockItem(block.get(), CreativeGroup.properties()));
         }
         TYPE = types.register("loom", () -> {
             Block[] valid = java.util.stream.Stream.concat(variants.stream().map(Supplier::get), scripted.stream())
@@ -77,11 +79,8 @@ final class WeavingLoom extends ContainerBlock {
         if (!(level.getBlockEntity(pos) instanceof WeavingLoomEntity)) return ActionResultType.PASS;
         if (!level.isClientSide()) {
             WeavingLoomEntity loom = (WeavingLoomEntity) level.getBlockEntity(pos);
-            if (!loom.transfer(player, player.getItemInHand(hand)) && player.mayBuild() && player.isAlive() && !player.isSpectator() && hand == Hand.MAIN_HAND) {
-                sample(level, pos, state, player, loom, false);
-            } else {
-                updateShuttle(level, pos, state, loom);
-            }
+            loom.transfer(player, player.getItemInHand(hand));
+            updateShuttle(level, pos, state, loom);
         }
         return ActionResultType.SUCCESS;
     }
@@ -102,22 +101,15 @@ final class WeavingLoom extends ContainerBlock {
 
     private static final VoxelShape[] FRAMES = new VoxelShape[4];
     static {
-        for (int i = 0; i < 4; i++) {
-            FRAMES[i] = VoxelShapes.or(
-                    rotate(i, 0.75, 0, 2, 4.25, 1.75, 14),
-                    rotate(i, 11.75, 0, 2, 15.25, 1.75, 14),
-                    rotate(i, 1.25, 1, 6.25, 3.75, 15, 9.75),
-                    rotate(i, 12.25, 1, 6.25, 14.75, 15, 9.75),
-                    rotate(i, 0.5, 13.75, 5.25, 15.5, 16, 10.75),
-                    rotate(i, 2.5, 2.75, 5.5, 13.5, 4.25, 10.5),
-                    rotate(i, 3, 11.5, 5.75, 13, 13, 10.25),
-                    rotate(i, 3, 5.25, 5.75, 13, 6.75, 10.25));
+        for (int turns = 0; turns < 4; turns++) {
+            VoxelShape frame = VoxelShapes.empty();
+            for (double[] b : LoomShape.frame(turns)) frame = VoxelShapes.or(frame, bounds(b));
+            FRAMES[turns] = frame;
         }
     }
 
-    private static VoxelShape rotate(int turns, double x, double y, double z, double x2, double y2, double z2) {
-        if (turns == 0) return Block.box(x, y, z, x2, y2, z2);
-        return rotate(turns - 1, 16 - z2, y, x, 16 - z, y2, x2);
+    private static VoxelShape bounds(double[] b) {
+        return Block.box(b[0], b[1], b[2], b[3], b[4], b[5]);
     }
 
     private int turns(BlockState state) {
@@ -130,9 +122,12 @@ final class WeavingLoom extends ContainerBlock {
     }
 
     @Override public VoxelShape getShape(BlockState state, IBlockReader level, BlockPos pos, ISelectionContext context) {
-        // Keep a continuous selection surface for the aim samples between the shuttle endpoints.
         int turns = turns(state);
-        return VoxelShapes.or(FRAMES[turns], rotate(turns, 1.3, 8, 4.45, 14.7, 10, 6.25));
+        Object entity = level.getBlockEntity(pos);
+        if (!(entity instanceof WeavingLoomEntity)) return FRAMES[turns];
+        WeavingLoomEntity loom = (WeavingLoomEntity) entity;
+        double[] grip = LoomShape.grip(turns, loom.slots, loom.display);
+        return grip == null ? FRAMES[turns] : VoxelShapes.or(FRAMES[turns], bounds(grip));
     }
 
     @Override public VoxelShape getCollisionShape(BlockState state, IBlockReader level, BlockPos pos, ISelectionContext context) {
@@ -145,7 +140,8 @@ final class WeavingLoom extends ContainerBlock {
         LoomAim aim = LoomAim.intersect(state.getValue(FACING).toString(), eye.x - pos.getX(),
                 eye.y - pos.getY(), eye.z - pos.getZ(), look.x, look.y, look.z, player.getAttributeValue(net.minecraftforge.common.ForgeMod.REACH_DISTANCE.get()));
         if (aim == null) return null;
-        RayTraceResult ray = player.pick(aim.distance, 1, false);
+        RayTraceResult ray = level.clip(new RayTraceContext(eye, eye.add(look.scale(aim.distance)),
+                RayTraceContext.BlockMode.COLLIDER, RayTraceContext.FluidMode.NONE, player));
         if (ray.getType() == RayTraceResult.Type.BLOCK && !pos.equals(((BlockRayTraceResult) ray).getBlockPos())) return null;
         return aim;
     }

@@ -12,6 +12,12 @@ final class WoodFamily {
     final boolean recipes;
     private static final Map<String, WoodFamily> LOGS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    static String barkName(String id) {
+        if (id == null || id.isEmpty()) return "Oak";
+        for (WoodFamily family : LOGS.values()) if (family.id.equals(id)) return family.label;
+        return title(id.substring(id.indexOf(':') + 1));
+    }
+
     static String barkTexture(String id, boolean legacy) {
         for (WoodFamily family : LOGS.values()) if (family.id.equals(id)) return family.side;
         int split = id.indexOf(':');
@@ -89,6 +95,19 @@ final class WoodFamily {
         JsonObject json = new JsonObject();
         json.addProperty(key, value);
         return json;
+    }
+
+    static void tags(Iterable<String> families, boolean modern, BiConsumer<String, JsonObject> emit) {
+        for (String station : new String[]{"loom", "barrel"}) {
+            JsonArray values = new JsonArray();
+            for (String id : families) values.add(new JsonPrimitive(id + "_" + station));
+            if (values.size() == 0) continue;
+            JsonObject tag = new JsonObject();
+            tag.addProperty("replace", false);
+            tag.add("values", values);
+            for (String registry : new String[]{"item", "block"})
+                emit.accept("tags/" + registry + (modern ? "/" : "s/") + station + "s", tag);
+        }
     }
 
     JsonObject loot(String block) {

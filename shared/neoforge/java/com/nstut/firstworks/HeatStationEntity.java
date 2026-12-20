@@ -29,6 +29,9 @@ public final class HeatStationEntity extends VisibleStation {
     }
 
     final HeatInventory<ItemStack> slots = new HeatInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override void cue(StationCue cue) {
+            StationEffects.play(level, worldPosition, cue, input);
+        }
         @Override ManualRecipe recipe(String station, String item) {
             return ProcessRecipe.select(level, station, item, 64);
         }
@@ -81,6 +84,7 @@ public final class HeatStationEntity extends VisibleStation {
             return ProcessRecipe.select(level, "crucible_furnace", id(stack), count(stack),
                     mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
         }
+        @Override ManualRecipe previewForge(ItemStack stack) { return ProcessRecipe.previewForge(level, stack); }
         @Override ManualRecipe anvilRecipe(ItemStack stack) {
             return ProcessRecipe.select(level, "stone_anvil", id(stack), count(stack),
                     mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
@@ -115,6 +119,7 @@ public final class HeatStationEntity extends VisibleStation {
     private int presses;
 
     void press() {
+        StationEffects.play(level, worldPosition, StationCue.BELLOWS, ItemStack.EMPTY);
         presses = presses == Integer.MAX_VALUE ? 1 : presses + 1;
         visualChanged();
     }
@@ -132,7 +137,7 @@ public final class HeatStationEntity extends VisibleStation {
         return true;
     }
 
-    private static void feedback(Player player, net.minecraft.network.chat.Component message) {
+    static void feedback(Player player, net.minecraft.network.chat.Component message) {
         if (player instanceof net.minecraft.server.level.ServerPlayer server) server.sendOverlayMessage(message);
     }
 
@@ -142,6 +147,13 @@ public final class HeatStationEntity extends VisibleStation {
                 (key, args) -> net.minecraft.network.chat.Component.translatable(key, args)));
     }
 
+    private void ignite(Player player, ItemStack held) {
+        if (!slots.ignite()) return;
+        if (held.isDamageableItem()) wear(held, player);
+        else if (!player.hasInfiniteMaterials()) held.shrink(1);
+        inventoryChanged();
+    }
+
     void interact(Player player, HeatInventory.Station station, String action) {
         ItemStack held = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
@@ -149,30 +161,30 @@ public final class HeatStationEntity extends VisibleStation {
         long now = level.getGameTime();
         boolean anvil = station == HeatInventory.Station.STONE_ANVIL;
         boolean hammer = anvil && (WorkshopItems.tagged(held, "hammers") || WorkshopItems.tagged(off, "hammers"));
-        if (hammer && (!"none".equals(action) || WorkshopItems.tagged(held, "hammers"))) {
-            if ("none".equals(action) || !slots.strike(action, now)) {
+        if (hammer && (WorkshopItems.tagged(held, "hammers") || slots.useOffhandHammer(held))) {
+            if (!slots.strike(action, now)) {
+                if (slots.cancelled) inventoryChanged();
                 guide(player, action, true, now);
                 return;
             }
             wear(WorkshopItems.tagged(held, "hammers") ? held : off, player);
-        } else if (held.isEmpty()) {
-            ItemStack next = slots.next();
-            if (next.isEmpty()) return;
-            boolean hot = !creative && slots.heat(next, now) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
-            if (hot && !HotItems.protectedByEquipment(player)) {
-                feedback(player, net.minecraft.network.chat.Component.translatable("hint.firstworks.heat_protection"));
+        } else {
+            HeatInventory.Use use = slots.use(station, held, creative, player.isShiftKeyDown(),
+                    !anvil && WorkshopItems.igniter(held), !anvil && WorkshopItems.igniter(off));
+            if (use == HeatInventory.Use.IGNITE_MAIN || use == HeatInventory.Use.IGNITE_OFF) {
+                ignite(player, use == HeatInventory.Use.IGNITE_MAIN ? held : off);
                 return;
             }
-            Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
-            give.accept(slots.take());
-            if (hot) HotItems.wear(player);
-        } else if (WorkshopItems.igniter(held)) {
-            if (!slots.ignite()) return;
-            if (held.isDamageableItem()) wear(held, player);
-            else if (!creative) held.shrink(1);
-        } else if (!slots.insert(station, held, creative, player.isShiftKeyDown())) {
-            if (anvil) guide(player, action, hammer, now);
-            return;
+            if (use == HeatInventory.Use.PASS) {
+                if (anvil && !held.isEmpty()) guide(player, action, hammer, now);
+                return;
+            }
+            if (use == HeatInventory.Use.COLLECT) {
+                ItemStack next = slots.next();
+                Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
+                if (!HotItems.collect(player, slots, next, result -> slots.sourceLimit(station, next, result), give)) return;
+                slots.take();
+            }
         }
         if (anvil && (!slots.input.isEmpty() || !slots.output.isEmpty())) guide(player, action, hammer, now);
         inventoryChanged();
@@ -192,23 +204,17 @@ public final class HeatStationEntity extends VisibleStation {
         HeatInventory.Station station = HeatStation.kind(getBlockState());
         if (station == null) return;
         long now = level.getGameTime();
+        // Resolve a treatment that became due in storage before reheating clears its state.
+        if (station != HeatInventory.Station.KILN || slots.burn <= 0
+                || HotItems.hasHeat(slots.input) && Treatments.coolBeforeHeating(slots.input, slots.heat(slots.input, now)))
+            slots.input = cool(slots.input, now, result -> slots.sourceLimit(station, slots.input, result));
+        slots.mold = cool(slots.mold, now, result -> slots.sourceLimit(station, slots.mold, result));
+        slots.fuel = cool(slots.fuel, now, ItemStack::getMaxStackSize);
+        slots.output = cool(slots.output, now, ItemStack::getMaxStackSize);
         if (slots.burn > 0 || slots.boost > 0 || slots.temperature > 20) {
             slots.tick(station, now);
             setChanged();
         }
-        if (!(station == HeatInventory.Station.KILN && slots.burn > 0))
-            slots.input = cool(slots.input, now, result -> {
-                if (station == HeatInventory.Station.KILN) return slots.worked(result) > 0 ? result.getCount() : 1;
-                if (station == HeatInventory.Station.STONE_ANVIL) {
-                    int batch = slots.batchLimit(result);
-                    if (batch > 0) return batch;
-                }
-                return result.getMaxStackSize();
-            });
-        slots.mold = cool(slots.mold, now, result -> station == HeatInventory.Station.CRUCIBLE_FURNACE
-                ? 1 : result.getMaxStackSize());
-        slots.fuel = cool(slots.fuel, now, ItemStack::getMaxStackSize);
-        slots.output = cool(slots.output, now, ItemStack::getMaxStackSize);
         visualChanged();
         int light = slots.light(station, now);
         if (light != getBlockState().getValue(HeatStation.LIGHT))
@@ -218,9 +224,11 @@ public final class HeatStationEntity extends VisibleStation {
     @Override protected void saveAdditional(ValueOutput tag) {
         super.saveAdditional(tag);
         tag.putInt("progress", slots.progress);
+        tag.putBoolean("ProcessCancelled", slots.cancelled);
         tag.putInt("burn", slots.burn);
         tag.putInt("boost", slots.boost);
         tag.putDouble("temperature", slots.temperature);
+        tag.putLong("LastForgeTick", slots.lastStrike);
         tag.putLong("lastBlow", slots.lastBlow);
         tag.store("Ingredient", ItemStack.OPTIONAL_CODEC, slots.input);
         tag.store("Output", ItemStack.OPTIONAL_CODEC, slots.output);
@@ -230,10 +238,12 @@ public final class HeatStationEntity extends VisibleStation {
 
     @Override protected void loadAdditional(ValueInput tag) {
         super.loadAdditional(tag);
+        slots.cancelled = tag.getBooleanOr("ProcessCancelled", false);
         slots.progress = Math.max(0, tag.getIntOr("progress", 0));
         slots.burn = Math.max(0, tag.getIntOr("burn", 0));
         slots.boost = Math.max(0, tag.getIntOr("boost", 0));
         slots.temperature = Math.max(20, Math.min(1150, tag.getDoubleOr("temperature", 20)));
+        slots.lastStrike = tag.getLongOr("LastForgeTick", Long.MIN_VALUE);
         slots.lastBlow = tag.getLongOr("lastBlow", Long.MIN_VALUE);
         slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.output = tag.read("Output", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
@@ -243,15 +253,16 @@ public final class HeatStationEntity extends VisibleStation {
 
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level != null && !level.isClientSide()) {
-            Block.popResource(level, pos, slots.input);
-            Block.popResource(level, pos, slots.output);
-            Block.popResource(level, pos, slots.fuel);
-            Block.popResource(level, pos, slots.mold);
+            Block.popResource(level, pos, automation.drop(slots.input, HeatStation.kind(state)));
+            Block.popResource(level, pos, automation.drop(slots.output, HeatStation.kind(state)));
+            Block.popResource(level, pos, automation.drop(slots.fuel, HeatStation.kind(state)));
+            Block.popResource(level, pos, automation.drop(slots.mold, HeatStation.kind(state)));
         }
         super.preRemoveSideEffects(pos, state);
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> level == null || isRemoved() || HeatStation.kind(getBlockState()) == null ? null : HeatStation.kind(getBlockState()).name().toLowerCase(java.util.Locale.ROOT), this::inventoryChanged);
+            () -> level == null || isRemoved() || HeatStation.kind(getBlockState()) == null ? null : HeatStation.kind(getBlockState()).name().toLowerCase(java.util.Locale.ROOT), this::inventoryChanged,
+            (source, limit) -> HotItems.departure(level, worldPosition, source, limit));
     final StationItems.Journal journal = new StationItems.Journal(automation);
 }

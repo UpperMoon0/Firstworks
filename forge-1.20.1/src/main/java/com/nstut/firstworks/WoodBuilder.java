@@ -16,6 +16,9 @@ public final class WoodBuilder extends BlockBuilder {
         super(id);
         this.loom = loom;
         tagBlock(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE.location());
+        ResourceLocation group = new ResourceLocation("firstworks", loom ? "looms" : "barrels");
+        tagBlock(group);
+        tagItem(group);
     }
 
     public static void registerWoodType(dev.latvian.mods.kubejs.registry.RegistryEventJS<Block> event,

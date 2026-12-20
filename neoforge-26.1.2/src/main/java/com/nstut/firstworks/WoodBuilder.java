@@ -15,7 +15,9 @@ public final class WoodBuilder extends BlockBuilder {
     WoodBuilder(Identifier id, boolean loom) {
         super(id);
         this.loom = loom;
-        tagBlock(new Identifier[]{net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE.location()});
+        Identifier group = Identifier.fromNamespaceAndPath("firstworks", loom ? "looms" : "barrels");
+        tagBlock(new Identifier[]{net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE.location(), group});
+        tagItem(new Identifier[]{group});
     }
 
     public static void registerWoodType(dev.latvian.mods.rhino.Context context,

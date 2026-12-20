@@ -88,9 +88,9 @@ final class ManualStation extends BaseEntityBlock {
         if (next.getBlock() == this) return;
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ManualStationEntity) {
             ManualStationEntity station = (ManualStationEntity) level.getBlockEntity(pos);
-            Block.popResource(level, pos, station.slots.input);
-            Block.popResource(level, pos, station.slots.catalyst);
-            Block.popResource(level, pos, station.slots.output);
+            Block.popResource(level, pos, station.automation.drop(station.slots.input, name()));
+            Block.popResource(level, pos, station.automation.drop(station.slots.catalyst, name()));
+            Block.popResource(level, pos, station.automation.drop(station.slots.output, name()));
         }
         super.onRemove(state, level, pos, next, moved);
     }

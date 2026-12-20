@@ -81,8 +81,11 @@ final class CharcoalPile extends Block {
             Player player, InteractionHand hand, BlockHitResult hit) {
         int n = state.getValue(AMOUNT);
         if (n == 4 || stack.getItem() != Items.CHARCOAL) return InteractionResult.PASS;
-        if (!level.isClientSide() && level.setBlock(pos, state.setValue(AMOUNT, n + 1), 3)
-                && !player.hasInfiniteMaterials()) stack.shrink(1);
+        if (!level.isClientSide() && level.setBlock(pos, state.setValue(AMOUNT, n + 1), 3)) {
+            if (!player.hasInfiniteMaterials()) stack.shrink(1);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.STONE_PLACE,
+                    net.minecraft.sounds.SoundSource.BLOCKS, .8F, .8F);
+        }
         return InteractionResult.SUCCESS;
     }
 }

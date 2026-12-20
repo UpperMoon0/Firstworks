@@ -2,6 +2,8 @@ package com.nstut.firstworks;
 
 import net.minecraftforge.fluids.FluidStack;
 
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.item.ItemStack;
 import dev.latvian.kubejs.event.EventJS;
 import dev.latvian.kubejs.event.EventsJS;
@@ -10,21 +12,23 @@ public final class WorkshopScriptEvent extends EventJS {
     private final Object owner;
     private final ProcessSpec spec;
     private final boolean starting;
-    private final String recipeId;
+    private final ResourceLocation recipeId;
     private final ItemStack input, result, catalyst;
+    private final FluidStack inputFluid;
 
     private WorkshopScriptEvent(Object owner, boolean starting, String recipeId,
                                 ItemStack input, ItemStack result, ItemStack catalyst) {
         this.owner = owner;
         this.starting = starting;
-        this.recipeId = recipeId;
+        this.recipeId = new ResourceLocation(recipeId);
         this.input = input.copy();
         this.result = result.copy();
         this.catalyst = catalyst.copy();
         ProcessSpec found = null;
-        if (recipeId != null) for (ProcessSpec candidate : LegacyProcesses.active.displays())
+        for (ProcessSpec candidate : LegacyProcesses.active.displays())
             if (recipeId.equals(candidate.recipeId())) { found = candidate; break; }
         spec = found;
+        inputFluid = captureInputFluid();
     }
 
     static boolean send(Object owner, String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
@@ -54,14 +58,17 @@ public final class WorkshopScriptEvent extends EventJS {
         return spec == null || spec.manual == null ? "" : spec.manual.station;
     }
 
-    public FluidStack getInputFluid() {
+    private FluidStack captureInputFluid() {
         BarrelRule rule = spec == null ? null : spec.barrel;
-        if (rule == null) return null;
-        String fluid = owner instanceof WorkshopBarrelEntity
-                ? ((WorkshopBarrelEntity) owner).slots.process.lastInput : rule.fluid;
-        return new FluidStack(BarrelFluids.resolve(fluid),
-                input.getCount() / rule.count * rule.fluidCost);
+        if (rule == null || !(owner instanceof WorkshopBarrelEntity)) return null;
+        BarrelInventory<ItemStack> slots = ((WorkshopBarrelEntity) owner).slots;
+        Object data = slots.eventFluidData;
+        return new FluidStack(BarrelFluids.resolve(slots.eventFluid),
+                input.getCount() / rule.count * rule.fluidCost,
+                data == null ? null : ((NBTTagCompound) data).copy());
     }
+
+    public FluidStack getInputFluid() { return inputFluid == null ? null : inputFluid.copy(); }
 
     public FluidStack getOutputFluid() {
         BarrelRule rule = spec == null ? null : spec.barrel;
@@ -69,7 +76,7 @@ public final class WorkshopScriptEvent extends EventJS {
         return new FluidStack(BarrelFluids.resolve(rule.outputFluid), input.getCount() / rule.count * rule.produced);
     }
 
-    public String getRecipeId() { return recipeId; }
+    public ResourceLocation getRecipeId() { return recipeId; }
     public ItemStack getInput() { return input.copy(); }
     public ItemStack getResult() { return result.copy(); }
     public ItemStack getCatalyst() { return catalyst.copy(); }

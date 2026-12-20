@@ -15,9 +15,9 @@ final class StationItems implements IItemHandler {
 
     @Override public int getSlots() { return inventory.size(); }
     @Override public ItemStack getStackInSlot(int slot) { return inventory.get(slot).copy(); }
-    @Override public int getSlotLimit(int slot) { return 64; }
+    @Override public int getSlotLimit(int slot) { return inventory.slotLimit(slot); }
     @Override public boolean isItemValid(int slot, ItemStack stack) {
-        return inventory.insert(slot, stack, 1, side == EnumFacing.DOWN, true) > 0;
+        return inventory.insert(slot, stack, stack.getCount(), side == EnumFacing.DOWN, true) > 0;
     }
 
     @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
@@ -30,8 +30,8 @@ final class StationItems implements IItemHandler {
     }
 
     @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        ItemStack stack = inventory.get(slot);
-        int taken = inventory.extract(slot, amount, side == EnumFacing.UP, simulate);
+        ItemStack stack = inventory.preview(slot);
+        int taken = inventory.extract(slot, amount, side == EnumFacing.UP, simulate, stack);
         if (taken <= 0) return ItemStack.EMPTY;
         if (!simulate) inventory.commit();
         ItemStack result = stack.copy();

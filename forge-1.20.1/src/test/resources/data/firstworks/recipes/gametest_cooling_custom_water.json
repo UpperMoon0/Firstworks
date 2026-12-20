@@ -1,0 +1,11 @@
+{
+  "type": "firstworks:cooling_treatment",
+  "ingredient": {
+    "item": "minecraft:copper_ingot"
+  },
+  "medium": "firstworks:test_water",
+  "minimum_entry_temperature": 900,
+  "completion_temperature": 899,
+  "block_reheating": true,
+  "marker": "custom_water"
+}

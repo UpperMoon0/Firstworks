@@ -32,7 +32,9 @@ class RestartTest(unittest.TestCase):
         markers = ["FIRSTWORKS_INPUT_PASS grind=7 loom=grip,move,release"]
         markers.extend(f"FIRSTWORKS_{check}_PASS" for check in
                        ("STATION_DISPLAY", "SHUTTLE", "PART_MODELS", "STAGE", "HOPPER", "RELOAD", "TREATMENT_RELOAD",
-                    "BARK", "FABRIC", "HEAT_MODEL", "VIEWER"))
+                    "BARK", "FABRIC", "HEAT_MODEL", "CREATIVE", "VIEWER"))
+        markers.extend(f"Firstworks JEI {category} rows 3" for category in
+                       ("kiln_heating", "cooling_treatment", "barrel", "loom"))
         passed = "\n".join(markers)
         verify_input(passed)
         verify_input(passed.replace("FIRSTWORKS_SHUTTLE_PASS", "FIRSTWORKS_PHYSICAL_PASS"), physical=True)

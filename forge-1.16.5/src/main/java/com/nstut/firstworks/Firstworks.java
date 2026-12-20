@@ -25,35 +25,38 @@ public final class Firstworks {
     public Firstworks() {
         PortSettings.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, "firstworks");
-        CLAY_BUCKET = items.register("clay_bucket", () -> new ClayBucket(false, new Item.Properties()));
+        CLAY_BUCKET = items.register("clay_bucket", () -> new ClayBucket(false, CreativeGroup.properties()));
         WATER_CLAY_BUCKET = items.register("water_clay_bucket",
-                () -> new ClayBucket(true, new Item.Properties().craftRemainder(CLAY_BUCKET.get())));
-        Supplier<Item> plant = items.register("plant_fibre", () -> new Item(new Item.Properties()));
+                () -> new ClayBucket(true, CreativeGroup.properties().craftRemainder(CLAY_BUCKET.get())));
+        Supplier<Item> plant = items.register("plant_fibre", () -> new Item(CreativeGroup.properties()));
         PrimitiveTier.BONE.register(items, "bone");
         PrimitiveTier.FLINT.register(items, "flint");
         Supplier<Item> copper = items.register("copper_knife", () -> PrimitiveTier.COPPER.knife(-1.8F));
         Supplier<Item> flint = items.register("flint_knife", () -> PrimitiveTier.FLINT.knife(-1.8F));
         Supplier<Item> bone = items.register("bone_knife", () -> PrimitiveTier.BONE.knife(-2.0F));
-        items.register("primitive_tongs", () -> new Item(new Item.Properties().durability(64)));
-        items.register("stone_hammer", () -> new Item(new Item.Properties().durability(192)));
-        items.register("fire_starter", () -> new FlintAndSteelItem(new Item.Properties().durability(4)));
-        items.register("retted_fibre", () -> new Item(new Item.Properties()));
-        items.register("twine", () -> new Item(new Item.Properties()));
+        items.register("primitive_tongs", () -> new Item(CreativeGroup.properties().durability(64)));
+        items.register("stone_hammer", () -> new Item(CreativeGroup.properties().durability(192)));
+        items.register("fire_starter", () -> new FlintAndSteelItem(CreativeGroup.properties().durability(4)));
+        items.register("retted_fibre", () -> new Item(CreativeGroup.properties()));
+        items.register("twine", () -> new Item(CreativeGroup.properties()));
         items.register("hand_spindle", () -> new HandSpindle());
         for (String id : Materials.IDS) {
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
             }
-            items.register(id, () -> new Item(new Item.Properties()));
+            if (id.equals("tree_bark")) items.register(id, BarkItem::new);
+            else if (id.equals("raw_fleece") || id.equals("clean_wool"))
+                items.register(id, CreativeGroup.MaterialItem::new);
+            else items.register(id, () -> new Item(CreativeGroup.properties()));
         }
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
         Supplier<Block> ore = blocks.register("copper_ore", () -> new Block(Block.Properties.copy(Blocks.IRON_ORE)
                 .harvestTool(net.minecraftforge.common.ToolType.PICKAXE).harvestLevel(1).requiresCorrectToolForDrops()));
-        items.register("copper_ore", () -> new BlockItem(ore.get(), new Item.Properties()));
+        items.register("copper_ore", () -> new BlockItem(ore.get(), CreativeGroup.properties()));
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.world.BiomeLoadingEvent event) ->
                 CopperOre.add(event, ore.get()));
         Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.STONE).strength(.75F)));
-        items.register("plaster_block", () -> new BlockItem(plaster.get(), new Item.Properties()));
+        items.register("plaster_block", () -> new BlockItem(plaster.get(), CreativeGroup.properties()));
         blocks.register(FMLJavaModLoadingContext.get().getModEventBus());
         ScriptWood.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorkshopBarrel.register(FMLJavaModLoadingContext.get().getModEventBus(), items);

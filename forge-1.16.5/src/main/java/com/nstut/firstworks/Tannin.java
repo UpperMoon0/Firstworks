@@ -34,9 +34,9 @@ final class Tannin {
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
         block = blocks.register("tannin_solution", () -> new FlowingFluidBlock(source, Block.Properties.copy(Blocks.WATER)));
         bucket = items.register("tannin_solution_bucket",
-                () -> new BucketItem(source, new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+                () -> new BucketItem(source, CreativeGroup.properties().stacksTo(1).craftRemainder(Items.BUCKET)));
         clay = items.register("tannin_clay_bucket",
-                () -> new ClayBucket(source, new Item.Properties().craftRemainder(Firstworks.CLAY_BUCKET.get())));
+                () -> new ClayBucket(source, CreativeGroup.properties().craftRemainder(Firstworks.CLAY_BUCKET.get())));
         fluids.register(bus);
         blocks.register(bus);
     }

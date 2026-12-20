@@ -16,6 +16,9 @@ public final class ManualStationEntity extends VisibleStation {
     }
 
     final ManualInventory<ItemStack> slots = new ManualInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override void cue(StationCue cue) {
+            StationEffects.play(world, pos, cue, input);
+        }
         @Override ManualRecipe offered(String station, ItemStack stack) {
             return LegacyProcesses.active.select(station, id(stack), limit(stack), null, 0, stack, null);
         }
@@ -57,8 +60,18 @@ public final class ManualStationEntity extends VisibleStation {
 
     void interact(EntityPlayer player, ItemStack held, String station, ManualInventory.Action action, long time) {
         Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(world, stack);
-        if (slots.interact(station, held, player.isCreative(), player.isSneaking(), action, time, give)) {
+        if (slots.interactChecked(station, held, player.isCreative(), player.isSneaking(), action, time, stack -> {
+            if (station.equals("pottery_wheel"))
+                return HotItems.collect(player, slots, stack, ItemStack::getMaxStackSize, give);
+            give.accept(stack);
+            return true;
+        })) {
             inventoryChanged();
+            if (!slots.cancelled) return;
+        }
+        if (held.isEmpty() && station.equals("mortar_and_pestle") && action != ManualInventory.Action.NONE) {
+            net.minecraft.util.text.ITextComponent hint = slots.mortarHint(action, (key, args) -> new net.minecraft.util.text.TextComponentTranslation(key, args));
+            if (hint != null) HeatStationEntity.feedback(player, hint);
         }
     }
 
@@ -70,6 +83,7 @@ public final class ManualStationEntity extends VisibleStation {
     @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setInteger("Progress", slots.progress);
+        tag.setBoolean("ProcessCancelled", slots.cancelled);
         tag.setInteger("RotationSteps", slots.rotationSteps);
         tag.setTag("Ingredient", slots.input.writeToNBT(new NBTTagCompound()));
         tag.setTag("Catalyst", slots.catalyst.writeToNBT(new NBTTagCompound()));
@@ -79,6 +93,7 @@ public final class ManualStationEntity extends VisibleStation {
 
     @Override public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
+        slots.cancelled = tag.getBoolean("ProcessCancelled");
         slots.progress = Math.max(0, tag.getInteger("Progress"));
         slots.rotationSteps = tag.hasKey("RotationSteps") ? tag.getInteger("RotationSteps") : slots.progress;
         slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));
@@ -87,7 +102,8 @@ public final class ManualStationEntity extends VisibleStation {
     }
 
     final StationSlots<ItemStack> automation = new StationSlots<>(slots,
-            () -> world == null || isInvalid() ? null : ((ManualStation) world.getBlockState(pos).getBlock()).name(), this::inventoryChanged);
+            () -> world == null || isInvalid() ? null : ((ManualStation) world.getBlockState(pos).getBlock()).name(), this::inventoryChanged,
+            (source, limit) -> HotItems.departure(world, pos, source, limit));
 
     @Override public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> cap, net.minecraft.util.EnumFacing side) {
         return cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(cap, side);

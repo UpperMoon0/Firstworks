@@ -80,6 +80,23 @@ public final class ViewerSmoke {
                 ((net.minecraft.inventory.IInventory) level.getTileEntity(tank.up())).setInventorySlotContents(0,
                         WorkshopItems.INSTANCE.create("firstworks:plant_fibre"));
                 WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getTileEntity(tank);
+                WorkshopProbe.barrel(barrel.slots, () -> {
+                    level.setBlockState(tank.east(), net.minecraft.init.Blocks.REDSTONE_BLOCK.getDefaultState(), 3);
+                    level.setBlockState(tank.east(), net.minecraft.init.Blocks.AIR.getDefaultState(), 3);
+                }, () -> level.getBlockState(tank).getValue(WorkshopBarrel.SEALED), () -> {
+                    net.minecraft.entity.player.EntityPlayer tester = server.getPlayerList().getPlayers().get(0);
+                    net.minecraft.item.ItemStack mainBefore = tester.getHeldItemMainhand();
+                    net.minecraft.item.ItemStack offBefore = tester.getHeldItemOffhand();
+                    try {
+                        tester.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, WorkshopItems.INSTANCE.create("minecraft:cobblestone"));
+                        tester.setHeldItem(net.minecraft.util.EnumHand.OFF_HAND, WorkshopItems.INSTANCE.create("minecraft:water_bucket"));
+                        barrel.interact(tester, tester.getHeldItemMainhand(), false,
+                                lid -> { throw new AssertionError("offhand unexpectedly changed lid"); });
+                    } finally {
+                        tester.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, mainBefore);
+                        tester.setHeldItem(net.minecraft.util.EnumHand.OFF_HAND, offBefore);
+                    }
+                });
                 barrel.slots.output = WorkshopItems.INSTANCE.create("firstworks:retted_fibre");
                 barrel.inventoryChanged();
                 hopperStart = level.getTotalWorldTime();
@@ -447,7 +464,9 @@ public final class ViewerSmoke {
                 tag.setString("FirstworksWood", "birch");
                 bark.setTagCompound(tag);
                 if (oak == WorkshopColors.barkColor(bark, 119)) throw new AssertionError("Birch bark used oak texture");
+                if (!"Birch Tree Bark".equals(bark.getDisplayName())) throw new AssertionError("Wrong birch bark name");
                 System.out.println("FIRSTWORKS_BARK_PASS");
+                checkCreative(client);
                 java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"), "PASS".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
@@ -608,7 +627,7 @@ public final class ViewerSmoke {
             player.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, ItemStack.EMPTY);
             barrel.interact(player, ItemStack.EMPTY, false, lid);
             barrel.update();
-            if (!barrel.slots.cancelled || barrel.slots.input.getCount() != 2
+            if (!barrel.slots.process.cancelled || barrel.slots.input.getCount() != 2
                     || barrel.slots.process.water != 750 || !barrel.slots.output.isEmpty())
                 throw new AssertionError("KubeJS completion or cancellation failed");
             System.out.println("FIRSTWORKS_SCRIPTS_PASS");
@@ -634,5 +653,21 @@ public final class ViewerSmoke {
                 || !data.getTagList("AttributeModifiers", 10).getCompoundTagAt(0).hasUniqueId("UUID")
                 || data.getTagList("CustomPotionEffects", 10).getCompoundTagAt(0).getByte("Id") != 1)
             throw new AssertionError("Legacy text, modifier or potion conversion failed: " + data);
+    }
+
+    private static void checkCreative(Minecraft client) {
+        net.minecraft.util.NonNullList<ItemStack> entries = net.minecraft.util.NonNullList.create();
+        net.minecraft.util.NonNullList<ItemStack> search = net.minecraft.util.NonNullList.create();
+        CreativeGroup.TAB.displayAllRelevantItems(entries);
+        net.minecraft.creativetab.CreativeTabs.SEARCH.displayAllRelevantItems(search);
+        if (!CreativeGroup.TAB.hasSearchBar() || !CreativeEntries.ICON.equals(WorkshopItems.INSTANCE.id(CreativeGroup.TAB.createIcon())))
+            throw new AssertionError("Missing creative search bar or barrel icon");
+        for (java.util.Collection<ItemStack> stacks : java.util.Arrays.asList(entries, search)) {
+            WorkshopProbe.creative(stacks, WorkshopItems.INSTANCE::id, WorkshopItems.INSTANCE::appearance,
+                    Boolean.getBoolean("firstworks.testScripts"));
+        }
+        int textileRows = TextileRecipes.displays().size();
+        if (textileRows != 32) throw new AssertionError("Expected 32 JEI textile rows, got " + textileRows);
+        System.out.println("FIRSTWORKS_CREATIVE_PASS");
     }
 }

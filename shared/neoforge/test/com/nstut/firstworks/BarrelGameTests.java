@@ -343,6 +343,10 @@ public final class BarrelGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, potion);
         helper.useBlock(pos, player);
         helper.assertTrue(barrel.slots.process.water == 0, "healing potion added water");
+        helper.assertTrue(barrel.getBlockState().getValue(WorkshopBarrel.SEALED) && !potion.isEmpty(),
+                "unrelated item did not fall back to lid");
+        helper.useBlock(pos, player);
+        helper.assertTrue(!barrel.getBlockState().getValue(WorkshopBarrel.SEALED), "failed to reopen barrel");
         player.setItemInHand(InteractionHand.MAIN_HAND, water);
         helper.useBlock(pos, player);
         helper.assertTrue(barrel.slots.process.water == 250 && water.isEmpty(), "water bottle transfer");
@@ -573,6 +577,16 @@ public final class BarrelGameTests {
         var locked = Treatments.observe(level, copper, water, 900, 898, 64);
         kiln.slots.heat(locked, 1050, 10);
         helper.assertTrue(Treatments.locked(locked) && HotItems.heat(locked, 10) == 900, "reheated locked item");
+        var pending = new ItemStack(Items.COPPER_INGOT);
+        HotItems.heat(pending, 900, level.getGameTime() - 5, 1100, 3600);
+        kiln.slots.input = Treatments.observe(level, pending, water, 900, 900, 1);
+        helper.assertTrue(!Treatments.locked(kiln.slots.input), "treatment completed before the threshold");
+        kiln.slots.burn = 20;
+        kiln.advance();
+        helper.assertTrue(Treatments.locked(kiln.slots.input)
+                && HotItems.heat(kiln.slots.input, level.getGameTime()) < 899 && kiln.slots.burn == 19,
+                "kiln reheated a workpiece before resolving its pending treatment");
+        kiln.slots.input = ItemStack.EMPTY;
         var emerald = new ItemStack(Items.EMERALD);
         HotItems.heat(emerald, 900, 10);
         var limited = Treatments.observe(level, emerald, water, 900, 898, 1);
@@ -600,7 +614,8 @@ public final class BarrelGameTests {
         HotItems.heat(copper, 900, now - 1);
         var drop = new net.minecraft.world.entity.item.ItemEntity(level, at.getX() + .5, at.getY() + .4, at.getZ() + .5, copper);
         DroppedHeat.observe(drop);
-        helper.assertTrue(Treatments.locked(drop.getItem()), "cauldron failed to lock dropped copper");
+        helper.assertTrue(Treatments.locked(drop.getItem()) && "custom_water".equals(Treatments.marker(drop.getItem())),
+                "cauldron failed to apply the higher-priority water profile to dropped copper");
         var diamond = new ItemStack(Items.DIAMOND);
         diamond.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 2);
         HotItems.heat(diamond, 900, now);
@@ -667,8 +682,15 @@ public final class BarrelGameTests {
         helper.assertTrue(player.getMainHandItem().getCount() == 1, "second ignition consumed charge");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COPPER_INGOT, 2));
         helper.useBlock(pos, player);
+        helper.assertTrue(player.getMainHandItem().getCount() == 1 && kiln.slots.input.getCount() == 1
+                && kiln.slots.space(HeatInventory.Station.KILN, player.getMainHandItem()) == 0,
+                "kiln exceeded one workpiece");
+        // The rejected second insertion falls through to collection, even with a nonempty hand.
         helper.useBlock(pos, player);
-        helper.assertTrue(player.getMainHandItem().getCount() == 1, "kiln exceeded one workpiece");
+        helper.assertTrue(kiln.slots.input.isEmpty() && player.getInventory().countItem(Items.COPPER_INGOT) == 2,
+                "kiln failed to return exactly one cold workpiece");
+        helper.useBlock(pos, player);
+        helper.assertTrue(kiln.slots.input.getCount() == 1, "kiln reload failed");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         helper.runAfterDelay(601, () -> {
             helper.assertTrue(helper.getBlockState(pos).getValue(HeatStation.LIGHT) == 12, "kiln heat light");
@@ -992,7 +1014,7 @@ public final class BarrelGameTests {
             slots.tick(true);
             slots.tick(true);
             helper.assertTrue(data.getBooleanOr("FirstworksScriptCancelled", false), "missing cancellation callback");
-            helper.assertTrue(slots.cancelled && slots.output.isEmpty() && slots.input.getCount() == 2
+            helper.assertTrue(slots.process.cancelled && slots.output.isEmpty() && slots.input.getCount() == 2
                     && slots.process.water == 875, "script cancellation consumed ingredients");
         }
         if (woodFixture()) {
@@ -1000,6 +1022,10 @@ public final class BarrelGameTests {
                 var key = Identifier.parse(woodNamespace() + "smoked_oak_" + kind);
                 var block = BuiltInRegistries.BLOCK.getValue(key);
                 helper.assertTrue(block != null && block.asItem() != Items.AIR, "missing scripted " + kind);
+                var group = id(kind + "s");
+                helper.assertTrue(block.defaultBlockState().is(net.minecraft.tags.TagKey.create(Registries.BLOCK, group))
+                        && new ItemStack(block).is(net.minecraft.tags.TagKey.create(Registries.ITEM, group)),
+                        "missing family tags " + key);
                 var recipes = helper.getLevel().getServer().getRecipeManager();
                 var disabled = Identifier.parse(woodNamespace() + "decorative_" + kind);
                 helper.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, key)).isPresent(), "missing recipe " + key);
@@ -1094,7 +1120,10 @@ public final class BarrelGameTests {
                     at.getX() + .5, at.getY() + (solid ? 1 : .4), at.getZ() + .5, stack);
             DroppedHeat.observe(drop);
             DroppedHeat.observe(drop);
-            double expected = medium == net.minecraft.world.level.block.Blocks.WATER ? 495.5 : 497;
+            // The test pack overrides the water tag for both exposed water and a filled cauldron.
+            boolean water = medium == net.minecraft.world.level.block.Blocks.WATER
+                    || medium == net.minecraft.world.level.block.Blocks.WATER_CAULDRON;
+            double expected = water ? 495.5 : 497;
             helper.assertTrue(Math.abs(HotItems.heat(drop.getItem(), now) - expected) < .001, "cooling mismatch " + medium);
             HotItems.heat(drop.getItem(), 21, now - 1);
             DroppedHeat.observe(drop);
@@ -1108,6 +1137,20 @@ public final class BarrelGameTests {
         helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("barrel")));
         var barrel = helper.getBlockEntity(pos, WorkshopBarrelEntity.class);
         var process = barrel.slots.process;
+        var creative = helper.makeMockPlayer(GameType.CREATIVE);
+        var original = new ItemStack(Items.BUCKET, 2);
+        process.restore(2000, 0);
+        for (int i = 0; i < 2; ++i)
+            helper.assertTrue(barrel.creativeTransfer(creative, original, creative.getInventory()::placeItemBackInInventory),
+                    "creative container did not fill");
+        helper.assertTrue(creative.getInventory().countItem(Items.WATER_BUCKET) == 2
+                && original.getCount() == 2 && process.water == 0, "creative duplicate fill lost a container " + creative.getInventory().countItem(Items.WATER_BUCKET)
+                        + " water left " + process.water + " source " + original);
+        var filled = new ItemStack(Items.WATER_BUCKET);
+        helper.assertTrue(barrel.creativeTransfer(creative, filled, creative.getInventory()::placeItemBackInInventory)
+                && process.water == 1000 && filled.is(Items.WATER_BUCKET)
+                && creative.getInventory().countItem(Items.BUCKET) == 0, "creative pour changed source");
+        process.restore(0, 0);
         if (Boolean.getBoolean("firstworks.testBuckets")) {
             optionalBuckets(helper, pos, barrel);
             process.restore(0, 0);

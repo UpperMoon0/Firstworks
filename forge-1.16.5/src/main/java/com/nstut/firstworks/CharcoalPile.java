@@ -36,7 +36,7 @@ final class CharcoalPile extends Block {
     static void register(IEventBus bus, DeferredRegister<Item> items) {
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
         PILE = blocks.register("charcoal_pile", () -> new CharcoalPile(Properties.of(Material.STONE)));
-        items.register("charcoal_pile", () -> new BlockItem(PILE.get(), new Item.Properties()));
+        items.register("charcoal_pile", () -> new BlockItem(PILE.get(), CreativeGroup.properties()));
         blocks.register(bus);
         MoundData.register();
     }
@@ -80,8 +80,11 @@ final class CharcoalPile extends Block {
         ItemStack stack = player.getItemInHand(hand);
         int n = state.getValue(AMOUNT);
         if (n == 4 || stack.getItem() != Items.CHARCOAL) return ActionResultType.PASS;
-        if (!level.isClientSide() && level.setBlock(pos, state.setValue(AMOUNT, n + 1), 3)
-                && !player.isCreative()) stack.shrink(1);
+        if (!level.isClientSide() && level.setBlock(pos, state.setValue(AMOUNT, n + 1), 3)) {
+            if (!player.isCreative()) stack.shrink(1);
+            level.playSound(null, pos, net.minecraft.util.SoundEvents.STONE_PLACE,
+                    net.minecraft.util.SoundCategory.BLOCKS, .8F, .8F);
+        }
         return ActionResultType.SUCCESS;
     }
 }

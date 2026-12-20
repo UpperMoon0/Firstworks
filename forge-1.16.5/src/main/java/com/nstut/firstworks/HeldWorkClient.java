@@ -10,44 +10,81 @@ import net.minecraftforge.event.TickEvent;
 
 @Mod.EventBusSubscriber(modid = "firstworks", value = Dist.CLIENT)
 public final class HeldWorkClient {
-    private static BlockPos previous;
-    private static java.lang.ref.WeakReference<Object> connection = new java.lang.ref.WeakReference<>(null);
+    private static final LoomGrip<BlockPos> GRIP = new LoomGrip<>();
+
+    @SubscribeEvent public static void interaction(net.minecraftforge.client.event.InputEvent.ClickInputEvent event) {
+        if (event.isUseItem() && update(Minecraft.getInstance(), false) != null) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+        }
+    }
 
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.getConnection() != connection.get()) {
-            connection = new java.lang.ref.WeakReference<>(mc.getConnection());
-            previous = null;
+        update(Minecraft.getInstance(), true);
+    }
+
+    private static BlockPos update(Minecraft mc, boolean sample) {
+        boolean using = mc.getConnection() != null && mc.player != null
+                && mc.level != null && mc.screen == null && !mc.isPaused() && mc.options.keyUse.isDown()
+                && mc.player.getMainHandItem().isEmpty() && !mc.player.isShiftKeyDown();
+        BlockPos target = using && mc.hitResult instanceof BlockRayTraceResult
+                && mc.hitResult.getType() == net.minecraft.util.math.RayTraceResult.Type.BLOCK
+                ? ((BlockRayTraceResult) mc.hitResult).getBlockPos() : null;
+        BlockPos held = GRIP.update(mc.level, using, target,
+                pos -> mc.level.getBlockEntity(pos) instanceof WeavingLoomEntity
+                        && WeavingLoom.track(mc.level, pos, mc.level.getBlockState(pos), mc.player) != null,
+                pos -> {
+                    Object blockEntity = mc.level.getBlockEntity(pos);
+                    if (!(blockEntity instanceof WeavingLoomEntity)) return false;
+                    WeavingLoomEntity loom = (WeavingLoomEntity) blockEntity;
+                    if (!(loom.display instanceof LoomView)) return false;
+                    LoomView view = (LoomView) loom.display;
+                    return view.canGrab() && shuttleHit(loom, view);
+                },
+                pos -> {
+                    if (mc.getConnection() != null) HeldWork.CHANNEL.sendToServer(new HeldWork(pos, false));
+                });
+        if (sample) {
+            BlockPos current = held;
+            if (current == null && target != null && mc.level.getBlockEntity(target) instanceof ManualStationEntity
+                    && ((ManualStation) mc.level.getBlockState(target).getBlock()).name().equals("mortar_and_pestle"))
+                current = target;
+            if (current != null) HeldWork.CHANNEL.sendToServer(new HeldWork(current, true, PortSettings.active.loomInputAssistance));
         }
-        if (mc.getConnection() == null) return;
-        BlockPos current = null;
-        if (mc.player != null && mc.level != null && mc.screen == null && !mc.isPaused() && mc.options.keyUse.isDown()
-                && mc.player.getMainHandItem().isEmpty() && !mc.player.isShiftKeyDown()) {
-            if (previous != null && mc.level.getBlockEntity(previous) instanceof WeavingLoomEntity
-                    && WeavingLoom.track(mc.level, previous, mc.level.getBlockState(previous), mc.player) != null) {
-                current = previous;
-            } else if (mc.hitResult instanceof BlockRayTraceResult) {
-                BlockPos pos = ((BlockRayTraceResult) mc.hitResult).getBlockPos();
-                Object target = mc.level.getBlockEntity(pos);
-                if (target instanceof WeavingLoomEntity || target instanceof ManualStationEntity
-                        && ((ManualStation) mc.level.getBlockState(pos).getBlock()).name().equals("mortar_and_pestle"))
-                    current = pos;
-            }
-        }
-        if (previous != null && !previous.equals(current)) HeldWork.CHANNEL.sendToServer(new HeldWork(previous, false));
-        if (current != null) HeldWork.CHANNEL.sendToServer(new HeldWork(current, true, PortSettings.active.loomInputAssistance));
-        previous = current;
+        return held;
     }
 
     @SubscribeEvent public static void tooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+        if (event.getItemStack().getItem() instanceof net.minecraft.item.BlockItem) {
+            Object block = ((net.minecraft.item.BlockItem) event.getItemStack().getItem()).getBlock();
+            if (block instanceof WeavingLoom) {
+                event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.loom.controls"));
+                event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.loom.retrieve"));
+            } else if (block instanceof ManualStation && "mortar_and_pestle".equals(((ManualStation) block).name())) {
+                event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.mortar.controls"));
+            } else if (block instanceof HeatStation) {
+                HeatInventory.Station kind = HeatStation.kind(((HeatStation) block).defaultBlockState());
+                if (kind == HeatInventory.Station.KILN || kind == HeatInventory.Station.CRUCIBLE_FURNACE)
+                    event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.workshop.ignite"));
+            }
+        }
         if (event.getItemStack().getItem() instanceof HandSpindle)
             event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent(SpindleWork.TIP).withStyle(net.minecraft.util.text.TextFormatting.GRAY));
+        String itemId = WorkshopItems.INSTANCE.id(event.getItemStack());
+        if (WorkshopCraft.RAW.equals(itemId) || WorkshopCraft.CLEAN.equals(itemId)) {
+            int dye = WorkshopItems.INSTANCE.color(event.getItemStack());
+            event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent("color.minecraft." + net.minecraft.item.DyeColor.byId(dye).getName()).withStyle(net.minecraft.util.text.TextFormatting.GRAY));
+        }
+        String materialTip = MaterialTips.key(itemId);
+        if (materialTip != null)
+            event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent(materialTip).withStyle(net.minecraft.util.text.TextFormatting.GRAY));
         if (event.getPlayer() == null) return;
         net.minecraft.item.ItemStack stack = event.getItemStack();
         net.minecraft.world.World level = event.getPlayer().level;
         if (stack.isEmpty() || level == null) return;
         String id = WorkshopItems.INSTANCE.id(stack);
+        String signature = HotItems.forgeSignature(stack);
         ManualRecipe forge = null;
         net.minecraft.tags.ITag<net.minecraft.item.Item> tag = net.minecraft.tags.ItemTags.getAllTags()
                 .getTag(new net.minecraft.util.ResourceLocation("firstworks:heatable_items"));
@@ -58,7 +95,7 @@ public final class HeldWorkClient {
             ManualRecipe candidate = recipe.spec.manual;
             if (candidate == null || candidate.heatTicks <= 0 || !recipe.accepts(id, stack)) continue;
             heatable = true;
-            if (candidate.preferredTo(forge)) forge = candidate;
+            if (candidate.previewOver(forge, stack.getCount(), signature)) forge = candidate;
         }
         if (Treatments.locked(stack)) event.getToolTip().add(new net.minecraft.util.text.StringTextComponent(net.minecraft.client.resources.I18n.get("heat.firstworks.locked")));
         if (!heatable && !HotItems.hasHeat(stack)) return;

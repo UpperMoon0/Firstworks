@@ -7,6 +7,99 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LoomInventoryTest {
+    @Test public void gripInterceptsOnlyShuttleHitsAndStaysCapturedAcrossOtherBlocks() {
+        Object world = new Object();
+        LoomGrip<String> grip = new LoomGrip<>();
+        List<String> releases = new ArrayList<>();
+        assertNull(grip.update(world, true, "frame", pos -> true, "shuttle"::equals, releases::add));
+        assertEquals("shuttle", grip.update(world, true, "shuttle", pos -> true, "shuttle"::equals, releases::add));
+        assertEquals("shuttle", grip.update(world, true, "chest", pos -> true, pos -> false, releases::add));
+        assertEquals("shuttle", grip.update(world, true, null, pos -> true, pos -> false, releases::add));
+        assertTrue(releases.isEmpty());
+        assertNull(grip.update(world, false, null, pos -> true, pos -> true, releases::add));
+        assertEquals(java.util.Collections.singletonList("shuttle"), releases);
+        assertEquals("loom", grip.update(world, true, "loom", pos -> true, pos -> true, releases::add));
+        assertNull(grip.update(world, true, "behind", pos -> false, pos -> false, releases::add));
+        assertEquals("loom", releases.get(1));
+        grip.update(world, true, "old", pos -> true, pos -> true, releases::add);
+        assertNull(grip.update(new Object(), true, null, pos -> true, pos -> true, releases::add));
+        assertEquals(2, releases.size());
+    }
+
+    @Test public void loomVetoClearsOnlyOnCommittedInputChanges() {
+        slots.input = slots.create("minecraft:string", LoomData.COST);
+        slots.cancelled = true;
+        StationSlots<Stack> loom = new StationSlots<>(slots, () -> "loom", () -> {});
+        Stack thread = slots.create("minecraft:string", 1);
+        Runnable undo = loom.snapshot();
+        assertEquals(1, loom.insert(0, thread, 1, false, true));
+        assertTrue(slots.cancelled);
+        assertEquals(1, loom.insert(0, thread, 1, false, false));
+        assertFalse(slots.cancelled);
+        undo.run();
+        assertTrue(slots.cancelled);
+        assertTrue(slots.insert(thread, false));
+        assertFalse(slots.cancelled);
+    }
+
+    @Test public void gripRequiresAnActiveUncancelledBatchEvenWhenOutputIsPresent() {
+        slots.output = slots.create("firstworks:cloth", 1);
+        assertFalse(((LoomView) LoomView.snapshot(slots)).canGrab());
+        slots.input = slots.create("minecraft:string", LoomData.COST - 1);
+        assertFalse(((LoomView) LoomView.snapshot(slots)).canGrab());
+        slots.input.size++;
+        LoomView active = (LoomView) LoomView.snapshot(slots);
+        assertTrue(active.canGrab());
+        assertTrue(((LoomView) StationView.restore("loom", "", active.step, active.total, 0,
+                active.grindingStart, active.features, active.secondary)).canGrab());
+        slots.cancelled = true;
+        LoomView cancelled = (LoomView) LoomView.snapshot(slots);
+        assertFalse(cancelled.canGrab());
+        assertFalse(active.same(cancelled));
+    }
+
+    @Test public void gripFollowsDisplayAndServerWithoutFillingTheOpenTrack() {
+        assertNull(LoomShape.grip(0, slots, StationView.EMPTY));
+        slots.input = slots.create("minecraft:string", LoomData.COST);
+        slots.shuttle = .25F;
+        StationView display = LoomView.snapshot(slots);
+        for (int turns = 0; turns < 4; turns++) {
+            double[] grip = LoomShape.grip(turns, slots, StationView.EMPTY);
+            assertArrayEquals(grip, LoomShape.grip(turns, slots, display), .0001);
+            int axis = 2 * (turns % 2);
+            assertEquals(7, grip[axis + 3] - grip[axis], .0001);
+            assertEquals(8.1, grip[1], .0001);
+            assertEquals(9.9, grip[4], .0001);
+            for (double[] box : LoomShape.frame(turns))
+                assertFalse(box[0] < 8 && box[3] > 8 && box[1] < 9 && box[4] > 9 && box[2] < 8 && box[5] > 8);
+        }
+        slots.shuttle = 1;
+        assertTrue(LoomShape.grip(0, slots, StationView.EMPTY)[0] > 7);
+        assertTrue(LoomShape.grip(0, slots, display)[0] < 3);
+        slots.output = slots.create("firstworks:cloth", 1);
+        slots.input = slots.create("minecraft:string", 0);
+        assertNotNull(LoomShape.grip(0, slots, StationView.EMPTY));
+    }
+
+    @Test public void loomReadoutIncludesDirectionEvenBeforeFirstStrokeAndWithPendingOutput() {
+        slots.input = slots.create("minecraft:string", LoomData.COST - 1);
+        StationReadout view = new StationReadout();
+        view.loom(slots);
+        assertEquals("jade.firstworks.loom.loading", view.lines.get(0)[0]);
+        slots.input.size++;
+        view.lines.clear();
+        view.loom(slots);
+        assertEquals("hint.firstworks.loom.throw_left", view.lines.get(0)[0]);
+        assertEquals("hint.firstworks.loom.controls", view.lines.get(1)[0]);
+        assertEquals("jade.firstworks.loom.stroke", view.lines.get(3)[0]);
+        slots.output = slots.create("firstworks:cloth", 1);
+        slots.passes = 1;
+        view.lines.clear();
+        view.loom(slots);
+        assertEquals("hint.firstworks.collect", view.lines.get(0)[0]);
+        assertEquals("hint.firstworks.loom.throw_right", view.lines.get(1)[0]);
+    }
+
     @Test public void shuttleAndWeftInterpolateTogetherAndHighlightOnlyOnTarget() {
         LoomView loom = new LoomView(1, 4, 12, 2048 << 3, "firstworks:cloth");
         loom.transition(new LoomView(1, 4, 12, 3072 << 3, "firstworks:cloth"));
@@ -127,7 +220,9 @@ public class LoomInventoryTest {
         }
     }
 
+    private final java.util.List<StationCue> cues = new java.util.ArrayList<>();
     private final LoomInventory<Stack> slots = new LoomInventory<Stack>(new Stack("", 0, 0)) {
+        @Override void cue(StationCue cue) { cues.add(cue); }
         int count(Stack stack) { return stack.size; }
         int limit(Stack stack) { return 64; }
         @Override ManualRecipe recipe(String id) { return custom == null ? super.recipe(id) : custom; }
@@ -141,6 +236,16 @@ public class LoomInventoryTest {
 
     private final UUID player = UUID.randomUUID();
     private final UUID other = UUID.randomUUID();
+
+    @Test public void soundsFollowAcceptedActionsRatherThanHeldSamples() {
+        assertFalse(slots.insert(slots.create("minecraft:stick", 1), false));
+        assertTrue(slots.insert(slots.create("minecraft:string", LoomData.COST), false));
+        for (int tick = 0; tick < 8; tick++)
+            assertTrue(slots.guide(player, tick, .3, .55, .3, true));
+        assertFalse(slots.guide(player, 8, .3, .55, .3, true));
+        assertTrue(slots.collect(true, returned::add));
+        assertEquals(java.util.Arrays.asList(StationCue.LOOM_LOAD, StationCue.STROKE, StationCue.WITHDRAW), cues);
+    }
 
     @Test public void framedTrackIntersectionsRotateAndStayInReach() {
         assertEquals(.3, LoomAim.intersect("north", .3, .55, -1, 0, 0, 1, 2).across, .001);

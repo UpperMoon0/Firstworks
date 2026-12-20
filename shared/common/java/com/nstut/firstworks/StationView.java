@@ -7,6 +7,7 @@ class StationView {
             "barrel_water", "barrel_tannin", "forge_billet", "anvil_flatten", "anvil_draw", "anvil_bend"});
     static final Part[] NONE = {};
     private static final int EMBERS = 1, MOLD = 2, MOLTEN = 4, POURED = 8;
+    private static final int BURNING = 16, STOKED = 32, HIGH_AIR = 64;
     final int features;
     final String secondary;
 
@@ -78,6 +79,8 @@ class StationView {
                 }
             }
         }
+        if (kind == HeatInventory.Station.CRUCIBLE_FURNACE && slots.burn > 0)
+            flags |= slots.boost >= 320 ? HIGH_AIR : slots.boost > 0 ? STOKED : BURNING;
         if (!present && flags == 0 && catalyst.isEmpty()) return EMPTY;
         boolean forge = kind == HeatInventory.Station.STONE_ANVIL;
         ManualRecipe recipe = complete || !forge ? null : slots.anvilRecipe(stack);
@@ -91,6 +94,18 @@ class StationView {
         if (recipe != null && !recipe.stage(step).isEmpty())
             return new ForgeStage(item, step, steps, glow, catalyst, recipe.stage(step));
         return new StationView(kind.name().toLowerCase(java.util.Locale.ROOT), item, step, steps, glow, 0, flags, catalyst);
+    }
+
+    boolean smoking() { return station.equals("kiln") && (features & EMBERS) != 0; }
+
+    int flameChance() {
+        if (!station.equals("crucible_furnace") || (features & (BURNING | STOKED | HIGH_AIR)) == 0) return 0;
+        return (features & HIGH_AIR) != 0 ? 1 : 2;
+    }
+
+    int sparkChance() {
+        if (!station.equals("crucible_furnace") || (features & (STOKED | HIGH_AIR)) == 0) return 0;
+        return (features & HIGH_AIR) != 0 ? 2 : 3;
     }
 
     String appearance(boolean second) { return ""; }

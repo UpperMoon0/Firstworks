@@ -36,10 +36,11 @@ final class StationItems implements ResourceHandler<ItemResource> {
     }
 
     @Override public int size() { return journal.inventory.size(); }
-    @Override public ItemResource getResource(int index) { return ItemResource.of(journal.inventory.get(index)); }
-    @Override public long getAmountAsLong(int index) { return journal.inventory.get(index).getCount(); }
+    @Override public ItemResource getResource(int index) { return ItemResource.of(journal.inventory.preview(index)); }
+    @Override public long getAmountAsLong(int index) { return journal.inventory.preview(index).getCount(); }
     @Override public long getCapacityAsLong(int index, ItemResource resource) {
-        return resource.isEmpty() ? 64 : Math.min(64, resource.getMaxStackSize());
+        int limit = journal.inventory.slotLimit(index);
+        return resource.isEmpty() ? limit : Math.min(limit, resource.getMaxStackSize());
     }
     @Override public boolean isValid(int index, ItemResource resource) {
         if (resource.isEmpty()) return false;
@@ -57,8 +58,10 @@ final class StationItems implements ResourceHandler<ItemResource> {
     }
 
     @Override public int extract(int index, ItemResource resource, int amount, TransactionContext tx) {
-        if (amount <= 0 || resource.isEmpty() || !resource.matches(journal.inventory.get(index))) return 0;
+        if (amount <= 0 || resource.isEmpty()) return 0;
+        ItemStack stack = journal.inventory.preview(index);
+        if (!resource.matches(stack)) return 0;
         journal.updateSnapshots(tx);
-        return journal.inventory.extract(index, amount, side == Direction.UP, false);
+        return journal.inventory.extract(index, amount, side == Direction.UP, false, stack);
     }
 }

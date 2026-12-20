@@ -30,7 +30,8 @@ final class ConfiguredWoods {
         try (var reader = Files.newBufferedReader(file)) {
             ConfiguredWoods woods = new ConfiguredWoods();
             var gson = new Gson();
-            for (var entry : JsonParser.parseReader(reader).getAsJsonObject().entrySet()) {
+            var families = JsonParser.parseReader(reader).getAsJsonObject();
+            for (var entry : families.entrySet()) {
                 var key = Identifier.parse(entry.getKey());
                 if (!entry.getKey().contains(":") || key.getNamespace().equals("minecraft"))
                     throw new IllegalArgumentException("Use a pack namespace for " + key);
@@ -42,6 +43,7 @@ final class ConfiguredWoods {
             JsonObject tag = new JsonObject();
             tag.add("values", woods.axe);
             put(woods.data, "minecraft", "tags/block/mineable/axe", tag);
+            WoodFamily.tags(families.keySet(), true, (path, json) -> put(woods.data, "firstworks", path, json));
             bus.addListener(woods::packs);
         } catch (IOException error) {
             throw new UncheckedIOException("Could not load " + file, error);

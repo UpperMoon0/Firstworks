@@ -81,6 +81,8 @@ public final class BarkHarvest extends BlockRotatedPillar {
         if (world.isRemote) return;
         IBlockState result = stripped.get(wood).getDefaultState().withProperty(AXIS, EnumFacing.Axis.valueOf(axis.name()));
         if (!world.setBlockState(pos, result, 3)) return;
+        world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_WOOD_HIT,
+                net.minecraft.util.SoundCategory.BLOCKS, 1, 1);
         ItemStack bark = WorkshopItems.INSTANCE.create("firstworks:tree_bark");
         bark.setCount(1 + world.rand.nextInt(3));
         NBTTagCompound tag = new NBTTagCompound();

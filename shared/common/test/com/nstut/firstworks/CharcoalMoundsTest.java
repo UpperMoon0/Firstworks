@@ -20,6 +20,43 @@ public class CharcoalMoundsTest implements CharcoalMounds.World {
     public void remove(Pos pos) { assertEquals(Material.LOG, blocks.remove(pos)); }
     public void pile(Pos pos, int amount) { assertNull(piles.put(pos, amount)); }
 
+    private final java.util.List<CharcoalMounds.Sound> sounds = new java.util.ArrayList<>();
+    private final java.util.Map<CharcoalMounds.Particle, Integer> particles = new java.util.HashMap<>();
+    public void sound(Pos pos, CharcoalMounds.Sound sound, float volume, float pitch) { sounds.add(sound); }
+    public void particles(CharcoalMounds.Particle kind, double x, double y, double z, int amount,
+                          double width, double height, double speed) {
+        particles.merge(kind, amount, Integer::sum);
+    }
+
+    @Test public void ignitionFeedbackAndSmokeFollowChargeState() {
+        mound(4);
+        blocks.put(opening, Material.SEAL);
+        assertEquals(Probe.NEED_OPENING, data.ignite(this, start, opening, 0));
+        assertTrue(sounds.isEmpty());
+        assertTrue(particles.isEmpty());
+        assertEquals("message.firstworks.charcoal.unsealed", Probe.UNSEALED.key());
+        assertArrayEquals(new Object[]{PortSettings.active.charcoalMinLogs}, Probe.TOO_SMALL.arguments());
+        blocks.remove(opening);
+        assertEquals(Probe.LIT, data.ignite(this, start, opening, 0));
+        assertEquals(Integer.valueOf(10), particles.get(CharcoalMounds.Particle.COSY));
+        assertEquals(Integer.valueOf(6), particles.get(CharcoalMounds.Particle.FLAME));
+        data.tick(this, 19);
+        assertEquals(2, sounds.size());
+        data.tick(this, 40);
+        assertEquals(Integer.valueOf(13), particles.get(CharcoalMounds.Particle.COSY));
+        assertEquals(CharcoalMounds.Sound.CRACKLE, sounds.get(2));
+        blocks.put(opening, Material.SEAL);
+        data.tick(this, 41);
+        assertEquals(CharcoalMounds.Sound.SEAL, sounds.get(3));
+        data.tick(this, 60);
+        assertEquals(Integer.valueOf(1), particles.get(CharcoalMounds.Particle.SMOKE));
+        blocks.remove(side);
+        data.tick(this, 61);
+        assertEquals(Integer.valueOf(12), particles.get(CharcoalMounds.Particle.SIGNAL));
+        assertEquals(CharcoalMounds.Sound.BREAK, sounds.get(sounds.size() - 1));
+        assertTrue(data.empty());
+    }
+
     private void mound(int n) {
         blocks.clear();
         for (int i = 0; i < n; i++) {
@@ -52,15 +89,15 @@ public class CharcoalMoundsTest implements CharcoalMounds.World {
         blocks.put(start, Material.LOG);
         assertEquals(Probe.PASS, data.ignite(this, start, opening, 0));
         mound(3);
-        assertEquals(Probe.INVALID, data.ignite(this, start, opening, 0));
+        assertEquals(Probe.TOO_SMALL, data.ignite(this, start, opening, 0));
         mound(65);
-        assertEquals(Probe.INVALID, data.ignite(this, start, opening, 0));
+        assertEquals(Probe.TOO_LARGE, data.ignite(this, start, opening, 0));
         mound(64);
         blocks.remove(side);
-        assertEquals(Probe.INVALID, data.ignite(this, start, opening, 0));
+        assertEquals(Probe.UNSEALED, data.ignite(this, start, opening, 0));
         blocks.put(side, Material.SEAL);
         assertEquals(Probe.LIT, data.ignite(this, start, opening, 0));
-        assertEquals(Probe.INVALID, data.ignite(this, start, opening, 1));
+        assertEquals(Probe.ALREADY_LIT, data.ignite(this, start, opening, 1));
     }
 
     @Test public void largerSavedChargeSurvivesReturnToDefaultLimits() {

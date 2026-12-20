@@ -34,6 +34,17 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 final class HeatStation extends BaseEntityBlock {
+    @Override public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        Object entity = level.getBlockEntity(pos);
+        if (!(entity instanceof HeatStationEntity)) return;
+        StationCue.ambient(((HeatStationEntity) entity).display, random::nextInt, random::nextDouble,
+                (type, height, vx, vy, vz) -> level.addParticle(
+                        type == StationCue.Particle.SMOKE ? net.minecraft.core.particles.ParticleTypes.SMOKE
+                                : type == StationCue.Particle.FLAME ? net.minecraft.core.particles.ParticleTypes.SMALL_FLAME
+                                : net.minecraft.core.particles.ParticleTypes.LAVA,
+                        pos.getX() + .5, pos.getY() + height, pos.getZ() + .5, vx, vy, vz));
+    }
+
     static final String[] NAMES = {"kiln", "crucible_furnace", "stone_anvil", "bellows"};
     private final HeatInventory.Station station;
 

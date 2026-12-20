@@ -72,6 +72,12 @@ final class ProcessIngredient {
         first = children.get(0).first;
     }
 
+    boolean checksStackData() {
+        if (operation.equals("native") || operation.equals("components")) return true;
+        for (ProcessIngredient child : children) if (child.checksStackData()) return true;
+        return false;
+    }
+
     // Exclusions must be tested on the finished stack. A name alone cannot
     // distinguish plain and annotated variants of the same registry item.
     boolean candidate(String item, BiPredicate<String, String> tags) {

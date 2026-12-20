@@ -42,7 +42,7 @@ final class ManualStation extends ContainerBlock {
         for (String name : ManualData.BLOCKS) {
             Supplier<? extends Block> block = blocks.register(name, () -> new ManualStation(Properties.copy(material(name))));
             variants.add(block);
-            items.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+            items.register(name, () -> new BlockItem(block.get(), CreativeGroup.properties()));
         }
         TYPE = types.register("manual_station", () -> {
             Block[] valid = variants.stream().map(Supplier::get).toArray(Block[]::new);
@@ -86,9 +86,9 @@ final class ManualStation extends ContainerBlock {
         if (next.getBlock() == this) return;
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ManualStationEntity) {
             ManualStationEntity station = (ManualStationEntity) level.getBlockEntity(pos);
-            Block.popResource(level, pos, station.slots.input);
-            Block.popResource(level, pos, station.slots.catalyst);
-            Block.popResource(level, pos, station.slots.output);
+            Block.popResource(level, pos, station.automation.drop(station.slots.input, name()));
+            Block.popResource(level, pos, station.automation.drop(station.slots.catalyst, name()));
+            Block.popResource(level, pos, station.automation.drop(station.slots.output, name()));
         }
         super.onRemove(state, level, pos, next, moved);
     }

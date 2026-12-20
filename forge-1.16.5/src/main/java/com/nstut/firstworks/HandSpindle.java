@@ -11,7 +11,7 @@ import net.minecraft.world.World;
 
 final class HandSpindle extends Item implements SpindleWork<World, PlayerEntity, ItemStack> {
     HandSpindle() {
-        super(new Properties().durability(128));
+        super(CreativeGroup.properties().durability(128));
     }
 
     @Override

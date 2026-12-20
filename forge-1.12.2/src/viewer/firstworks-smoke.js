@@ -1,7 +1,9 @@
 var firstworksRetted = false
 events.listen('firstworks.barrelProcessCompleted', function (event) {
   if (String(event.getRecipeId()) === 'firstworks:ret_plant_fibre') {
-    firstworksRetted = event.getLevel() != null && event.getPos() != null && event.getRecipe() != null &&
+    firstworksRetted = String(event.getRecipeId().getNamespace()) === 'firstworks' &&
+      String(event.getRecipeId().getPath()) === 'ret_plant_fibre' &&
+      event.getLevel() != null && event.getPos() != null && event.getRecipe() != null &&
       event.getInputFluid().amount === 250
   }
 })

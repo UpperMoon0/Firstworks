@@ -40,6 +40,7 @@ public final class ResinScar extends Block {
         setRegistryName("firstworks", "resin_scar");
         setTranslationKey("firstworks.resin_scar");
         setHardness(0);
+        setSoundType(net.minecraft.block.SoundType.SLIME);
         setTickRandomly(true);
         setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH).withProperty(AGE, 0));
     }
@@ -85,7 +86,12 @@ public final class ResinScar extends Block {
         event.setCanceled(true);
         event.setCancellationResult(EnumActionResult.SUCCESS);
         if (!world.isRemote && world.setBlockState(pos, Firstworks.SCAR.getDefaultState()
-                .withProperty(FACING, face.getOpposite()), 2)) held.damageItem(1, player);
+                .withProperty(FACING, face.getOpposite()), 2)) {
+            // This version predates the axe-strip and honey-block sound events.
+            world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_WOOD_HIT,
+                    net.minecraft.util.SoundCategory.BLOCKS, .55F, 1.25F);
+            held.damageItem(1, player);
+        }
     }
 
     @Override public boolean isOpaqueCube(IBlockState state) { return false; }
@@ -113,12 +119,14 @@ public final class ResinScar extends Block {
 
     @Override public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
             EnumHand hand, EnumFacing side, float x, float y, float z) {
-        if (state.getValue(AGE) < 3 || !player.getHeldItem(hand).isEmpty()) return false;
+        if (state.getValue(AGE) < 3 || hand != EnumHand.MAIN_HAND) return false;
         if (!world.isRemote) {
             if (!living(world, pos.offset(state.getValue(FACING)))) world.setBlockToAir(pos);
             else {
                 spawnAsEntity(world, pos, WorkshopItems.INSTANCE.create("firstworks:resin"));
                 world.setBlockState(pos, state.withProperty(AGE, 0), 2);
+                world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_SLIME_HIT,
+                        net.minecraft.util.SoundCategory.BLOCKS, .55F, 1.2F);
             }
         }
         return true;

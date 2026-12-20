@@ -164,6 +164,19 @@ final class ProcessRecipe implements Recipe<Container> {
         return limit;
     }
 
+    static ManualRecipe previewForge(Level level, ItemStack stack) {
+        if (stack.isEmpty()) return null;
+        String item = WorkshopItems.INSTANCE.id(stack);
+        String signature = HotItems.forgeSignature(stack);
+        ManualRecipe best = null;
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate != null && candidate.previewOver(best, stack.getCount(), signature)
+                    && recipe.accepts(item, stack)) best = candidate;
+        }
+        return best;
+    }
+
     static int capacity(Level level, ItemStack stack) {
         if (stack.isEmpty()) return 0;
         String item = WorkshopItems.INSTANCE.id(stack);
@@ -190,11 +203,29 @@ final class ProcessRecipe implements Recipe<Container> {
         ManualRecipe best = null;
         for (ProcessRecipe recipe : recipes(level)) {
             ManualRecipe candidate = recipe.spec.manual;
-            if (recipe.spec.eligible(station, available, extra, amount, ProcessRecipe::matchesTag,
-                    catalyst == null ? null : condition -> StackPatch.matches(catalyst, condition))
+            if (recipe.eligible(station, available, extra, amount, catalyst)
                     && candidate.preferredTo(best) && recipe.accepts(item, input)) best = candidate;
         }
         return best;
+    }
+
+    private boolean eligible(String station, int available, String extra, int amount, ItemStack catalyst) {
+        return spec.eligible(station, available, extra, amount, ProcessRecipe::matchesTag,
+                catalyst == null ? null : condition -> StackPatch.matches(catalyst, condition));
+    }
+
+    static int anvilChoices(Level level, HeatInventory<ItemStack> slots) {
+        ItemStack stack = slots.input;
+        if (stack.isEmpty()) return 0;
+        String extra = slots.mold.isEmpty() ? "" : slots.id(slots.mold);
+        boolean started = slots.worked(stack) > 0;
+        int count = 0;
+        for (ProcessRecipe recipe : recipes(level)) {
+            if (recipe.eligible("stone_anvil", stack.getCount(), extra, slots.mold.getCount(), slots.mold)
+                    && recipe.accepts(slots.id(stack), stack)
+                    && (!started || slots.matchesProgress(stack, recipe.spec.manual))) count++;
+        }
+        return count;
     }
 
     @Override public RecipeSerializer<ProcessRecipe> getSerializer() { return SERIALIZERS.get(spec.kind).get(); }

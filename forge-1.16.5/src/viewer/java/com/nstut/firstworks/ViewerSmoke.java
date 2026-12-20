@@ -84,6 +84,23 @@ public final class ViewerSmoke {
                 ((net.minecraft.inventory.IInventory) level.getBlockEntity(tank.above())).setItem(0,
                         WorkshopItems.INSTANCE.create("firstworks:plant_fibre"));
                 WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(tank);
+                WorkshopProbe.barrel(barrel.slots, () -> {
+                    level.setBlock(tank.east(), net.minecraft.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                    level.setBlock(tank.east(), net.minecraft.block.Blocks.AIR.defaultBlockState(), 3);
+                }, () -> level.getBlockState(tank).getValue(WorkshopBarrel.SEALED), () -> {
+                    net.minecraft.entity.player.PlayerEntity tester = server.getPlayerList().getPlayers().get(0);
+                    net.minecraft.item.ItemStack mainBefore = tester.getMainHandItem();
+                    net.minecraft.item.ItemStack offBefore = tester.getOffhandItem();
+                    try {
+                        tester.setItemInHand(net.minecraft.util.Hand.MAIN_HAND, WorkshopItems.INSTANCE.create("minecraft:cobblestone"));
+                        tester.setItemInHand(net.minecraft.util.Hand.OFF_HAND, WorkshopItems.INSTANCE.create("minecraft:water_bucket"));
+                        barrel.interact(tester, tester.getMainHandItem(), false,
+                                lid -> { throw new AssertionError("offhand unexpectedly changed lid"); });
+                    } finally {
+                        tester.setItemInHand(net.minecraft.util.Hand.MAIN_HAND, mainBefore);
+                        tester.setItemInHand(net.minecraft.util.Hand.OFF_HAND, offBefore);
+                    }
+                });
                 barrel.slots.output = WorkshopItems.INSTANCE.create("firstworks:retted_fibre");
                 barrel.inventoryChanged();
                 hopperStart = level.getGameTime();
@@ -492,7 +509,9 @@ public final class ViewerSmoke {
                 int oak = WorkshopColors.barkColor(bark, 119);
                 bark.getOrCreateTag().putString("FirstworksWood", "birch");
                 if (oak == WorkshopColors.barkColor(bark, 119)) throw new AssertionError("Birch bark used oak texture");
+                if (!"Birch Tree Bark".equals(bark.getHoverName().getString())) throw new AssertionError("Wrong birch bark name");
                 System.out.println("FIRSTWORKS_BARK_PASS");
+                checkCreative(client);
                 boolean grotto = Boolean.getBoolean("firstworks.testGrotto");
                 if (grotto && (!grottoRecipes || client.player == null || client.player.tickCount < 20))
                     throw new AssertionError("Grotto player session did not complete");
@@ -615,6 +634,10 @@ public final class ViewerSmoke {
                 ResourceLocation key = new ResourceLocation("kubejs:smoked_oak_" + kind);
                 net.minecraft.block.Block block = ForgeRegistries.BLOCKS.getValue(key);
                 if (block == null || block.asItem() == Items.AIR) throw new AssertionError("Missing " + key);
+                ResourceLocation group = new ResourceLocation("firstworks", kind + "s");
+                if (!net.minecraft.tags.BlockTags.getAllTags().getTagOrEmpty(group).contains(block)
+                        || !net.minecraft.tags.ItemTags.getAllTags().getTagOrEmpty(group).contains(block.asItem()))
+                    throw new AssertionError("Missing family tags " + key);
                 level.setBlock(pos, block.defaultBlockState(), 3);
                 if (level.getBlockEntity(pos) == null || !level.getBlockEntity(pos).getType().isValid(block))
                     throw new AssertionError("No valid block entity for " + key);
@@ -692,7 +715,7 @@ public final class ViewerSmoke {
             player.setItemInHand(net.minecraft.util.Hand.MAIN_HAND, ItemStack.EMPTY);
             barrel.interact(player, ItemStack.EMPTY, false, lid);
             barrel.tick();
-            if (!barrel.slots.cancelled || barrel.slots.input.getCount() != 2
+            if (!barrel.slots.process.cancelled || barrel.slots.input.getCount() != 2
                     || barrel.slots.process.water != 750 || !barrel.slots.output.isEmpty())
                 throw new AssertionError("KubeJS completion or cancellation failed");
             System.out.println("FIRSTWORKS_SCRIPTS_PASS");
@@ -719,5 +742,21 @@ public final class ViewerSmoke {
                 || !data.getList("AttributeModifiers", 10).getCompound(0).hasUUID("UUID")
                 || data.getList("CustomPotionEffects", 10).getCompound(0).getByte("Id") != 1)
             throw new AssertionError("Legacy text, modifier or potion conversion failed: " + data);
+    }
+
+    private static void checkCreative(Minecraft client) {
+        net.minecraft.util.NonNullList<ItemStack> entries = net.minecraft.util.NonNullList.create();
+        net.minecraft.util.NonNullList<ItemStack> search = net.minecraft.util.NonNullList.create();
+        CreativeGroup.TAB.fillItemList(entries);
+        net.minecraft.item.ItemGroup.TAB_SEARCH.fillItemList(search);
+        if (!CreativeGroup.TAB.hasSearchBar() || !CreativeEntries.ICON.equals(WorkshopItems.INSTANCE.id(CreativeGroup.TAB.makeIcon())))
+            throw new AssertionError("Missing creative search bar or barrel icon");
+        for (java.util.Collection<ItemStack> stacks : java.util.Arrays.asList(entries, search)) {
+            WorkshopProbe.creative(stacks, WorkshopItems.INSTANCE::id, WorkshopItems.INSTANCE::appearance,
+                    Boolean.getBoolean("firstworks.testScripts"));
+        }
+        int textileRows = TextileRecipes.displays().size();
+        if (textileRows != 32) throw new AssertionError("Expected 32 JEI textile rows, got " + textileRows);
+        System.out.println("FIRSTWORKS_CREATIVE_PASS");
     }
 }

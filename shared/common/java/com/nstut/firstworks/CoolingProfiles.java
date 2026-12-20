@@ -47,6 +47,17 @@ final class CoolingProfiles {
         }
     }
 
+    // ResourceManager.listResources returns physical resource paths. Recipes refer to
+    // the logical IDs that the reference SimpleJsonResourceReloadListener exposes.
+    static String profileId(String name) {
+        if (!name.endsWith(".json")) return name;
+        int colon = name.indexOf(':');
+        String namespace = colon < 0 ? "firstworks" : name.substring(0, colon);
+        String path = name.substring(colon + 1, name.length() - 5);
+        if (path.startsWith(PATH + "/")) path = path.substring(PATH.length() + 1);
+        return namespace + ":" + path;
+    }
+
     void read(String name, ProfileSource source) {
         try (Reader reader = source.open()) {
             JsonObject json = GSON.fromJson(reader, JsonObject.class);
@@ -54,7 +65,7 @@ final class CoolingProfiles {
                     || json.has("endpoint") && !json.getAsJsonPrimitive("endpoint").isNumber()
                     || json.has("priority") && !json.getAsJsonPrimitive("priority").isNumber())
                 throw new IllegalArgumentException(name);
-            rules.add(new Profile(name, json.get("medium").getAsString(), json.get("multiplier").getAsDouble(),
+            rules.add(new Profile(profileId(name), json.get("medium").getAsString(), json.get("multiplier").getAsDouble(),
                     json.has("endpoint") ? json.get("endpoint").getAsDouble() : 20,
                     json.has("priority") ? json.get("priority").getAsBigDecimal().intValueExact() : 0));
             rules.sort(Comparator.comparingInt((Profile rule) -> rule.priority).reversed().thenComparing(rule -> rule.id));

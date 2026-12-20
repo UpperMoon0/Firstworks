@@ -2,6 +2,8 @@ package com.nstut.firstworks;
 
 import net.neoforged.neoforge.fluids.FluidStack;
 
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.world.item.ItemStack;
 import dev.latvian.mods.kubejs.event.KubeEvent;
 import dev.latvian.mods.kubejs.script.ScriptType;
@@ -11,19 +13,21 @@ public final class WorkshopScriptEvent implements KubeEvent {
     private final ProcessSpec spec;
     private final ProcessRecipe recipe;
     private final boolean starting;
-    private final String recipeId;
+    private final Identifier recipeId;
     private final ItemStack input, result, catalyst;
+    private final FluidStack inputFluid;
 
     private WorkshopScriptEvent(Object owner, boolean starting, String recipeId,
                                 ItemStack input, ItemStack result, ItemStack catalyst) {
         this.owner = owner;
         this.starting = starting;
-        this.recipeId = recipeId;
+        this.recipeId = Identifier.parse(recipeId);
         this.input = input.copy();
         this.result = result.copy();
         this.catalyst = catalyst.copy();
         recipe = ProcessRecipe.named(getLevel(), recipeId);
         spec = recipe == null ? null : recipe.spec;
+        inputFluid = captureInputFluid();
     }
 
     static boolean send(Object owner, String action, boolean start, String id, ItemStack input, ItemStack result, ItemStack catalyst) {
@@ -48,14 +52,17 @@ public final class WorkshopScriptEvent implements KubeEvent {
         return spec == null || spec.manual == null ? "" : spec.manual.station;
     }
 
-    public FluidStack getInputFluid() {
+    private FluidStack captureInputFluid() {
         BarrelRule rule = spec == null ? null : spec.barrel;
-        if (rule == null) return FluidStack.EMPTY;
-        String fluid = owner instanceof WorkshopBarrelEntity
-                ? ((WorkshopBarrelEntity) owner).slots.process.lastInput : rule.fluid;
-        return new FluidStack(BarrelFluids.resolve(fluid),
-                input.getCount() / rule.count * rule.fluidCost);
+        if (rule == null || !(owner instanceof WorkshopBarrelEntity)) return FluidStack.EMPTY;
+        BarrelInventory<ItemStack> slots = ((WorkshopBarrelEntity) owner).slots;
+        Object data = slots.eventFluidData;
+        return new FluidStack(BarrelFluids.resolve(slots.eventFluid),
+                input.getCount() / rule.count * rule.fluidCost,
+                data == null ? DataComponentPatch.EMPTY : (DataComponentPatch) data);
     }
+
+    public FluidStack getInputFluid() { return inputFluid.copy(); }
 
     public FluidStack getOutputFluid() {
         BarrelRule rule = spec == null ? null : spec.barrel;
@@ -63,7 +70,7 @@ public final class WorkshopScriptEvent implements KubeEvent {
         return new FluidStack(BarrelFluids.resolve(rule.outputFluid), input.getCount() / rule.count * rule.produced);
     }
 
-    public String getRecipeId() { return recipeId; }
+    public Identifier getRecipeId() { return recipeId; }
     public ItemStack getInput() { return input.copy(); }
     public ItemStack getResult() { return result.copy(); }
     public ItemStack getCatalyst() { return catalyst.copy(); }

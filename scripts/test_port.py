@@ -20,6 +20,19 @@ class PortTest(unittest.TestCase):
             port.generate("firstworks-" + target, folder)
             self.targets[target] = folder / "resources"
 
+    def test_station_tags_cover_every_wood_family(self):
+        for target, root in self.targets.items():
+            if target.endswith("1.12.2"):
+                continue
+            for station in ("loom", "barrel"):
+                expected = {"firstworks:" + ("" if wood == "oak" else wood + "_") + station
+                            for wood in port.woods_for(target)}
+                for registry in ("item", "block"):
+                    folder = registry if target.startswith("neoforge") else registry + "s"
+                    tag = port.read(root / f"data/firstworks/tags/{folder}/{station}s.json")
+                    self.assertFalse(tag["replace"])
+                    self.assertEqual(expected, set(tag["values"]))
+
     def test_plaster_and_loom_resources(self):
         for target, root in self.targets.items():
             assets = root / "assets/firstworks"
@@ -443,6 +456,10 @@ class PortTest(unittest.TestCase):
             legacy = target == "forge-1.12.2"
             lang = (dict(line.split("=", 1) for line in (assets / "lang/en_us.lang").read_text(
                 encoding="utf8").splitlines()) if legacy else port.read(assets / "lang/en_us.json"))
+            for key, value in port.read(port.ASSETS / "lang/en_us.json").items():
+                if (key.startswith(("tooltip.firstworks.", "message.firstworks."))
+                        or key in ("itemGroup.firstworks", "item.firstworks.tree_bark_named")):
+                    self.assertEqual(lang[key], value, (target, key))
             for tool in ("bone_knife", "flint_knife", "fire_starter", "primitive_tongs"):
                 with self.subTest(target=target, tool=tool):
                     key = "item.firstworks." + tool

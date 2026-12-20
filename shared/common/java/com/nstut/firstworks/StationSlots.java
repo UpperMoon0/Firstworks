@@ -1,15 +1,26 @@
 package com.nstut.firstworks;
 
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 
 /** Slot layout and insertion constraints shared by both automation APIs. */
 final class StationSlots<S> {
+    interface Departure<S> {
+        S prepare(S source, ToIntFunction<S> limit);
+    }
+
+    private final Departure<S> departure;
     private final ProcessingSlots<S> slots;
     private final Supplier<String> station;
     private final Runnable changed;
     private final HeatInventory<S> heat;
 
     StationSlots(ProcessingSlots<S> slots, Supplier<String> station, Runnable changed) {
+        this(slots, station, changed, (source, limit) -> source);
+    }
+
+    StationSlots(ProcessingSlots<S> slots, Supplier<String> station, Runnable changed, Departure<S> departure) {
+        this.departure = departure;
         this.slots = slots;
         this.station = station;
         this.changed = changed;
@@ -30,6 +41,35 @@ final class StationSlots<S> {
         throw new IndexOutOfBoundsException(Integer.toString(slot));
     }
 
+    int slotLimit(int slot) {
+        if (heat == null) return 64;
+        String name = station.get();
+        if (slot == 0 && "kiln".equals(name))
+            return slots.count(slots.input) == 0 ? 1 : heat.sourceLimit(HeatInventory.Station.KILN, slots.input, slots.input);
+        return slot == 1 && "crucible_furnace".equals(name) ? 1 : 64;
+    }
+
+    S drop(S source, HeatInventory.Station kind) {
+        if (slots.count(source) == 0) return source;
+        return departure.prepare(source, result -> heat.sourceLimit(kind, source, result));
+    }
+
+    S drop(S source, String name) {
+        if (!"pottery_wheel".equals(name) || slots.count(source) == 0) return source;
+        return departure.prepare(source, slots::limit);
+    }
+
+    // NeoForge probes the resource and amount separately. Both must describe
+    // the same treated batch that a subsequent extraction will split.
+    S preview(int slot) {
+        S source = get(slot);
+        String name = station.get();
+        if (name == null || slots.count(source) == 0) return source;
+        if (slot != size() - 1 && !(slot == 0 && ("kiln".equals(name) || "stone_anvil".equals(name)))) return source;
+        if (heat == null) return drop(source, name);
+        return drop(source, HeatInventory.Station.valueOf(name.toUpperCase(java.util.Locale.ROOT)));
+    }
+
     private void set(int slot, S stack) {
         if (slot == 0) slots.input = stack;
         else if (slot == size() - 1) slots.output = stack;
@@ -45,14 +85,14 @@ final class StationSlots<S> {
         int limit = Math.min(64, slots.limit(stack));
         if (slots instanceof LoomInventory) {
             LoomInventory<S> loom = (LoomInventory<S>) slots;
-            return !loom.started && !loom.cancelled && loom.packing == 0 && loom.forStack(stack) != null ? limit : 0;
+            return !loom.started && loom.packing == 0 && loom.forStack(stack) != null ? limit : 0;
         }
         if (slot == 2)
             return heat != null && !"stone_anvil".equals(name) && heat.duration(stack) > 0 ? limit : 0;
         if (slots.count(slots.output) > 0) return 0;
         if (slots instanceof ManualInventory) {
             ManualInventory<S> manual = (ManualInventory<S>) slots;
-            if (manual.cancelled || manual.progress > 0) return 0;
+            if (manual.progress > 0) return 0;
             if (slot == 1) return manual.offeredCatalyst(stack) ? limit : 0;
             ManualRecipe recipe = manual.offered(name, stack);
             return recipe == null ? 0 : recipe.required;
@@ -77,24 +117,34 @@ final class StationSlots<S> {
         int count = slots.count(get(slot));
         int accepted = Math.min(requested, capacity - count);
         if (accepted <= 0) return 0;
-        if (!simulate) set(slot, slots.copy(stack, count + accepted));
+        if (!simulate) {
+            set(slot, slots.copy(stack, count + accepted));
+            if (heat != null) heat.cancelled = false;
+            if (slots instanceof ManualInventory) ((ManualInventory<S>) slots).cancelled = false;
+            if (slots instanceof LoomInventory) ((LoomInventory<S>) slots).cancelled = false;
+        }
         return accepted;
     }
 
     int extract(int slot, int requested, boolean top, boolean simulate) {
+        return extract(slot, requested, top, simulate, preview(slot));
+    }
+
+    int extract(int slot, int requested, boolean top, boolean simulate, S batch) {
         String name = station.get();
         if (name == null || requested <= 0 || top && name.equals("quern")) return 0;
         boolean workpiece = slot == 0 && (name.equals("kiln") || name.equals("stone_anvil"));
         if (slot != size() - 1 && !workpiece) return 0;
-        S stack = get(slot);
-        int count = slots.count(stack);
-        if (workpiece && requested < count && (heat.worked(stack) != 0 || heat.progress != 0)) return 0;
-        if (!simulate && workpiece && count > 0) {
-            heat.progress = 0;
-            heat.cancelled = false;
-        }
+        S source = get(slot);
+        if (heat != null && requested < slots.count(source)
+                && (heat.worked(source) != 0 || workpiece && heat.progress != 0)) return 0;
+        int count = slots.count(batch);
         int taken = Math.min(requested, count);
-        if (!simulate && taken > 0) set(slot, slots.copy(stack, count - taken));
+        if (!simulate && taken > 0) {
+            set(slot, slots.copy(batch, count - taken));
+            if (workpiece) heat.progress = 0;
+            if (heat != null) heat.cancelled = false;
+        }
         return taken;
     }
 
@@ -104,11 +154,15 @@ final class StationSlots<S> {
         S mold = heat == null ? null : heat.mold;
         S fuel = heat == null ? null : heat.fuel;
         int progress = heat == null ? 0 : heat.progress;
-        boolean cancelled = heat != null && heat.cancelled;
+        ManualInventory<S> manual = slots instanceof ManualInventory ? (ManualInventory<S>) slots : null;
+        LoomInventory<S> loom = slots instanceof LoomInventory ? (LoomInventory<S>) slots : null;
+        boolean cancelled = heat != null ? heat.cancelled : manual != null ? manual.cancelled : loom != null && loom.cancelled;
         return () -> {
             slots.input = input;
             slots.output = output;
-            if (catalyst != null) ((ManualInventory<S>) slots).catalyst = catalyst;
+            if (manual != null) manual.cancelled = cancelled;
+            if (loom != null) loom.cancelled = cancelled;
+            if (catalyst != null) manual.catalyst = catalyst;
             if (heat != null) {
                 heat.mold = mold;
                 heat.fuel = fuel;

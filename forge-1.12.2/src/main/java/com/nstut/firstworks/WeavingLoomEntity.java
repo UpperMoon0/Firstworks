@@ -14,6 +14,9 @@ public final class WeavingLoomEntity extends VisibleStation implements net.minec
     }
 
     final LoomInventory<ItemStack> slots = new LoomInventory<ItemStack>(ItemStack.EMPTY) {
+        @Override void cue(StationCue cue) {
+            StationEffects.play(world, pos, cue, input);
+        }
         @Override ManualRecipe forStack(ItemStack stack) {
             return LegacyProcesses.active.select("loom", id(stack), 64, null, 0, stack, null);
         }
@@ -71,6 +74,7 @@ public final class WeavingLoomEntity extends VisibleStation implements net.minec
     @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setInteger("Passes", slots.passes);
+        tag.setBoolean("ProcessCancelled", slots.cancelled);
         tag.setInteger("Packing", slots.packing);
         tag.setInteger("Shuttle", Float.floatToIntBits(slots.shuttle));
         tag.setInteger("Started", slots.started ? 1 : 0);
@@ -83,6 +87,7 @@ public final class WeavingLoomEntity extends VisibleStation implements net.minec
         super.readFromNBT(tag);
         slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));
         slots.output = new ItemStack(tag.getCompoundTag("Output"));
+        slots.cancelled = tag.getBoolean("ProcessCancelled");
         slots.restore(tag.getInteger("Passes"), tag.getInteger("Packing"),
                 Float.intBitsToFloat(tag.getInteger("Shuttle")), tag.getInteger("Started") != 0);
     }

@@ -12,7 +12,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     boolean cancelled;
     double temperature = ThermalModel.AMBIENT;
     long lastBlow = Long.MIN_VALUE;
-    private long lastStrike = Long.MIN_VALUE;
+    long lastStrike = Long.MIN_VALUE;
 
     HeatInventory(S empty) {
         super(empty);
@@ -89,6 +89,8 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         return recipe == null ? 0 : recipe.required;
     }
 
+    ManualRecipe previewForge(S stack) { return offered("stone_anvil", stack); }
+
     ManualRecipe anvilRecipe(S stack) {
         return recipe("stone_anvil", id(stack));
     }
@@ -128,6 +130,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         int accepted = Math.min(Math.min(requested, count(stack)), space(station, stack));
         if (accepted <= 0 || worked(stack) != 0 && accepted != count(stack)) return 0;
         if (simulate) return accepted;
+        cancelled = false;
         if (count(input) == 0) input = copy(stack, accepted);
         else {
             S combined = copy(input, count(input) + accepted);
@@ -158,12 +161,12 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             if (accepted == 0) return false;
             if (!creative) consume(held, accepted);
             return true;
-        } else if (station == Station.STONE_ANVIL && offeredCatalyst("stone_anvil", held) && count(output) == 0
-                && progress == 0 && (count(input) == 0 || worked(input) == 0) && fits(mold, held)) {
+        } else if (station == Station.STONE_ANVIL && canInsertAnvilCatalyst(held)) {
             mold = copy(held, count(mold) + 1);
         } else if (station != Station.STONE_ANVIL && duration(held) > 0 && fits(fuel, held)) {
             fuel = copy(held, count(fuel) + 1);
         } else return false;
+        cancelled = false;
         if (!creative) consume(held, 1);
         return true;
     }
@@ -173,6 +176,12 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     }
 
     boolean ignite() {
+        if (!consumeFuel()) return false;
+        cue(StationCue.IGNITE);
+        return true;
+    }
+
+    private boolean consumeFuel() {
         if (burn != 0 || count(fuel) == 0 || duration(fuel) <= 0) return false;
         burn = duration(fuel);
         S container = remainder(fuel);
@@ -185,13 +194,14 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     boolean blow(long now) {
         if (burn <= 0 || boost >= PortSettings.active.bellowsHoldTicks + PortSettings.active.bellowsDecayTicks || lastBlow != Long.MIN_VALUE && now - lastBlow < PortSettings.active.bellowsCooldownTicks) return false;
         boost = PortSettings.active.bellowsHoldTicks + PortSettings.active.bellowsDecayTicks;
+        cancelled = false;
         lastBlow = now;
         return true;
     }
 
     void tick(Station station, long now) {
         boolean burning = burn > 0;
-        if (burning && --burn == 0) ignite();
+        if (burning && --burn == 0) consumeFuel();
         if (station == Station.KILN && burning && count(input) > 0) {
             int window = capacity(input);
             if (window <= 0) return;
@@ -211,12 +221,14 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         if (recipe == null || count(input) < recipe.required || count(output) != 0
                 || !recipe.acceptsCatalyst(count(mold) == 0 ? "" : id(mold), count(mold))) {
             progress = 0;
+            cancelled = false;
         } else if (!cancelled && burning && temperature >= recipe.minimum) {
             if (progress == 0 && event("workshopProcessing", true, recipe.recipeId, copy(input, recipe.required),
                     result(recipe, recipe.yieldCount), mold)) {
                 cancelled = true;
                 return;
             }
+            if (progress == 0) cue(StationCue.CAST);
             if (++progress < recipe.work) return;
             S consumed = copy(input, recipe.required);
             consume(input, recipe.required);
@@ -232,6 +244,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         if (recipe.consumeCatalyst) consume(mold, recipe.catalystCount);
         if (count(mold) == 0) mold = empty;
         event("workshopProcessing", false, recipe.recipeId, consumed, output, extra);
+        cue(StationCue.COMPLETE);
     }
 
     /** Consult the same server recipe, catalyst and saved sequence used by strike(). */
@@ -281,6 +294,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             return false;
         }
         lastStrike = now;
+        cue(actions == null ? StationCue.SMASH : StationCue.strike(action));
         if (++step == required) {
             progress = 0;
             output = result(recipe, recipe.yieldCount);
@@ -290,6 +304,44 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         } else if (actions == null) progress = step;
         else remember(input, recipe, step);
         return true;
+    }
+
+    private boolean canInsertAnvilCatalyst(S held) {
+        return count(output) == 0 && progress == 0 && (count(input) == 0 || worked(input) == 0)
+                && fits(mold, held) && offeredCatalyst("stone_anvil", held);
+    }
+
+    boolean useOffhandHammer(S held) {
+        return count(output) == 0 && (count(held) == 0
+                || space(Station.STONE_ANVIL, held) == 0 && !canInsertAnvilCatalyst(held));
+    }
+
+    enum Use { INSERTED, IGNITE_MAIN, IGNITE_OFF, COLLECT, PASS }
+
+    // Vanilla tries an item's insertion before the block's default collection action.
+    // A rejected main-hand item still yields to an offhand igniter before collection.
+    Use use(Station station, S held, boolean creative, boolean sneak, boolean mainIgniter, boolean offIgniter) {
+        if (station != Station.STONE_ANVIL && mainIgniter) return Use.IGNITE_MAIN;
+        if (insert(station, held, creative, sneak)) return Use.INSERTED;
+        if (station != Station.STONE_ANVIL && offIgniter) return Use.IGNITE_OFF;
+        return canCollect(station, sneak) && count(next()) > 0 ? Use.COLLECT : Use.PASS;
+    }
+
+    boolean canCollect(Station station, boolean sneak) {
+        return count(output) > 0 || sneak || station == Station.KILN;
+    }
+
+    int sourceLimit(Station station, S source, S result) {
+        if (source == input) {
+            if (station == Station.KILN) return worked(result) > 0 ? Math.min(limit(result), count(result)) : 1;
+            if (station == Station.STONE_ANVIL) {
+                if (worked(result) > 0) return count(result);
+                int batch = batchLimit(result);
+                if (batch > 0) return batch;
+            }
+        }
+        if (source == mold && station == Station.CRUCIBLE_FURNACE) return 1;
+        return limit(result);
     }
 
     S next() {
@@ -304,10 +356,8 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         else if (stack == mold) mold = empty;
         else if (stack == input) input = empty;
         else fuel = empty;
-        if (count(input) == 0 || count(mold) == 0) {
-            progress = 0;
-            cancelled = false;
-        }
+        if (count(input) == 0 || count(mold) == 0) progress = 0;
+        cancelled = false;
         return stack;
     }
 

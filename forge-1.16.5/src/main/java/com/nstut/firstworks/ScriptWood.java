@@ -41,10 +41,11 @@ public final class ScriptWood {
 
     private static void items(RegistryEvent.Register<Item> event) {
         blocks.forEach((id, block) -> event.getRegistry().register(
-                new BlockItem(block, new Item.Properties()).setRegistryName(new ResourceLocation(id))));
+                new BlockItem(block, CreativeGroup.properties()).setRegistryName(new ResourceLocation(id))));
     }
 
     public static void namespaces(java.util.Set<String> namespaces) {
+        if (!families.isEmpty()) namespaces.add("firstworks");
         for (String id : families.keySet()) namespaces.add(new ResourceLocation(id).getNamespace());
     }
 
@@ -80,6 +81,14 @@ public final class ScriptWood {
                 }
             }
         }
+        // These paths also exist in the base pack. The tag loader merges all providers.
+        if (!client) WoodFamily.tags(families.keySet(), false, (path, tag) -> {
+            ResourceLocation key = new ResourceLocation("firstworks", path);
+            if (files.containsKey(key)) {
+                JsonObject previous = files.get(key).getAsJsonObject();
+                previous.getAsJsonArray("values").addAll(tag.getAsJsonArray("values"));
+            } else files.put(key, tag);
+        });
         if (client && !families.isEmpty()) {
             ResourceLocation language = new ResourceLocation("kubejs:lang/en_us");
             JsonObject merged = files.containsKey(language) ? files.get(language).getAsJsonObject() : new JsonObject();

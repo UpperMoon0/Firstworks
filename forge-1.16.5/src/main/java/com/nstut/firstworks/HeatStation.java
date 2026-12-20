@@ -34,6 +34,17 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
 final class HeatStation extends ContainerBlock {
+    @Override public void animateTick(BlockState state, World level, BlockPos pos, java.util.Random random) {
+        Object entity = level.getBlockEntity(pos);
+        if (!(entity instanceof HeatStationEntity)) return;
+        StationCue.ambient(((HeatStationEntity) entity).display, random::nextInt, random::nextDouble,
+                (type, height, vx, vy, vz) -> level.addParticle(
+                        type == StationCue.Particle.SMOKE ? net.minecraft.particles.ParticleTypes.SMOKE
+                                : type == StationCue.Particle.FLAME ? net.minecraft.particles.ParticleTypes.FLAME
+                                : net.minecraft.particles.ParticleTypes.LAVA,
+                        pos.getX() + .5, pos.getY() + height, pos.getZ() + .5, vx, vy, vz));
+    }
+
     static final String[] NAMES = {"kiln", "crucible_furnace", "stone_anvil", "bellows"};
     private final HeatInventory.Station station;
 
@@ -56,7 +67,7 @@ final class HeatStation extends ContainerBlock {
         for (String name : NAMES) {
             Supplier<? extends Block> block = blocks.register(name, () -> new HeatStation(name, Properties.of(name.equals("bellows") ? Material.WOOD : Material.STONE)));
             variants.add(block);
-            items.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+            items.register(name, () -> new BlockItem(block.get(), CreativeGroup.properties()));
         }
         TYPE = types.register("thermal_station", () -> {
             Block[] valid = variants.stream().map(Supplier::get).toArray(Block[]::new);
@@ -108,10 +119,10 @@ final class HeatStation extends ContainerBlock {
         if (next.getBlock() == this) return;
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof HeatStationEntity) {
             HeatStationEntity stationEntity = (HeatStationEntity) level.getBlockEntity(pos);
-            Block.popResource(level, pos, stationEntity.slots.input);
-            Block.popResource(level, pos, stationEntity.slots.output);
-            Block.popResource(level, pos, stationEntity.slots.mold);
-            Block.popResource(level, pos, stationEntity.slots.fuel);
+            Block.popResource(level, pos, stationEntity.automation.drop(stationEntity.slots.input, station));
+            Block.popResource(level, pos, stationEntity.automation.drop(stationEntity.slots.output, station));
+            Block.popResource(level, pos, stationEntity.automation.drop(stationEntity.slots.mold, station));
+            Block.popResource(level, pos, stationEntity.automation.drop(stationEntity.slots.fuel, station));
         }
         super.onRemove(state, level, pos, next, moved);
     }

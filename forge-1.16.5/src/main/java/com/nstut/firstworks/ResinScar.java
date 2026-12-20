@@ -38,6 +38,8 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
 final class ResinScar extends Block {
+    private static final net.minecraft.tags.ITag.INamedTag<Block> TREES =
+            BlockTags.createOptional(new net.minecraft.util.ResourceLocation("firstworks", "resin_trees"));
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     static final IntegerProperty AGE = IntegerProperty.create("age", 0, 3);
     private static Supplier<ResinScar> scar;
@@ -47,8 +49,8 @@ final class ResinScar extends Block {
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
         scar = blocks.register("resin_scar", () -> new ResinScar(Properties.of(Material.DECORATION)));
         Supplier<Block> torch = blocks.register("standing_torch", () -> new StandingTorch(Properties.of(Material.DECORATION)));
-        items.register("standing_torch", () -> new BlockItem(torch.get(), new Item.Properties()));
-        tap = items.register("resin_tap", () -> new Item(new Item.Properties().durability(96)));
+        items.register("standing_torch", () -> new BlockItem(torch.get(), CreativeGroup.properties()));
+        tap = items.register("resin_tap", () -> new Item(CreativeGroup.properties().durability(96)));
         blocks.register(bus);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, ResinScar::tapTree);
     }
@@ -64,7 +66,7 @@ final class ResinScar extends Block {
     }
 
     private static boolean tree(BlockState state) {
-        return state.is(BlockTags.SPRUCE_LOGS) || state.is(BlockTags.JUNGLE_LOGS);
+        return state.is(TREES);
     }
 
     private static boolean living(IWorldReader level, BlockPos origin) {
@@ -125,7 +127,7 @@ final class ResinScar extends Block {
 
     @Override public ActionResultType use(BlockState state, World level, BlockPos pos,
             PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
-        if (state.getValue(AGE) < 3 || !player.getItemInHand(hand).isEmpty()) return ActionResultType.PASS;
+        if (state.getValue(AGE) < 3 || hand != Hand.MAIN_HAND) return ActionResultType.PASS;
         if (!level.isClientSide()) {
             if (!living(level, pos.relative(state.getValue(FACING)))) level.removeBlock(pos, false);
             else {

@@ -18,7 +18,14 @@ final class FabricModel extends BakedModelWrapper<IBakedModel> {
     private final Integer color;
 
     FabricModel(IBakedModel model, TextureAtlasSprite sprite, Integer color) {
+        this(model, sprite, color, null);
+    }
+
+    private final StationView.Part part;
+
+    FabricModel(IBakedModel model, TextureAtlasSprite sprite, Integer color, StationView.Part part) {
         super(model);
+        this.part = part;
         this.color = color;
         this.sprite = sprite;
     }
@@ -30,6 +37,16 @@ final class FabricModel extends BakedModelWrapper<IBakedModel> {
         for (BakedQuad q : source) {
             BakedQuad changed = new net.minecraft.client.renderer.block.model.BakedQuadRetextured(q, sprite);
             int[] vertices = changed.getVertexData();
+            if (part != null && q.getFormat().hasUvOffset(0)) {
+                for (int i = q.getFormat().getUvOffsetById(0) / 4; i < vertices.length; i += vertices.length / 4) {
+                    float u = (Float.intBitsToFloat(vertices[i]) - sprite.getMinU()) / (sprite.getMaxU() - sprite.getMinU());
+                    float v = (Float.intBitsToFloat(vertices[i + 1]) - sprite.getMinV()) / (sprite.getMaxV() - sprite.getMinV());
+                    u = LoomView.textureU(part, u, q.getFace().getAxis() == net.minecraft.util.EnumFacing.Axis.X);
+                    v = LoomView.textureV(part, v);
+                    vertices[i] = Float.floatToRawIntBits(sprite.getMinU() + u * (sprite.getMaxU() - sprite.getMinU()));
+                    vertices[i + 1] = Float.floatToRawIntBits(sprite.getMinV() + v * (sprite.getMaxV() - sprite.getMinV()));
+                }
+            }
             if (color != null && q.getFormat().hasColor()) {
                 int abgr = (color & 0xff00ff00) | (color & 255) << 16 | (color >> 16 & 255);
                 for (int i = q.getFormat().getColorOffset() / 4; i < vertices.length; i += vertices.length / 4)

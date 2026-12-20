@@ -8,6 +8,8 @@ abstract class ProcessingSlots<S> {
         input = output = empty;
     }
 
+    void cue(StationCue cue) {}
+
     boolean event(String action, boolean starting, String id, S input, S result, S catalyst) { return false; }
 
     S decorate(S stack, StackPatch components) {

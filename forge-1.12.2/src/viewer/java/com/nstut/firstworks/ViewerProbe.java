@@ -9,7 +9,7 @@ public final class ViewerProbe implements IModPlugin {
 
     @Override public void onRuntimeAvailable(IJeiRuntime runtime) {
         if (!Boolean.getBoolean("firstworks.testViewer")) return;
-        for (String station : ProcessDisplay.STATIONS) {
+        for (String station : ProcessDisplay.categories()) {
             mezz.jei.api.IRecipeRegistry manager = runtime.getRecipeRegistry();
             int count = manager.getRecipeWrappers(manager.getRecipeCategory("firstworks:" + station)).size();
             System.out.println("Firstworks JEI " + station + " rows " + count);

@@ -30,6 +30,17 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
 
 @Mod.EventBusSubscriber(modid = "firstworks")
 public final class HeatStation extends BlockContainer {
+    @Override public void randomDisplayTick(IBlockState state, World level, BlockPos pos, java.util.Random random) {
+        Object entity = level.getTileEntity(pos);
+        if (!(entity instanceof HeatStationEntity)) return;
+        StationCue.ambient(((HeatStationEntity) entity).display, random::nextInt, random::nextDouble,
+                (type, height, vx, vy, vz) -> level.spawnParticle(
+                        type == StationCue.Particle.SMOKE ? net.minecraft.util.EnumParticleTypes.SMOKE_NORMAL
+                                : type == StationCue.Particle.FLAME ? net.minecraft.util.EnumParticleTypes.FLAME
+                                : net.minecraft.util.EnumParticleTypes.LAVA,
+                        pos.getX() + .5, pos.getY() + height, pos.getZ() + .5, vx, vy, vz));
+    }
+
     static final String[] NAMES = {"kiln", "crucible_furnace", "stone_anvil", "bellows"};
     private final HeatInventory.Station station;
 
@@ -100,10 +111,10 @@ public final class HeatStation extends BlockContainer {
     @Override public void breakBlock(World world, BlockPos pos, IBlockState state) {
         if (!world.isRemote && world.getTileEntity(pos) instanceof HeatStationEntity) {
             HeatStationEntity stationEntity = (HeatStationEntity) world.getTileEntity(pos);
-            spawnAsEntity(world, pos, stationEntity.slots.input);
-            spawnAsEntity(world, pos, stationEntity.slots.output);
-            spawnAsEntity(world, pos, stationEntity.slots.mold);
-            spawnAsEntity(world, pos, stationEntity.slots.fuel);
+            spawnAsEntity(world, pos, stationEntity.automation.drop(stationEntity.slots.input, station));
+            spawnAsEntity(world, pos, stationEntity.automation.drop(stationEntity.slots.output, station));
+            spawnAsEntity(world, pos, stationEntity.automation.drop(stationEntity.slots.mold, station));
+            spawnAsEntity(world, pos, stationEntity.automation.drop(stationEntity.slots.fuel, station));
         }
         super.breakBlock(world, pos, state);
     }

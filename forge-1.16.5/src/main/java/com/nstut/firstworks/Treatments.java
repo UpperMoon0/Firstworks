@@ -18,6 +18,13 @@ final class Treatments {
         return tag != null && tag.getBoolean("FirstworksLocked");
     }
 
+    static boolean coolBeforeHeating(ItemStack stack, double temperature) {
+        CompoundNBT tag = data(stack);
+        return tag != null && (tag.getBoolean("FirstworksLocked") || !tag.getBoolean("FirstworksFinished")
+                && !tag.getString("FirstworksTreatment").isEmpty()
+                && temperature <= tag.getDouble("FirstworksCompletion"));
+    }
+
     static String marker(ItemStack stack) {
         CompoundNBT tag = data(stack);
         return tag == null ? "" : tag.getString("FirstworksMarker");

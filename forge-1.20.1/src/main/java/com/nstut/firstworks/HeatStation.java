@@ -34,6 +34,17 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
 final class HeatStation extends BaseEntityBlock {
+    @Override public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        Object entity = level.getBlockEntity(pos);
+        if (!(entity instanceof HeatStationEntity)) return;
+        StationCue.ambient(((HeatStationEntity) entity).display, random::nextInt, random::nextDouble,
+                (type, height, vx, vy, vz) -> level.addParticle(
+                        type == StationCue.Particle.SMOKE ? net.minecraft.core.particles.ParticleTypes.SMOKE
+                                : type == StationCue.Particle.FLAME ? net.minecraft.core.particles.ParticleTypes.SMALL_FLAME
+                                : net.minecraft.core.particles.ParticleTypes.LAVA,
+                        pos.getX() + .5, pos.getY() + height, pos.getZ() + .5, vx, vy, vz));
+    }
+
     static final String[] NAMES = {"kiln", "crucible_furnace", "stone_anvil", "bellows"};
     private final HeatInventory.Station station;
 
@@ -110,10 +121,10 @@ final class HeatStation extends BaseEntityBlock {
         if (next.getBlock() == this) return;
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof HeatStationEntity) {
             HeatStationEntity stationEntity = (HeatStationEntity) level.getBlockEntity(pos);
-            Block.popResource(level, pos, stationEntity.slots.input);
-            Block.popResource(level, pos, stationEntity.slots.output);
-            Block.popResource(level, pos, stationEntity.slots.mold);
-            Block.popResource(level, pos, stationEntity.slots.fuel);
+            Block.popResource(level, pos, stationEntity.automation.drop(stationEntity.slots.input, station));
+            Block.popResource(level, pos, stationEntity.automation.drop(stationEntity.slots.output, station));
+            Block.popResource(level, pos, stationEntity.automation.drop(stationEntity.slots.mold, station));
+            Block.popResource(level, pos, stationEntity.automation.drop(stationEntity.slots.fuel, station));
         }
         super.onRemove(state, level, pos, next, moved);
     }

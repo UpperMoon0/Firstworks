@@ -64,11 +64,12 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
                     tint = fluid.getAttributes().getColor(stack);
                 }
             }
-            if (part.woodenLoomPart()) {
+            if (LoomView.usesWood(part, station.secondary.isEmpty())) {
                 model = new FabricModel(model, client.getBlockRenderer().getBlockModel(station.getBlockState()).getParticleIcon());
+                if (part.highlighted) tint = LoomView.GOLD;
             } else if (station.display instanceof LoomView && !station.secondary.isEmpty()) {
                 model = new FabricModel(model, client.getItemRenderer()
-                        .getModel(station.secondary, client.level, null).getParticleIcon());
+                        .getModel(station.secondary, client.level, null).getParticleIcon(), part);
                 tint = part.highlighted ? LoomView.GOLD : client.getItemColors().getColor(station.secondary, 0);
             }
             client.getBlockRenderer().getModelRenderer().renderModel(matrices.last(),

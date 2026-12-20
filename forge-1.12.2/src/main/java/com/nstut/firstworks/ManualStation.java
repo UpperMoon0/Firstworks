@@ -78,9 +78,9 @@ public final class ManualStation extends BlockContainer {
     @Override public void breakBlock(World world, BlockPos pos, IBlockState state) {
         if (!world.isRemote && world.getTileEntity(pos) instanceof ManualStationEntity) {
             ManualStationEntity station = (ManualStationEntity) world.getTileEntity(pos);
-            spawnAsEntity(world, pos, station.slots.input);
-            spawnAsEntity(world, pos, station.slots.catalyst);
-            spawnAsEntity(world, pos, station.slots.output);
+            spawnAsEntity(world, pos, station.automation.drop(station.slots.input, name()));
+            spawnAsEntity(world, pos, station.automation.drop(station.slots.catalyst, name()));
+            spawnAsEntity(world, pos, station.automation.drop(station.slots.output, name()));
         }
         super.breakBlock(world, pos, state);
     }

@@ -1,5 +1,10 @@
 ## 0.0.19
 
+- Browse Firstworks materials, wood variants and colored fleece in a dedicated creative tab. See wood names on bark, dye colors on fleece and use instructions on materials and stations.
+- Toggle barrel lids with redstone pulses and use offhand containers. Keep finished batches in the workshop when your inventory is full.
+- Hold a loom grip across the open frame without using blocks behind it. Watch fabric grow with each stroke and hear workshop actions as you work.
+- Find kiln heating, fuel choices, forge steps and cooling effects in JEI. Configure Jade readouts separately for different stations.
+
 - Move the shuttle and loose thread together on all five ports. Highlight the thread when aiming at the shuttle and animate the beater at the end of each stroke.
 
 - Keep querns turning smoothly between batches and animate the pestle continuously while grinding. Show translated item and fluid names in Jade and add progress bars on Forge 1.20.1 and NeoForge 26.x.

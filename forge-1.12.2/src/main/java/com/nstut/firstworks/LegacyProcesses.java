@@ -16,7 +16,7 @@ final class LegacyProcesses {
     static LegacyProcesses active = new LegacyProcesses(null);
     private final Map<String, String[]> fluidTags = new HashMap<>();
 
-    private boolean tagged(String tag, String fluid) {
+    boolean tagged(String tag, String fluid) {
         return BarrelFluids.tagged(tag, fluid) || Arrays.asList(fluidTags.getOrDefault(tag, new String[0])).contains(fluid);
     }
 
@@ -183,6 +183,19 @@ final class LegacyProcesses {
             if (spec.manual != null && spec.manual.station.equals("stone_anvil") && matches(spec, item, stack))
                 limit = Math.max(limit, spec.manual.required);
         return limit;
+    }
+
+    ManualRecipe previewForge(ItemStack stack) {
+        if (stack.isEmpty()) return null;
+        String item = WorkshopItems.INSTANCE.id(stack);
+        String signature = HotItems.forgeSignature(stack);
+        ManualRecipe best = null;
+        for (ProcessSpec spec : entries.values()) {
+            ManualRecipe candidate = spec.manual;
+            if (candidate != null && candidate.previewOver(best, stack.getCount(), signature)
+                    && matches(spec, item, stack)) best = candidate;
+        }
+        return best;
     }
 
     int capacity(ItemStack stack) {

@@ -1,5 +1,7 @@
 package com.nstut.firstworks;
 
+import net.minecraft.particles.ParticleTypes;
+import net.minecraft.util.SoundEvents;
 import com.nstut.firstworks.CharcoalMounds.Material;
 import com.nstut.firstworks.CharcoalMounds.Pos;
 import com.nstut.firstworks.CharcoalMounds.Probe;
@@ -62,6 +64,34 @@ public final class MoundData extends WorldSavedData {
                 if (state.is(SEALANTS)) return Material.SEAL;
                 return Material.OTHER;
             }
+            public void sound(Pos p, CharcoalMounds.Sound cue, float volume, float pitch) {
+                net.minecraft.util.SoundEvent sound;
+                switch (cue) {
+                    case IGNITE: sound = SoundEvents.FIRECHARGE_USE; break;
+                    case FIRE: sound = SoundEvents.FIRE_AMBIENT; break;
+                    case SEAL: sound = SoundEvents.GENERIC_EXTINGUISH_FIRE; break;
+                    case GRAVEL: sound = SoundEvents.GRAVEL_PLACE; break;
+                    case EXTINGUISH: sound = SoundEvents.FIRE_EXTINGUISH; break;
+                    case BREAK: sound = SoundEvents.WOOD_BREAK; break;
+                    case CRACKLE: sound = SoundEvents.CAMPFIRE_CRACKLE; break;
+                    default: throw new AssertionError(cue);
+                }
+                level.playSound(null, block(p), sound, net.minecraft.util.SoundCategory.BLOCKS, volume, pitch);
+            }
+            public void particles(CharcoalMounds.Particle cue, double x, double y, double z,
+                                  int count, double width, double height, double speed) {
+                net.minecraft.particles.IParticleData particle;
+                switch (cue) {
+                    case COSY: particle = ParticleTypes.CAMPFIRE_COSY_SMOKE; break;
+                    case FLAME: particle = ParticleTypes.FLAME; break;
+                    case SMALL_FLAME: particle = ParticleTypes.FLAME; break;
+                    case SIGNAL: particle = ParticleTypes.CAMPFIRE_SIGNAL_SMOKE; break;
+                    case SMOKE: particle = ParticleTypes.SMOKE; break;
+                    case ASH: particle = ParticleTypes.ASH; break;
+                    default: throw new AssertionError(cue);
+                }
+                level.sendParticles(particle, x, y, z, count, width, height, width, speed);
+            }
             public void remove(Pos p) { level.removeBlock(block(p), false); }
             public void pile(Pos p, int amount) {
                 level.setBlock(block(p), CharcoalPile.PILE.get().defaultBlockState().setValue(CharcoalPile.AMOUNT, amount), 3);
@@ -85,7 +115,11 @@ public final class MoundData extends WorldSavedData {
         if (result == Probe.PASS) return;
         event.setCanceled(true);
         event.setCancellationResult(ActionResultType.SUCCESS);
-        if (result == Probe.LIT && !player.isCreative())
+        if (result != Probe.LIT) {
+            HeatStationEntity.feedback(player, new net.minecraft.util.text.TranslationTextComponent(result.key(), result.arguments()));
+            return;
+        }
+        if (!player.isCreative())
             held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(event.getHand()));
     }
 

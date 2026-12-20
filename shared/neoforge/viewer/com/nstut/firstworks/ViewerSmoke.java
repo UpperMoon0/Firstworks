@@ -93,6 +93,23 @@ public final class ViewerSmoke {
                 ((net.minecraft.world.Container) level.getBlockEntity(tank.above())).setItem(0,
                         WorkshopItems.INSTANCE.create("firstworks:plant_fibre"));
                 WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(tank);
+                WorkshopProbe.barrel(barrel.slots, () -> {
+                    level.setBlock(tank.east(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                    level.setBlock(tank.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                }, () -> level.getBlockState(tank).getValue(WorkshopBarrel.SEALED), () -> {
+                    net.minecraft.world.entity.player.Player tester = server.getPlayerList().getPlayers().get(0);
+                    net.minecraft.world.item.ItemStack mainBefore = tester.getMainHandItem();
+                    net.minecraft.world.item.ItemStack offBefore = tester.getOffhandItem();
+                    try {
+                        tester.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, WorkshopItems.INSTANCE.create("minecraft:cobblestone"));
+                        tester.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, WorkshopItems.INSTANCE.create("minecraft:water_bucket"));
+                        barrel.interact(tester, tester.getMainHandItem(), false,
+                                lid -> { throw new AssertionError("offhand unexpectedly changed lid"); });
+                    } finally {
+                        tester.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, mainBefore);
+                        tester.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, offBefore);
+                    }
+                });
                 barrel.slots.output = WorkshopItems.INSTANCE.create("firstworks:retted_fibre");
                 barrel.inventoryChanged();
                 hopperStart = level.getGameTime();
@@ -466,7 +483,9 @@ public final class ViewerSmoke {
                 net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                         bark, tag -> tag.putString("FirstworksWood", "birch"));
                 if (oak == WorkshopColors.barkColor(bark, 119)) throw new AssertionError("Birch bark used oak texture");
+                if (!"Birch Tree Bark".equals(bark.getHoverName().getString())) throw new AssertionError("Wrong birch bark name");
                 System.out.println("FIRSTWORKS_BARK_PASS");
+                checkCreative(client);
                 if (Boolean.getBoolean("firstworks.testWood") || Boolean.getBoolean("firstworks.testConfiguredWood")) {
                     String namespace = Boolean.getBoolean("firstworks.testConfiguredWood") ? "packtest:" : "kubejs:";
                     for (String path : new String[]{"blockstates/smoked_oak_loom", "models/block/smoked_oak_loom_8",
@@ -501,5 +520,20 @@ public final class ViewerSmoke {
             client.createWorldOpenFlows().createFreshLevel(worldId, settings,
                     new WorldOptions(101L, false, false), WorldPresets::createNormalWorldDimensions, title);
         }
+    }
+
+    private static void checkCreative(Minecraft client) {
+        var tab = CreativeGroup.tab.get();
+        tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                client.level.enabledFeatures(), false, client.level.registryAccess()));
+        if (!tab.hasSearchBar() || !CreativeEntries.ICON.equals(WorkshopItems.INSTANCE.id(tab.getIconItem())))
+            throw new AssertionError("Missing creative search bar or barrel icon");
+        for (java.util.Collection<net.minecraft.world.item.ItemStack> stacks : java.util.List.of(tab.getDisplayItems(), tab.getSearchTabDisplayItems())) {
+            WorkshopProbe.creative(stacks, WorkshopItems.INSTANCE::id, WorkshopItems.INSTANCE::appearance,
+                    Boolean.getBoolean("firstworks.testWood"));
+        }
+        int textileRows = TextileRecipes.displays().size();
+        if (textileRows != 32) throw new AssertionError("Expected 32 JEI textile rows, got " + textileRows);
+        System.out.println("FIRSTWORKS_CREATIVE_PASS");
     }
 }

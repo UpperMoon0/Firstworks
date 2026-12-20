@@ -191,7 +191,18 @@ public class HeatInventoryTest {
         }
     }
 
+    private final java.util.List<StationCue> cues = new java.util.ArrayList<>();
+    private boolean veto;
     private final HeatInventory<Stack> slots = new HeatInventory<Stack>(new Stack("", 0)) {
+        @Override void cue(StationCue cue) { cues.add(cue); }
+        @Override boolean event(String name, boolean start, String id, Stack input, Stack output, Stack catalyst) {
+            return start && veto;
+        }
+        @Override ManualRecipe anvilRecipe(Stack stack) {
+            if (stack.item.equals("example:smash"))
+                return new ManualRecipe("stone_anvil", stack.item, 1, "example:dust", 1, 0, 2);
+            return super.anvilRecipe(stack);
+        }
         @Override boolean catalyst(String station, String item) {
             return item.equals("example:dual") || super.catalyst(station, item);
         }
@@ -227,6 +238,110 @@ public class HeatInventoryTest {
         void eraseHeat(Stack stack) { stack.degrees = 20; }
     };
 
+    @Test public void heatPreviewPrefersUsableRecipeUnlessProgressPinsAnother() {
+        ManualRecipe single = new ManualRecipe("stone_anvil", HeatData.INGOT, 1, "example:a", 1, 0, 2);
+        single.recipeId = "example:tools/single";
+        single.heatTicks = 1200;
+        single.actions = new String[]{"draw", "bend"};
+        ManualRecipe batch = new ManualRecipe("stone_anvil", HeatData.INGOT, 3, "example:b", 1, 0, 2);
+        batch.recipeId = "example:tools/batch";
+        batch.heatTicks = 1800;
+        batch.actions = new String[]{"draw", "flatten"};
+        batch.priority = 100;
+        assertTrue(batch.previewOver(null, 1, ""));
+        assertTrue(single.previewOver(batch, 1, ""));
+        assertFalse(batch.previewOver(single, 1, ""));
+        assertTrue(batch.previewOver(single, 3, ""));
+        batch.catalyst = "example:flux";
+        assertFalse(batch.previewOver(single, 3, ""));
+        String pinned = HeatInventory.signature(batch);
+        assertFalse(single.previewOver(null, 3, pinned));
+        assertTrue(batch.previewOver(null, 3, pinned));
+        assertFalse(single.previewOver(null, 3, "malformed"));
+    }
+
+    @Test public void simpleAnvilSmashDoesNotRequireAForgeZoneOrEmitForgeSparks() {
+        slots.input = new Stack("example:smash", 1);
+        veto = true;
+        assertFalse(slots.strike("none", 1));
+        assertTrue(slots.cancelled);
+        assertTrue(cues.isEmpty());
+        veto = false;
+        assertTrue(slots.strike("none", 2));
+        assertFalse(slots.cancelled);
+        assertEquals(StationCue.SMASH, cues.get(0));
+        assertEquals(1.35F, StationCue.SMASH.pitch, .001F);
+        StationCue.SMASH.particles((type, x, y, z, n, dx, dy, dz, speed) -> fail("Unexpected sparks"), 0, 0);
+        assertTrue(slots.strike("none", 3));
+        assertEquals("example:dust", slots.output.item);
+    }
+
+    @Test public void rejectedMainHandAllowsIgnitionOrDefaultCollection() {
+        Stack unrelated = new Stack("example:unrelated", 2);
+        slots.input = new Stack(HeatData.INGOT, 1);
+        assertEquals(HeatInventory.Use.COLLECT, slots.use(KILN, unrelated, false, false, false, false));
+        assertEquals(HeatInventory.Use.IGNITE_OFF, slots.use(KILN, unrelated, false, false, false, true));
+        assertEquals(HeatInventory.Use.IGNITE_MAIN, slots.use(KILN, unrelated, false, false, true, true));
+        assertEquals(HeatInventory.Use.PASS, slots.use(STONE_ANVIL, unrelated, false, false, false, false));
+        assertEquals(HeatInventory.Use.COLLECT, slots.use(STONE_ANVIL, unrelated, false, true, false, false));
+        slots.output = new Stack("example:finished", 1);
+        assertEquals(HeatInventory.Use.COLLECT, slots.use(STONE_ANVIL, unrelated, false, false, false, false));
+        assertEquals("example:finished", slots.take().item);
+        assertEquals(2, unrelated.count);
+        Stack coal = new Stack("coal", 1);
+        assertEquals(HeatInventory.Use.INSERTED, slots.use(KILN, coal, false, false, false, true));
+        assertEquals(0, coal.count);
+    }
+
+    @Test public void automationAndSuccessfulBellowsBlowsClearTheCrucibleVeto() {
+        slots.cancelled = true;
+        StationSlots<Stack> furnace = new StationSlots<>(slots, () -> "crucible_furnace", () -> {});
+        Stack coal = new Stack("coal", 1);
+        Runnable undo = furnace.snapshot();
+        assertEquals(1, furnace.insert(2, coal, 1, false, true));
+        assertTrue(slots.cancelled);
+        assertEquals(1, furnace.insert(2, coal, 1, false, false));
+        assertFalse(slots.cancelled);
+        undo.run();
+        assertTrue(slots.cancelled);
+        assertFalse(slots.blow(1));
+        assertTrue(slots.cancelled);
+        slots.burn = 100;
+        assertTrue(slots.blow(2));
+        assertFalse(slots.cancelled);
+    }
+
+    @Test public void offhandHammerYieldsToInsertionAndOutput() {
+        Stack bare = new Stack("", 0);
+        assertTrue(slots.useOffhandHammer(bare));
+        assertFalse(slots.useOffhandHammer(new Stack(HeatData.INGOT, 1)));
+        assertFalse(slots.useOffhandHammer(new Stack("example:dual", 1)));
+        assertTrue(slots.useOffhandHammer(new Stack("example:irrelevant", 1)));
+        slots.output = new Stack("example:product", 1);
+        assertFalse(slots.useOffhandHammer(bare));
+        assertFalse(slots.useOffhandHammer(new Stack("example:irrelevant", 1)));
+    }
+
+    @Test public void storedMaterialsRequireSneakingExceptAtKilnAndRetainSourceLimits() {
+        slots.input = new Stack(HeatData.INGOT, 1);
+        slots.mold = new Stack("example:mold", 1);
+        assertFalse(slots.canCollect(STONE_ANVIL, false));
+        assertFalse(slots.canCollect(CRUCIBLE_FURNACE, false));
+        assertTrue(slots.canCollect(STONE_ANVIL, true));
+        assertTrue(slots.canCollect(KILN, false));
+        slots.output = new Stack("example:result", 1);
+        assertTrue(slots.canCollect(CRUCIBLE_FURNACE, false));
+        assertSame(slots.output, slots.next());
+        Stack treated = new Stack("example:treated", 4);
+        assertEquals(64, slots.sourceLimit(KILN, slots.output, treated));
+        assertEquals(1, slots.sourceLimit(KILN, slots.input, treated));
+        assertEquals(1, slots.sourceLimit(CRUCIBLE_FURNACE, slots.mold, treated));
+        assertEquals(64, slots.sourceLimit(CRUCIBLE_FURNACE, slots.input, treated));
+        treated.steps = 1;
+        assertEquals(4, slots.sourceLimit(KILN, slots.input, treated));
+        assertEquals(4, slots.sourceLimit(STONE_ANVIL, slots.input, treated));
+    }
+
     @Test public void sneakInsertionDisambiguatesCrucibleFuelFromCatalyst() {
         Stack dual = new Stack("example:dual", 2);
         assertTrue(slots.insert(CRUCIBLE_FURNACE, dual, false, true));
@@ -253,7 +368,48 @@ public class HeatInventoryTest {
         for (int i = 1601; i <= 3200; i++) slots.tick(KILN, i);
         slots.insert(KILN, coal, false);
         slots.tick(KILN, 3201);
+        assertEquals(java.util.Collections.singletonList(StationCue.IGNITE), cues);
         assertEquals(0, slots.burn);
+    }
+
+    @Test public void ambientParticlesTrackBurnAndPressureWithoutDisplayItems() {
+        assertEquals(0, StationView.thermal(CRUCIBLE_FURNACE, slots, 0).flameChance());
+        slots.burn = 5;
+        assertTrue(StationView.thermal(KILN, slots, 0).smoking());
+        for (int boost : new int[]{0, 1, 319, 320}) {
+            slots.boost = boost;
+            StationView view = StationView.thermal(CRUCIBLE_FURNACE, slots, 0);
+            assertEquals(boost < 320 ? 2 : 1, view.flameChance());
+            assertEquals(boost == 0 ? 0 : boost < 320 ? 3 : 2, view.sparkChance());
+            assertEquals(0, view.parts(0, 0).length);
+            java.util.List<StationCue.Particle> particles = new java.util.ArrayList<>();
+            StationCue.ambient(view, n -> 0, () -> .5, (type, y, vx, vy, vz) -> particles.add(type));
+            assertEquals(StationCue.Particle.FLAME, particles.get(0));
+            assertEquals(boost > 0, particles.contains(StationCue.Particle.LAVA));
+        }
+    }
+
+    @Test public void bellowsAndStrikeParticlesHaveSeparateOrigins() {
+        java.util.List<StationCue.Particle> caught = new java.util.ArrayList<>();
+        StationCue.Burst record = (type, x, y, z, n, dx, dy, dz, speed) -> {
+            caught.add(type);
+            if (type == StationCue.Particle.CLOUD) {
+                assertEquals(.02, x, .0001);
+                assertEquals(5, n);
+            } else if (type == StationCue.Particle.FLAME) {
+                assertEquals(-.5, x, .0001);
+                assertEquals(3, n);
+            } else {
+                assertEquals(.72, y, .0001);
+                assertEquals(3, n);
+            }
+        };
+        StationCue.BELLOWS.particles(record, -1, 0);
+        StationCue.strike("draw").particles(record, 0, 0);
+        assertEquals(java.util.Arrays.asList(StationCue.Particle.CLOUD, StationCue.Particle.FLAME,
+                StationCue.Particle.CRIT), caught);
+        assertTrue(StationCue.strike("draw").pitch > StationCue.strike("flatten").pitch);
+        assertTrue(StationCue.strike("flatten").pitch > StationCue.strike("bend").pitch);
     }
 
     @Test public void bellowsDecayPausesCastingAndRemovalResetsWork() {
@@ -349,6 +505,41 @@ public class HeatInventoryTest {
         for (int i = 0; i < 4; i++) assertEquals(0, furnace.get(i).count);
     }
 
+    @Test public void automationTreatsWholeBatchBeforeSplittingAndCanRollback() {
+        StationSlots<Stack> kiln = new StationSlots<>(slots, () -> "kiln", () -> {}, (source, limit) -> {
+            Stack treated = new Stack("example:tempered", 4);
+            return limit.applyAsInt(treated) < treated.count ? source : treated;
+        });
+        Stack original = new Stack("example:hot", 2);
+        slots.output = original;
+        slots.cancelled = true;
+        assertEquals("example:tempered", kiln.preview(3).item);
+        assertEquals(4, kiln.extract(3, 10, false, true));
+        assertSame(original, slots.output);
+        assertTrue(slots.cancelled);
+        Runnable rollback = kiln.snapshot();
+        assertEquals(1, kiln.extract(3, 1, false, false));
+        assertEquals("example:tempered", slots.output.item);
+        assertEquals(3, slots.output.count);
+        assertFalse(slots.cancelled);
+        rollback.run();
+        assertSame(original, slots.output);
+        assertTrue(slots.cancelled);
+
+        assertEquals(1, kiln.slotLimit(0));
+        slots.input = new Stack("example:hot", 1);
+        assertSame(slots.input, kiln.preview(0));
+        assertSame(slots.input, kiln.drop(slots.input, KILN));
+        assertEquals("example:tempered", kiln.drop(slots.output, KILN).item);
+        slots.input = new Stack("example:workpiece", 3);
+        slots.input.steps = 1;
+        assertEquals(3, kiln.slotLimit(0));
+        assertEquals(0, kiln.extract(0, 2, false, false));
+        StationSlots<Stack> furnace = new StationSlots<>(slots, () -> "crucible_furnace", () -> {});
+        assertEquals(1, furnace.slotLimit(1));
+        assertEquals(64, furnace.slotLimit(0));
+    }
+
     @Test public void automatedWorkpieceRetainsHeatAndProgress() {
         StationSlots<Stack> anvil = new StationSlots<>(slots, () -> "stone_anvil", () -> {});
         Stack input = new Stack(HeatData.INGOT, 1);
@@ -360,5 +551,50 @@ public class HeatInventoryTest {
         assertEquals(1, anvil.extract(0, 1, false, true));
         assertEquals(1, anvil.extract(0, 1, false, false));
         assertEquals(0, anvil.get(0).count);
+    }
+
+    private StationReadout readHeat(HeatInventory.Station station, boolean protection, boolean locked, int choices) {
+        StationReadout view = new StationReadout();
+        view.heat(slots, station, 10, protection, locked, slots.input.degrees > 20, choices);
+        return view;
+    }
+
+    private static String[] row(StationReadout view, String key) {
+        return view.lines.stream().filter(line -> line[0].equals(key)).findFirst()
+                .orElseThrow(() -> new AssertionError("Missing " + key));
+    }
+
+    @Test public void jadeUsesPickupOrderAndSavedHeatEvenWhenReheatingIsBlocked() {
+        slots.fuel = slots.create("coal", 2);
+        StationReadout empty = readHeat(KILN, false, false, 0);
+        assertEquals("2", row(empty, "jade.firstworks.workshop.fuel_reserve")[1]);
+        row(empty, "hint.firstworks.workshop.ignite");
+        slots.input = slots.create(HeatData.INGOT, 1);
+        slots.heat(slots.input, 900, 10);
+        StationReadout hot = readHeat(KILN, false, false, 0);
+        assertEquals("temp@900.0", row(hot, "jade.firstworks.kiln.temperature")[1]);
+        assertEquals("heat.firstworks.status.workable", row(hot, "jade.firstworks.workshop.item_temperature")[3]);
+        row(hot, "jade.firstworks.heat_protection");
+        StationReadout locked = readHeat(KILN, true, true, 0);
+        row(locked, "heat.firstworks.locked");
+        row(locked, "jade.firstworks.kiln.retrieve");
+        row(locked, "jade.firstworks.workshop.protected");
+        assertFalse(locked.lines.stream().anyMatch(line -> line[0].endsWith("kiln.temperature")));
+        slots.mold = slots.create("example:dual", 1);
+        StationReadout pickup = readHeat(STONE_ANVIL, false, false, 1);
+        assertEquals("example:dual", row(pickup, "jade.firstworks.workshop.collect_next")[1]);
+        row(pickup, "jade.firstworks.workshop.safe");
+        assertFalse(pickup.lines.stream().anyMatch(line -> line[0].endsWith("heat_protection")));
+    }
+
+    @Test public void jadeAnvilShowsChoiceCountAndMarksTheCurrentStepAcrossRows() {
+        slots.input = slots.create(HeatData.INGOT, 1);
+        StationReadout view = readHeat(STONE_ANVIL, false, false, 3);
+        assertEquals("3", row(view, "jade.firstworks.anvil.auto_selected")[2]);
+        assertEquals("=" + HeatData.FASTENER_ACTIONS[0], row(view, "jade.firstworks.anvil.sequence")[1]);
+        view.lines.clear();
+        view.sequence(new String[]{"draw", "bend", "bend", "draw", "flatten", "draw"}, 4);
+        assertArrayEquals(new String[]{"jade.firstworks.anvil.sequence", "+draw", "+bend", "+bend", "+draw"}, view.lines.get(0));
+        assertArrayEquals(new String[]{"jade.firstworks.anvil.sequence", "=flatten", "-draw"}, view.lines.get(1));
     }
 }
