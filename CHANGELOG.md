@@ -1,5 +1,7 @@
 ## 0.0.19
 
+- Add cooling treatment recipes, permanent reheating locks, JEI treatment displays, steam and quenching sounds to the five ports. Check the destination stack limit and saved forging progress before changing a workpiece.
+
 - Add JEI processing displays to the five ports and Jade readouts and KubeJS events where matching APIs are available. Add gameplay settings and custom animal drops and cooling profiles.
 
 - Work in progress for Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 26.1.2 and 26.2. Add plant fibre gathering, bone and flint knives for harvesting, fire starters and the primitive tongs recipe.

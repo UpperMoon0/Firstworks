@@ -419,6 +419,19 @@ public final class BarrelGameTests {
                 "combined heat must use cooler input and shorter window");
         helper.assertTrue(slots.strike("draw", now), "first strike");
         var partial = slots.take();
+        var profiles = new CoolingProfiles();
+        var retained = Treatments.observe(helper.getLevel(), partial.copy(), profiles.medium(CoolingProfiles.ICE), 900, 899, 64);
+        helper.assertTrue("processed".equals(Treatments.marker(retained)) && slots.worked(retained) == 1,
+                "matching recipe lost progress");
+        for (String medium : new String[]{CoolingProfiles.WATER, CoolingProfiles.SNOW}) {
+            var rejected = Treatments.observe(helper.getLevel(), partial.copy(), profiles.medium(medium), 900, 899, 64);
+            helper.assertTrue(Treatments.marker(rejected).isEmpty() && rejected.getCount() == 2
+                    && rejected.getItem() == Items.PRISMARINE_SHARD, "changed a worked batch");
+        }
+        var stale = partial.copy();
+        slots.remember(stale, slots.anvilRecipe(stale), 99);
+        var invalid = Treatments.observe(helper.getLevel(), stale, profiles.medium(CoolingProfiles.ICE), 900, 899, 64);
+        helper.assertTrue(Treatments.marker(invalid).isEmpty(), "invalid progress survived treatment");
         helper.assertTrue(!slots.insert(anvil, slots.copy(partial, 1), false), "split progress accepted");
         helper.assertTrue(slots.insert(HeatInventory.Station.KILN, partial, false) && partial.isEmpty(), "whole batch reheat");
         var automation = new StationSlots<ItemStack>(slots, () -> "kiln", () -> {});
@@ -476,6 +489,59 @@ public final class BarrelGameTests {
         anvil.insert(HeatInventory.Station.STONE_ANVIL, flint, false);
         helper.assertTrue(anvil.strike("draw", 2) && anvil.mold.isEmpty() && flint.isEmpty()
                 && anvil.output.getItem() == Items.IRON_INGOT, "anvil catalyst consumption");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 750)
+    public static void treatments(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("kiln")));
+        var kiln = (HeatStationEntity) helper.getBlockEntity(pos);
+        var level = helper.getLevel();
+        var water = new CoolingProfiles().medium(CoolingProfiles.WATER);
+        var air = new CoolingProfiles().medium(CoolingProfiles.AIR);
+        var iron = new ItemStack(Items.IRON_NUGGET, 4);
+        HotItems.heat(iron, 900, 10);
+        var selected = Treatments.observe(level, iron, water, 900, 897, 64);
+        helper.assertTrue(selected.getItem() == Items.IRON_NUGGET && !Treatments.locked(selected), "early treatment");
+        var gold = Treatments.observe(level, selected.copy(), air, 801, 800, 64);
+        helper.assertTrue(gold.getItem() == Items.GOLD_NUGGET && gold.getCount() == 2, "priority and batch size");
+        helper.assertTrue(Treatments.locked(gold) && "quenched".equals(Treatments.marker(gold)), "lost lock or marker");
+        HotItems.clear(gold);
+        helper.assertTrue(Treatments.locked(gold) && !HotItems.hasHeat(gold), "cooling removed lock");
+        var copper = new ItemStack(Items.COPPER_INGOT);
+        HotItems.heat(copper, 900, 10);
+        var locked = Treatments.observe(level, copper, water, 900, 898, 64);
+        kiln.slots.heat(locked, 1050, 10);
+        helper.assertTrue(Treatments.locked(locked) && HotItems.heat(locked, 10) == 900, "reheated locked item");
+        var emerald = new ItemStack(Items.EMERALD);
+        HotItems.heat(emerald, 900, 10);
+        var limited = Treatments.observe(level, emerald, water, 900, 898, 1);
+        helper.assertTrue(limited.getItem() == Items.EMERALD && limited.getCount() == 1, "slot overflow");
+        var expanded = Treatments.observe(level, emerald, water, 900, 898, 64);
+        helper.assertTrue(expanded.getCount() == 2 && expanded.getItem() == Items.GOLD_NUGGET, "valid expansion");
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("crucible_furnace")));
+        var furnace = (HeatStationEntity) helper.getBlockEntity(pos);
+        var mold = new ItemStack(BuiltInRegistries.ITEM.get(id("casting_mold")));
+        long now = level.getGameTime();
+        HotItems.heat(mold, 900, now - 1, 1100, 900);
+        var snow = new CoolingProfiles().medium(CoolingProfiles.SNOW);
+        furnace.slots.mold = Treatments.observe(level, mold, snow, 900, 900, 1);
+        furnace.slots.output = furnace.slots.mold.copy();
+        furnace.slots.fuel = furnace.slots.mold.copy();
+        furnace.advance();
+        helper.assertTrue(furnace.slots.mold.getItem() == mold.getItem() && furnace.slots.mold.getCount() == 1,
+                "single catalyst slot expanded");
+        for (var result : new ItemStack[]{furnace.slots.output, furnace.slots.fuel})
+            helper.assertTrue(result.getItem() == Items.COPPER_INGOT && result.getCount() == 2 && Treatments.locked(result),
+                    "station failed to apply pending treatment");
+        helper.setBlock(pos, net.minecraft.world.level.block.Blocks.WATER_CAULDRON.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 3));
+        var at = helper.absolutePos(pos);
+        HotItems.heat(copper, 900, now - 1);
+        var drop = new net.minecraft.world.entity.item.ItemEntity(level, at.getX() + .5, at.getY() + .4, at.getZ() + .5, copper);
+        DroppedHeat.observe(drop);
+        helper.assertTrue(Treatments.locked(drop.getItem()), "cauldron failed to lock dropped copper");
         helper.succeed();
     }
 

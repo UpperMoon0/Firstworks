@@ -22,6 +22,7 @@ public final class HotItems {
     }
 
     static void clear(ItemStack stack) {
+        Treatments.reset(stack);
         stack.getTagCompound().removeTag("FirstworksCelsius");
         stack.getTagCompound().removeTag("FirstworksHeated");
         stack.getTagCompound().removeTag("FirstworksMaximum");
@@ -69,13 +70,21 @@ public final class HotItems {
         heat(stack, value, now, maximum, capacity, 1, 20, "");
     }
 
-    static void carried(ItemStack stack, long now, String dimension, double biome, boolean checkpoint) {
-        if (!hasHeat(stack)) return;
+    private static String dimensionOf(ItemStack stack) {
         NBTTagCompound tag = stack.getTagCompound();
-        String previous = tag.getString("FirstworksDimension");
+        return tag.getString("FirstworksDimension");
+    }
+
+    private static double carriedTemperature(ItemStack stack, long now, String dimension, String previous) {
         boolean changed = !previous.isEmpty() && !dimension.equals(previous);
         // A departure checkpoint stores the source temperature. Never subtract two different world clocks.
-        double temperature = heat(stack, changed ? heatedAt(stack) : now);
+        return heat(stack, changed ? heatedAt(stack) : now);
+    }
+
+    static void carried(ItemStack stack, long now, String dimension, double biome, boolean checkpoint) {
+        if (!hasHeat(stack)) return;
+        String previous = dimensionOf(stack);
+        double temperature = carriedTemperature(stack, now, dimension, previous);
         if (temperature <= 20) {
             clear(stack);
             return;
@@ -159,7 +168,12 @@ public final class HotItems {
                 dimension = Integer.toString(player.world.provider.getDimension());
                 biome = player.world.getBiome(player.getPosition()).getDefaultTemperature();
             }
-            carried(stack, player.world.getTotalWorldTime(), dimension, biome, checkpoint);
+            long now = player.world.getTotalWorldTime();
+            double degrees = carriedTemperature(stack, now, dimension, dimensionOf(stack));
+            ItemStack treated = Treatments.observe(player.world, stack, CoolingProfiles.active.medium(CoolingProfiles.AIR),
+                    degrees, degrees, 64);
+            carried(treated, now, dimension, biome, checkpoint);
+            if (treated != stack) player.inventory.setInventorySlotContents(i, treated);
         }
     }
 

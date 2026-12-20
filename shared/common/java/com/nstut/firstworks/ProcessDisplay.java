@@ -7,7 +7,16 @@ final class ProcessDisplay {
     final String station, input, output, extra, detail, instruction;
     final int count, yieldCount, extraCount;
 
+    static final String COOLING = "cooling_treatment";
+
+    static String[] categories() {
+        String[] result = java.util.Arrays.copyOf(STATIONS, STATIONS.length + 1);
+        result[STATIONS.length] = COOLING;
+        return result;
+    }
+
     static String[] catalysts(String station) {
+        if (station.equals(COOLING)) return new String[]{"primitive_tongs"};
         if (station.equals("barrel")) return BarrelData.BLOCKS;
         if (station.equals("loom")) return LoomData.BLOCKS;
         return new String[]{station};
@@ -20,6 +29,18 @@ final class ProcessDisplay {
     ProcessDisplay(ProcessSpec spec, String item, String catalystItem) {
         input = item;
         extraCount = spec.manual == null ? 1 : spec.manual.catalystCount;
+        CoolingRule cooling = spec.cooling;
+        if (cooling != null) {
+            station = COOLING;
+            count = cooling.count;
+            output = cooling.result == null ? input : cooling.result;
+            yieldCount = cooling.amount;
+            extra = null;
+            HeatReadout.Unit unit = PortSettings.active.heatTemperatureUnit;
+            detail = ">= " + unit.format(cooling.minimum) + " -> " + unit.format(cooling.completion);
+            instruction = cooling.medium + (cooling.locked ? " (locked)" : "");
+            return;
+        }
         BarrelRule barrel = spec.barrel;
         if (barrel != null) {
             station = "barrel";

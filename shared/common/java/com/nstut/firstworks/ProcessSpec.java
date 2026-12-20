@@ -6,20 +6,34 @@ import com.google.gson.JsonParseException;
 
 final class ProcessSpec {
     static final String[] TYPES = {"barrel_processing", "mortar_grinding", "brick_molding",
-            "quern_grinding", "workshop_processing", "loom_weaving", "spinning"};
+            "quern_grinding", "workshop_processing", "loom_weaving", "spinning", "cooling_treatment"};
     final String kind;
     final JsonObject data;
     final String ingredient;
     final boolean tag;
     final BarrelRule barrel;
+    final CoolingRule cooling;
     final ManualRecipe manual;
     String catalyst;
     int minimum;
     String[] actions;
 
     ProcessSpec(String kind, JsonObject data) {
+        this(kind, data, false);
+    }
+
+    ProcessSpec(String kind, JsonObject data, boolean nativeComponents) {
         this.kind = kind;
         this.data = data;
+        if (kind.equals("cooling_treatment")) {
+            cooling = new CoolingRule(data, nativeComponents);
+            barrel = null;
+            manual = null;
+            tag = false;
+            ingredient = null;
+            return;
+        }
+        cooling = null;
         JsonObject input = data.getAsJsonObject("ingredient");
         tag = input.has("tag");
         if (tag == input.has("item")) throw new JsonParseException("Specify one item or tag");
@@ -118,11 +132,12 @@ final class ProcessSpec {
     }
 
     void identify(String id) {
-        if (barrel != null) barrel.recipeId = id;
+        if (cooling != null) cooling.id = id;
+        else if (barrel != null) barrel.recipeId = id;
         else manual.recipeId = id;
     }
 
-    private static String id(JsonObject object, String key) {
+    static String id(JsonObject object, String key) {
         String value = object.get(key).getAsString();
         if (!value.matches("[a-z0-9_.-]+:[a-z0-9_/.-]+") || value.equals("minecraft:air"))
             throw new JsonParseException("Invalid resource " + value);
@@ -133,7 +148,7 @@ final class ProcessSpec {
         return number(object, key, 0, 10000000);
     }
 
-    private static int number(JsonObject object, String key, int fallback, int max) {
+    static int number(JsonObject object, String key, int fallback, int max) {
         return bounded(object, key, fallback, 1, max);
     }
 

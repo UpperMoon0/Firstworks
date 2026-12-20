@@ -62,7 +62,9 @@ final class LegacyProcesses {
         for (Map.Entry<String, ProcessSpec> entry : entries.entrySet()) {
             ProcessSpec spec = entry.getValue();
             if (spec.barrel != null && spec.barrel.brewsTannin) continue;
-            String output = spec.manual != null ? spec.manual.result : spec.barrel.result;
+            String output = spec.cooling != null ? spec.cooling.result
+                    : spec.manual != null ? spec.manual.result : spec.barrel.result;
+            if (output == null) continue;
             if (!output.equals("minecraft:bone_meal") && !ForgeRegistries.ITEMS.containsKey(new ResourceLocation(output)))
                 throw new IllegalArgumentException("Unknown output " + output + " in " + entry.getKey());
         }
@@ -72,7 +74,25 @@ final class LegacyProcesses {
         return java.util.Collections.unmodifiableCollection(entries.values());
     }
 
+    boolean liveBatch(String input, String output, int size, int steps, String signature) {
+        for (ProcessSpec spec : entries.values()) {
+            ManualRecipe manual = spec.manual;
+            if (manual != null && manual.actions != null && manual.required == size
+                    && steps > 0 && steps < manual.actions.length && HeatInventory.signature(manual).equals(signature)
+                    && matches(spec, input) && matches(spec, output)) return true;
+        }
+        return false;
+    }
+
+    java.util.List<CoolingRule> treatments(String item) {
+        java.util.List<CoolingRule> found = new java.util.ArrayList<>();
+        for (ProcessSpec spec : entries.values())
+            if (spec.cooling != null && spec.cooling.accepts(item, this::matchesTag)) found.add(spec.cooling);
+        return found;
+    }
+
     boolean matches(ProcessSpec spec, String item) {
+        if (spec.cooling != null) return spec.cooling.accepts(item, this::matchesTag);
         if (!spec.tag) return spec.ingredient.equals(item);
         return matchesTag(spec.ingredient, item);
     }

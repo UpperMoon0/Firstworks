@@ -25,7 +25,7 @@ public final class FirstworksJei implements IModPlugin {
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
         categories.clear();
-        for (String station : ProcessDisplay.STATIONS) {
+        for (String station : ProcessDisplay.categories()) {
             Category category = new Category(station, registration.getJeiHelpers().getGuiHelper());
             categories.add(category);
             registration.addRecipeCategories(category);
@@ -58,7 +58,7 @@ public final class FirstworksJei implements IModPlugin {
             if (!(entry instanceof ProcessRecipe)) continue;
             ProcessRecipe recipe = (ProcessRecipe) entry;
             ProcessSpec spec = recipe.spec;
-            if (spec.tag) {
+            if (spec.tag || spec.cooling != null) {
                 for (net.minecraft.item.Item item : ForgeRegistries.ITEMS) {
                     String name = ForgeRegistries.ITEMS.getKey(item).toString();
                     if (recipe.accepts(name)) addRows(rows, spec, name);
@@ -112,13 +112,14 @@ public final class FirstworksJei implements IModPlugin {
 
         Category(String station, IGuiHelper gui) {
             this.station = station;
-            block = stack("firstworks:" + station, 1);
+            block = stack("firstworks:" + (ProcessDisplay.COOLING.equals(station) ? "primitive_tongs" : station), 1);
             icon = gui.createDrawableIngredient(block);
             background = gui.createBlankDrawable(164, 56);
         }
 
         @Override public ResourceLocation getUid() { return new ResourceLocation("firstworks", station); }
-        @Override public String getTitle() { return block.getHoverName().getString(); }
+        @Override public String getTitle() {
+            return ProcessDisplay.COOLING.equals(station) ? net.minecraft.client.resources.I18n.get("jei.firstworks.cooling") : block.getHoverName().getString(); }
         @Override public IDrawable getBackground() { return background; }
         @Override public IDrawable getIcon() { return icon; }
         @Override public Class<? extends Row> getRecipeClass() { return Row.class; }

@@ -44,7 +44,9 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
         int capacity(ItemStack stack) { return LegacyProcesses.active.capacity(id(stack)); }
         void heat(ItemStack stack, double value, long now) {
             int window = capacity(stack);
-            if (window > 0) HotItems.heat(stack, value, now, PortSettings.active.maximum(id(stack)), window);
+            if (window <= 0 || Treatments.locked(stack)) return;
+            Treatments.reset(stack);
+            HotItems.heat(stack, value, now, PortSettings.active.maximum(id(stack)), window);
         }
         int worked(ItemStack stack) {
             NBTTagCompound tag = stack.getTagCompound();
@@ -124,6 +126,16 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
         markDirty();
     }
 
+    private ItemStack cool(ItemStack stack, long now, java.util.function.ToIntFunction<ItemStack> limit) {
+        if (!HotItems.hasHeat(stack)) return stack;
+        double degrees = slots.heat(stack, now);
+        ItemStack updated = Treatments.observe(world, stack, CoolingProfiles.active.medium(CoolingProfiles.AIR),
+                degrees, degrees, limit);
+        if (degrees <= 20) HotItems.clear(updated);
+        if (updated != stack || degrees <= 20) markDirty();
+        return updated;
+    }
+
     void advance() {
         HeatInventory.Station station = HeatStation.kind(world.getBlockState(pos));
         if (station == null) return;
@@ -132,6 +144,19 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
             slots.tick(station, now);
             markDirty();
         }
+        if (!(station == HeatInventory.Station.KILN && slots.burn > 0))
+            slots.input = cool(slots.input, now, result -> {
+                if (station == HeatInventory.Station.KILN) return slots.worked(result) > 0 ? result.getCount() : 1;
+                if (station == HeatInventory.Station.STONE_ANVIL) {
+                    int batch = slots.batchLimit(slots.id(result));
+                    if (batch > 0) return batch;
+                }
+                return result.getMaxStackSize();
+            });
+        slots.mold = cool(slots.mold, now, result -> station == HeatInventory.Station.CRUCIBLE_FURNACE
+                ? 1 : result.getMaxStackSize());
+        slots.fuel = cool(slots.fuel, now, ItemStack::getMaxStackSize);
+        slots.output = cool(slots.output, now, ItemStack::getMaxStackSize);
         int light = slots.light(station, now);
         int step = light == 0 ? 0 : Math.min(3, (light + 3) / 4);
         if (step != world.getBlockState(pos).getValue(HeatStation.LIGHT))

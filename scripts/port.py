@@ -949,9 +949,10 @@ final class Materials {{
     generate_looms(target, out, names, lang, recipes)
     generate_simple_blocks(target, out, names, lang)
     names.update({k: v for k, v in lang.items() if k.startswith("heat.firstworks.")})
+    names["jei.firstworks.cooling"] = lang["jei.firstworks.cooling"]
     names["jade.firstworks.workshop.progress"] = lang["jade.firstworks.workshop.progress"]
     if legacy:
-        write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith(('container.', 'heat.', 'jade.')) else '.name'}={v}\n" for k, v in names.items()))
+        write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith(('container.', 'heat.', 'jade.', 'jei.')) else '.name'}={v}\n" for k, v in names.items()))
     else:
         names.update({k: v for k, v in lang.items() if k.startswith("jade.firstworks.")})
         names["config.jade.plugin_firstworks.station_progress"] = "Station progress"

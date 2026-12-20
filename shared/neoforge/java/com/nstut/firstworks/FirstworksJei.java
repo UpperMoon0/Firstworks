@@ -27,7 +27,7 @@ public final class FirstworksJei implements IModPlugin {
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
         categories.clear();
-        for (String station : ProcessDisplay.STATIONS) {
+        for (String station : ProcessDisplay.categories()) {
             Category category = new Category(station, registration.getJeiHelpers().getGuiHelper());
             categories.add(category);
             registration.addRecipeCategories(category);
@@ -57,7 +57,7 @@ public final class FirstworksJei implements IModPlugin {
         List<Row> rows = new ArrayList<>();
         for (ProcessRecipe recipe : ClientProcesses.recipes) {
             ProcessSpec spec = recipe.spec;
-            if (spec.tag) {
+            if (spec.tag || spec.cooling != null) {
                 for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
                     String name = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
                     if (recipe.accepts(name)) addRows(rows, spec, name);
@@ -103,13 +103,14 @@ public final class FirstworksJei implements IModPlugin {
 
         Category(String station, IGuiHelper gui) {
             this.station = station;
-            block = stack("firstworks:" + station, 1);
+            block = stack("firstworks:" + (ProcessDisplay.COOLING.equals(station) ? "primitive_tongs" : station), 1);
             icon = gui.createDrawableItemStack(block);
             type = RecipeType.create("firstworks", station, Row.class);
         }
 
         @Override public RecipeType<Row> getRecipeType() { return type; }
-        @Override public Component getTitle() { return block.getHoverName(); }
+        @Override public Component getTitle() {
+            return ProcessDisplay.COOLING.equals(station) ? net.minecraft.network.chat.Component.translatable("jei.firstworks.cooling") : block.getHoverName(); }
         @Override public IDrawable getIcon() { return icon; }
         @Override public int getWidth() { return 164; }
         @Override public int getHeight() { return 56; }

@@ -40,6 +40,7 @@ final class ProcessRecipe implements IRecipe<IInventory> {
         if (spec.manual != null && spec.manual.catalystTag)
             spec.manual.catalystMatches = key -> matchesTag(spec.catalyst, key);
         spec.identify(id.toString());
+        if (spec.cooling != null && spec.cooling.result == null) return;
         if (spec.barrel == null || !spec.barrel.brewsTannin) {
             ItemStack output = result();
             if (output.isEmpty() || output.getCount() > output.getMaxStackSize())
@@ -52,6 +53,7 @@ final class ProcessRecipe implements IRecipe<IInventory> {
     }
 
     boolean accepts(String item) {
+        if (spec.cooling != null) return spec.cooling.accepts(item, ProcessRecipe::matchesTag);
         if (!spec.tag) return spec.ingredient.equals(item);
         return matchesTag(spec.ingredient, item);
     }
@@ -62,6 +64,8 @@ final class ProcessRecipe implements IRecipe<IInventory> {
     }
 
     private ItemStack result() {
+        if (spec.cooling != null) return spec.cooling.result == null ? ItemStack.EMPTY
+                : stack(spec.cooling.result, spec.cooling.amount);
         if (spec.barrel != null)
             return spec.barrel.brewsTannin ? ItemStack.EMPTY : stack(spec.barrel.result, spec.barrel.yield);
         return stack(spec.manual.result, spec.manual.yieldCount);
@@ -78,6 +82,24 @@ final class ProcessRecipe implements IRecipe<IInventory> {
                 if (recipe instanceof ProcessRecipe) sorted.put(recipe.getId().toString(), (ProcessRecipe) recipe);
             return new ArrayList<>(sorted.values());
         });
+    }
+
+    static boolean liveBatch(World level, String input, String output, int size, int steps, String signature) {
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe manual = recipe.spec.manual;
+            if (manual != null && manual.actions != null && manual.required == size
+                    && steps > 0 && steps < manual.actions.length && HeatInventory.signature(manual).equals(signature)
+                    && recipe.accepts(input) && recipe.accepts(output)) return true;
+        }
+        return false;
+    }
+
+    static List<CoolingRule> treatments(World level, String item) {
+        List<CoolingRule> found = new ArrayList<>();
+        for (ProcessRecipe recipe : recipes(level)) {
+            if (recipe.spec.cooling != null && recipe.accepts(item)) found.add(recipe.spec.cooling);
+        }
+        return found;
     }
 
     static boolean catalyst(World level, String station, String item) {
@@ -143,7 +165,7 @@ final class ProcessRecipe implements IRecipe<IInventory> {
     @Override public boolean matches(IInventory input, World level) {
         if (input.getContainerSize() == 0 || input.getItem(0).isEmpty()) return false;
         return accepts(ForgeRegistries.ITEMS.getKey(input.getItem(0).getItem()).toString())
-                && input.getItem(0).getCount() >= (spec.barrel != null ? spec.barrel.count : spec.manual.required);
+                && input.getItem(0).getCount() >= (spec.cooling != null ? spec.cooling.count : spec.barrel != null ? spec.barrel.count : spec.manual.required);
     }
     @Override public ResourceLocation getId() { return id; }
     @Override public ItemStack assemble(IInventory input) { return result(); }

@@ -57,6 +57,7 @@ public final class HeldWorkClient {
             heatable = true;
             if (candidate.preferredTo(forge)) forge = candidate;
         }
+        if (Treatments.locked(stack)) event.getToolTip().add(net.minecraft.network.chat.Component.translatable("heat.firstworks.locked"));
         if (!heatable && !HotItems.hasHeat(stack)) return;
         double degrees = HotItems.heat(stack, level.getGameTime());
         HeatReadout reading = HotItems.readout(stack, forge, degrees);

@@ -9,6 +9,8 @@ import net.minecraft.tags.FluidTags;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 final class DroppedHeat {
+    private static final QuenchEffects EFFECTS = new QuenchEffects();
+
     static void tick(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof ItemEntity item && !item.level().isClientSide()) observe(item);
     }
@@ -21,8 +23,20 @@ final class DroppedHeat {
         double previous = HotItems.heat(item.getItem(), now - 1);
         BlockPos pos = item.blockPosition();
         if (!level.hasChunkAt(pos)) return true;
-        double value = medium(item, level, pos).cool(previous, level.getBiome(pos).value().getBaseTemperature(), HotItems.maximum(item.getItem()), HotItems.capacity(item.getItem()));
+        CoolingProfiles.Profile contact = medium(item, level, pos);
+        double value = contact.cool(previous, level.getBiome(pos).value().getBaseTemperature(), HotItems.maximum(item.getItem()), HotItems.capacity(item.getItem()));
         net.minecraft.world.item.ItemStack updated = item.getItem().copy();
+        if (level instanceof net.minecraft.server.level.ServerLevel && EFFECTS.emit(level, pos.asLong(), now, contact, previous, value)) {
+            net.minecraft.server.level.ServerLevel server = (net.minecraft.server.level.ServerLevel) level;
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD,
+                    pos.getX() + .5, pos.getY() + .7, pos.getZ() + .5, 3, .15, .15, .15, .01);
+            if (QuenchEffects.bubbles(contact))
+                server.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE_POP,
+                        pos.getX() + .5, pos.getY() + .6, pos.getZ() + .5, 2, .1, .1, .1, .01);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH,
+                    net.minecraft.sounds.SoundSource.BLOCKS, .15F, 1.6F);
+        }
+        updated = Treatments.observe(level, updated, contact, previous, value, Integer.MAX_VALUE);
         if (value <= 20) HotItems.clear(updated);
         else HotItems.heat(updated, value, now, HotItems.maximum(item.getItem()));
         item.setItem(updated);
