@@ -50,10 +50,29 @@ public final class HeatStationEntity extends TileEntity implements ITickable {
             NBTTagCompound tag = stack.getTagCompound();
             return tag == null ? 0 : tag.getInteger("FirstworksWorked");
         }
-        void worked(ItemStack stack, int steps) {
+        @Override int batchLimit(String key) { return LegacyProcesses.active.batchLimit(key); }
+        @Override ManualRecipe anvilRecipe(ItemStack stack) {
+            return LegacyProcesses.active.select("stone_anvil", id(stack), count(stack));
+        }
+        @Override boolean matchesProgress(ItemStack stack, ManualRecipe recipe) {
+            if (!super.matchesProgress(stack, recipe)) return false;
+            NBTTagCompound tag = stack.getTagCompound();
+            return tag != null && signature(recipe).equals(tag.getString("FirstworksForge"));
+        }
+        @Override long gameTime() { return world.getTotalWorldTime(); }
+        @Override int window(ItemStack stack) { return HotItems.capacity(stack); }
+        @Override void eraseHeat(ItemStack stack) {
+            if (HotItems.hasHeat(stack)) HotItems.clear(stack);
+        }
+        @Override void combinedHeat(ItemStack stack, double degrees, int window) {
+            HotItems.heat(stack, degrees, gameTime(), PortSettings.active.maximum(id(stack)), window);
+        }
+        @Override
+        void remember(ItemStack stack, ManualRecipe recipe, int steps) {
             if (!stack.hasTagCompound()) stack.setTagCompound(new NBTTagCompound());
             NBTTagCompound tag = stack.getTagCompound();
             tag.setInteger("FirstworksWorked", steps);
+            tag.setString("FirstworksForge", signature(recipe));
         }
     };
 

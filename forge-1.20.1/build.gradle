@@ -5,6 +5,17 @@ plugins {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+def gameTestDir = file(project.hasProperty("testJade") ? "build/jade-run" :
+                    project.hasProperty("testSettings") ? "build/settings-run" :
+                    project.hasProperty("testScripts") ? "build/script-run" :
+                    project.hasProperty("testBuckets") ? "build/bucket-run" : "build/gametest-run")
+
+// Reusing the Forge test world can restore old item entities into a new drop assertion.
+// Only the generated GameTest fixture is disposable. Leave run/ and viewer saves alone.
+tasks.matching { it.name == "runGameTestServer" }.configureEach {
+    doFirst { project.delete(new File(gameTestDir, "world")) }
+}
+
 minecraft {
     mappings channel: 'official', version: '1.20.1'
     runs {
@@ -25,10 +36,7 @@ minecraft {
         gameTestServer {
             if (project.hasProperty("testSettings")) property 'firstworks.testSettings', 'true'
             if (project.hasProperty("testJade")) property 'firstworks.testJade', 'true'
-            workingDirectory project.file(project.hasProperty("testJade") ? "build/jade-run" :
-                    project.hasProperty("testSettings") ? "build/settings-run" :
-                    project.hasProperty("testScripts") ? "build/script-run" :
-                    project.hasProperty("testBuckets") ? "build/bucket-run" : "build/gametest-run")
+            workingDirectory gameTestDir
             if (project.hasProperty("testScripts") || project.hasProperty("testJade")) {
                 if (project.hasProperty("testScripts")) property 'firstworks.testScripts', 'true'
                 property 'mixin.env.remapRefMap', 'true'

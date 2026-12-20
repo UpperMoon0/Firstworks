@@ -46,7 +46,8 @@ public class HeatInventoryTest {
             target.time = now;
         }
         int worked(Stack stack) { return stack.steps; }
-        void worked(Stack stack, int steps) { stack.steps = steps; }
+        void remember(Stack stack, ManualRecipe recipe, int steps) { stack.steps = steps; }
+        void eraseHeat(Stack stack) { stack.degrees = 20; }
     };
 
     @Test public void fuelRollsOverOnLastTickAndNeedsManualRestart() {

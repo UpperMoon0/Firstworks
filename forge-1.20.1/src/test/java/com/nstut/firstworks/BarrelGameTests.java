@@ -401,6 +401,40 @@ public final class BarrelGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 750)
+    public static void batches(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("kiln")));
+        var kiln = (HeatStationEntity) helper.getBlockEntity(pos);
+        var slots = kiln.slots;
+        var anvil = HeatInventory.Station.STONE_ANVIL;
+        var now = helper.getLevel().getGameTime();
+        var first = new ItemStack(Items.PRISMARINE_SHARD);
+        var second = first.copy();
+        HotItems.heat(first, 800, now, 1100, 1200);
+        HotItems.heat(second, 600, now, 1100, 900);
+        helper.assertTrue(slots.insert(anvil, first, false) && first.isEmpty(), "first shard");
+        helper.assertTrue(!slots.strike("draw", now), "partial batch worked");
+        helper.assertTrue(slots.insert(anvil, second, false) && second.isEmpty(), "second shard");
+        helper.assertTrue(slots.heat(slots.input, now) == 600 && HotItems.capacity(slots.input) == 900,
+                "combined heat must use cooler input and shorter window");
+        helper.assertTrue(slots.strike("draw", now), "first strike");
+        var partial = slots.take();
+        helper.assertTrue(!slots.insert(anvil, slots.copy(partial, 1), false), "split progress accepted");
+        helper.assertTrue(slots.insert(HeatInventory.Station.KILN, partial, false) && partial.isEmpty(), "whole batch reheat");
+        var automation = new StationSlots<ItemStack>(slots, () -> "kiln", () -> {});
+        helper.assertTrue(automation.extract(0, 1, false, false) == 0, "automation split unfinished batch");
+        helper.assertTrue(slots.insert(anvil, slots.take(), false) && slots.strike("bend", now + 1), "resume batch");
+        helper.assertTrue(slots.take().getItem() == Items.PRISMARINE_CRYSTALS, "wrong batch result");
+        helper.assertTrue(slots.insert(anvil, new ItemStack(Items.ECHO_SHARD), false), "overlap input");
+        helper.assertTrue(!slots.strike("draw", now + 2) && slots.strike("flatten", now + 2), "priority action");
+        helper.assertTrue(slots.strike("flatten", now + 3) && slots.take().getItem() == Items.DIAMOND, "priority result");
+        helper.assertTrue(slots.insert(anvil, new ItemStack(Items.FLINT), false), "fallback input");
+        helper.assertTrue(slots.strike("draw", now + 4) && !slots.strike("bend", now + 4), "manual tick limit");
+        helper.assertTrue(slots.strike("flatten", now + 5) && slots.take().getItem() == Items.GRAVEL, "manual work");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 750)
     public static void windows(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
         helper.setBlock(pos, BuiltInRegistries.BLOCK.get(id("kiln")));

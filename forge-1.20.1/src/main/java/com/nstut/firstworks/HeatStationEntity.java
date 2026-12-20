@@ -59,9 +59,28 @@ public final class HeatStationEntity extends BlockEntity {
             CompoundTag tag = stack.getTag();
             return tag == null ? 0 : tag.getInt("FirstworksWorked");
         }
-        void worked(ItemStack stack, int steps) {
+        @Override int batchLimit(String key) { return ProcessRecipe.batchLimit(level, key); }
+        @Override ManualRecipe anvilRecipe(ItemStack stack) {
+            return ProcessRecipe.select(level, "stone_anvil", id(stack), count(stack));
+        }
+        @Override boolean matchesProgress(ItemStack stack, ManualRecipe recipe) {
+            if (!super.matchesProgress(stack, recipe)) return false;
+            CompoundTag tag = stack.getTag();
+            return tag != null && signature(recipe).equals(tag.getString("FirstworksForge"));
+        }
+        @Override long gameTime() { return level.getGameTime(); }
+        @Override int window(ItemStack stack) { return HotItems.capacity(stack); }
+        @Override void eraseHeat(ItemStack stack) {
+            if (HotItems.hasHeat(stack)) HotItems.clear(stack);
+        }
+        @Override void combinedHeat(ItemStack stack, double degrees, int window) {
+            HotItems.heat(stack, degrees, gameTime(), PortSettings.active.maximum(id(stack)), window);
+        }
+        @Override
+        void remember(ItemStack stack, ManualRecipe recipe, int steps) {
             CompoundTag tag = stack.getOrCreateTag();
             tag.putInt("FirstworksWorked", steps);
+            tag.putString("FirstworksForge", signature(recipe));
         }
     };
 

@@ -90,7 +90,7 @@ final class StationReadout {
             line("workshop.item_temperature", slots.id(stack), Math.round(slots.heat(stack, now)) + " \u00b0C", slots.maximum(stack) + " \u00b0C");
         if (loaded && station != HeatInventory.Station.KILN) {
             boolean forge = station == HeatInventory.Station.STONE_ANVIL;
-            ManualRecipe recipe = slots.recipe(forge ? "stone_anvil" : "crucible_furnace", slots.id(slots.input));
+            ManualRecipe recipe = forge ? slots.anvilRecipe(slots.input) : slots.recipe("crucible_furnace", slots.id(slots.input));
             if (recipe == null) return;
             line("workshop.making", recipe.result);
             if (forge && recipe.actions != null) line("workshop.progress", slots.worked(slots.input), recipe.actions.length);

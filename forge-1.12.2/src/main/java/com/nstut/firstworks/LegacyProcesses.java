@@ -92,6 +92,14 @@ final class LegacyProcesses {
         return false;
     }
 
+    int batchLimit(String item) {
+        int limit = 0;
+        for (ProcessSpec spec : entries.values())
+            if (spec.manual != null && spec.manual.station.equals("stone_anvil") && matches(spec, item))
+                limit = Math.max(limit, spec.manual.required);
+        return limit;
+    }
+
     int capacity(String item) {
         int longest = 0;
         for (ProcessSpec spec : entries.values()) {

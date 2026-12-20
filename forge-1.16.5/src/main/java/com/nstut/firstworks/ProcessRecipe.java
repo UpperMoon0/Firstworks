@@ -91,6 +91,16 @@ final class ProcessRecipe implements IRecipe<IInventory> {
         return null;
     }
 
+    static int batchLimit(World level, String item) {
+        int limit = 0;
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate != null && candidate.station.equals("stone_anvil") && recipe.accepts(item))
+                limit = Math.max(limit, candidate.required);
+        }
+        return limit;
+    }
+
     static int capacity(World level, String item) {
         int longest = 0;
         for (ProcessRecipe recipe : recipes(level)) {

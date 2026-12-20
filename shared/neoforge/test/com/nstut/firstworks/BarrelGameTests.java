@@ -28,6 +28,7 @@ public final class BarrelGameTests {
         event.register(Registries.TEST_FUNCTION, registry -> {
             registry.register(id("carried"), BarrelGameTests::carried);
             registry.register(id("priority"), BarrelGameTests::priority);
+            registry.register(id("batches"), BarrelGameTests::batches);
             registry.register(id("windows"), BarrelGameTests::windows);
             registry.register(id("heating"), BarrelGameTests::heating);
             registry.register(id("casting"), BarrelGameTests::casting);
@@ -59,7 +60,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "priority", "carried", "windows", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "held_work", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "batches", "priority", "carried", "windows", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "held_work", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -433,6 +434,47 @@ public final class BarrelGameTests {
         helper.assertTrue(wheel != null && "minecraft:diamond".equals(wheel.result), "workshop priority");
         var quern = ProcessRecipe.select(level, "quern", "minecraft:quartz", 1);
         helper.assertTrue(quern != null && "minecraft:emerald".equals(quern.result), "quern priority tie");
+        helper.succeed();
+    }
+
+    private static void batches(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.getValue(id("kiln")));
+        var kiln = helper.getBlockEntity(pos, HeatStationEntity.class);
+        var slots = kiln.slots;
+        var anvil = HeatInventory.Station.STONE_ANVIL;
+        var now = helper.getLevel().getGameTime();
+        var first = new ItemStack(Items.PRISMARINE_SHARD);
+        var second = first.copy();
+        HotItems.heat(first, 800, now, 1100, 1200);
+        HotItems.heat(second, 600, now, 1100, 900);
+        helper.assertTrue(slots.insert(anvil, first, false) && first.isEmpty(), "first shard");
+        helper.assertTrue(!slots.strike("draw", now), "partial batch worked");
+        helper.assertTrue(slots.insert(anvil, second, false) && second.isEmpty(), "second shard");
+        helper.assertTrue(slots.heat(slots.input, now) == 600 && HotItems.capacity(slots.input) == 900,
+                "combined heat must use cooler input and shorter window");
+        helper.assertTrue(slots.strike("draw", now), "first strike");
+        var partial = slots.take();
+        helper.assertTrue(!slots.insert(anvil, slots.copy(partial, 1), false), "split progress accepted");
+        var top = helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK,
+                helper.absolutePos(pos), net.minecraft.core.Direction.UP);
+        var resource = net.neoforged.neoforge.transfer.item.ItemResource.of(partial);
+        helper.assertTrue(top != null && top.isValid(0, resource), "whole workpiece validity");
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(top.insert(0, resource, 1, tx) == 0, "partial batch accepted");
+            helper.assertTrue(top.insert(0, resource, 2, tx) == 2, "whole batch reheat");
+            tx.commit();
+        }
+        var automation = new StationSlots<ItemStack>(slots, () -> "kiln", () -> {});
+        helper.assertTrue(automation.extract(0, 1, false, false) == 0, "automation split unfinished batch");
+        helper.assertTrue(slots.insert(anvil, slots.take(), false) && slots.strike("bend", now + 1), "resume batch");
+        helper.assertTrue(slots.take().getItem() == Items.PRISMARINE_CRYSTALS, "wrong batch result");
+        helper.assertTrue(slots.insert(anvil, new ItemStack(Items.ECHO_SHARD), false), "overlap input");
+        helper.assertTrue(!slots.strike("draw", now + 2) && slots.strike("flatten", now + 2), "priority action");
+        helper.assertTrue(slots.strike("flatten", now + 3) && slots.take().getItem() == Items.DIAMOND, "priority result");
+        helper.assertTrue(slots.insert(anvil, new ItemStack(Items.FLINT), false), "fallback input");
+        helper.assertTrue(slots.strike("draw", now + 4) && !slots.strike("bend", now + 4), "manual tick limit");
+        helper.assertTrue(slots.strike("flatten", now + 5) && slots.take().getItem() == Items.GRAVEL, "manual work");
         helper.succeed();
     }
 

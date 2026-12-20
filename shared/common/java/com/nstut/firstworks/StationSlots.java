@@ -54,14 +54,15 @@ final class StationSlots<S> {
         }
         if (slot == 1) return "crucible_furnace".equals(name) && heat.catalyst(id) ? 1 : 0;
         if ("crucible_furnace".equals(name)) return heat.recipe(name, id) != null ? limit : 0;
-        if (heat.worked(stack) != 0 && slots.count(stack) != 1) return 0;
-        if ("kiln".equals(name)) return heat.capacity(stack) > 0 ? 1 : 0;
-        return heat.recipe("stone_anvil", id) != null ? 1 : 0;
+        return 0;
     }
 
     int insert(int slot, S stack, int requested, boolean bottom, boolean simulate) {
         String name = station.get();
         if (name == null || requested <= 0 || bottom && name.equals("quern")) return 0;
+        if (slot == 0 && heat != null && ("kiln".equals(name) || "stone_anvil".equals(name)))
+            return heat.place("kiln".equals(name) ? HeatInventory.Station.KILN : HeatInventory.Station.STONE_ANVIL,
+                    stack, requested, simulate);
         int capacity = capacity(slot, stack, name);
         if (capacity <= 0) return 0;
         int count = slots.count(get(slot));
@@ -78,6 +79,11 @@ final class StationSlots<S> {
         if (slot != size() - 1 && !workpiece) return 0;
         S stack = get(slot);
         int count = slots.count(stack);
+        if (workpiece && requested < count && (heat.worked(stack) != 0 || heat.progress != 0)) return 0;
+        if (!simulate && workpiece && count > 0) {
+            heat.progress = 0;
+            heat.cancelled = false;
+        }
         int taken = Math.min(requested, count);
         if (!simulate && taken > 0) set(slot, slots.copy(stack, count - taken));
         return taken;
@@ -87,12 +93,16 @@ final class StationSlots<S> {
         S input = slots.input, output = slots.output;
         S mold = heat == null ? null : heat.mold;
         S fuel = heat == null ? null : heat.fuel;
+        int progress = heat == null ? 0 : heat.progress;
+        boolean cancelled = heat != null && heat.cancelled;
         return () -> {
             slots.input = input;
             slots.output = output;
             if (heat != null) {
                 heat.mold = mold;
                 heat.fuel = fuel;
+                heat.progress = progress;
+                heat.cancelled = cancelled;
             }
         };
     }

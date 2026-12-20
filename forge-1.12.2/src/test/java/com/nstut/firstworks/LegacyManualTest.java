@@ -21,6 +21,25 @@ public class LegacyManualTest {
         GameRegistry.registerTileEntity(ManualStationEntity.class, new ResourceLocation("firstworks", "manual_station"));
     }
 
+    @Test public void savedStrikesCannotMoveToAnotherRecipeOrChangedSequence() {
+        HeatStationEntity station = new HeatStationEntity();
+        ManualRecipe plan = new ManualRecipe("stone_anvil", "minecraft:iron_ingot", 2, "minecraft:brick", 1, 0, 2);
+        plan.recipeId = "pack:work";
+        plan.actions = new String[]{"draw", "bend"};
+        ItemStack stack = new ItemStack(Items.IRON_INGOT, 2);
+        station.slots.remember(stack, plan, 1);
+        ItemStack saved = new ItemStack(stack.writeToNBT(new NBTTagCompound()));
+        assertTrue(station.slots.matchesProgress(saved, plan));
+        plan.recipeId = "pack:other";
+        assertFalse(station.slots.matchesProgress(saved, plan));
+        plan.recipeId = "pack:work";
+        plan.actions[1] = "flatten";
+        assertFalse(station.slots.matchesProgress(saved, plan));
+        plan.actions[1] = "bend";
+        saved.shrink(1);
+        assertFalse(station.slots.matchesProgress(saved, plan));
+    }
+
     @Test public void carriedHeatKeepsSourceClockAcrossSaveAndDimensionChange() {
         ItemStack sample = new ItemStack(Items.IRON_INGOT);
         sample.setStackDisplayName("marker");
@@ -40,7 +59,7 @@ public class LegacyManualTest {
         HeatStationEntity original = new HeatStationEntity();
         original.slots.input = new ItemStack(Items.IRON_INGOT);
         original.slots.input.setStackDisplayName("sample");
-        original.slots.worked(original.slots.input, 2);
+        original.slots.input.getTagCompound().setInteger("FirstworksWorked", 2);
         // Vanilla iron is not heatable by default. Seed an already heated stack from a pack.
         assertEquals(0, original.slots.capacity(original.slots.input));
         HotItems.heat(original.slots.input, 600, 100, 1250, 3600);

@@ -27,7 +27,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     abstract int maximum(S stack);
     abstract void copyHeat(S source, S target, long now);
     abstract int worked(S stack);
-    abstract void worked(S stack, int steps);
+    abstract void remember(S stack, ManualRecipe recipe, int steps);
 
     static double cooled(double initial, long start, long now, int maximum) {
         return cooled(initial, start, now, maximum, 3600);
@@ -76,6 +76,61 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
 
     boolean catalyst(String item) { return item.equals("firstworks:casting_mold"); }
 
+    int batchLimit(String key) {
+        ManualRecipe recipe = recipe("stone_anvil", key);
+        return recipe == null ? 0 : recipe.required;
+    }
+
+    ManualRecipe anvilRecipe(S stack) {
+        return recipe("stone_anvil", id(stack));
+    }
+
+    static String signature(ManualRecipe recipe) {
+        return recipe.recipeId + "/" + recipe.required + "/" + String.join(",", recipe.actions);
+    }
+
+    boolean matchesProgress(S stack, ManualRecipe recipe) {
+        return recipe != null && recipe.actions != null && count(stack) == recipe.required && worked(stack) > 0
+                && worked(stack) < recipe.actions.length;
+    }
+
+    abstract void eraseHeat(S stack);
+    long gameTime() { return 0; }
+    int window(S stack) { return capacity(stack); }
+    void combinedHeat(S stack, double degrees, int window) { heat(stack, degrees, gameTime()); }
+
+    int space(Station station, S stack) {
+        if (count(stack) == 0 || count(output) > 0) return 0;
+        boolean kiln = station == Station.KILN;
+        if (kiln && capacity(stack) <= 0) return 0;
+        if (worked(stack) != 0) {
+            return count(input) == 0 && count(stack) <= limit(stack)
+                    && matchesProgress(stack, anvilRecipe(stack)) ? count(stack) : 0;
+        }
+        int max = kiln ? 1 : Math.min(batchLimit(id(stack)), limit(stack));
+        if (count(input) == 0) return max;
+        if (kiln || progress > 0 || count(input) >= max || worked(input) != 0) return 0;
+        S stored = copy(input, 1), incoming = copy(stack, 1);
+        eraseHeat(stored);
+        eraseHeat(incoming);
+        return same(stored, incoming) ? max - count(input) : 0;
+    }
+
+    int place(Station station, S stack, int requested, boolean simulate) {
+        int accepted = Math.min(Math.min(requested, count(stack)), space(station, stack));
+        if (accepted <= 0 || worked(stack) != 0 && accepted != count(stack)) return 0;
+        if (simulate) return accepted;
+        if (count(input) == 0) input = copy(stack, accepted);
+        else {
+            S combined = copy(input, count(input) + accepted);
+            double lower = Math.min(heat(input, gameTime()), heat(stack, gameTime()));
+            if (lower <= ThermalModel.AMBIENT) eraseHeat(combined);
+            else combinedHeat(combined, lower, Math.min(window(input), window(stack)));
+            input = combined;
+        }
+        return accepted;
+    }
+
     boolean insert(Station station, S held, boolean creative) {
         if (count(held) == 0) return false;
         String key = id(held);
@@ -84,10 +139,11 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             mold = copy(held, 1);
         } else if (cast && recipe("crucible_furnace", key) != null && fits(input, held)) {
             input = copy(held, count(input) + 1);
-        } else if (!cast && count(input) == 0 && (station == Station.KILN
-                ? capacity(held) > 0 : recipe("stone_anvil", key) != null)) {
-            if (worked(held) != 0 && count(held) != 1) return false;
-            input = copy(held, 1);
+        } else if (!cast && space(station, held) > 0) {
+            int accepted = place(station, held, worked(held) == 0 ? 1 : count(held), false);
+            if (accepted == 0) return false;
+            if (!creative) consume(held, accepted);
+            return true;
         } else if (station != Station.STONE_ANVIL && duration(held) > 0 && fits(fuel, held)) {
             fuel = copy(held, count(fuel) + 1);
         } else return false;
@@ -148,32 +204,38 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             S consumed = copy(input, recipe.required);
             consume(input, recipe.required);
             output = create(recipe.result, recipe.yieldCount);
-            heat(output, temperature, now);
+            if (recipe.stationHeat) heat(output, temperature, now);
             event("workshopProcessing", false, recipe.recipeId, consumed, output, mold);
             progress = 0;
         }
     }
 
     boolean strike(String action, long now) {
-        if (lastStrike == now || count(output) > 0 || count(input) != 1) return false;
-        ManualRecipe recipe = recipe("stone_anvil", id(input));
-        if (recipe == null || (recipe.heatTicks > 0 && heat(input, now) < recipe.minimum)) return false;
+        if (lastStrike == now || count(output) > 0 || count(input) == 0) return false;
+        ManualRecipe recipe = anvilRecipe(input);
+        if (recipe == null || count(input) != recipe.required
+                || worked(input) != 0 && !matchesProgress(input, recipe)
+                || (recipe.heatTicks > 0 && heat(input, now) < recipe.minimum)) return false;
         String[] actions = recipe.actions;
-        int step = worked(input);
-        if (step < 0 || step >= actions.length || !actions[step].equals(action)) return false;
-        if (cancelled) return false;
+        int step = actions == null ? progress : worked(input);
+        int required = actions == null ? recipe.work : actions.length;
+        if (step < 0 || step >= required || actions != null && !actions[step].equals(action)) return false;
+        // A new manual strike is an explicit retry, unlike a furnace tick.
+        cancelled = false;
         if (step == 0 && event("workshopProcessing", true, recipe.recipeId, input,
                 create(recipe.result, recipe.yieldCount), empty)) {
             cancelled = true;
             return false;
         }
         lastStrike = now;
-        if (++step == actions.length) {
+        if (++step == required) {
+            progress = 0;
             output = create(recipe.result, recipe.yieldCount);
             copyHeat(input, output, now);
             event("workshopProcessing", false, recipe.recipeId, input, output, empty);
             input = empty;
-        } else worked(input, step);
+        } else if (actions == null) progress = step;
+        else remember(input, recipe, step);
         return true;
     }
 

@@ -104,6 +104,16 @@ final class ProcessRecipe implements Recipe<RecipeInput> {
         return null;
     }
 
+    static int batchLimit(Level level, String item) {
+        int limit = 0;
+        for (ProcessRecipe recipe : recipes(level)) {
+            ManualRecipe candidate = recipe.spec.manual;
+            if (candidate != null && candidate.station.equals("stone_anvil") && recipe.accepts(item))
+                limit = Math.max(limit, candidate.required);
+        }
+        return limit;
+    }
+
     static int capacity(Level level, String item) {
         int longest = 0;
         for (ProcessRecipe recipe : recipes(level)) {

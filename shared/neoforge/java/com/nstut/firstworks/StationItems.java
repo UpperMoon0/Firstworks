@@ -42,13 +42,18 @@ final class StationItems implements ResourceHandler<ItemResource> {
         return resource.isEmpty() ? 64 : Math.min(64, resource.getMaxStackSize());
     }
     @Override public boolean isValid(int index, ItemResource resource) {
-        return !resource.isEmpty() && journal.inventory.insert(index, resource.toStack(), 1, side == Direction.DOWN, true) > 0;
+        if (resource.isEmpty()) return false;
+        // ItemResource carries no count. Use the complete recorded batch for the validity probe.
+        int size = resource.toStack().getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                net.minecraft.world.item.component.CustomData.EMPTY).copyTag().getIntOr("FirstworksBatch", 1);
+        return size >= 1 && size <= Math.min(64, resource.getMaxStackSize())
+                && journal.inventory.insert(index, resource.toStack(size), size, side == Direction.DOWN, true) > 0;
     }
 
     @Override public int insert(int index, ItemResource resource, int amount, TransactionContext tx) {
-        if (amount <= 0 || !isValid(index, resource)) return 0;
+        if (amount <= 0 || resource.isEmpty()) return 0;
         journal.updateSnapshots(tx);
-        return journal.inventory.insert(index, resource.toStack(), amount, side == Direction.DOWN, false);
+        return journal.inventory.insert(index, resource.toStack(Math.min(resource.getMaxStackSize(), amount)), amount, side == Direction.DOWN, false);
     }
 
     @Override public int extract(int index, ItemResource resource, int amount, TransactionContext tx) {

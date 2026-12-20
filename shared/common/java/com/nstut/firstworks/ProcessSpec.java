@@ -66,22 +66,27 @@ final class ProcessSpec {
                 station = data.get("station").getAsString();
                 if (station.equals("crucible_furnace")) {
                     catalyst = id(data.getAsJsonObject("catalyst"), "item");
-                    minimum = ticks(data, "required_temperature");
-                    if (number(data, "catalyst_count", 1, 1) != 1 || data.get("consume_catalyst").getAsBoolean())
+                    minimum = bounded(data, "required_temperature", 1085, 0, 5000);
+                    if (number(data, "catalyst_count", 1, 1) != 1 || data.has("consume_catalyst") && data.get("consume_catalyst").getAsBoolean())
                         throw new JsonParseException("Casting requires one reusable mold");
-                } else if (station.equals("stone_anvil")) {
+                } else if (station.equals("stone_anvil") && data.has("forge")) {
                     JsonObject forge = data.getAsJsonObject("forge");
                     minimum = bounded(forge, "minimum_temperature", 500, 0, 5000);
                     JsonArray sequence = forge.getAsJsonArray("actions");
-                    if (cost != 1 || sequence.size() == 0 || sequence.size() > 64)
+                    if (sequence.size() == 0 || sequence.size() > 64)
                         throw new JsonParseException("Invalid anvil recipe");
                     actions = new String[sequence.size()];
                     for (int i = 0; i < sequence.size(); ++i) {
                         actions[i] = sequence.get(i).getAsString();
                         if (!actions[i].matches("flatten|draw|bend")) throw new JsonParseException("Invalid action");
                     }
-                } else if (!station.equals("pottery_wheel")) throw new JsonParseException("Unknown workshop " + station);
-                work = ticks(data, "work");
+                } else if (!station.equals("pottery_wheel") && !station.equals("stone_anvil"))
+                    throw new JsonParseException("Unknown workshop " + station);
+                if (data.has("forge") && !station.equals("stone_anvil"))
+                    throw new JsonParseException("Forge data requires a stone anvil");
+                if (data.has("result_heat") && !data.get("result_heat").getAsString().matches("station|none"))
+                    throw new JsonParseException("Invalid result heat");
+                work = number(data, "work", 20, 72000);
                 break;
             case "mortar_grinding":
                 station = "mortar_and_pestle";
@@ -96,6 +101,7 @@ final class ProcessSpec {
         }
         manual = new ManualRecipe(station, ingredient, cost, result, amount, crushes, work);
         manual.catalyst = catalyst;
+        manual.stationHeat = !data.has("result_heat") || data.get("result_heat").getAsString().equals("station");
         manual.minimum = minimum;
         if (kind.equals("quern_grinding") || kind.equals("workshop_processing"))
             manual.priority = bounded(data, "priority", 0, Integer.MIN_VALUE, Integer.MAX_VALUE);
