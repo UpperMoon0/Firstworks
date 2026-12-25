@@ -5,6 +5,15 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class PortSettingsTest {
+    @Test public void mortarThresholdDefaultAndBoundaries() {
+        Properties values = new Properties();
+        assertEquals(6, new PortSettings(values).mortarTapTicks);
+        for (int ticks : new int[]{1, 10, 20}) {
+            values.setProperty("mortarTapTicks", Integer.toString(ticks));
+            assertEquals(ticks, new PortSettings(values).mortarTapTicks);
+        }
+    }
+
     @Test public void gatesKeepWinningRecipesAndOnlyDisableMatchingRoutes() {
         Properties p = new Properties();
         p.setProperty("bindPrimitiveVanillaTools", "false");
@@ -44,7 +53,7 @@ public class PortSettingsTest {
     @Test public void invalidValuesCannotDisableSafeguards() {
         for (String entry : new String[]{"rainFillAmount=0", "charcoalMinLogs=65", "charcoalMaxLogs=257",
                 "rainFillsBarrels=maybe", "stationCoolingRate=NaN", "plantFibreHandChance=Infinity",
-                "quernManualWorkPerCrank=1.5", "bellowsFoodCost=21", "bellowsDecayTicks=0"}) {
+                "quernManualWorkPerCrank=1.5", "mortarTapTicks=0", "mortarTapTicks=21", "bellowsFoodCost=21", "bellowsDecayTicks=0"}) {
             String[] pair = entry.split("=");
             Properties p = new Properties();
             p.setProperty(pair[0], pair[1]);

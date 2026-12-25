@@ -63,4 +63,27 @@ public class HandheldMortarWorkTest {
         f.tick++; f.release(f.player,f.player.main,USE_TICKS-2); assertEquals(0,f.result);
         f.tap(); assertEquals(4,f.result);
     }
+    @Test public void serverThresholdSampledAtGestureStart() {
+        PortSettings original=PortSettings.active;
+        try {
+            Fixture f=new Fixture(); f.recipe.mortarStages=new int[]{1};
+            java.util.Properties values=new java.util.Properties();
+            values.setProperty("mortarTapTicks","6");
+            PortSettings.active=new PortSettings(values);
+            f.begin(); f.release(f.player,f.player.main,USE_TICKS-7); assertEquals(0,f.result);
+            values.setProperty("mortarTapTicks","10");
+            PortSettings.active=new PortSettings(values);
+            f.begin();
+            // A reload halfway through the gesture cannot turn a tap into a grind.
+            PortSettings.active=new PortSettings(new java.util.Properties());
+            f.release(f.player,f.player.main,USE_TICKS-10);
+            assertEquals(4,f.result);
+            Fixture grind=new Fixture(); grind.recipe.mortarStages=new int[]{-1};
+            PortSettings.active=new PortSettings(values);
+            grind.begin(); assertFalse(grind.tick(grind.player,grind.player.main,USE_TICKS-10));
+            assertEquals(0,grind.result);
+            assertTrue(grind.tick(grind.player,grind.player.main,USE_TICKS-11));
+            assertEquals(4,grind.result);
+        } finally { PortSettings.active=original; }
+    }
 }

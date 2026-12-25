@@ -1,5 +1,6 @@
 package com.nstut.firstworks.content.mortar;
 
+import com.nstut.firstworks.FirstworksConfig;
 import com.nstut.firstworks.compat.OptionalIntegrations;
 import com.nstut.firstworks.content.MortarGrindingRecipe;
 import com.nstut.firstworks.registry.ModRecipes;
@@ -32,7 +33,6 @@ import java.util.WeakHashMap;
 /** Uses the existing recipe stages, without a placed inventory or automation. */
 public final class HandheldMortarItem extends BlockItem {
     private static final int USE_DURATION = 72000;
-    static final int TAP_TICKS = 6;
     private final WeakHashMap<Player, Batch> batches = new WeakHashMap<>();
 
     private static final class Batch {
@@ -41,7 +41,7 @@ public final class HandheldMortarItem extends BlockItem {
         final ItemStack input;
         final ItemStack inputSnapshot;
         final RecipeHolder<MortarGrindingRecipe> recipe;
-        int stage, progress;
+        int stage, progress, tapTicks;
         long lastWork = Long.MIN_VALUE;
         boolean started, cancelled;
 
@@ -101,6 +101,7 @@ public final class HandheldMortarItem extends BlockItem {
                 player.displayClientMessage(Component.translatable("hint.firstworks.cancelled"), true);
                 return InteractionResultHolder.fail(tool);
             }
+            batch.tapTicks = FirstworksConfig.MORTAR_TAP_TICKS.get();
             hint(player, batch);
         }
         player.startUsingItem(hand);
@@ -127,9 +128,9 @@ public final class HandheldMortarItem extends BlockItem {
             return;
         }
         int held = USE_DURATION - remainingUseDuration;
-        if (batch.current().action().equals("grind") && held > TAP_TICKS) {
+        if (batch.current().action().equals("grind") && held > batch.tapTicks) {
             if (work(player, batch, "grind")) player.stopUsingItem();
-        } else if (batch.current().action().equals("crush") && held > TAP_TICKS) {
+        } else if (batch.current().action().equals("crush") && held > batch.tapTicks) {
             player.displayClientMessage(Component.translatable("hint.firstworks.handheld_mortar.tap"), true);
         }
     }
@@ -139,10 +140,10 @@ public final class HandheldMortarItem extends BlockItem {
         Batch batch = getBatch(player);
         int held = USE_DURATION - timeLeft;
         if (batch != null && stack == batch.tool && player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND
-                && isTap(held)) work(player, batch, "crush");
+                && isTap(held, batch.tapTicks)) work(player, batch, "crush");
     }
 
-    static boolean isTap(int held) { return held >= 0 && held <= TAP_TICKS; }
+    static boolean isTap(int held, int threshold) { return held >= 0 && held <= threshold; }
 
     /** True only when this gesture should stop (stage finished, completion, or cancellation). */
     private boolean work(Player player, Batch batch, String action) {

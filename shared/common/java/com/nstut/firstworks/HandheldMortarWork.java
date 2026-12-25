@@ -5,7 +5,6 @@ import java.util.WeakHashMap;
 /** Server-owned staged handwork shared by the portable Minecraft adapters. */
 abstract class HandheldMortarWork<L, P, S> {
     static final int USE_TICKS = 72000;
-    static final int TAP_TICKS = 6;
     private final WeakHashMap<P, Batch<L,S>> sessions = new WeakHashMap<>();
 
     abstract L level(P player);
@@ -27,7 +26,7 @@ abstract class HandheldMortarWork<L, P, S> {
         final S tool, input, snapshot;
         final ManualRecipe recipe;
         final int[] stages;
-        int stage, progress;
+        int stage, progress, tapTicks;
         long lastWork = Long.MIN_VALUE;
         boolean started, cancelled;
         Batch(L level, S tool, S input, S snapshot, ManualRecipe recipe) {
@@ -63,6 +62,7 @@ abstract class HandheldMortarWork<L, P, S> {
             sessions.put(player,batch);
         }
         if (batch.cancelled) { hint(player,"hint.firstworks.cancelled"); return false; }
+        batch.tapTicks = PortSettings.active.mortarTapTicks;
         progress(player,batch);
         return true;
     }
@@ -71,7 +71,7 @@ abstract class HandheldMortarWork<L, P, S> {
     boolean tick(P player, S stack, int remaining) {
         Batch<L,S> batch=active(player);
         if (batch == null || batch.tool != stack) return true;
-        if (USE_TICKS - remaining <= TAP_TICKS) return false;
+        if (USE_TICKS - remaining <= batch.tapTicks) return false;
         if (batch.crush()) {
             if (time(batch.level) % 8 == 0) hint(player,"hint.firstworks.handheld_mortar.tap");
             return false;
@@ -82,7 +82,7 @@ abstract class HandheldMortarWork<L, P, S> {
     void release(P player, S stack, int remaining) {
         Batch<L,S> batch=active(player);
         int elapsed=USE_TICKS - remaining;
-        if (batch != null && batch.tool == stack && elapsed >= 0 && elapsed <= TAP_TICKS && batch.crush())
+        if (batch != null && batch.tool == stack && elapsed >= 0 && elapsed <= batch.tapTicks && batch.crush())
             work(player,batch,true);
     }
 

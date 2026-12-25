@@ -100,6 +100,11 @@ public final class FirstworksConfig {
                     "Range: 0.0 ~ 1.0")
             .defineInRange("plantFibreHandChance", 0.30D, 0.0D, 1.0D);
 
+    public static final ModConfigSpec.IntValue MORTAR_TAP_TICKS = BUILDER
+            .comment("Maximum server-held Use ticks counted as one mortar pestle strike; holding longer grinds.",
+                    "The value is sampled when each use gesture begins.")
+            .defineInRange("mortarTapTicks", 6, 1, 20);
+
     public static final ModConfigSpec.IntValue QUERN_MANUAL_WORK_PER_CRANK = BUILDER
             .comment("Work progress added per manual empty-hand crank of the Quern.",
                     "Default: 5",

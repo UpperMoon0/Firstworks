@@ -70,6 +70,7 @@ Starting in **0.0.11**, Firstworks registers all gameplay options as a **`SERVER
 | `charcoalNormalYield` | Double | `0.75` | `0.05 – 1.0` | Charcoal multiplier when mound finishes without breach (default: 75% yield). |
 | `charcoalBreachedYield` | Double | `0.25` | `0.0 – 1.0` | Charcoal multiplier if mound is breached during carbonization (default: 25% yield). |
 | `plantFibreHandChance` | Double | `0.30` | `0.0 – 1.0` | Chance to gather Plant Fibre with an empty hand or non-knife tool (default: 30%). |
+| `mortarTapTicks` | Integer | `6` | `1–20` | Maximum server-held Use ticks counted as a handheld mortar tap; longer input grinds. Sampled at gesture start. |
 | `quernManualWorkPerCrank` | Integer | `5` | `1 – 100` | Work progress added per manual empty-hand crank of the Quern. |
 | `defaultMaxHeatCelsius` | Integer | `1000` | 21–5000 | Maximum °C for heatable items without an override. |
 | `itemMaxHeatCelsius` | String list | [Five overrides](#unified-temperature-configuration) | `namespace:item=degrees` | Last matching entry wins. An empty list clears the overrides. |
@@ -784,8 +785,8 @@ The mortar never completes work on a timer alone. Old recipes without `processin
 ```
 
 - `processing`: up to 16 ordered stages; an omitted/empty list uses the legacy-duration grind fallback.
-- `crush` requires `count` 1–64 (no duration). Hold the mortar in the main hand and ingredients in the offhand; tap Use (release within six server ticks) for one discrete strike. Strikes have a four-tick debounce. A previously placed mortar still accepts empty-hand strikes aimed at the bowl center.
-- `grind` requires `duration` 1–72000 (no count). Hold Use beyond the tap threshold; each validated server use tick earns one work tick. Release to pause, and begin a new gesture at the next stage. Changing either hand, contents, world or recipe resets the handheld batch. A previously placed mortar still accepts sustained empty-hand grinding on its inner bowl/rim.
+- `crush` requires `count` 1–64 (no duration). Hold the mortar in the main hand and ingredients in the offhand; tap Use (release within `mortarTapTicks` server ticks (default 6)) for one discrete strike. Strikes have a four-tick debounce. A previously placed mortar still accepts empty-hand strikes aimed at the bowl center.
+- `grind` requires `duration` 1–72000 (no count). Hold Use beyond the server-configured tap threshold; each validated server use tick earns one work tick. Release to pause, and begin a new gesture at the next stage. Changing either hand, contents, world or recipe resets the handheld batch. A previously placed mortar still accepts sustained empty-hand grinding on its inner bowl/rim.
 - Stages may be crush-only, grind-only, or mixed. Wrong actions never advance a stage. The pestle strikes vertically for crushing and moves in a circle during actual grinding. Effects stop when grinding pauses.
 - Handheld progress is transient and belongs to the current player, tool and unchanged input stack. It is lost on disconnect or recipe reload, without loss of ingredients. Placed mortars retain their saved stage, progress, and lifecycle state across upgrades, save and reload.
 - The handheld result is delivered only when the full batch completes. Sneak-use places the legacy station, where empty-hand use collects output or sneak-empty-hand use retrieves input. Existing automation on placed mortars can insert/extract but does not supply work; no automation or placement is required by the handheld recipe.

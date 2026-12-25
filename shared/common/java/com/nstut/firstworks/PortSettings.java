@@ -31,6 +31,7 @@ final class PortSettings {
     final double charcoalNormalYield;
     final double charcoalBreachedYield;
     final double plantFibreHandChance;
+    final int mortarTapTicks;
     final int quernManualWorkPerCrank;
     final int crucibleBaseTemperature;
     final int crucibleBoostTemperature;
@@ -89,6 +90,7 @@ final class PortSettings {
         charcoalNormalYield = decimal(p, "charcoalNormalYield", 0.75D, 0.05D, 1.0D);
         charcoalBreachedYield = decimal(p, "charcoalBreachedYield", 0.25D, 0.0D, 1.0D);
         plantFibreHandChance = decimal(p, "plantFibreHandChance", 0.30D, 0.0D, 1.0D);
+        mortarTapTicks = integer(p, "mortarTapTicks", 6, 1, 20);
         quernManualWorkPerCrank = integer(p, "quernManualWorkPerCrank", 5, 1, 100);
         crucibleBaseTemperature = integer(p, "crucibleBaseTemperature", 800, 21, 5000);
         crucibleBoostTemperature = Math.max(crucibleBaseTemperature, integer(p, "crucibleBoostTemperature", 1150, 21, 5000));

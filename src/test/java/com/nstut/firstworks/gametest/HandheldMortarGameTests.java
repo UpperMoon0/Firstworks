@@ -1,6 +1,7 @@
 package com.nstut.firstworks.gametest;
 
 import com.nstut.firstworks.Firstworks;
+import com.nstut.firstworks.FirstworksConfig;
 import com.nstut.firstworks.content.mortar.HandheldMortarItem;
 import com.nstut.firstworks.registry.ModItems;
 import net.minecraft.gametest.framework.GameTest;
@@ -112,5 +113,27 @@ public final class HandheldMortarGameTests {
         check(h, p.getOffhandItem().is(Items.PRISMARINE_SHARD), "Cancelled batch consumed");
         check(h, p.getPersistentData().getInt("completions") == 0, "Cancelled batch completed");
         h.succeed();
+    }
+    @GameTest(template = "empty", timeoutTicks = 15)
+    public static void configurableThresholdIsSampledPerGesture(GameTestHelper h) {
+        int original = FirstworksConfig.MORTAR_TAP_TICKS.get();
+        try {
+            FirstworksConfig.MORTAR_TAP_TICKS.set(6);
+            var p = player(h, new ItemStack(Items.EMERALD));
+            start(p); release(p, 7);
+            check(h, p.getOffhandItem().is(Items.EMERALD), "Seven ticks were a default tap");
+            FirstworksConfig.MORTAR_TAP_TICKS.set(10);
+            start(p);
+            FirstworksConfig.MORTAR_TAP_TICKS.set(6);
+            release(p, 10);
+            check(h, p.getOffhandItem().isEmpty(), "Configured tap was reinterpreted mid-gesture");
+            var grind = player(h, new ItemStack(Items.EMERALD, 3));
+            FirstworksConfig.MORTAR_TAP_TICKS.set(10);
+            start(grind); tick(grind, 10);
+            check(h, grind.getOffhandItem().getCount() == 3, "Grinding advanced at the tap boundary");
+            tick(grind, 11);
+            check(h, grind.getOffhandItem().isEmpty(), "Grinding did not begin beyond configured boundary");
+            h.succeed();
+        } finally { FirstworksConfig.MORTAR_TAP_TICKS.set(original); }
     }
 }
