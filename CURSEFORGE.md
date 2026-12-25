@@ -67,7 +67,7 @@ Packs can disable `enablePrimitiveCopperProgression` to retain their furnace cra
 
 ## Mortar, Quern, grain, and construction materials
 
-The Mortar & Pestle handles small precision grinding jobs. The hand-operated Quern handles bulk milling: load a batch, turn the runner stone manually, and retrieve the finished product. Item insertion and extraction can be automated, but processing work remains intentionally manual.
+The handheld Mortar & Pestle handles small precision grinding jobs: hold the ingredients in your offhand, tap use to pound and hold use to grind. Sneak-use places the legacy station; old placed mortars remain usable. The hand-operated Quern handles bulk milling: load a batch, turn the runner stone manually, and retrieve the finished product. Item insertion and extraction can be automated, but processing work remains intentionally manual.
 
 Mill wheat into Flour (`#c:flours/wheat`), knead Wheat Dough (`#c:doughs/wheat`), and use it for early food progression. Quern recipes support explicit overlap priority for pack-defined ingredients.
 

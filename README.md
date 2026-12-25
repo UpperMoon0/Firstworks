@@ -70,7 +70,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Flour & Dough**: Mill wheat into Flour (`#c:flours/wheat`), knead it into Wheat Dough (`#c:doughs/wheat`), then bake or craft it into early foods.
 
 ### 🥣 Mortar & Pestle
-- Place on any surface, add materials such as Raw Ochre, Charcoal, or Bone, pound the center to crush them, then hold use on the inner bowl/rim to grind with an animated in-world pestle.
+- Hold the Mortar and Pestle in your main hand and the ingredient batch in your offhand. Tap use to pound and hold use to grind, following the recipe stages. Sneak-use places the legacy station for an in-world workflow; existing placed mortars and their contents remain usable.
 - Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). By default, craft each Ground Ochre into one vanilla Red Dye for normal coloring. Packs may override these recipes.
 
 ### 🔥 Earthen Charcoal Mounds
@@ -99,7 +99,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 ## Workstation controls and heat
 
 - **Stone Anvil:** heat a workpiece in the fueled Kiln, transfer it to the anvil, then follow the recipe's center/edge/horn actions. A cooled piece keeps its progress and can be reheated. Custom smashing recipes retain their simple hammer behavior.
-- **Mortar and Pestle:** pound the center to crush coarse material, then hold use on the inner bowl/rim to grind. Releasing pauses work; there is no autonomous finish timer.
+- **Mortar and Pestle:** tap use to pound, hold use to grind while holding ingredients in your offhand. Releasing pauses work; there is no autonomous finish timer. Sneak-use places the legacy station, which retains its center/rim controls.
 - **Loom:** hold Use on the shuttle and guide it across for the recipe's required crossings.
 - **Crucible Furnace:** fire and sparks follow the fuel timer. Casting pauses while the fire is out or the temperature is below the recipe threshold.
 
