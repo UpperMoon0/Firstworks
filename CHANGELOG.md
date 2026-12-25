@@ -1,3 +1,8 @@
+## 0.0.20
+
+- Use the Mortar and Pestle by hand for small batches: tap to pound and hold to grind, using the same processing recipes. The Quern remains a stationary bulk-processing workstation.
+- Carry one hot workpiece inside each pair of Primitive Tongs. Hot items carried outside proper protection cause burns based on their temperature.
+
 ## 0.0.19
 
 - Firstworks 0.0.19 supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. Choose the file matching your loader and Minecraft version.
