@@ -194,7 +194,7 @@ final class HotItems {
         MinecraftForge.EVENT_BUS.addListener(HotItems::unload);
         MinecraftForge.EVENT_BUS.addListener(HotItems::arrived);
         MinecraftForge.EVENT_BUS.addListener(HotItems::departing);
-        MinecraftForge.EVENT_BUS.addListener(HotItems::before);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, HotItems::before);
         MinecraftForge.EVENT_BUS.addListener(HotItems::after);
         MinecraftForge.EVENT_BUS.addListener(DroppedHeat::tick);
         MinecraftForge.EVENT_BUS.addListener(DroppedHeat::join);

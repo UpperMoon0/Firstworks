@@ -195,7 +195,7 @@ final class HotItems {
         MinecraftForge.EVENT_BUS.addListener(HotItems::unload);
         MinecraftForge.EVENT_BUS.addListener(HotItems::arrived);
         MinecraftForge.EVENT_BUS.addListener(HotItems::departing);
-        MinecraftForge.EVENT_BUS.addListener(HotItems::before);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, HotItems::before);
         MinecraftForge.EVENT_BUS.addListener(HotItems::after);
         MinecraftForge.EVENT_BUS.addListener(DroppedHeat::tick);
         MinecraftForge.EVENT_BUS.addListener(DroppedHeat::join);
@@ -205,8 +205,7 @@ final class HotItems {
         PlayerEntity player = event.getPlayer();
         if (!player.level.isClientSide() && hazardous(player, event.getItem().getItem()) && !equipped(player).isEmpty()) {
             event.setCanceled(true);
-            CompoundNBT pickup = event.getItem().saveWithoutId(new CompoundNBT());
-            if (pickup.getShort("PickupDelay") > 0 || pickup.hasUUID("Owner") && !pickup.getUUID("Owner").equals(player.getUUID())) return;
+            if (event.getItem().hasPickUpDelay() || event.getItem().getOwner() != null && event.getItem().lifespan - event.getItem().getAge() > 200 && !event.getItem().getOwner().equals(player.getUUID())) return;
             ItemStack original = event.getItem().getItem();
             int taken = capture(player, original);
             if (taken > 0) {

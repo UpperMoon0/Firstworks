@@ -194,12 +194,12 @@ public final class HotItems {
         return !player.isCreative() && heat(stack, player.world.getTotalWorldTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.LOWEST)
     public static void before(EntityItemPickupEvent event) {
         EntityPlayer player = event.getEntityPlayer();
         if (!player.world.isRemote && hazardous(player, event.getItem().getItem()) && !equipped(player).isEmpty()) {
             event.setCanceled(true);
-            if (event.getItem().cannotPickup() || event.getItem().getOwner() != null && !event.getItem().getOwner().equals(player.getName())) return;
+            if (event.getItem().cannotPickup() || event.getItem().getOwner() != null && event.getItem().lifespan - event.getItem().getAge() > 200 && !event.getItem().getOwner().equals(player.getName())) return;
             ItemStack original = event.getItem().getItem();
             int taken = capture(player, original);
             if (taken > 0) {
