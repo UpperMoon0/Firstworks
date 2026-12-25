@@ -646,6 +646,18 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return preferredPlayerInsertionSlot(stack) >= 0;
     }
 
+    /** Tongs may only discharge a worked batch atomically into an empty valid anvil or kiln. */
+    public boolean insertCarried(ItemStack held) {
+        var forged = held.get(ModDataComponents.FORGE_PROGRESS.get());
+        if (forged == null) return held.getCount() == 1 && insert(held, false);
+        if (held.getCount() != forged.batchSize() || held.getCount() > held.getMaxStackSize()
+                || !input.isEmpty() || !output.isEmpty()
+                || !(station().equals(WorkshopRecipe.STONE_ANVIL) || station().equals(WorkshopRecipe.KILN))
+                || !canInsertInput(held) || (station().equals(WorkshopRecipe.STONE_ANVIL)
+                        && stationRecipes().noneMatch(recipe -> forged.matches(recipe, held)))) return false;
+        return insert(held, false);
+    }
+
     public boolean insert(ItemStack held, boolean creative) {
         int slot = preferredPlayerInsertionSlot(held);
         if (slot == INPUT_SLOT && (station().equals(WorkshopRecipe.STONE_ANVIL) || station().equals(WorkshopRecipe.KILN))

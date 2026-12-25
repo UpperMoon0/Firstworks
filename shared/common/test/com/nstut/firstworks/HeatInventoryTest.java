@@ -5,6 +5,34 @@ import static org.junit.Assert.*;
 import static com.nstut.firstworks.HeatInventory.Station.*;
 
 public class HeatInventoryTest {
+    @Test public void carriedForgedBatchNeverFallsBackToCatalystFuelOrCrucible() {
+        Stack forged = new Stack(HeatData.INGOT, 1);
+        forged.steps = 1;
+        assertFalse(slots.insertCarried(CRUCIBLE_FURNACE, forged, true));
+        assertEquals(1, forged.count);
+        assertEquals(0, slots.input.count);
+        assertEquals(0, slots.mold.count);
+        assertEquals(0, slots.fuel.count);
+        slots.input = new Stack(HeatData.INGOT, 1);
+        assertFalse(slots.insertCarried(STONE_ANVIL, forged, true));
+        assertEquals(1, forged.count);
+        slots.input = new Stack("", 0);
+        assertTrue(slots.insertCarried(KILN, forged, true));
+        assertEquals(0, forged.count);
+        assertEquals(1, slots.input.count);
+        assertEquals(1, slots.input.steps);
+    }
+
+    @Test public void forgedGripUsesEncodedBatchSizeAndRejectsMalformedOrIncompleteWorkpieces() {
+        assertEquals(1, HeatInventory.workpieceCount("", 4));
+        assertEquals(2, HeatInventory.workpieceCount("pack:recipe/subpath/2/flatten,draw", 6));
+        assertEquals(0, HeatInventory.workpieceCount("pack:recipe/2/flatten,draw", 1));
+        assertEquals(0, HeatInventory.workpieceCount("pack:recipe/0/flatten", 5));
+        assertEquals(0, HeatInventory.workpieceCount("pack:recipe/not-a-number/flatten", 5));
+        assertEquals(0, HeatInventory.workpieceCount("pack:recipe/2/", 5));
+        assertEquals(0, HeatInventory.workpieceCount("broken", 5));
+    }
+
     @Test public void stagedForgingClampsToTheLastModelAndKeepsFallback() {
         String json = "{'station':'stone_anvil','ingredient':{'item':'minecraft:iron_ingot'},"
                 + "'result':{'id':'minecraft:iron_nugget'},'work':3,'forge':{'actions':['draw','bend','bend'],"

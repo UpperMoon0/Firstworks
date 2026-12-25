@@ -48,6 +48,42 @@ public class ManualInventoryTest {
         assertEquals(2, slots.input.size);
     }
 
+    @Test public void potterySinglePayloadCollectionPreservesUncollectedOutputAndFailedTransfer() {
+        Stack result = new Stack("example:hot", 3, 7);
+        slots.output = result;
+        slots.catalyst = new Stack("example:mold", 1, 2);
+        assertTrue(slots.interactAmountChecked("pottery_wheel", slots.empty, false, false,
+                ManualInventory.Action.NONE, 1, source -> 1));
+        assertSame(result, slots.output);
+        assertEquals(2, result.size);
+        assertEquals(7, result.component);
+        assertFalse(slots.interactAmountChecked("pottery_wheel", slots.empty, false, false,
+                ManualInventory.Action.NONE, 2, source -> 0));
+        assertSame(result, slots.output);
+        assertEquals(2, result.size);
+        assertTrue(slots.interactAmountChecked("pottery_wheel", slots.empty, false, false,
+                ManualInventory.Action.NONE, 3, source -> 2));
+        assertSame(slots.empty, slots.output);
+        assertEquals(1, slots.catalyst.size);
+    }
+
+    @Test public void carriedWheelInsertionIsWholeAndDoesNotShapeRejectedInput() {
+        override = new ManualRecipe("pottery_wheel", "example:input", 2, "example:output", 1, 0, 3);
+        Stack offered = new Stack("example:input", 2, 7);
+        slots.output = new Stack("example:result", 1, 0);
+        assertFalse(slots.insertCarriedWheel(offered));
+        assertEquals(2, offered.size);
+        slots.output = slots.empty;
+        assertTrue(slots.insertCarriedWheel(offered));
+        assertEquals(0, offered.size);
+        assertEquals(2, slots.input.size);
+        assertEquals(7, slots.input.component);
+        Stack bad = new Stack("example:wrong", 1, 0);
+        assertFalse(slots.insertCarriedWheel(bad));
+        assertEquals(1, bad.size);
+        assertEquals(0, slots.progress);
+    }
+
     @Test public void wheelTreatsOutputAndDropsWithoutChangingOtherManualStations() {
         StationSlots<Stack> wheel = new StationSlots<>(slots, () -> "pottery_wheel", () -> {},
                 (source, limit) -> new Stack(source.item, source.size, 7));

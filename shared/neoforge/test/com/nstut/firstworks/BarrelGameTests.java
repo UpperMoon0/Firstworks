@@ -1214,6 +1214,22 @@ public final class BarrelGameTests {
         player.getInventory().add(unloaded);
         HotItems.discharge(player, tongs, unloaded);
         helper.assertTrue(tongs.getDamageValue() == 1 && HotItems.payload(tongs).isEmpty(), "successful discharge did not wear exactly once");
+        BlockPos wheelPos = new BlockPos(1, 1, 1);
+        helper.setBlock(wheelPos, BuiltInRegistries.BLOCK.getValue(id("pottery_wheel")));
+        var wheel = helper.getBlockEntity(wheelPos, ManualStationEntity.class);
+        wheel.slots.output = new ItemStack(billet, 3);
+        HotItems.heat(wheel.slots.output, 900, level.getGameTime());
+        tongs.setDamageValue(tongs.getMaxDamage() - 1);
+        wheel.interact(player, ItemStack.EMPTY, "pottery_wheel", ManualInventory.Action.NONE, level.getGameTime());
+        helper.assertTrue(wheel.slots.output.getCount() == 2 && HotItems.payload(tongs).getCount() == 1,
+                "pottery collection did not preserve remaining hot output");
+        wheel.interact(player, new ItemStack(net.minecraft.world.item.Items.STICK), "pottery_wheel", ManualInventory.Action.NONE, level.getGameTime());
+        helper.assertTrue(wheel.slots.output.getCount() == 2 && HotItems.payload(tongs).getCount() == 1 && !tongs.isEmpty(),
+                "loaded last-use tongs were consumed or overfilled by pottery collection");
+        var merged = new ItemStack(billet, 4);
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, merged, tag -> tag.putString("FirstworksForge", "pack:recipe/subpath/2/flatten,draw"));
+        helper.assertTrue(HotItems.workpieceCount(merged) == 2, "grip used entire merged forging stack instead of encoded batch");
+
         helper.succeed();
     }
 

@@ -149,7 +149,7 @@ public final class HotItems {
         return tongs(player.getHeldItemOffhand()) ? player.getHeldItemOffhand() : ItemStack.EMPTY;
     }
     static int workpieceCount(ItemStack source) {
-        return forgeSignature(source).isEmpty() ? 1 : source.getCount();
+        return HeatInventory.workpieceCount(forgeSignature(source), source.getCount());
     }
     static int capture(EntityPlayer player, ItemStack source) {
         ItemStack tool = equipped(player);
@@ -184,11 +184,6 @@ public final class HotItems {
         return false;
     }
 
-    static void wear(EntityPlayer player) {
-        ItemStack stack = player.getHeldItemOffhand();
-        if (!tongs(stack) || !protects(stack)) return;
-        if (!player.isCreative()) stack.damageItem(1, player);
-    }
 
     static boolean hazardous(EntityPlayer player, ItemStack stack) {
         return !player.isCreative() && heat(stack, player.world.getTotalWorldTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
@@ -242,6 +237,13 @@ public final class HotItems {
         return delivered;
     }
 
+    static int collectAmount(EntityPlayer player, ProcessingSlots<ItemStack> slots, ItemStack source,
+                             java.util.function.ToIntFunction<ItemStack> limit, java.util.function.Consumer<ItemStack> give) {
+        if (hazardous(player, source) && !equipped(player).isEmpty()) return capture(player, source);
+        int count = source.getCount();
+        return collect(player, slots, source, limit, give) ? count : 0;
+    }
+
     static boolean collect(EntityPlayer player, ProcessingSlots<ItemStack> slots, ItemStack source,
                            java.util.function.ToIntFunction<ItemStack> limit, java.util.function.Consumer<ItemStack> give) {
         long now = player.world.getTotalWorldTime();
@@ -258,7 +260,6 @@ public final class HotItems {
             return false;
         }
         give.accept(delivered);
-        if (hot) wear(player);
         return true;
     }
 

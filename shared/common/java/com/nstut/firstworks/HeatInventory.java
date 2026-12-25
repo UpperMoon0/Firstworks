@@ -111,6 +111,21 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         return recipe.recipeId + "/" + recipe.required + "/" + String.join(",", recipe.actions);
     }
 
+    /** One forged payload is one recipe batch, even if matching batches were merged. */
+    static int workpieceCount(String signature, int available) {
+        if (available <= 0) return 0;
+        if (signature.isEmpty()) return 1;
+        int suffix = signature.lastIndexOf('/');
+        int batch = suffix < 0 ? -1 : signature.lastIndexOf('/', suffix - 1);
+        if (batch <= 0 || suffix <= batch + 1 || suffix == signature.length() - 1) return 0;
+        try {
+            int required = Integer.parseInt(signature.substring(batch + 1, suffix));
+            return required > 0 && required <= 64 && required <= available ? required : 0;
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
     boolean matchesProgress(S stack, ManualRecipe recipe) {
         return recipe != null && recipe.actions != null && count(stack) == recipe.required && worked(stack) > 0
                 && worked(stack) < recipe.actions.length;
@@ -155,6 +170,17 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             input = combined;
         }
         return accepted;
+    }
+
+    /** Bypass fuel/catalyst selection for a carried forged batch; consume only after a full fit. */
+    boolean insertCarried(Station station, S held, boolean forged) {
+        int amount = count(held);
+        if (!forged) return amount == 1 && insert(station, held, false, false);
+        if (amount <= 0 || worked(held) <= 0 || station == Station.CRUCIBLE_FURNACE
+                || count(input) > 0 || count(output) > 0 || place(station, held, amount, true) != amount) return false;
+        if (place(station, held, amount, false) != amount) return false;
+        consume(held, amount);
+        return true;
     }
 
     boolean insert(Station station, S held, boolean creative) {

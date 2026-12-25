@@ -1,11 +1,9 @@
 package com.nstut.firstworks.content.workshop;
 
 import com.nstut.firstworks.FirstworksConfig;
-import com.nstut.firstworks.registry.ModItems;
 import com.nstut.firstworks.registry.ModTags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import java.util.Map;
@@ -44,15 +42,6 @@ public final class HeatProtection {
             HINTS.put(player,now);
         }
         return false;
-    }
-
-    public static void wearTongs(Player player, ItemStack collected, InteractionHand hand) {
-        if (player.level().isClientSide || !requiresProtection(player, collected)) return;
-        var protectionHand = otherHand(hand);
-        var protection = player.getItemInHand(protectionHand);
-        if (protection.is(ModItems.PRIMITIVE_TONGS.get()) && protection.is(ModTags.HEAT_PROTECTION)) {
-            protection.hurtAndBreak(1, player, LivingEntity.getSlotForHand(protectionHand));
-        }
     }
 
     private HeatProtection() {}

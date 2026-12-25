@@ -79,7 +79,13 @@ public final class CoolingGameTests {
             h.assertTrue(ItemHeat.celsius(carried, nether) < initial && Objects.equals(progress, carried.get(ModDataComponents.FORGE_PROGRESS.get())), "cooling or forge progress lost in tongs");
             TongsItem.checkpoint(saved, nether);
             TongsItem.cool(saved, overworld, player.blockPosition());
-            h.assertTrue(anvil.insert(TongsItem.held(saved), false), "return insertion failed");
+            h.setBlock(POS.east(), ModBlocks.CRUCIBLE_FURNACE.get());
+            WorkshopBlockEntity furnace = h.getBlockEntity(POS.east());
+            ItemStack rejected = TongsItem.held(saved);
+            ItemStack original = rejected.copy();
+            h.assertTrue(!furnace.insertCarried(rejected) && ItemStack.matches(original, rejected)
+                    && furnace.getInput().isEmpty(), "forged payload partially entered crucible");
+            h.assertTrue(anvil.insertCarried(TongsItem.held(saved)), "return insertion failed");
             h.assertTrue(Objects.equals(progress, anvil.getInput().get(ModDataComponents.FORGE_PROGRESS.get())), "anvil lost forge progress on return");
             h.succeed();
         });
@@ -244,7 +250,7 @@ public final class CoolingGameTests {
         h.assertTrue(TongsItem.held(tongs).getCount() == 1 && tongs.getDamageValue() == 0,"Capture must preserve workpiece and tool until discharge");
         h.assertTrue(!station.takeStored(p) && tongs.getDamageValue() == 0,"Empty station collection wore tongs");
         p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
-        p.getInventory().add(new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
+        p.getInventory().setItem(9, new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
         h.assertTrue(!HeatProtection.allow(p,item.getItem(),InteractionHand.MAIN_HAND),"Inventory tongs counted as equipped");
         p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
         h.assertTrue(HeatProtection.allow(p,item.getItem(),InteractionHand.OFF_HAND),"Mainhand protection failed for an offhand transaction");

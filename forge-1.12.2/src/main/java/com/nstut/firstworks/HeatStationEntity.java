@@ -161,7 +161,9 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
             ItemStack payload = HotItems.payload(tool);
             if (!payload.isEmpty() && (held.isEmpty() || held == tool)) {
                 ItemStack offered = HotItems.departure(player.world, player.getPosition(), payload, result -> payload.getCount());
-                if (slots.insert(station, offered, false, false)) {
+                HotItems.savePayload(tool, offered);
+                if (HotItems.workpieceCount(offered) == offered.getCount()
+                        && slots.insertCarried(station, offered, !HotItems.forgeSignature(offered).isEmpty())) {
                     HotItems.discharge(player, tool, offered);
                     inventoryChanged();
                 }

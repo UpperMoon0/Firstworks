@@ -146,7 +146,7 @@ final class HotItems {
         return tongs(player.getOffhandItem()) ? player.getOffhandItem() : ItemStack.EMPTY;
     }
     static int workpieceCount(ItemStack source) {
-        return forgeSignature(source).isEmpty() ? 1 : source.getCount();
+        return HeatInventory.workpieceCount(forgeSignature(source), source.getCount());
     }
     static int capture(PlayerEntity player, ItemStack source) {
         ItemStack tool = equipped(player);
@@ -180,11 +180,6 @@ final class HotItems {
         return false;
     }
 
-    static void wear(PlayerEntity player) {
-        ItemStack stack = player.getOffhandItem();
-        if (!tongs(stack) || !protects(stack)) return;
-        if (!player.isCreative()) stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(stack == player.getOffhandItem() ? net.minecraft.util.Hand.OFF_HAND : net.minecraft.util.Hand.MAIN_HAND));
-    }
 
     static boolean hazardous(PlayerEntity player, ItemStack stack) {
         return !player.isCreative() && heat(stack, player.level.getGameTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
@@ -247,6 +242,13 @@ final class HotItems {
         return delivered;
     }
 
+    static int collectAmount(PlayerEntity player, ProcessingSlots<ItemStack> slots, ItemStack source,
+                             java.util.function.ToIntFunction<ItemStack> limit, java.util.function.Consumer<ItemStack> give) {
+        if (hazardous(player, source) && !equipped(player).isEmpty()) return capture(player, source);
+        int count = source.getCount();
+        return collect(player, slots, source, limit, give) ? count : 0;
+    }
+
     static boolean collect(PlayerEntity player, ProcessingSlots<ItemStack> slots, ItemStack source,
                            java.util.function.ToIntFunction<ItemStack> limit, java.util.function.Consumer<ItemStack> give) {
         long now = player.level.getGameTime();
@@ -263,7 +265,6 @@ final class HotItems {
             return false;
         }
         give.accept(delivered);
-        if (hot) wear(player);
         return true;
     }
 

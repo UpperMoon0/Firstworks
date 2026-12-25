@@ -134,7 +134,7 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
                     int limit = TongsItem.workpieceCount(payload);
                     payload = CoolingSystem.carried(payload, level, player.blockPosition(), ignored -> limit);
                     TongsItem.store(stack, payload);
-                    if (workshop.canInsert(payload) && workshop.insert(payload, false))
+                    if (workshop.insertCarried(payload))
                         TongsItem.release(player, hand, payload);
                 } else if (!workshop.takeOutput(player)) {
                     workshop.takeStored(player);
