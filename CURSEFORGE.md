@@ -53,7 +53,7 @@ Wet Mortar remains the primitive binder for structural brick construction.
 
 ## Primitive copperworking
 
-Craft **Primitive Tongs** from two sticks and one Twine before you start. By default, collecting workpieces at 500°C or hotter requires tongs in your offhand or tagged protective armor. Keep your main hand empty when collecting from a station.
+Craft **Primitive Tongs** from two sticks and one Twine before you start. Use empty tongs in either hand to collect a hot workpiece (500°C or hotter by default). Each pair carries one item, or an indivisible unfinished forging batch. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it. Hot items carried outside tongs cause temperature-dependent burns unless tagged worn protection applies.
 
 1. Load three Raw Copper into the **Crucible Furnace** with a reusable Casting Mold.
 2. Load coal or charcoal and ignite the fuel.
