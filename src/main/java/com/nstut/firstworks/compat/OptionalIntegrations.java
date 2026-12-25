@@ -84,6 +84,16 @@ public final class OptionalIntegrations {
         if (KUBE_JS_LOADED) KubeJSCompat.fireMortarGrindingCompleted(level, mortar, recipeId, recipe, input, result);
     }
 
+    public static boolean fireHandheldMortarStarting(ServerLevel level, Player player,
+            ResourceLocation recipeId, MortarGrindingRecipe recipe, ItemStack input, ItemStack result) {
+        return KUBE_JS_LOADED && KubeJSCompat.fireHandheldMortarStarting(level, player, recipeId, recipe, input, result);
+    }
+
+    public static void fireHandheldMortarCompleted(ServerLevel level, Player player,
+            ResourceLocation recipeId, MortarGrindingRecipe recipe, ItemStack input, ItemStack result) {
+        if (KUBE_JS_LOADED) KubeJSCompat.fireHandheldMortarCompleted(level, player, recipeId, recipe, input, result);
+    }
+
     public static boolean fireQuernGrindingStarting(ServerLevel level, QuernBlockEntity quern,
             ResourceLocation recipeId, QuernGrindingRecipe recipe, ItemStack input, ItemStack result) {
         return KUBE_JS_LOADED

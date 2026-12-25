@@ -260,7 +260,7 @@ The bundled `firstworks:spin_twine` uses two Retted Fibre for two Twine in 32 ti
 ```
 
 ### 5. Mortar Grinding (`firstworks:mortar_grinding`)
-In-world grinding workstation.
+Handheld processing: main-hand mortar, offhand input; tap Use to crush and hold Use to grind. The same recipe stages are used by legacy placed mortars (sneak-use to place). No ingredients are consumed until the handheld batch completes.
 `data/example/recipe/grind_ochre.json`:
 ```json
 {
@@ -527,10 +527,13 @@ FirstworksEvents.brickMoldingCompleted(event => {
 
 // 5. Mortar Grinding
 FirstworksEvents.mortarGrindingStarting(event => {
-  // Guaranteed properties:
+  // Both handheld and legacy placed mortar processing use these events:
   // event.level     (ServerLevel)
-  // event.pos       (BlockPos)
-  // event.mortar    (MortarBlockEntity)
+  // event.pos       (BlockPos of placed mortar or handheld operator)
+  // event.handheld  (boolean)
+  // event.player    (Player for handheld; null for placed)
+  // event.mortar    (MortarBlockEntity for placed; null for handheld)
+  // Check event.handheld before accessing event.mortar.
   // event.recipeId  (ResourceLocation)
   // event.recipe    (MortarGrindingRecipe)
   // event.input     (ItemStack copy)

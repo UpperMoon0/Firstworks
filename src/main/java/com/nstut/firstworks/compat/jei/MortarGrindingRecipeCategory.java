@@ -48,7 +48,7 @@ public final class MortarGrindingRecipeCategory implements IRecipeCategory<Morta
             graphics.drawString(font, stageDescription(stage), 4, y, 0xFF606060, false);
             y += 10;
         }
-        graphics.drawWordWrap(font, Component.translatable("hint.firstworks.mortar.controls"), 4, y + 4, 182, 0xFF606060);
+        graphics.drawWordWrap(font, Component.translatable("hint.firstworks.handheld_mortar.controls"), 4, y + 4, 182, 0xFF606060);
     }
 
     private static Component stageDescription(com.nstut.firstworks.content.mortar.MortarStage stage) {

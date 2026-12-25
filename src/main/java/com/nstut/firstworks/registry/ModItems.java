@@ -72,7 +72,8 @@ public final class ModItems {
     public static final DeferredHolder<Item, Item> BASKET = blockItem("basket", ModBlocks.BASKET);
     public static final DeferredHolder<Item, Item> COPPER_FASTENERS = simple("copper_fasteners");
     public static final DeferredHolder<Item, Item> MORTAR_AND_PESTLE =
-            blockItem("mortar_and_pestle", ModBlocks.MORTAR_AND_PESTLE);
+            ITEMS.register("mortar_and_pestle", () -> new com.nstut.firstworks.content.mortar.HandheldMortarItem(
+                    ModBlocks.MORTAR_AND_PESTLE.get(), new Item.Properties()));
     public static final DeferredHolder<Item, Item> CHARCOAL_PILE = blockItem("charcoal_pile", ModBlocks.CHARCOAL_PILE);
     public static final DeferredHolder<Item, Item> CHARCOAL_POWDER = simple("charcoal_powder");
     public static final DeferredHolder<Item, Item> RAW_OCHRE = simple("raw_ochre");
