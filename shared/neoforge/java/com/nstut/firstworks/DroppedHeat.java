@@ -18,6 +18,7 @@ final class DroppedHeat {
     static boolean observe(ItemEntity item) {
         Level level = item.level();
         long now = level.getGameTime();
+        if (HotItems.tongs(item.getItem())) return HotItems.coolPayloadDrop(item);
         if (!HotItems.hasHeat(item.getItem())) return false;
         if (HotItems.heatedAt(item.getItem()) == now) return true;
         double previous = HotItems.heat(item.getItem(), now - 1);

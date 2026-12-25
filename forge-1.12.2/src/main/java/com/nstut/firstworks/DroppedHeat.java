@@ -25,7 +25,7 @@ public final class DroppedHeat {
         if (!(event.getEntity() instanceof EntityItem)) return;
         EntityItem item = (EntityItem) event.getEntity();
         World level = item.world;
-        if (!level.isRemote && HotItems.heat(item.getItem(), level.getTotalWorldTime()) > 20) TRACKED.add(item);
+        if (!level.isRemote && (HotItems.heat(item.getItem(), level.getTotalWorldTime()) > 20 || HotItems.hasHeat(HotItems.payload(item.getItem())))) TRACKED.add(item);
     }
 
     @SubscribeEvent
@@ -39,6 +39,7 @@ public final class DroppedHeat {
     static boolean observe(EntityItem item) {
         World level = item.world;
         long now = level.getTotalWorldTime();
+        if (HotItems.tongs(item.getItem())) return HotItems.coolPayloadDrop(item);
         if (!HotItems.hasHeat(item.getItem())) return false;
         if (HotItems.heatedAt(item.getItem()) == now) return true;
         double previous = HotItems.heat(item.getItem(), now - 1);

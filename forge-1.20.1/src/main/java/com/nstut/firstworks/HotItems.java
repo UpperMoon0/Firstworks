@@ -281,7 +281,8 @@ final class HotItems {
                 biome = player.level().getBiome(player.blockPosition()).value().getBaseTemperature();
             }
             long now = player.level().getGameTime();
-            ItemStack treated = observeCarried(player.level(), stack, now, dimension, biome, checkpoint, result -> 64);
+            final int carryLimit = tongs(outer) ? workpieceCount(stack) : 64;
+            ItemStack treated = observeCarried(player.level(), stack, now, dimension, biome, checkpoint, result -> carryLimit);
             if (tongs(outer)) savePayload(outer, treated);
             else if (treated != stack) player.getInventory().setItem(i, treated);
         }
@@ -311,8 +312,12 @@ final class HotItems {
     }
 
     public static void departing(net.minecraftforge.event.entity.EntityTravelToDimensionEvent event) {
-        if (!event.isCanceled() && event.getEntity() instanceof Player)
-            observe((Player) event.getEntity(), true);
+        if (event.isCanceled()) return;
+        if (event.getEntity() instanceof Player) observe((Player) event.getEntity(), true);
+        else if (event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity) {
+            net.minecraft.world.entity.item.ItemEntity item = (net.minecraft.world.entity.item.ItemEntity) event.getEntity();
+            if (!item.level().isClientSide()) coolPayloadDrop(item);
+        }
     }
     public static void unload(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
         Player player = event.getEntity();
@@ -331,6 +336,17 @@ final class HotItems {
             contents = ItemStack.EMPTY;
         } else player.getInventory().add(contents);
         discharge(player, tool, contents);
+    }
+
+    static boolean coolPayloadDrop(net.minecraft.world.entity.item.ItemEntity item) {
+        ItemStack outer = item.getItem().copy();
+        ItemStack contents = payload(outer);
+        if (contents.isEmpty() || !hasHeat(contents)) return false;
+        final int limit = workpieceCount(contents);
+        ItemStack cooled = departure(item.level(), item.blockPosition(), contents, ignored -> limit);
+        savePayload(outer, cooled);
+        item.setItem(outer);
+        return hasHeat(cooled);
     }
 
 }

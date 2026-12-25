@@ -99,6 +99,8 @@ public final class HeldWorkClient {
             event.getToolTip().add(net.minecraft.util.text.TextFormatting.GRAY + net.minecraft.client.resources.I18n.format(materialTip));
         if (event.getEntityPlayer() == null) return;
         net.minecraft.item.ItemStack stack = event.getItemStack();
+        net.minecraft.item.ItemStack contents = HotItems.payload(stack);
+        if (!contents.isEmpty()) { event.getToolTip().add(net.minecraft.client.resources.I18n.format("tooltip.firstworks.tongs_payload", contents.getDisplayName())); stack = contents; }
         net.minecraft.world.World level = event.getEntityPlayer().world;
         if (stack.isEmpty() || level == null) return;
         ManualRecipe forge = LegacyProcesses.active.previewForge(stack);

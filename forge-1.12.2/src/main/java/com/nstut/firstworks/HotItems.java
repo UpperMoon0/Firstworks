@@ -276,7 +276,8 @@ public final class HotItems {
                 biome = player.world.getBiome(player.getPosition()).getDefaultTemperature();
             }
             long now = player.world.getTotalWorldTime();
-            ItemStack treated = observeCarried(player.world, stack, now, dimension, biome, checkpoint, result -> 64);
+            final int carryLimit = tongs(outer) ? workpieceCount(stack) : 64;
+            ItemStack treated = observeCarried(player.world, stack, now, dimension, biome, checkpoint, result -> carryLimit);
             if (tongs(outer)) savePayload(outer, treated);
             else if (treated != stack) player.inventory.setInventorySlotContents(i, treated);
         }
@@ -306,8 +307,12 @@ public final class HotItems {
     }
 
     @SubscribeEvent public static void departing(net.minecraftforge.event.entity.EntityTravelToDimensionEvent event) {
-        if (!event.isCanceled() && event.getEntity() instanceof EntityPlayer)
-            observe((EntityPlayer) event.getEntity(), true);
+        if (event.isCanceled()) return;
+        if (event.getEntity() instanceof EntityPlayer) observe((EntityPlayer) event.getEntity(), true);
+        else if (event.getEntity() instanceof net.minecraft.entity.item.EntityItem) {
+            net.minecraft.entity.item.EntityItem item = (net.minecraft.entity.item.EntityItem) event.getEntity();
+            if (!item.world.isRemote) coolPayloadDrop(item);
+        }
     }
     @SubscribeEvent public static void unload(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
         EntityPlayer player = event.getEntityPlayer();
@@ -326,6 +331,17 @@ public final class HotItems {
             contents = ItemStack.EMPTY;
         } else player.inventory.addItemStackToInventory(contents);
         discharge(player, tool, contents);
+    }
+
+    static boolean coolPayloadDrop(net.minecraft.entity.item.EntityItem item) {
+        ItemStack outer = item.getItem().copy();
+        ItemStack contents = payload(outer);
+        if (contents.isEmpty() || !hasHeat(contents)) return false;
+        final int limit = workpieceCount(contents);
+        ItemStack cooled = departure(item.world, item.getPosition(), contents, ignored -> limit);
+        savePayload(outer, cooled);
+        item.setItem(outer);
+        return hasHeat(cooled);
     }
 
 }

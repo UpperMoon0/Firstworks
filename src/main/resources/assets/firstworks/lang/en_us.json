@@ -308,7 +308,7 @@
   "message.firstworks.barrel.refused": "Container cannot transfer this fluid or amount. Try a compatible container.",
   "item.firstworks.primitive_tongs": "Primitive Tongs",
   "hint.firstworks.heat_protection": "Too hot to handle. Hold Primitive Tongs in your other hand or wear heat protection. Water, snow, and ice cool dropped items faster.",
-  "jei.firstworks.primitive_tongs.use": "Hold these in your other hand when collecting hot workpieces. Tongs have 64 durability and spend one point per hot stack collected. By default, heat protection is required at 500°C or hotter. Tagged worn protection also works.",
+  "jei.firstworks.primitive_tongs.use": "Use empty tongs in either hand to collect one hot workpiece. Use loaded tongs on a compatible station, or sneak-use in the air to unload. Each successful discharge costs one durability. Carrying exposed hot workpieces can burn you.",
   "jade.firstworks.workshop.collect_next": "Next pickup: %s (%s)",
   "jade.firstworks.heat_protection": "Hold tongs in your other hand or wear heat protection.",
   "jei.firstworks.cooling": "Cooling Treatments",

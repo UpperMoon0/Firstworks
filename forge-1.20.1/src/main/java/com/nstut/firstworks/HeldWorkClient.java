@@ -81,6 +81,8 @@ public final class HeldWorkClient {
             event.getToolTip().add(net.minecraft.network.chat.Component.translatable(materialTip).withStyle(net.minecraft.ChatFormatting.GRAY));
         if (event.getEntity() == null) return;
         net.minecraft.world.item.ItemStack stack = event.getItemStack();
+        net.minecraft.world.item.ItemStack contents = HotItems.payload(stack);
+        if (!contents.isEmpty()) { event.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.firstworks.tongs_payload", contents.getHoverName())); stack = contents; }
         net.minecraft.world.level.Level level = event.getEntity().level();
         if (stack.isEmpty() || level == null) return;
         String id = WorkshopItems.INSTANCE.id(stack);

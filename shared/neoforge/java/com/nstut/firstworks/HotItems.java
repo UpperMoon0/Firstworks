@@ -201,13 +201,14 @@ final class HotItems {
         NeoForge.EVENT_BUS.addListener(HotItems::unload);
         NeoForge.EVENT_BUS.addListener(HotItems::arrived);
         NeoForge.EVENT_BUS.addListener(HotItems::departing);
-        NeoForge.EVENT_BUS.addListener(HotItems::before);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, HotItems::before);
         NeoForge.EVENT_BUS.addListener(HotItems::after);
         NeoForge.EVENT_BUS.addListener(DroppedHeat::tick);
     }
 
     static void before(ItemEntityPickupEvent.Pre event) {
         Player player = event.getPlayer();
+        if (event.canPickup() == TriState.FALSE) return;
         if (!player.level().isClientSide() && hazardous(player, event.getItemEntity().getItem()) && !equipped(player).isEmpty()) {
             event.setCanPickup(TriState.FALSE);
             if (event.getItemEntity().hasPickUpDelay() || event.getItemEntity().getTarget() != null && !event.getItemEntity().getTarget().equals(player.getUUID())) return;
@@ -285,7 +286,8 @@ final class HotItems {
                 biome = player.level().getBiome(player.blockPosition()).value().getBaseTemperature();
             }
             long now = player.level().getGameTime();
-            ItemStack treated = observeCarried(player.level(), stack, now, dimension, biome, checkpoint, result -> 64);
+            final int carryLimit = tongs(outer) ? workpieceCount(stack) : 64;
+            ItemStack treated = observeCarried(player.level(), stack, now, dimension, biome, checkpoint, result -> carryLimit);
             if (tongs(outer)) savePayload(outer, treated);
             else if (treated != stack) player.getInventory().setItem(i, treated);
         }
@@ -314,8 +316,12 @@ final class HotItems {
     }
 
     public static void departing(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent event) {
-        if (!event.isCanceled() && event.getEntity() instanceof Player)
-            observe((Player) event.getEntity(), true);
+        if (event.isCanceled()) return;
+        if (event.getEntity() instanceof Player) observe((Player) event.getEntity(), true);
+        else if (event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity) {
+            net.minecraft.world.entity.item.ItemEntity item = (net.minecraft.world.entity.item.ItemEntity) event.getEntity();
+            if (!item.level().isClientSide()) coolPayloadDrop(item);
+        }
     }
     public static void unload(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
         Player player = event.getEntity();
@@ -334,6 +340,17 @@ final class HotItems {
             contents = ItemStack.EMPTY;
         } else player.getInventory().add(contents);
         discharge(player, tool, contents);
+    }
+
+    static boolean coolPayloadDrop(net.minecraft.world.entity.item.ItemEntity item) {
+        ItemStack outer = item.getItem().copy();
+        ItemStack contents = payload(outer);
+        if (contents.isEmpty() || !hasHeat(contents)) return false;
+        final int limit = workpieceCount(contents);
+        ItemStack cooled = departure(item.level(), item.blockPosition(), contents, ignored -> limit);
+        savePayload(outer, cooled);
+        item.setItem(outer);
+        return hasHeat(cooled);
     }
 
 }
