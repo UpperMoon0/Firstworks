@@ -62,7 +62,7 @@ public final class HeldWorkClient {
                 event.getToolTip().add(net.minecraft.network.chat.Component.translatable("hint.firstworks.loom.controls"));
                 event.getToolTip().add(net.minecraft.network.chat.Component.translatable("hint.firstworks.loom.retrieve"));
             } else if (block instanceof ManualStation && "mortar_and_pestle".equals(((ManualStation) block).name())) {
-                event.getToolTip().add(net.minecraft.network.chat.Component.translatable("hint.firstworks.mortar.controls"));
+                event.getToolTip().add(net.minecraft.network.chat.Component.translatable("hint.firstworks.handheld_mortar.controls"));
             } else if (block instanceof HeatStation) {
                 HeatInventory.Station kind = HeatStation.kind(((HeatStation) block).defaultBlockState());
                 if (kind == HeatInventory.Station.KILN || kind == HeatInventory.Station.CRUCIBLE_FURNACE)

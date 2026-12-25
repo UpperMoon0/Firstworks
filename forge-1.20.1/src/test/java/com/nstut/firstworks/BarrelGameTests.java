@@ -1028,6 +1028,37 @@ public final class BarrelGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void handheldMortar(GameTestHelper helper) {
+        var player=helper.makeMockSurvivalPlayer();
+        var level=helper.getLevel();
+        var tool=BuiltInRegistries.ITEM.get(id("mortar_and_pestle"));
+        helper.assertTrue(tool instanceof HandheldMortar,"mortar item was not registered with handheld use");
+        var stack=new ItemStack(tool);
+        player.setItemInHand(InteractionHand.MAIN_HAND,stack);
+        player.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.BONE,2));
+        int duration=tool.getUseDuration(stack);
+        tool.use(level,player,InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.isUsingItem(),"mortar refused valid input");
+        tool.releaseUsing(stack,level,player,duration-2);
+        player.stopUsingItem();
+        helper.runAfterDelay(4,() -> {
+            tool.use(level,player,InteractionHand.MAIN_HAND);
+            tool.releaseUsing(stack,level,player,duration-2);
+            player.stopUsingItem();
+            helper.assertTrue(player.getOffhandItem().getCount()==2,"pounding consumed input before grinding");
+            tool.use(level,player,InteractionHand.MAIN_HAND);
+        });
+        for (int i=0;i<32;i++) {
+            int sample=i;
+            helper.runAfterDelay(5+i,() -> tool.onUseTick(level,player,stack,duration-7-sample));
+        }
+        helper.runAfterDelay(37,() -> {
+            helper.assertTrue(player.getOffhandItem().getCount()==1 && player.getInventory().countItem(Items.BONE_MEAL)==3 && !player.isUsingItem(),"handheld batch did not consume exactly one bone and produce three bone meal");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
     public static void spindle(GameTestHelper helper) {
         var player = helper.makeMockSurvivalPlayer();
         var tool = BuiltInRegistries.ITEM.get(id("hand_spindle"));

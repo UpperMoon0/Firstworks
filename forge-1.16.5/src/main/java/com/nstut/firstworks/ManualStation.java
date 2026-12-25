@@ -42,7 +42,7 @@ final class ManualStation extends ContainerBlock {
         for (String name : ManualData.BLOCKS) {
             Supplier<? extends Block> block = blocks.register(name, () -> new ManualStation(Properties.copy(material(name))));
             variants.add(block);
-            items.register(name, () -> new BlockItem(block.get(), CreativeGroup.properties()));
+            items.register(name, () -> name.equals("mortar_and_pestle") ? new HandheldMortar(block.get(), CreativeGroup.properties()) : new BlockItem(block.get(), CreativeGroup.properties()));
         }
         TYPE = types.register("manual_station", () -> {
             Block[] valid = variants.stream().map(Supplier::get).toArray(Block[]::new);

@@ -81,7 +81,8 @@ public final class WorkshopScriptEvent extends EventJS {
     public Object getLoom() { return owner; }
     public Object getPlayer() { return owner; }
     public Object getMold() { return owner; }
-    public Object getMortar() { return owner; }
+    public boolean isHandheld() { return owner instanceof net.minecraft.entity.player.PlayerEntity; }
+    public Object getMortar() { return isHandheld() ? null : owner; }
     public Object getQuern() { return owner; }
     public Object getWorkshop() { return owner; }
 }

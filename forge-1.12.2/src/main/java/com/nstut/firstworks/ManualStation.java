@@ -52,7 +52,7 @@ public final class ManualStation extends BlockContainer {
     public static void registerItems(RegistryEvent.Register<net.minecraft.item.Item> event) {
         for (String id : ManualData.BLOCKS) {
             ResourceLocation key = new ResourceLocation("firstworks", id);
-            event.getRegistry().register(new ItemBlock(ForgeRegistries.BLOCKS.getValue(key)).setRegistryName(key));
+            event.getRegistry().register((id.equals("mortar_and_pestle") ? new HandheldMortar(ForgeRegistries.BLOCKS.getValue(key)) : new ItemBlock(ForgeRegistries.BLOCKS.getValue(key))).setRegistryName(key));
         }
     }
 

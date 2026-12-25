@@ -45,7 +45,8 @@ final class ManualStation extends BaseEntityBlock {
             Supplier<? extends Block> block = blocks.registerBlock(name, ManualStation::new,
                     () -> Properties.ofFullCopy(material(name)));
             variants.add(block);
-            items.registerSimpleBlockItem(name, block);
+            if (name.equals("mortar_and_pestle")) items.registerItem(name, props -> new HandheldMortar(block.get(), props));
+            else items.registerSimpleBlockItem(name, block);
         }
         TYPE = types.register("manual_station", () -> {
             Block[] valid = variants.stream().map(Supplier::get).toArray(Block[]::new);

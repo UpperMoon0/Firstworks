@@ -63,6 +63,7 @@ public final class BarrelGameTests {
             registry.register(id("quench"), BarrelGameTests::quench);
             registry.register(id("hot_pickup"), BarrelGameTests::hotPickup);
             registry.register(id("spindle"), BarrelGameTests::spindle);
+            registry.register(id("handheld_mortar"), BarrelGameTests::handheldMortar);
             registry.register(id("datapack"), BarrelGameTests::datapack);
             registry.register(id("retting"), BarrelGameTests::retting);
             registry.register(id("barrel_variants"), BarrelGameTests::variants);
@@ -72,7 +73,7 @@ public final class BarrelGameTests {
     @SubscribeEvent
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("workshop"));
-        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "treatments", "catalysts", "batches", "priority", "carried", "windows", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "held_work", "station_automation", "automation", "quench", "hot_pickup", "spindle", "datapack", "retting", "barrel_variants", "tool_materials"}) {
+        for (String name : new String[]{"progression", "animals", "charcoal", "ochre", "treatments", "catalysts", "batches", "priority", "carried", "windows", "heating", "casting", "resin", "tannin", "scrape", "basket", "fleece", "loom", "manual_stations", "clay_bucket", "held_work", "station_automation", "automation", "quench", "hot_pickup", "spindle", "handheld_mortar", "datapack", "retting", "barrel_variants", "tool_materials"}) {
             event.registerTest(id(name), new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
                     new TestData<>(environment, id("empty"), 1250, 0, true)));
@@ -1110,6 +1111,36 @@ public final class BarrelGameTests {
             }
         }
         helper.succeed();
+    }
+
+    private static void handheldMortar(GameTestHelper helper) {
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        var level=helper.getLevel();
+        var tool=BuiltInRegistries.ITEM.getValue(id("mortar_and_pestle"));
+        helper.assertTrue(tool instanceof HandheldMortar,"mortar item was not registered with handheld use");
+        var stack=new ItemStack(tool);
+        player.setItemInHand(InteractionHand.MAIN_HAND,stack);
+        player.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.BONE,2));
+        int duration=tool.getUseDuration(stack,player);
+        tool.use(level,player,InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.isUsingItem(),"mortar refused valid input");
+        tool.releaseUsing(stack,level,player,duration-2);
+        player.stopUsingItem();
+        helper.runAfterDelay(4,() -> {
+            tool.use(level,player,InteractionHand.MAIN_HAND);
+            tool.releaseUsing(stack,level,player,duration-2);
+            player.stopUsingItem();
+            helper.assertTrue(player.getOffhandItem().getCount()==2,"pounding consumed input before grinding");
+            tool.use(level,player,InteractionHand.MAIN_HAND);
+        });
+        for (int i=0;i<32;i++) {
+            int sample=i;
+            helper.runAfterDelay(5+i,() -> tool.onUseTick(level,player,stack,duration-7-sample));
+        }
+        helper.runAfterDelay(37,() -> {
+            helper.assertTrue(player.getOffhandItem().getCount()==1 && player.getInventory().countItem(Items.BONE_MEAL)==3 && !player.isUsingItem(),"handheld batch did not consume exactly one bone and produce three bone meal");
+            helper.succeed();
+        });
     }
 
     private static void spindle(GameTestHelper helper) {

@@ -784,12 +784,12 @@ The mortar never completes work on a timer alone. Old recipes without `processin
 ```
 
 - `processing`: up to 16 ordered stages; an omitted/empty list uses the legacy-duration grind fallback.
-- `crush` requires `count` 1–64 (no duration). Empty-hand use aimed at the bowl center performs one discrete pestle strike. Strikes have a short four-tick debounce.
-- `grind` requires `duration` 1–72000 (no count). Hold use with an empty main hand while looking at the inner bowl/rim. Each validated server input tick earns one work tick; releasing, looking away, moving out of reach, opening a screen, changing items, or disconnecting stops further progress. Multiple players or duplicate packets cannot advance the same mortar twice in a server tick. Mouse-circle tracing is unnecessary.
+- `crush` requires `count` 1–64 (no duration). Hold the mortar in the main hand and ingredients in the offhand; tap Use (release within six server ticks) for one discrete strike. Strikes have a four-tick debounce. A previously placed mortar still accepts empty-hand strikes aimed at the bowl center.
+- `grind` requires `duration` 1–72000 (no count). Hold Use beyond the tap threshold; each validated server use tick earns one work tick. Release to pause, and begin a new gesture at the next stage. Changing either hand, contents, world or recipe resets the handheld batch. A previously placed mortar still accepts sustained empty-hand grinding on its inner bowl/rim.
 - Stages may be crush-only, grind-only, or mixed. Wrong actions never advance a stage. The pestle strikes vertically for crushing and moves in a circle during actual grinding. Effects stop when grinding pauses.
-- Stage index, stage work, recipe identity, and lifecycle state survive save/reload. A saved mortar resumes paused until a player operates it again. Reloading does not replay the starting hook for an unchanged partial recipe.
-- Empty-hand use collects output; sneak-empty-hand use retrieves input and resets work. Automation still inserts recipe inputs and extracts results, but does not supply manual work.
-- Starting/completed KubeJS hooks are preserved. A cancelled start stays blocked until input is retrieved/reloaded, avoiding one callback per held-input tick. `event.mortar.getStageIndex()` (zero-based), `getStageProgress()`, and `getStage()` expose stage state. The legacy no-player `startGrinding()` method remains callable but returns false; scripts cannot start autonomous grinding through it.
+- Handheld progress is transient and belongs to the current player, tool and unchanged input stack. It is lost on disconnect or recipe reload, without loss of ingredients. Placed mortars retain their saved stage, progress, and lifecycle state across upgrades, save and reload.
+- The handheld result is delivered only when the full batch completes. Sneak-use places the legacy station, where empty-hand use collects output or sneak-empty-hand use retrieves input. Existing automation on placed mortars can insert/extract but does not supply work; no automation or placement is required by the handheld recipe.
+- Starting/completed KubeJS hooks are preserved on supported targets. `event.handheld` distinguishes the handheld operator (`event.player`, `event.mortar == null`) from a placed mortar (`event.mortar`). A cancelled handheld start stays blocked until contents/tool or recipe changes. For placed mortars, `event.mortar.getStageIndex()` (zero-based), `getStageProgress()`, and `getStage()` expose stage state in the reference implementation; the legacy no-player `startGrinding()` remains callable but returns false.
 
 Use `ServerEvents.recipes(event => event.custom({...}))` for these optional metadata objects, including `forge`, `processing`, and loom `weaving`. Existing recipe builders and recipes without metadata remain valid. The examples above can be passed directly to `event.custom`.
 
@@ -799,7 +799,7 @@ Fire and sparks reflect remaining fuel burn time, including idle stations and wa
 
 ### Controls and feedback coverage
 
-Overlapping loom and mortar recipes use the largest input count that the loaded stack can satisfy, with recipe id as the tie-breaker. Processing, hints, and previews share that selection. Before enough input is loaded, hints show the smallest matching requirement (also ordered by id). Mortars accept material up to the largest matching batch, capped by the item's stack limit; choose the batch by loading it before starting work.
+Overlapping loom and mortar recipes use the largest matching batch that the input stack can satisfy, with recipe id as the tie-breaker under equal priority. Choose the handheld batch by the offhand stack size; no ingredients are reserved or moved until the full batch completes. Placed stations retain their previous input-capacity and preview rules.
 
 The 0.0.15 changes cover Stone Anvil, Loom, and Mortar controls through contextual hints, item tooltips, Jade, and JEI. Missing input counts, recipe catalysts, hammers, heat, wrong forging action, and ready output have distinct feedback. JEI exposes ordered actions and stages, with complete long sequences in the recipe tooltip.
 

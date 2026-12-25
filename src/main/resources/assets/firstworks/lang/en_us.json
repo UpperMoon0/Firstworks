@@ -238,6 +238,7 @@
   "hint.firstworks.anvil.action_cold": "%s · Next: %s",
   "hint.firstworks.anvil.sequence": "Sequence: %s",
   "hint.firstworks.handheld_mortar.controls": "Main hand: mortar. Offhand: material. Tap Use to pound; hold to grind. Sneak-use to place.",
+  "hint.firstworks.handheld_mortar.jei": "Main hand mortar, offhand input. Tap/hold Use.",
   "hint.firstworks.handheld_mortar.tap": "Tap Use to pound",
   "hint.firstworks.handheld_mortar.hold": "Hold Use to grind",
   "hint.firstworks.handheld_mortar.progress": "Stage %s/%s: %s/%s",

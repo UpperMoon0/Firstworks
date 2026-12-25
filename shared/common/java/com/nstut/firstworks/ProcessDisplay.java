@@ -260,7 +260,7 @@ final class ProcessDisplay {
                     draw.line(stage, 3, y);
                     y += 10;
                 }
-                wrap(text.translate("hint.firstworks.mortar.controls"), y + 4, 4, measure, draw);
+                wrap(text.translate("hint.firstworks.handheld_mortar.jei"), y + 4, 4, measure, draw);
                 return;
             default: break;
         }
