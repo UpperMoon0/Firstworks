@@ -136,4 +136,16 @@ public final class HandheldMortarGameTests {
             h.succeed();
         } finally { FirstworksConfig.MORTAR_TAP_TICKS.set(original); }
     }
+    @GameTest(template = "empty", timeoutTicks = 15)
+    public static void vanillaReleaseItemRoutesToHandheldStrike(GameTestHelper h) {
+        var p = player(h, new ItemStack(Items.EMERALD));
+        start(p);
+        check(h, p.isUsingItem(), "Native item-use lifecycle was not started");
+        // Vanilla calls Item#releaseUsing before clearing the active stack/hand.
+        p.releaseUsingItem();
+        check(h, !p.isUsingItem(), "Vanilla release did not clear activation");
+        check(h, p.getOffhandItem().isEmpty() && p.getInventory().contains(new ItemStack(Items.PAPER)),
+                "Native release did not complete the crush-only recipe");
+        h.succeed();
+    }
 }
