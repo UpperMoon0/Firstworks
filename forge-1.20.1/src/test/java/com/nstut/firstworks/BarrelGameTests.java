@@ -1134,7 +1134,7 @@ public final class BarrelGameTests {
         helper.assertTrue(tongs.getDamageValue() == 1 && HotItems.payload(tongs).isEmpty(), "successful discharge did not wear exactly once");
         BlockPos wheelPos = new BlockPos(1, 1, 1);
         helper.setBlock(wheelPos, BuiltInRegistries.BLOCK.get(id("pottery_wheel")));
-        var wheel = helper.getBlockEntity(wheelPos, ManualStationEntity.class);
+        var wheel = (ManualStationEntity) helper.getBlockEntity(wheelPos);
         wheel.slots.output = new ItemStack(billet, 3);
         HotItems.heat(wheel.slots.output, 900, level.getGameTime());
         tongs.setDamageValue(tongs.getMaxDamage() - 1);
