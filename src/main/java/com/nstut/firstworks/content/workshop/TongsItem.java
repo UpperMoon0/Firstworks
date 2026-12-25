@@ -62,7 +62,8 @@ public final class TongsItem extends Item {
         if (payload.isEmpty()) return InteractionResultHolder.pass(tongs);
         if (!player.isShiftKeyDown()) return InteractionResultHolder.pass(tongs);
         if (!level.isClientSide) {
-            payload = CoolingSystem.carried(payload, level, player.blockPosition());
+            int limit = workpieceCount(payload);
+            payload = CoolingSystem.carried(payload, level, player.blockPosition(), ignored -> limit);
             // Vanilla inventory insertion mutates only the offered copy, retaining any remainder.
             if (payload.getCount() > 1) {
                 int slot = player.getInventory().getFreeSlot();
