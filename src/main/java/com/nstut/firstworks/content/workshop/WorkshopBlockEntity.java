@@ -799,11 +799,21 @@ public final class WorkshopBlockEntity extends BlockEntity {
         ItemStack candidate = stackInSlot(slot);
         if (candidate.isEmpty()) return false;
         if (!HeatProtection.allow(player, candidate, InteractionHand.MAIN_HAND)) return true;
-        ItemStack delivered = previewExtraction(slot, player.blockPosition());
-        if (!canCollect(player, delivered)) return true;
-        clearSlot(slot);
-        player.getInventory().placeItemBackInInventory(delivered);
-        HeatProtection.wearTongs(player, candidate, InteractionHand.MAIN_HAND);
+        var tongHand = TongsItem.equipped(player);
+        if (HeatProtection.hazardous(ItemHeat.celsius(candidate, level)) && tongHand != null && !player.hasInfiniteMaterials()) {
+            int count = TongsItem.workpieceCount(candidate);
+            if (count > candidate.getCount()) return true;
+            ItemStack delivered = CoolingSystem.carried(candidate.copyWithCount(count), level,
+                    player.blockPosition(), ignored -> count);
+            if (!TongsItem.capture(player, tongHand, delivered)) return true;
+            candidate.shrink(count);
+            if (candidate.isEmpty()) clearSlot(slot);
+        } else {
+            ItemStack delivered = previewExtraction(slot, player.blockPosition());
+            if (!canCollect(player, delivered)) return true;
+            clearSlot(slot);
+            player.getInventory().placeItemBackInInventory(delivered);
+        }
         if (slot != OUTPUT_SLOT) {
             forgeHeat = 0;
             lastForgeAction = "";

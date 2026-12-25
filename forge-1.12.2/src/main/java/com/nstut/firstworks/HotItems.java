@@ -132,8 +132,41 @@ public final class HotItems {
         }
     }
 
-    private static boolean tongs(ItemStack stack) {
+    static boolean tongs(ItemStack stack) {
         return !stack.isEmpty() && "firstworks:primitive_tongs".equals(stack.getItem().getRegistryName().toString());
+    }
+
+    static ItemStack payload(ItemStack tongs) {
+        return tongs(tongs) ? (tongs.hasTagCompound() ? new ItemStack(tongs.getTagCompound().getCompoundTag("FirstworksTongsPayload")) : ItemStack.EMPTY) : ItemStack.EMPTY;
+    }
+    static void savePayload(ItemStack tongs, ItemStack payload) {
+        if (!tongs.hasTagCompound()) tongs.setTagCompound(new NBTTagCompound()); if (payload.isEmpty()) tongs.getTagCompound().removeTag("FirstworksTongsPayload"); else tongs.getTagCompound().setTag("FirstworksTongsPayload", payload.writeToNBT(new NBTTagCompound()));
+    }
+    static ItemStack equipped(EntityPlayer player) {
+        if (tongs(player.getHeldItemMainhand()) && payload(player.getHeldItemMainhand()).isEmpty()) return player.getHeldItemMainhand();
+        if (tongs(player.getHeldItemOffhand()) && payload(player.getHeldItemOffhand()).isEmpty()) return player.getHeldItemOffhand();
+        if (tongs(player.getHeldItemMainhand())) return player.getHeldItemMainhand();
+        return tongs(player.getHeldItemOffhand()) ? player.getHeldItemOffhand() : ItemStack.EMPTY;
+    }
+    static int workpieceCount(ItemStack source) {
+        return forgeSignature(source).isEmpty() ? 1 : source.getCount();
+    }
+    static int capture(EntityPlayer player, ItemStack source) {
+        ItemStack tool = equipped(player);
+        if (tool.isEmpty() || !payload(tool).isEmpty() || tongs(source)) return 0;
+        int count = workpieceCount(source);
+        if (count <= 0 || count > source.getCount()) return 0;
+        ItemStack offered = source.copy(); offered.setCount(count);
+        ItemStack delivered = departure(player.world, player.getPosition(), offered, result -> count);
+        if (delivered.isEmpty() || delivered.getCount() != count) return 0;
+        savePayload(tool, delivered);
+        return count;
+    }
+    static void discharge(EntityPlayer player, ItemStack stack, ItemStack remainder) {
+        savePayload(stack, remainder);
+        if (remainder.isEmpty()) {
+        if (!player.isCreative()) stack.damageItem(1, player);
+        }
     }
 
     static boolean protects(ItemStack stack) {
@@ -145,7 +178,8 @@ public final class HotItems {
     }
 
     static boolean protectedByEquipment(EntityPlayer player) {
-        if (protects(player.getHeldItemOffhand())) return true;
+        if (tongs(player.getHeldItemMainhand()) && payload(player.getHeldItemMainhand()).isEmpty()) return true;
+        if (protects(player.getHeldItemOffhand()) && (!tongs(player.getHeldItemOffhand()) || payload(player.getHeldItemOffhand()).isEmpty())) return true;
         for (ItemStack stack : player.getArmorInventoryList()) if (protects(stack)) return true;
         return false;
     }
@@ -156,13 +190,24 @@ public final class HotItems {
         if (!player.isCreative()) stack.damageItem(1, player);
     }
 
-    private static boolean hazardous(EntityPlayer player, ItemStack stack) {
+    static boolean hazardous(EntityPlayer player, ItemStack stack) {
         return !player.isCreative() && heat(stack, player.world.getTotalWorldTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
     }
 
     @SubscribeEvent
     public static void before(EntityItemPickupEvent event) {
         EntityPlayer player = event.getEntityPlayer();
+        if (!player.world.isRemote && hazardous(player, event.getItem().getItem()) && !equipped(player).isEmpty()) {
+            event.setCanceled(true);
+            if (event.getItem().cannotPickup() || event.getItem().getOwner() != null && !event.getItem().getOwner().equals(player.getName())) return;
+            ItemStack original = event.getItem().getItem();
+            int taken = capture(player, original);
+            if (taken > 0) {
+                ItemStack rest = original.copy(); rest.shrink(taken);
+                if (rest.isEmpty()) event.getItem().setDead(); else event.getItem().setItem(rest);
+            }
+            return;
+        }
         if (hazardous(player, event.getItem().getItem()) && !protectedByEquipment(player)) {
             event.setCanceled(true);
             if (PlayerFeedback.HEAT.due(player, player.world.getTotalWorldTime()))
@@ -173,7 +218,6 @@ public final class HotItems {
     @SubscribeEvent
     public static void after(PlayerEvent.ItemPickupEvent event) {
         EntityPlayer player = event.player;
-        if (!event.getStack().isEmpty() && hazardous(player, event.getStack())) wear(player);
         if (hasHeat(event.getStack())) observe(player, false);
     }
 
@@ -224,6 +268,8 @@ public final class HotItems {
         double biome = 0;
         for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
             ItemStack stack = player.inventory.getStackInSlot(i);
+            ItemStack outer = stack;
+            if (tongs(outer)) stack = payload(outer);
             if (!hasHeat(stack)) continue;
             if (dimension == null) {
                 dimension = Integer.toString(player.world.provider.getDimension());
@@ -231,13 +277,28 @@ public final class HotItems {
             }
             long now = player.world.getTotalWorldTime();
             ItemStack treated = observeCarried(player.world, stack, now, dimension, biome, checkpoint, result -> 64);
-            if (treated != stack) player.inventory.setInventorySlotContents(i, treated);
+            if (tongs(outer)) savePayload(outer, treated);
+            else if (treated != stack) player.inventory.setInventorySlotContents(i, treated);
+        }
+    }
+
+    static void burnInventory(EntityPlayer player) {
+        if (player.world.isRemote || player.isCreative() || !PortSettings.active.requireHeatProtection) return;
+        for (ItemStack armor : player.getArmorInventoryList()) if (protects(armor) && !tongs(armor)) return;
+        double hottest = 20;
+        for (int i=0;i<player.inventory.getSizeInventory();i++) {
+            ItemStack stack = player.inventory.getStackInSlot(i);
+            if (!tongs(stack) && hasHeat(stack)) hottest = Math.max(hottest,heat(stack,player.world.getTotalWorldTime()));
+        }
+        if (hottest >= PortSettings.active.hotHandlingThresholdCelsius) {
+            float damage = (float)Math.min(8, 1 + (hottest-PortSettings.active.hotHandlingThresholdCelsius)/150);
+            player.attackEntityFrom(net.minecraft.util.DamageSource.HOT_FLOOR,damage);
         }
     }
 
     @SubscribeEvent public static void tick(net.minecraftforge.fml.common.gameevent.TickEvent.PlayerTickEvent event) {
         if (event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END && event.player.ticksExisted % 20 == 0)
-            observe(event.player, false);
+            { observe(event.player, false); burnInventory(event.player); }
     }
 
     @SubscribeEvent public static void arrived(PlayerEvent.PlayerChangedDimensionEvent event) {
@@ -248,4 +309,23 @@ public final class HotItems {
         if (!event.isCanceled() && event.getEntity() instanceof EntityPlayer)
             observe((EntityPlayer) event.getEntity(), true);
     }
+    @SubscribeEvent public static void unload(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
+        EntityPlayer player = event.getEntityPlayer();
+        ItemStack tool = event.getItemStack();
+        ItemStack contents = payload(tool);
+        if (!player.isSneaking() || contents.isEmpty()) return;
+        event.setCanceled(true);
+        event.setCancellationResult(net.minecraft.util.EnumActionResult.SUCCESS);
+        if (player.world.isRemote) return;
+        observe(player, false);
+        contents = payload(tool);
+        if (contents.getCount() > 1) {
+            int slot = player.inventory.getFirstEmptyStack();
+            if (slot < 0) return;
+            player.inventory.setInventorySlotContents(slot, contents);
+            contents = ItemStack.EMPTY;
+        } else player.inventory.addItemStackToInventory(contents);
+        discharge(player, tool, contents);
+    }
+
 }

@@ -156,6 +156,19 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
     void interact(EntityPlayer player, HeatInventory.Station station, String action) {
         ItemStack held = player.getHeldItemMainhand();
         ItemStack off = player.getHeldItemOffhand();
+        ItemStack tool = HotItems.equipped(player);
+        if (!tool.isEmpty()) {
+            ItemStack payload = HotItems.payload(tool);
+            if (!payload.isEmpty() && (held.isEmpty() || held == tool)) {
+                ItemStack offered = HotItems.departure(player.world, player.getPosition(), payload, result -> payload.getCount());
+                if (slots.insert(station, offered, false, false)) {
+                    HotItems.discharge(player, tool, offered);
+                    inventoryChanged();
+                }
+                return;
+            }
+            if (held == tool) held = ItemStack.EMPTY;
+        }
         boolean creative = player.isCreative();
         long now = world.getTotalWorldTime();
         boolean anvil = station == HeatInventory.Station.STONE_ANVIL;
@@ -180,6 +193,14 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
             }
             if (use == HeatInventory.Use.COLLECT) {
                 ItemStack next = slots.next();
+                if (HotItems.hazardous(player,next) && !tool.isEmpty()) {
+                    int count = HotItems.capture(player,next);
+                    if (count <= 0) return;
+                    if (count == next.getCount()) slots.take();
+                    else next.shrink(count);
+                    inventoryChanged();
+                    return;
+                }
                 Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(world, stack);
                 if (!HotItems.collect(player, slots, next, result -> slots.sourceLimit(station, next, result), give)) return;
                 slots.take();

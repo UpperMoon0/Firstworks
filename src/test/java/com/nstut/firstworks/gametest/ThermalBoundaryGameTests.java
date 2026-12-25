@@ -80,8 +80,8 @@ public final class ThermalBoundaryGameTests {
         h.assertTrue(ItemStack.matches(kiln.getInput(), before), "Blocked pickup changed the kiln");
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
         kiln.takeStored(player);
-        h.assertTrue(kiln.getInput().isEmpty() && player.getOffhandItem().getDamageValue() == 1, "Pickup failed");
-        checkStorage(h, player.getInventory().removeItemNoUpdate(0), player.blockPosition());
+        h.assertTrue(kiln.getInput().isEmpty() && !TongsItem.held(player.getOffhandItem()).isEmpty(), "Pickup failed");
+        checkStorage(h, TongsItem.held(player.getOffhandItem()), player.blockPosition());
     }
 
     @GameTest(template = "empty")
@@ -148,7 +148,7 @@ public final class ThermalBoundaryGameTests {
         h.assertTrue(data.getBoolean("Protected") && !data.getBoolean("NeedsProtection")
                 && tongs.getDamageValue() == 0, "Inspecting the hot catalyst ignored or wore tongs");
         anvil.takeStored(player);
-        h.assertTrue(player.getMainHandItem().is(Items.NETHER_STAR) && tongs.getDamageValue() == 1,
+        h.assertTrue(TongsItem.held(tongs).is(Items.NETHER_STAR) && tongs.getDamageValue() == 0,
                 "Protected retrieval did not return the catalyst");
         WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
         h.assertTrue(!data.getBoolean("Protected") && !data.getBoolean("NeedsProtection")

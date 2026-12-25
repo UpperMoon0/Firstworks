@@ -28,7 +28,11 @@ public final class HeatProtection {
     }
 
     public static boolean protectedByEquipment(Player player,InteractionHand hand) {
-        if (player.getItemInHand(otherHand(hand)).is(ModTags.HEAT_PROTECTION)) return true;
+        for (var h : InteractionHand.values()) {
+            var held = player.getItemInHand(h);
+            if (TongsItem.isTongs(held) && TongsItem.held(held).isEmpty()) return true;
+            if (h == otherHand(hand) && !TongsItem.isTongs(held) && held.is(ModTags.HEAT_PROTECTION)) return true;
+        }
         for (ItemStack armor : player.getArmorSlots()) if (armor.is(ModTags.HEAT_PROTECTION)) return true;
         return false;
     }

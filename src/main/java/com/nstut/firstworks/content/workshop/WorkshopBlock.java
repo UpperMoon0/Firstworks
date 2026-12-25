@@ -127,6 +127,19 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof WorkshopBlockEntity workshop) || stack.isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (TongsItem.isTongs(stack)) {
+            var payload = TongsItem.held(stack);
+            if (!level.isClientSide) {
+                if (!payload.isEmpty()) {
+                    payload = CoolingSystem.carried(payload, level, player.blockPosition());
+                    if (workshop.canInsert(payload) && workshop.insert(payload, false))
+                        TongsItem.release(player, hand, payload);
+                } else if (!workshop.takeOutput(player)) {
+                    workshop.takeStored(player);
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if ((station.equals(WorkshopRecipe.KILN) || station.equals(WorkshopRecipe.CRUCIBLE_FURNACE))
                 && WorkshopIgnition.isIgniter(stack)) {
             if (!level.isClientSide && workshop.ignite()) WorkshopIgnition.consume(stack, player, hand);
@@ -194,6 +207,7 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof WorkshopBlockEntity workshop)) {
             return InteractionResult.PASS;
         }
+        if (!TongsItem.held(player.getOffhandItem()).isEmpty()) return InteractionResult.PASS;
         if ((station.equals(WorkshopRecipe.KILN) || station.equals(WorkshopRecipe.CRUCIBLE_FURNACE))
                 && WorkshopIgnition.isIgniter(player.getOffhandItem())) return InteractionResult.PASS;
         // Let vanilla try the offhand rather than consuming an empty main-hand interaction.

@@ -46,8 +46,8 @@ public final class CoolingGameTests {
         var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
                 net.minecraft.core.Direction.UP, pos, false);
         var result = player.gameMode.useItemOn(player, h.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
-        h.assertTrue(result.consumesAction() && anvil.getInput().isEmpty() && tongs.getDamageValue() == 1
-                && player.getMainHandItem().has(ModDataComponents.FORGE_PROGRESS.get()), "Sneak retrieval failed");
+        h.assertTrue(result.consumesAction() && anvil.getInput().isEmpty() && tongs.getDamageValue() == 0
+                && TongsItem.held(tongs).has(ModDataComponents.FORGE_PROGRESS.get()), "Sneak retrieval failed");
         h.succeed();
     }
 
@@ -70,10 +70,14 @@ public final class CoolingGameTests {
         kiln.loadWithComponents(tag, regs);
         kiln.takeStored(player);
         kiln.takeOutput(player);
-        h.assertTrue(!kiln.getInput().isEmpty() && !kiln.getOutput().isEmpty() && !tongs.isEmpty(), "Full inventory lost work or tongs");
+        h.assertTrue(kiln.getInput().isEmpty() && !kiln.getOutput().isEmpty() && TongsItem.held(tongs).is(Items.COPPER_INGOT),
+                "A loaded tool must conserve exactly one workpiece even with full inventory");
+        player.setShiftKeyDown(true);
+        tongs.getItem().use(h.getLevel(), player, InteractionHand.OFF_HAND);
+        h.assertTrue(!tongs.isEmpty() && !TongsItem.held(tongs).isEmpty(), "Failed unload lost workpiece");
         player.getInventory().setItem(1, ItemStack.EMPTY);
-        kiln.takeOutput(player);
-        h.assertTrue(kiln.getOutput().isEmpty() && tongs.isEmpty() && player.getInventory().getItem(1).is(Items.COPPER_INGOT),
+        tongs.getItem().use(h.getLevel(), player, InteractionHand.OFF_HAND);
+        h.assertTrue(!kiln.getOutput().isEmpty() && tongs.isEmpty() && player.getInventory().getItem(1).is(Items.COPPER_INGOT),
                 "Last tongs use must transfer exactly once");
         h.succeed();
     }
@@ -110,14 +114,15 @@ public final class CoolingGameTests {
         h.runAtTickTime(4, () -> {
             double before = ItemHeat.celsius(item.getItem(), level);
             item.playerTouch(player);
-            chest.setItem(0, player.getInventory().removeItemNoUpdate(0));
-            var stored = chest.getItem(0);
+            chest.setItem(0, player.getOffhandItem().copy());
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            var stored = TongsItem.held(chest.getItem(0));
             h.assertTrue(item.isRemoved() && stored.is(Items.COPPER_INGOT)
                     && stored.get(ModDataComponents.HEAT.get()).medium().equals(CoolingProfiles.air().id())
                     && Math.abs(ItemHeat.celsius(stored, level) - before) < 0.001, "Pickup lost the coolant timeline");
         });
         h.runAtTickTime(24, () -> {
-            h.assertTrue(ItemHeat.celsius(chest.getItem(0), level) > 870, "Chest retained water cooling");
+            h.assertTrue(ItemHeat.celsius(TongsItem.held(chest.getItem(0)), level) > 870, "Chest retained water cooling");
             h.succeed();
         });
     }
@@ -202,8 +207,8 @@ public final class CoolingGameTests {
         var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
         p.setItemInHand(InteractionHand.OFF_HAND,tongs);
         h.assertTrue(station.takeStored(p) && station.getInput().isEmpty(),"Offhand tongs failed to collect");
-        h.assertTrue(tongs.getDamageValue() == 1,"Collecting a hot stack should wear tongs once");
-        h.assertTrue(!station.takeStored(p) && tongs.getDamageValue() == 1,"Empty station collection wore tongs");
+        h.assertTrue(TongsItem.held(tongs).getCount() == 1 && tongs.getDamageValue() == 0,"Capture must preserve workpiece and tool until discharge");
+        h.assertTrue(!station.takeStored(p) && tongs.getDamageValue() == 0,"Empty station collection wore tongs");
         p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
         p.getInventory().add(new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
         h.assertTrue(!HeatProtection.allow(p,item.getItem(),InteractionHand.MAIN_HAND),"Inventory tongs counted as equipped");
@@ -243,14 +248,22 @@ public final class CoolingGameTests {
         h.assertTrue(hot.getCount() == 4 && tongs.getDamageValue() == 0,"A delayed pickup wore tongs");
         item.setNoPickUpDelay();
         item.playerTouch(player);
-        h.assertTrue(item.isRemoved() && tongs.getDamageValue() == 1,"A hot stack should wear tongs once");
+        h.assertTrue(item.getItem().getCount() == 3 && TongsItem.held(tongs).getCount() == 1,
+                "One item should be captured, leaving three on the ground");
+        item.playerTouch(player);
+        h.assertTrue(item.getItem().getCount() == 3 && TongsItem.held(tongs).getCount() == 1,"Full tongs captured again");
+        player.setShiftKeyDown(true);
+        tongs.getItem().use(h.getLevel(), player, InteractionHand.OFF_HAND);
+        h.assertTrue(tongs.getDamageValue() == 1 && TongsItem.held(tongs).isEmpty(),"Successful unload wears once");
 
         tongs.setDamageValue(tongs.getMaxDamage() - 1);
         var last = new ItemStack(Items.COPPER_INGOT);
         ItemHeat.setTemperature(last,h.getLevel(),600,3600);
         var lastItem = new ItemEntity(h.getLevel(),pos.getX(),pos.getY(),pos.getZ(),last);
         lastItem.playerTouch(player);
-        h.assertTrue(lastItem.isRemoved() && player.getOffhandItem().isEmpty(),"The final use did not collect and break the tongs");
+        h.assertTrue(lastItem.isRemoved() && !TongsItem.held(tongs).isEmpty(),"The final capture lost the item");
+        tongs.getItem().use(h.getLevel(), player, InteractionHand.OFF_HAND);
+        h.assertTrue(player.getOffhandItem().isEmpty(),"The final successful unload did not break the tongs");
         h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=20)

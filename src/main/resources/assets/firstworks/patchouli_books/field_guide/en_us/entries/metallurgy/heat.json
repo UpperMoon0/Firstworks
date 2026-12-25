@@ -37,7 +37,7 @@
     {
       "type": "patchouli:text",
       "title": "Safe Handling",
-      "text": "At 500°C or hotter by default, use Primitive Tongs in your offhand or wear tagged heat protection. Tongs have 64 durability and wear once per hot stack collected. Craft them from sticks and twine. Hoppers and Creative players can collect hot items freely."
+      "text": "At the configured hot-handling threshold, empty tongs capture one hot workpiece directly. Use loaded tongs on a workstation to insert the workpiece, or sneak-use in air to return it to your inventory. Tongs protect their contained workpiece; other exposed hot items in your inventory burn you, with hotter items dealing greater damage. Tagged protective armor prevents burns. Loaded tongs cool in air and retain the workpiece until you unload them."
     },
     {
       "type": "patchouli:crafting",

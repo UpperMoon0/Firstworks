@@ -313,5 +313,6 @@
   "jade.firstworks.heat_protection": "Hold tongs in your other hand or wear heat protection.",
   "jei.firstworks.cooling": "Cooling Treatments",
   "jei.firstworks.cooling.entry": "Enter at least %s",
-  "jei.firstworks.cooling.finish": "Complete at %s"
+  "jei.firstworks.cooling.finish": "Complete at %s",
+  "tooltip.firstworks.tongs_payload": "Holding: %s"
 }

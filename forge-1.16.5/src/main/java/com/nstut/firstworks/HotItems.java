@@ -129,8 +129,41 @@ final class HotItems {
         }
     }
 
-    private static boolean tongs(ItemStack stack) {
+    static boolean tongs(ItemStack stack) {
         return !stack.isEmpty() && "firstworks:primitive_tongs".equals(ForgeRegistries.ITEMS.getKey(stack.getItem()).toString());
+    }
+
+    static ItemStack payload(ItemStack tongs) {
+        return tongs(tongs) ? (tongs.hasTag() ? ItemStack.of(tongs.getTag().getCompound("FirstworksTongsPayload")) : ItemStack.EMPTY) : ItemStack.EMPTY;
+    }
+    static void savePayload(ItemStack tongs, ItemStack payload) {
+        if (payload.isEmpty()) tongs.getOrCreateTag().remove("FirstworksTongsPayload"); else tongs.getOrCreateTag().put("FirstworksTongsPayload", payload.save(new CompoundNBT()));
+    }
+    static ItemStack equipped(PlayerEntity player) {
+        if (tongs(player.getMainHandItem()) && payload(player.getMainHandItem()).isEmpty()) return player.getMainHandItem();
+        if (tongs(player.getOffhandItem()) && payload(player.getOffhandItem()).isEmpty()) return player.getOffhandItem();
+        if (tongs(player.getMainHandItem())) return player.getMainHandItem();
+        return tongs(player.getOffhandItem()) ? player.getOffhandItem() : ItemStack.EMPTY;
+    }
+    static int workpieceCount(ItemStack source) {
+        return forgeSignature(source).isEmpty() ? 1 : source.getCount();
+    }
+    static int capture(PlayerEntity player, ItemStack source) {
+        ItemStack tool = equipped(player);
+        if (tool.isEmpty() || !payload(tool).isEmpty() || tongs(source)) return 0;
+        int count = workpieceCount(source);
+        if (count <= 0 || count > source.getCount()) return 0;
+        ItemStack offered = source.copy(); offered.setCount(count);
+        ItemStack delivered = departure(player.level, player.blockPosition(), offered, result -> count);
+        if (delivered.isEmpty() || delivered.getCount() != count) return 0;
+        savePayload(tool, delivered);
+        return count;
+    }
+    static void discharge(PlayerEntity player, ItemStack stack, ItemStack remainder) {
+        savePayload(stack, remainder);
+        if (remainder.isEmpty()) {
+        if (!player.isCreative()) stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(stack == player.getOffhandItem() ? net.minecraft.util.Hand.OFF_HAND : net.minecraft.util.Hand.MAIN_HAND));
+        }
     }
 
     static boolean protects(ItemStack stack) {
@@ -141,7 +174,8 @@ final class HotItems {
     }
 
     static boolean protectedByEquipment(PlayerEntity player) {
-        if (protects(player.getOffhandItem())) return true;
+        if (tongs(player.getMainHandItem()) && payload(player.getMainHandItem()).isEmpty()) return true;
+        if (protects(player.getOffhandItem()) && (!tongs(player.getOffhandItem()) || payload(player.getOffhandItem()).isEmpty())) return true;
         for (ItemStack stack : player.getArmorSlots()) if (protects(stack)) return true;
         return false;
     }
@@ -152,12 +186,13 @@ final class HotItems {
         if (!player.isCreative()) stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(stack == player.getOffhandItem() ? net.minecraft.util.Hand.OFF_HAND : net.minecraft.util.Hand.MAIN_HAND));
     }
 
-    private static boolean hazardous(PlayerEntity player, ItemStack stack) {
+    static boolean hazardous(PlayerEntity player, ItemStack stack) {
         return !player.isCreative() && heat(stack, player.level.getGameTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
     }
 
     static void register() {
         MinecraftForge.EVENT_BUS.addListener(HotItems::tick);
+        MinecraftForge.EVENT_BUS.addListener(HotItems::unload);
         MinecraftForge.EVENT_BUS.addListener(HotItems::arrived);
         MinecraftForge.EVENT_BUS.addListener(HotItems::departing);
         MinecraftForge.EVENT_BUS.addListener(HotItems::before);
@@ -168,6 +203,18 @@ final class HotItems {
 
     public static void before(EntityItemPickupEvent event) {
         PlayerEntity player = event.getPlayer();
+        if (!player.level.isClientSide() && hazardous(player, event.getItem().getItem()) && !equipped(player).isEmpty()) {
+            event.setCanceled(true);
+            CompoundNBT pickup = event.getItem().saveWithoutId(new CompoundNBT());
+            if (pickup.getShort("PickupDelay") > 0 || pickup.hasUUID("Owner") && !pickup.getUUID("Owner").equals(player.getUUID())) return;
+            ItemStack original = event.getItem().getItem();
+            int taken = capture(player, original);
+            if (taken > 0) {
+                ItemStack rest = original.copy(); rest.shrink(taken);
+                if (rest.isEmpty()) event.getItem().remove(); else event.getItem().setItem(rest);
+            }
+            return;
+        }
         if (hazardous(player, event.getItem().getItem()) && !protectedByEquipment(player)) {
             event.setCanceled(true);
             if (PlayerFeedback.HEAT.due(player, player.level.getGameTime()))
@@ -177,7 +224,6 @@ final class HotItems {
 
     public static void after(PlayerEvent.ItemPickupEvent event) {
         PlayerEntity player = event.getPlayer();
-        if (!event.getStack().isEmpty() && hazardous(player, event.getStack())) wear(player);
         if (hasHeat(event.getStack())) observe(player, false);
     }
 
@@ -228,6 +274,8 @@ final class HotItems {
         double biome = 0;
         for (int i = 0; i < player.inventory.getContainerSize(); i++) {
             ItemStack stack = player.inventory.getItem(i);
+            ItemStack outer = stack;
+            if (tongs(outer)) stack = payload(outer);
             if (!hasHeat(stack)) continue;
             if (dimension == null) {
                 dimension = player.level.dimension().location().toString();
@@ -235,13 +283,28 @@ final class HotItems {
             }
             long now = player.level.getGameTime();
             ItemStack treated = observeCarried(player.level, stack, now, dimension, biome, checkpoint, result -> 64);
-            if (treated != stack) player.inventory.setItem(i, treated);
+            if (tongs(outer)) savePayload(outer, treated);
+            else if (treated != stack) player.inventory.setItem(i, treated);
+        }
+    }
+
+    static void burnInventory(PlayerEntity player) {
+        if (player.level.isClientSide() || player.isCreative() || !PortSettings.active.requireHeatProtection) return;
+        for (ItemStack armor : player.getArmorSlots()) if (protects(armor) && !tongs(armor)) return;
+        double hottest = 20;
+        for (int i=0;i<player.inventory.getContainerSize();i++) {
+            ItemStack stack = player.inventory.getItem(i);
+            if (!tongs(stack) && hasHeat(stack)) hottest = Math.max(hottest,heat(stack,player.level.getGameTime()));
+        }
+        if (hottest >= PortSettings.active.hotHandlingThresholdCelsius) {
+            float damage = (float)Math.min(8, 1 + (hottest-PortSettings.active.hotHandlingThresholdCelsius)/150);
+            player.hurt(net.minecraft.util.DamageSource.HOT_FLOOR,damage);
         }
     }
 
     public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
         if (event.phase == net.minecraftforge.event.TickEvent.Phase.END && event.player.tickCount % 20 == 0)
-            observe(event.player, false);
+            { observe(event.player, false); burnInventory(event.player); }
     }
 
     public static void arrived(PlayerEvent.PlayerChangedDimensionEvent event) {
@@ -252,4 +315,23 @@ final class HotItems {
         if (!event.isCanceled() && event.getEntity() instanceof PlayerEntity)
             observe((PlayerEntity) event.getEntity(), true);
     }
+    public static void unload(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
+        PlayerEntity player = event.getPlayer();
+        ItemStack tool = event.getItemStack();
+        ItemStack contents = payload(tool);
+        if (!player.isShiftKeyDown() || contents.isEmpty()) return;
+        event.setCanceled(true);
+        event.setCancellationResult(net.minecraft.util.ActionResultType.SUCCESS);
+        if (player.level.isClientSide()) return;
+        observe(player, false);
+        contents = payload(tool);
+        if (contents.getCount() > 1) {
+            int slot = player.inventory.getFreeSlot();
+            if (slot < 0) return;
+            player.inventory.setItem(slot, contents);
+            contents = ItemStack.EMPTY;
+        } else player.inventory.add(contents);
+        discharge(player, tool, contents);
+    }
+
 }
