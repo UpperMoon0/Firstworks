@@ -66,8 +66,13 @@ def check_jar(path, target, release, version):
                     raise ValueError(name)
         if target == BASE:
             jar.getinfo("data/firstworks/recipe/spin_twine.json")
+            jar.getinfo("com/nstut/firstworks/content/mortar/HandheldMortarItem.class")
+            jar.getinfo("com/nstut/firstworks/content/workshop/TongsItem.class")
             return
         jar.getinfo("com/nstut/firstworks/HandSpindle.class")
+        jar.getinfo("com/nstut/firstworks/HandheldMortar.class")
+        jar.getinfo("com/nstut/firstworks/HandheldMortarWork.class")
+        jar.getinfo("com/nstut/firstworks/HotItems.class")
         if any("/gametest_extended_" in name or name.endswith(("/forge_workpieces/test.json", "/gametest_cooling_retain.json"))
                for name in jar.namelist()):
             raise ValueError(f"Viewer or GameTest resources in {path}")
