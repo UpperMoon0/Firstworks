@@ -52,6 +52,40 @@ public final class CoolingGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void tongsCarryForgingProgressThroughPersistenceAndDimension(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.STONE_ANVIL.get());
+        WorkshopBlockEntity anvil = h.getBlockEntity(POS);
+        var overworld = h.getLevel();
+        var nether = overworld.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        h.assertTrue(nether != null, "Nether fixture missing");
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var billet = new ItemStack(ModItems.ANNEALED_COPPER_BILLET.get());
+        ItemHeat.setTemperature(billet, overworld, 900, 3600);
+        h.assertTrue(anvil.insert(billet, false), "anvil rejected hot billet");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.STONE_HAMMER.get()));
+        h.assertTrue(anvil.forge(player,"flatten"), "forge progress not started");
+        var progress = anvil.getInput().get(ModDataComponents.FORGE_PROGRESS.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var tool = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, tool);
+        h.assertTrue(anvil.takeStored(player) && anvil.getInput().isEmpty(), "capture failed");
+        TongsItem.checkpoint(tool, overworld);
+        var saved = ItemStack.parseOptional(overworld.registryAccess(), (net.minecraft.nbt.CompoundTag)tool.save(overworld.registryAccess()));
+        TongsItem.cool(saved, nether, net.minecraft.core.BlockPos.ZERO);
+        final double initial = ItemHeat.celsius(TongsItem.held(saved), nether);
+        h.runAfterDelay(25, () -> {
+            TongsItem.cool(saved, nether, net.minecraft.core.BlockPos.ZERO);
+            var carried = TongsItem.held(saved);
+            h.assertTrue(ItemHeat.celsius(carried, nether) < initial && Objects.equals(progress, carried.get(ModDataComponents.FORGE_PROGRESS.get())), "cooling or forge progress lost in tongs");
+            TongsItem.checkpoint(saved, nether);
+            TongsItem.cool(saved, overworld, player.blockPosition());
+            h.assertTrue(anvil.insert(TongsItem.held(saved), false), "return insertion failed");
+            h.assertTrue(Objects.equals(progress, anvil.getInput().get(ModDataComponents.FORGE_PROGRESS.get())), "anvil lost forge progress on return");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
     public static void fullInventoryLeavesBothStationSlotsAndLastTongsUseIntact(GameTestHelper h) {
         h.setBlock(POS, ModBlocks.KILN.get());
         WorkshopBlockEntity kiln = h.getBlockEntity(POS);

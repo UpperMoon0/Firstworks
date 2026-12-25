@@ -669,7 +669,7 @@ public final class BarrelGameTests {
             ItemStack tongs = new ItemStack(BuiltInRegistries.ITEM.get(id("primitive_tongs")));
             player.setItemInHand(InteractionHand.OFF_HAND, tongs);
             helper.useBlock(pos, player);
-            helper.assertTrue(kiln.slots.input.isEmpty() && kiln.slots.burn > 0 && tongs.getDamageValue() == 1,
+            helper.assertTrue(kiln.slots.input.isEmpty() && kiln.slots.burn > 0 && tongs.getDamageValue() == 0 && !HotItems.payload(tongs).isEmpty(),
                     "tongs or fuel lifetime");
             helper.succeed();
         });
@@ -1087,12 +1087,20 @@ public final class BarrelGameTests {
         var tongs = new ItemStack(BuiltInRegistries.ITEM.get(id("primitive_tongs")));
         player.setItemInHand(InteractionHand.OFF_HAND, tongs);
         drop.playerTouch(player);
-        helper.assertTrue(drop.isRemoved() && player.getInventory().countItem(billet) == 1, "protected pickup failed");
-        helper.assertTrue(tongs.getDamageValue() == 1, "wrong hot pickup wear");
+        helper.assertTrue(drop.isRemoved() && player.getInventory().countItem(billet) == 0 && HotItems.payload(tongs).is(billet), "protected pickup failed");
+        helper.assertTrue(tongs.getDamageValue() == 0, "capture prematurely wore tongs");
+        var another = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, HotItems.payload(tongs));
+        another.setNoPickUpDelay();
+        another.playerTouch(player);
+        helper.assertTrue(!another.isRemoved() && HotItems.payload(tongs).getCount() == 1, "full tongs captured a second workpiece");
         var cold = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(billet));
         cold.setNoPickUpDelay();
         cold.playerTouch(player);
-        helper.assertTrue(cold.isRemoved() && tongs.getDamageValue() == 1, "cold pickup wore tongs");
+        helper.assertTrue(cold.isRemoved() && tongs.getDamageValue() == 0, "cold pickup wore tongs");
+        var unloaded = HotItems.payload(tongs);
+        player.getInventory().add(unloaded);
+        HotItems.discharge(player, tongs, unloaded);
+        helper.assertTrue(tongs.getDamageValue() == 1 && HotItems.payload(tongs).isEmpty(), "successful discharge did not wear exactly once");
         helper.succeed();
     }
 
