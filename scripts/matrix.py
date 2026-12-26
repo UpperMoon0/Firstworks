@@ -84,6 +84,12 @@ def check_jar(path, target, release, version):
             for entry in state["multipart"]:
                 model = entry["apply"]["model"].split(":")[-1].split("/")[-1]
                 jar.getinfo(f"{assets}/models/block/{model}.json")
+        for part in ("unfired_crucible", "unfired_casting_mold", "unfired_tuyere"):
+            model = json.loads(jar.read(f"{assets}/models/item/{part}.json"))
+            if not model.get("elements") or not all(t.startswith("firstworks:block/") for t in model["textures"].values()):
+                raise ValueError(f"Expected custom refractory model for {part} on {target}")
+            for texture in model["textures"].values():
+                jar.getinfo(f"{assets}/textures/{texture.split(':')[1]}.png")
         for tile in ("molten_copper", "work_copper", "crucible_ceramic", "smelter_brick"):
             jar.getinfo(f"{assets}/textures/block/{tile}.png")
         pipe = json.loads(jar.read(f"{assets}/blockstates/tuyere.json"))["multipart"]

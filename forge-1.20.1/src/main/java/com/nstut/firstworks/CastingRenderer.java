@@ -41,7 +41,7 @@ public final class CastingRenderer implements BlockEntityRenderer<CastingEntity>
         var out = buffers.getBuffer(net.minecraft.client.renderer.Sheets.translucentCullBlockSheet());
         int brightness = !tank.frozen && tank.glow ? 15728880 : light;
         int alpha = tint >>> 24 == 0 ? 255 : tint >>> 24;
-        Foundry.draw(kind, tank.amount, CastingBlock.links(state), (x, y, z, u, v) ->
+        Foundry.draw(kind, tank.amount, tank.visibleLinks(kind, CastingBlock.links(state)), (x, y, z, u, v) ->
                 out.vertex(matrices.last().pose(), x, y, z).color(tint >> 16 & 255, tint >> 8 & 255, tint & 255, alpha)
                         .uv(sprite.getU(u * 16), sprite.getV(v * 16)).overlayCoords(overlay).uv2(brightness)
                         .normal(matrices.last().normal(), 0, 1, 0).endVertex());

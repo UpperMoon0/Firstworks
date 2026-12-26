@@ -388,7 +388,7 @@
   "block.firstworks.casting_channel": "Casting Channel",
   "item.firstworks.pouring_spout": "Pouring Spout",
   "block.firstworks.pouring_spout": "Pouring Spout",
-  "jei.firstworks.foundry": "Place a Crucible on a fueled, lit Smelter. Add three matching copper ores or Raw Copper for a billet at 750°C. Anneal, heat and forge your first ingot. Use two fasteners to make Bellows. Pump air into the Smelter to melt billets at 1085°C. Open a Pouring Spout attached to the Crucible over an Ingot Mold or connected Casting Channels. Collect after cooling.",
+  "jei.firstworks.foundry": "Place a Crucible on a fueled, lit Smelter. Add three matching copper ores or Raw Copper for a billet at 750°C. Anneal, heat and forge your first ingot. Use two fasteners to make Bellows. Pump air into the Smelter to melt billets at 1085°C. Attach a Pouring Spout to the Crucible. Connect an Ingot Mold or Casting Channel in front of the lip or below the spout. Open the valve. Collect after cooling.",
   "fluid.firstworks.molten_copper": "Molten Copper",
   "hint.firstworks.foundry.charge": "Copper charge %s/3 · %s °C",
   "hint.firstworks.foundry.liquid": "%s mB %s · %s °C",
@@ -398,6 +398,6 @@
   "hint.firstworks.foundry.open": "Spout open",
   "hint.firstworks.foundry.closed": "Spout closed",
   "hint.firstworks.foundry.cooling": "Cooling…",
-  "hint.firstworks.foundry.mold": "Place under a spout or beside a channel.",
+  "hint.firstworks.foundry.mold": "Connect to a spout or channel.",
   "hint.firstworks.foundry.fluid": "%s mB %s"
 }

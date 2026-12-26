@@ -130,12 +130,12 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         retexture(part, source, source.sprite(), geometry != null && geometry.highlighted ? LoomView.GOLD : color, geometry);
     }
 
-    static void retexture(ItemStackRenderState.LayerRenderState part, BakedQuad.MaterialInfo source,
+    private static void retexture(ItemStackRenderState.LayerRenderState part, BakedQuad.MaterialInfo source,
                                   TextureAtlasSprite sprite, int color) {
         retexture(part, source, sprite, color, null);
     }
 
-    static void retexture(ItemStackRenderState.LayerRenderState part, BakedQuad.MaterialInfo source,
+    private static void retexture(ItemStackRenderState.LayerRenderState part, BakedQuad.MaterialInfo source,
                                   TextureAtlasSprite sprite, int color, StationView.Part geometry) {
         int tint = part.tintLayers().size();
         part.tintLayers().add(color);

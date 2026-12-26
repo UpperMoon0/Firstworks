@@ -130,6 +130,12 @@ public final class Foundry {
     public static final class Tank {
         public String fluid = "", item = "";
         public int amount, remaining;
+        // Low four bits point along the active path, bit 4 drains downward.
+        public int flow;
+
+        public int visibleLinks(int part, int connected) {
+            return part == CHANNEL || part == MOLD ? connected & flow : connected;
+        }
         public boolean frozen, glow;
 
         public int accept(String id, int offered) {
@@ -145,7 +151,7 @@ public final class Foundry {
         public void drain(int count) {
             if (count <= 0 || count > amount) throw new IllegalArgumentException("Invalid drain");
             amount -= count;
-            if (amount == 0) { fluid = ""; frozen = glow = false; }
+            if (amount == 0) { fluid = ""; flow = 0; frozen = glow = false; }
         }
         public int level() { return amount == 0 ? 0 : LIQUID + Math.min(3, (amount - 1) / VOLUME); }
         public String save() { return JSON.toJson(this); }
@@ -161,8 +167,31 @@ public final class Foundry {
     /** Fluid volumes in sixteenths of a block. Never render a stream through a closed wall. */
     public static float[][] geometry(int part, int amount, int links) {
         if (part == CRUCIBLE) return new float[][] {{3, 2, 3, 13, 3 + Math.min(9, amount / 64F), 13}};
-        if (part == MOLD) return new float[][] {{3, 2, 4, 13, 4, 12}};
-        if (part == SPOUT) return new float[][] {{7, -12, 7, 9, 5, 9}};
+        if (part == MOLD) {
+            List<float[]> pool = new ArrayList<>();
+            pool.add(new float[] {3, 2, 4, 13, 4, 12});
+            if ((links & 1) != 0) pool.add(new float[] {6, 2, 0, 10, 4, 4});
+            if ((links & 2) != 0) pool.add(new float[] {13, 2, 6, 16, 4, 10});
+            if ((links & 4) != 0) pool.add(new float[] {6, 2, 12, 10, 4, 16});
+            if ((links & 8) != 0) pool.add(new float[] {0, 2, 6, 3, 4, 10});
+            return pool.toArray(new float[pool.size()][]);
+        }
+        if (part == SPOUT) {
+            int facing = (links >> 5) & 3;
+            boolean bridge = (links & (1 << facing)) != 0;
+            // Local north. The trough ends at z=8. Its stream falls just beyond that edge.
+            float[][] flow = bridge
+                    ? new float[][] {{6, 7, 7.98F, 10, 9, 12}, {6, 4, 6, 10, 9, 7.98F}, {6, 2, 0, 10, 4, 6}}
+                    : new float[][] {{6, 7, 7.98F, 10, 9, 12}, {6, -12, 6, 10, 9, 7.98F}};
+            for (float[] box : flow) for (int turn = 0; turn < facing; turn++) {
+                float x = box[0], right = box[3];
+                box[0] = 16 - box[5];
+                box[3] = 16 - box[2];
+                box[2] = x;
+                box[5] = right;
+            }
+            return flow;
+        }
         List<float[]> boxes = new ArrayList<>();
         boxes.add(new float[] {6, 2, 6, 10, 4, 10});
         if ((links & 1) != 0) boxes.add(new float[] {6, 2, 0, 10, 4, 6});
@@ -179,12 +208,13 @@ public final class Foundry {
         for (float[] box : geometry(part, amount, links)) {
             float x = box[0] / 16, y = box[1] / 16, z = box[2] / 16;
             float a = box[3] / 16, b = box[4] / 16, c = box[5] / 16;
-            if (y < 0) {
+            if (y < 0 || part == SPOUT && box[1] == 4) {
                 side(vertex, x, z, a, z, y, b);
                 side(vertex, a, z, a, c, y, b);
                 side(vertex, a, c, x, c, y, b);
                 side(vertex, x, c, x, z, y, b);
-            } else {
+            }
+            if (part == SPOUT || y >= 0) {
                 vertex.at(x, b, z, x, z);
                 vertex.at(x, b, c, x, c);
                 vertex.at(a, b, c, a, c);
@@ -194,10 +224,19 @@ public final class Foundry {
     }
 
     private static void side(Vertex vertex, float x, float z, float a, float c, float y, float b) {
-        vertex.at(x, b, z, 0, 0);
-        vertex.at(a, b, c, 1, 0);
-        vertex.at(a, y, c, 1, 1);
-        vertex.at(x, y, z, 0, 1);
+        // Use the same block-space UV scale as a horizontal surface. Split at block
+        // boundaries so V always stays inside this sprite on the texture atlas.
+        float u0 = x == a ? z : x;
+        float u1 = x == a ? c : a;
+        while (b > y) {
+            float tileTop = (float) Math.ceil(b);
+            float bottom = Math.max(y, tileTop - 1);
+            vertex.at(x, b, z, u0, tileTop - b);
+            vertex.at(a, b, c, u1, tileTop - b);
+            vertex.at(a, bottom, c, u1, tileTop - bottom);
+            vertex.at(x, bottom, z, u0, tileTop - bottom);
+            b = bottom;
+        }
     }
 
     public abstract static class World<P> {
@@ -213,8 +252,17 @@ public final class Foundry {
         abstract void sync(P p);
         abstract boolean valid(String fluid, String item);
 
-        private int destination(P p) {
+        private int direction(P origin, P adjacent) {
+            for (int i = 0; i < 5; i++) if (step(origin, i).equals(adjacent)) return 1 << i;
+            return 0; // arriving from above
+        }
+
+        private int destination(P p, String fluid) {
             int type = part(p);
+            if (type == CHANNEL) {
+                Tank stream = tank(p);
+                if (stream == null || stream.amount > 0 && !fluid.equals(stream.fluid)) return BLOCKED;
+            }
             if (type == MOLD && (value(p) != 0 || tank(p) == null || tank(p).amount > 0)) return BLOCKED;
             return type;
         }
@@ -222,7 +270,11 @@ public final class Foundry {
         private boolean pour(P vessel, Tank source, P tap) {
             Recipe recipe = casting(source.fluid);
             if (recipe == null || source.amount < recipe.amount || !valid(source.fluid, recipe.result)) return false;
-            List<P> path = route(step(tap, 4), this::step, this::destination);
+            P front = step(tap, value(tap) % 4);
+            // A connected outlet owns the flow, even if its mold fills or its path is blocked.
+            int receiver = part(front);
+            P start = receiver == MOLD || receiver == CHANNEL ? front : step(tap, 4);
+            List<P> path = route(start, this::step, pos -> destination(pos, recipe.fluid));
             if (path.isEmpty()) return false;
             P mold = path.get(path.size() - 1);
             Tank target = tank(mold);
@@ -230,6 +282,7 @@ public final class Foundry {
             // Commit both ends on the server thread before sending block notifications.
             source.drain(recipe.amount);
             target.fill(recipe.fluid, recipe.amount);
+            target.flow = direction(mold, path.size() == 1 ? tap : path.get(path.size() - 2));
             target.item = recipe.result;
             target.remaining = recipe.coolingTicks;
             replace(vessel, source.level());
@@ -239,19 +292,22 @@ public final class Foundry {
             schedule(mold, Math.min(20, target.remaining));
             for (int j = 0; j < path.size() - 1; j++) {
                 P channel = path.get(j);
-                display(channel, recipe, 1);
+                int inlet = direction(channel, j == 0 ? tap : path.get(j - 1));
+                int outlet = direction(channel, path.get(j + 1));
+                display(channel, recipe, 1, inlet | outlet);
             }
-            display(tap, recipe, value(tap) % 8 + 8);
+            display(tap, recipe, value(tap) % 8 + 8, 0);
             sound(tap, true);
             return true;
         }
 
-        private void display(P p, Recipe r, int stage) {
+        private void display(P p, Recipe r, int stage, int flow) {
             Tank visual = tank(p);
             if (visual != null) {
                 visual.fluid = r.fluid;
                 visual.amount = r.amount;
                 visual.glow = r.glow;
+                visual.flow = flow;
                 replace(p, stage);
                 sync(p);
                 schedule(p, 12);

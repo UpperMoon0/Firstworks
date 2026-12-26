@@ -70,6 +70,7 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
     static int links(BlockState state) {
         int result = 0;
         for (int j = 0; j < 5; j++) if (state.getValue(LINK[j])) result |= 1 << j;
+        if (kind(state) == SPOUT) result |= (state.getValue(STAGE) % 4) << 5;
         return result;
     }
 
@@ -78,10 +79,19 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
     }
 
     private BlockState link(BlockState s, Direction side, BlockState other) {
-        if (part != CHANNEL) return s;
         int next = kind(other);
-        for (int j = 0; j < DIR.length; j++) if (DIR[j] == side)
-            return s.setValue(LINK[j], next == CHANNEL || (j == 5 ? next == SPOUT : next == MOLD));
+        for (int j = 0; j < DIR.length; j++) if (DIR[j] == side) {
+            boolean connected;
+            if (part == SPOUT) {
+                connected = j == s.getValue(STAGE) % 4 && (next == CHANNEL || next == MOLD);
+            } else if (part == MOLD || part == CHANNEL) {
+                boolean inlet = next == SPOUT && j < 4 && other.getValue(STAGE) % 4 == (j + 2) % 4;
+                connected = j < 4 ? inlet || next == CHANNEL || (part == CHANNEL && next == MOLD)
+                        : j == 4 ? part == CHANNEL && (next == CHANNEL || next == MOLD)
+                        : next == CHANNEL || next == SPOUT;
+            } else return s;
+            return s.setValue(LINK[j], connected);
+        }
         return s;
     }
 
@@ -96,8 +106,8 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = defaultBlockState();
-        if (part == SPOUT) return state.setValue(STAGE, facing(context.getClickedFace()));
-        if (part == CHANNEL) for (Direction side : DIR)
+        if (part == SPOUT) state = state.setValue(STAGE, facing(context.getClickedFace()));
+        if (part != CRUCIBLE) for (Direction side : DIR)
             state = link(state, side, context.getLevel().getBlockState(context.getClickedPos().relative(side)));
         return state;
     }
@@ -109,13 +119,17 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
 
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (part == CRUCIBLE) return box(1, 0, 1, 15, 14, 15);
-        if (part == MOLD) return box(1, 0, 2, 15, 5, 14);
+        if (part == MOLD) return box(state.getValue(LINK[3]) ? 0 : 1, 0, state.getValue(LINK[0]) ? 0 : 2,
+                state.getValue(LINK[1]) ? 16 : 15, 5, state.getValue(LINK[2]) ? 16 : 14);
         if (part == SPOUT) {
-            switch (state.getValue(STAGE) % 4) {
-                case 0: return box(5, 5, 5, 11, 12, 16);
-                case 1: return box(0, 5, 5, 11, 12, 11);
-                case 2: return box(5, 5, 0, 11, 12, 11);
-                default: return box(5, 5, 5, 16, 12, 11);
+            int facing = state.getValue(STAGE) % 4;
+            boolean extended = state.getValue(LINK[facing]);
+            int lip = extended ? 0 : 8, floor = extended ? 2 : 5;
+            switch (facing) {
+                case 0: return box(5, floor, lip, 11, 12, 16);
+                case 1: return box(0, floor, 5, 16 - lip, 12, 11);
+                case 2: return box(5, floor, 0, 11, 12, 16 - lip);
+                default: return box(lip, floor, 5, 16, 12, 11);
             }
         }
         return box(state.getValue(LINK[3]) ? 0 : 4, 0, state.getValue(LINK[0]) ? 0 : 4,

@@ -42,7 +42,7 @@ public final class CastingRenderer extends TileEntitySpecialRenderer<CastingEnti
             net.minecraft.client.renderer.BufferBuilder out = tess.getBuffer();
             out.begin(7, net.minecraft.client.renderer.vertex.DefaultVertexFormats.POSITION_TEX_COLOR);
             final int color = tint;
-            Foundry.draw(kind, tank.amount, CastingBlock.links(state), (a, b, c, u, v) ->
+            Foundry.draw(kind, tank.amount, tank.visibleLinks(kind, CastingBlock.links(state)), (a, b, c, u, v) ->
                     out.pos(a, b, c).tex(sprite.getInterpolatedU(u * 16), sprite.getInterpolatedV(v * 16))
                             .color(color >> 16 & 255, color >> 8 & 255, color & 255, 255).endVertex());
             tess.draw();

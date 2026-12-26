@@ -51,6 +51,7 @@ public final class CastingBlock extends net.minecraft.block.BlockContainer {
     static int links(IBlockState state) {
         int result = 0;
         for (int j = 0; j < 5; j++) if (state.getValue(LINK[j])) result |= 1 << j;
+        if (kind(state) == SPOUT) result |= (state.getValue(STAGE) % 4) << 5;
         return result;
     }
 
@@ -59,10 +60,19 @@ public final class CastingBlock extends net.minecraft.block.BlockContainer {
     }
 
     private IBlockState link(IBlockState s, EnumFacing side, IBlockState other) {
-        if (part != CHANNEL) return s;
         int next = kind(other);
-        for (int j = 0; j < DIR.length; j++) if (DIR[j] == side)
-            return s.withProperty(LINK[j], next == CHANNEL || (j == 5 ? next == SPOUT : next == MOLD));
+        for (int j = 0; j < DIR.length; j++) if (DIR[j] == side) {
+            boolean connected;
+            if (part == SPOUT) {
+                connected = j == s.getValue(STAGE) % 4 && (next == CHANNEL || next == MOLD);
+            } else if (part == MOLD || part == CHANNEL) {
+                boolean inlet = next == SPOUT && j < 4 && other.getValue(STAGE) % 4 == (j + 2) % 4;
+                connected = j < 4 ? inlet || next == CHANNEL || (part == CHANNEL && next == MOLD)
+                        : j == 4 ? part == CHANNEL && (next == CHANNEL || next == MOLD)
+                        : next == CHANNEL || next == SPOUT;
+            } else return s;
+            return s.withProperty(LINK[j], connected);
+        }
         return s;
     }
 
@@ -82,7 +92,7 @@ public final class CastingBlock extends net.minecraft.block.BlockContainer {
     @Override public boolean isOpaqueCube(IBlockState state) { return false; }
     @Override public boolean isFullCube(IBlockState state) { return false; }
     @Override public IBlockState getActualState(IBlockState state, IBlockAccess level, BlockPos pos) {
-        if (part == CHANNEL) for (EnumFacing side : DIR) state = link(state, side, level.getBlockState(pos.offset(side)));
+        if (part != CRUCIBLE) for (EnumFacing side : DIR) state = link(state, side, level.getBlockState(pos.offset(side)));
         return state;
     }
     @Override public IBlockState getStateForPlacement(World level, BlockPos pos, EnumFacing side,

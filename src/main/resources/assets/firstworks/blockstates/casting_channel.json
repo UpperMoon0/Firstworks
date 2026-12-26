@@ -74,6 +74,22 @@
         "model": "firstworks:block/foundry_wall",
         "y": 270
       }
+    },
+    {
+      "when": {
+        "down": "false"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_floor"
+      }
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_drain"
+      }
     }
   ]
 }

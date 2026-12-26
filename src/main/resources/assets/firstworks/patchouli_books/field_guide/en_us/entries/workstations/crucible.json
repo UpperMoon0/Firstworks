@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Pouring",
-      "text": "Use a Pouring Spout on the side of the Crucible. Put an Ingot Mold below the spout, or start a path of Casting Channels there. Route sideways or down to a mold. Open the spout by hand or with redstone. Collect the ingot after four seconds."
+      "text": "Use a Pouring Spout on the side of the Crucible. Place an Ingot Mold or Casting Channel in front of the open end or below the spout. The front takes priority. Run channels sideways or down to molds. Open the spout by hand or with redstone. Collect the ingot after four seconds."
     },
     {
       "type": "patchouli:crafting",

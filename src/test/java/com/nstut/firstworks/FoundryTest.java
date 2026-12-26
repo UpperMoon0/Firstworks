@@ -92,6 +92,90 @@ class FoundryTest {
         }
     }
 
+    @Test void onlyTheSelectedBranchAndMoldInletFill() {
+        Rig r = new Rig();
+        r.parts.put(1021, MOLD);
+        r.values.put(0, SOLID + 1);
+        r.tank(0).item = BILLET;
+        r.signal = true;
+        r.heat = MELT;
+        r.tick(0);
+        assertEquals(2, r.tank(1001).visibleLinks(CHANNEL, 31));
+        assertEquals(8, r.tank(1002).visibleLinks(MOLD, 15));
+        assertEquals(0, r.tank(1021).amount);
+        r.tick(1001);
+        r.tick(0);
+        assertEquals(4, r.tank(1001).visibleLinks(CHANNEL, 31));
+        assertEquals(1, r.tank(1021).visibleLinks(MOLD, 15));
+        assertEquals(0, r.tank(1001).visibleLinks(CHANNEL, 2));
+    }
+
+    @Test void forwardOutletTakesPriorityAndNeverSpillsThroughABlockedBranch() {
+        Rig r = new Rig();
+        // The lower mold sits under the spout, away from the front channel's drain.
+        r.parts.remove(1002);
+        r.parts.put(1001, MOLD);
+        r.parts.put(2, CHANNEL);
+        r.parts.put(3, MOLD);
+        r.values.put(0, SOLID + 2);
+        r.tank(0).item = BILLET;
+        r.heat = MELT;
+        r.signal = true;
+        r.tick(0);
+        assertEquals(144, r.tank(3).amount);
+        assertEquals(144, r.tank(2).amount);
+        r.tick(0);
+        assertEquals(288, r.tank(0).amount);
+        assertEquals(0, r.tank(1001).amount);
+        r.parts.remove(2);
+        r.tanks.remove(2);
+        r.values.remove(2);
+        r.tick(0);
+        assertEquals(144, r.tank(1001).amount);
+        r.parts.put(2, MOLD);
+        r.tick(0);
+        assertEquals(144, r.tank(2).amount);
+        assertEquals(0, r.tank(0).amount);
+    }
+
+    @Test void streamTextureUsesOneTilePerBlockWithoutLeavingTheAtlasSprite() {
+        for (int facing = 0; facing < 4; facing++) {
+            for (boolean connected : new boolean[]{true, false}) {
+                int links = (facing << 5) | (connected ? 1 << facing : 0);
+                var vertices = new java.util.ArrayList<float[]>();
+                draw(SPOUT, 144, links, (x, y, z, u, v) -> vertices.add(new float[]{x, y, z, u, v}));
+                int vertical = 0;
+                for (int i = 0; i < vertices.size(); i += 4) {
+                    for (int j = 0; j < 4; j++) {
+                        float[] a = vertices.get(i + j), b = vertices.get(i + (j + 1) % 4);
+                        assertTrue(a[3] >= 0 && a[3] <= 1 && a[4] >= 0 && a[4] <= 1);
+                        float length = Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]) + Math.abs(a[2]-b[2]);
+                        assertEquals(length, Math.abs(a[3]-b[3]) + Math.abs(a[4]-b[4]), .00001F);
+                    }
+                    if (vertices.get(i)[1] != vertices.get(i + 2)[1]) vertical++;
+                }
+                assertEquals(connected ? 4 : 8, vertical);
+            }
+        }
+    }
+
+    @Test void streamClearsTheFloorInAllFourOrientations() {
+        for (int facing = 0; facing < 4; facing++) {
+            int direction = facing << 5;
+            float[][] fall = geometry(SPOUT, 144, direction);
+            assertEquals(2, fall.length);
+            int axis = facing % 2 == 0 ? 2 : 0;
+            if (facing == 0 || facing == 3) assertTrue(fall[1][axis + 3] < 8);
+            else assertTrue(fall[1][axis] > 8);
+            assertEquals(-12F, fall[1][1]);
+            float[][] run = geometry(SPOUT, 144, direction | 1 << facing);
+            assertEquals(3, run.length);
+            assertEquals(4F, run[1][1]);
+            assertEquals(facing == 0 || facing == 3 ? 0F : 16F,
+                    run[2][axis + (facing == 0 || facing == 3 ? 0 : 3)]);
+        }
+    }
+
     @Test void noUphillOrDisjointTransfer() {
         Rig r = new Rig();
         r.parts.remove(1002);

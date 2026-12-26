@@ -28,6 +28,32 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class WorkshopIgnitionGameTests {
     @GameTest(template = "empty")
+    public static void castingConnectionsFollowOnlyTheOpenLip(GameTestHelper h) {
+        var tap = new BlockPos(3, 2, 3);
+        var spout = ModBlocks.POURING_SPOUT.get().defaultBlockState().setValue(CastingBlock.STAGE, 1);
+        h.setBlock(tap, spout);
+        h.setBlock(tap.east(), ModBlocks.CASTING_CHANNEL.get());
+        h.setBlock(tap.north(), ModBlocks.CASTING_CHANNEL.get());
+        h.setBlock(tap.east(2), ModBlocks.CASTING_MOLD.get());
+        h.assertTrue(connected(h, tap, "east") && connected(h, tap.east(), "west"), "No outlet bridge");
+        h.assertTrue(!connected(h, tap, "north") && !connected(h, tap.north(), "south"), "Side leaked");
+        h.assertTrue(connected(h, tap.east(), "east") && connected(h, tap.east(2), "west"), "Mold wall stayed shut");
+        h.setBlock(tap.east(), Blocks.AIR);
+        h.assertTrue(!connected(h, tap, "east") && !connected(h, tap.east(2), "west"), "Stale inlets");
+        h.setBlock(tap.east(), ModBlocks.CASTING_MOLD.get());
+        h.assertTrue(connected(h, tap, "east") && connected(h, tap.east(), "west"), "Direct mold connection missing");
+        h.assertTrue(!connected(h, tap.east(2), "west"), "Two molds connected");
+        h.succeed();
+    }
+
+    private static boolean connected(GameTestHelper h, BlockPos pos, String side) {
+        var state = h.getBlockState(pos);
+        var property = (net.minecraft.world.level.block.state.properties.BooleanProperty)
+                state.getBlock().getStateDefinition().getProperty(side);
+        return state.getValue(property);
+    }
+
+    @GameTest(template = "empty")
     public static void waterSurvivesPickupAndRejectsMixing(GameTestHelper h) {
         var pos = new BlockPos(2, 2, 2);
         var player = h.makeMockPlayer(GameType.SURVIVAL);

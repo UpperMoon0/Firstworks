@@ -988,7 +988,7 @@ Put a JSON array in `config/firstworks/foundry.json` and restart the game or ser
 - Omit `input` for a bucket-only fluid. `temperature` sets the melting and reheating threshold in °C. `freeze` prevents pouring below the given temperature. Both default to 0. `coolingTicks` accepts 1–72000 and defaults to 80.
 - `glow` defaults to false. It renders the fluid at full brightness without lighting nearby blocks. Solidified material loses the glow. Surfaces use the fluid's texture and tint, including local water color.
 - Defining `firstworks:molten_copper` replaces the default recipe. Its input is `firstworks:cast_copper_billet`, with 144 mB per ingot, 1085°C melting, 1030°C freezing and glow enabled. Each melting input must be unique.
-- The spout checks up to 256 loaded channels for the nearest available mold. Only horizontal and downward paths carry fluid. A blocked path leaves the fluid in the Crucible. The stream is a visual effect after the transfer. A mold retains its pending result while cooling. Picking up a vessel or mold keeps its contents.
+- A spout feeds the channel or mold facing its open lip. If there is no front connection, it pours into the block beneath it. Molds accept side inlets and terminate a route. A full front mold stops the pour even when a lower mold is empty. The spout checks up to 256 loaded channels for the nearest available mold. Only horizontal and downward paths carry fluid. A blocked path leaves the fluid in the Crucible. The stream is a visual effect after the transfer. A mold retains its pending result while cooling. Picking up a vessel or mold keeps its contents.
 
 ### Carbonate inputs
 

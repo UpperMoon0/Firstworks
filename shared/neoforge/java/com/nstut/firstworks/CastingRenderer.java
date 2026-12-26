@@ -3,8 +3,6 @@ package com.nstut.firstworks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.model.geom.builders.UVPair;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -16,10 +14,6 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 public final class CastingRenderer implements BlockEntityRenderer<CastingEntity, CastingRenderer.State> {
     private final ItemModelResolver resolver;
@@ -30,7 +24,8 @@ public final class CastingRenderer implements BlockEntityRenderer<CastingEntity,
 
     static final class State extends BlockEntityRenderState {
         final ItemStackRenderState model = new ItemStackRenderState();
-        float[][] boxes;
+        TextureAtlasSprite sprite;
+        int kind, amount, links, color;
         boolean glow;
         float height;
     }
@@ -41,7 +36,7 @@ public final class CastingRenderer implements BlockEntityRenderer<CastingEntity,
                                               Vec3 camera, CrumblingOverlay overlay) {
         BlockEntityRenderer.super.extractRenderState(entity, state, partial, camera, overlay);
         state.model.clear();
-        state.boxes = null;
+        state.sprite = null;
         var block = entity.getBlockState();
         int kind = CastingBlock.kind(block);
         if (kind < 0) return;
@@ -60,22 +55,17 @@ public final class CastingRenderer implements BlockEntityRenderer<CastingEntity,
         int color = source == null ? -1 : source.colorAsStack(resource.toStack(tank.amount));
         if (fluid == net.minecraft.world.level.material.Fluids.WATER)
             color = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor((net.minecraft.client.multiplayer.ClientLevel) entity.getLevel(), entity.getBlockPos());
-        var capture = new HotModel.LayerCapture(state.model);
-        resolver.updateForTopItem(capture, net.minecraft.world.item.Items.GLASS.getDefaultInstance(),
-                ItemDisplayContext.NONE, entity.getLevel(), null, 0);
-        if (capture.layer == null || capture.layer.prepareQuadList().isEmpty()) {
-            state.model.clear();
-            return;
-        }
-        StationRenderer.retexture(capture.layer, capture.layer.prepareQuadList().getFirst().materialInfo(),
-                surface.stillMaterial().sprite(), color >>> 24 == 0 ? color | 0xff000000 : color);
-        state.boxes = Foundry.geometry(kind, tank.amount, CastingBlock.links(block));
+        state.sprite = surface.stillMaterial().sprite();
+        state.color = color >>> 24 == 0 ? color | 0xff000000 : color;
+        state.kind = kind;
+        state.amount = tank.amount;
+        state.links = tank.visibleLinks(kind, CastingBlock.links(block));
         state.glow = tank.glow && !tank.frozen;
     }
 
     @Override public void submit(State state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (state.model.isEmpty()) return;
-        if (state.boxes == null) {
+        if (state.sprite == null) {
+            if (state.model.isEmpty()) return;
             matrices.pushPose();
             matrices.translate(.5F, state.height, .5F);
             matrices.mulPose(Axis.XP.rotationDegrees(90));
@@ -84,13 +74,11 @@ public final class CastingRenderer implements BlockEntityRenderer<CastingEntity,
             matrices.popPose();
             return;
         }
-        for (float[] b : state.boxes) {
-            matrices.pushPose();
-            matrices.translate((b[0] + b[3]) / 32, (b[1] + b[4]) / 32, (b[2] + b[5]) / 32);
-            matrices.scale((b[3] - b[0]) / 16, (b[4] - b[1]) / 16, (b[5] - b[2]) / 16);
-            state.model.submit(matrices, collector, state.glow ? net.minecraft.util.LightCoordsUtil.FULL_BRIGHT
-                    : state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
-            matrices.popPose();
-        }
+        int light = state.glow ? net.minecraft.util.LightCoordsUtil.FULL_BRIGHT : state.lightCoords;
+        collector.submitCustomGeometry(matrices, net.minecraft.client.renderer.Sheets.translucentItemSheet(),
+                (pose, buffer) -> Foundry.draw(state.kind, state.amount, state.links, (x, y, z, u, v) ->
+                        buffer.addVertex(pose, x, y, z).setColor(state.color)
+                                .setUv(state.sprite.getU(u), state.sprite.getV(v))
+                                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0, 1, 0)));
     }
 }

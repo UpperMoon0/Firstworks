@@ -461,7 +461,11 @@ class PortTest(unittest.TestCase):
                 with self.subTest(target=target, part=part):
                     model = port.read(assets / f"models/block/{part}.json")
                     self.assertTrue(model["elements"])
-                    if target == "forge-1.12.2":
+                    if part in ("furnace_casting_mold", "furnace_casting_metal", "crucible_furnace_contents"):
+                        for value in model["textures"].values():
+                            self.assertTrue(value.startswith("firstworks:block/"), value)
+                            self.assertTrue((assets / "textures" / (value.split(":")[1] + ".png")).is_file(), value)
+                    elif target == "forge-1.12.2":
                         self.assertTrue(all(value.startswith(("minecraft:blocks/", "firstworks:block/handwork_", "#"))
                                             for value in model["textures"].values()))
                     if target == "forge-1.16.5":

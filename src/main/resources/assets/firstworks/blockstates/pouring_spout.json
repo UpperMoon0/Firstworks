@@ -69,6 +69,41 @@
         "model": "firstworks:block/foundry_open",
         "y": 270
       }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_spout_bridge"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_spout_bridge",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_spout_bridge",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_spout_bridge",
+        "y": 270
+      }
     }
   ]
 }

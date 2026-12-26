@@ -528,7 +528,7 @@ def generate_stations(target, out, names, lang):
                 if value.startswith("minecraft:block/"):
                     name = value.split("/")[-1]
                     model["textures"][key] = "minecraft:blocks/" + textures.get(name, name)
-        if target.endswith("1.16.5") and "copper" in model["textures"]:
+        if target.endswith("1.16.5") and model["textures"].get("copper") == "minecraft:block/copper_block":
             model["textures"]["copper"] = "minecraft:block/orange_terracotta"
         emit(assets / f"models/block/{part}.json", model)
         if part.endswith("_inventory"):
@@ -1042,11 +1042,6 @@ final class Materials {{
                 data.pop("overrides", None)
         elif item in CERAMICS:
             data = read(ASSETS / model)
-            if legacy and item in ("unfired_crucible", "unfired_casting_mold"):
-                tiles = {"clay": "clay", "terracotta": "hardened_clay", "gray_terracotta": "hardened_clay_stained_gray",
-                         "black_terracotta": "hardened_clay_stained_black", "brown_terracotta": "hardened_clay_stained_brown"}
-                data["textures"] = {key: "minecraft:blocks/" + tiles[value.split("/")[1]]
-                                    for key, value in data["textures"].items()}
         elif item == "tree_bark":
             for layer in ("mask", "shade"):
                 name = f"textures/item/tree_bark_{layer}.png"
