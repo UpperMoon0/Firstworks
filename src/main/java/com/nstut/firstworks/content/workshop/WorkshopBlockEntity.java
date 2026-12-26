@@ -813,7 +813,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         if (candidate.isEmpty()) return false;
         if (!HeatProtection.allow(player, candidate, InteractionHand.MAIN_HAND)) return true;
         var tongHand = TongsItem.equipped(player);
-        if (HeatProtection.hot(ItemHeat.celsius(candidate, level)) && tongHand != null && !player.hasInfiniteMaterials()) {
+        if (tongHand != null && HeatProtection.hot(ItemHeat.celsius(candidate, level))) {
             int count = TongsItem.workpieceCount(candidate);
             if (count > candidate.getCount()) return true;
             ItemStack delivered = CoolingSystem.carried(candidate.copyWithCount(count), level,

@@ -194,8 +194,13 @@ final class HotItems {
     }
 
 
+    // Creative players can still use tongs even though bare hands are safe.
+    static boolean hotForTongs(Player player, ItemStack stack) {
+        return heat(stack, player.level().getGameTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
+    }
+
     static boolean hazardous(Player player, ItemStack stack) {
-        return !player.hasInfiniteMaterials() && heat(stack, player.level().getGameTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
+        return !player.hasInfiniteMaterials() && hotForTongs(player, stack);
     }
 
     static void register() {
@@ -211,7 +216,7 @@ final class HotItems {
     static void before(ItemEntityPickupEvent.Pre event) {
         Player player = event.getPlayer();
         if (event.canPickup() == TriState.FALSE) return;
-        if (!player.level().isClientSide() && hazardous(player, event.getItemEntity().getItem()) && !equipped(player).isEmpty()) {
+        if (!player.level().isClientSide() && hotForTongs(player, event.getItemEntity().getItem()) && !equipped(player).isEmpty()) {
             event.setCanPickup(TriState.FALSE);
             if (event.getItemEntity().hasPickUpDelay() || event.getItemEntity().getTarget() != null && !event.getItemEntity().getTarget().equals(player.getUUID())) return;
             ItemStack original = event.getItemEntity().getItem();
@@ -256,7 +261,7 @@ final class HotItems {
 
     static int collectAmount(Player player, ProcessingSlots<ItemStack> slots, ItemStack source,
                              java.util.function.ToIntFunction<ItemStack> limit, java.util.function.Consumer<ItemStack> give) {
-        if (hazardous(player, source) && !equipped(player).isEmpty()) return capture(player, source);
+        if (!equipped(player).isEmpty() && hotForTongs(player, source)) return capture(player, source);
         int count = source.getCount();
         return collect(player, slots, source, limit, give) ? count : 0;
     }

@@ -192,14 +192,19 @@ public final class HotItems {
     }
 
 
+    // Creative players can still use tongs even though bare hands are safe.
+    static boolean hotForTongs(EntityPlayer player, ItemStack stack) {
+        return heat(stack, player.world.getTotalWorldTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
+    }
+
     static boolean hazardous(EntityPlayer player, ItemStack stack) {
-        return !player.isCreative() && heat(stack, player.world.getTotalWorldTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
+        return !player.isCreative() && hotForTongs(player, stack);
     }
 
     @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.LOWEST)
     public static void before(EntityItemPickupEvent event) {
         EntityPlayer player = event.getEntityPlayer();
-        if (!player.world.isRemote && hazardous(player, event.getItem().getItem()) && !equipped(player).isEmpty()) {
+        if (!player.world.isRemote && hotForTongs(player, event.getItem().getItem()) && !equipped(player).isEmpty()) {
             event.setCanceled(true);
             if (event.getItem().cannotPickup() || event.getItem().getOwner() != null && event.getItem().lifespan - event.getItem().getAge() > 200 && !event.getItem().getOwner().equals(player.getName())) return;
             ItemStack original = event.getItem().getItem();
@@ -246,7 +251,7 @@ public final class HotItems {
 
     static int collectAmount(EntityPlayer player, ProcessingSlots<ItemStack> slots, ItemStack source,
                              java.util.function.ToIntFunction<ItemStack> limit, java.util.function.Consumer<ItemStack> give) {
-        if (hazardous(player, source) && !equipped(player).isEmpty()) return capture(player, source);
+        if (!equipped(player).isEmpty() && hotForTongs(player, source)) return capture(player, source);
         int count = source.getCount();
         return collect(player, slots, source, limit, give) ? count : 0;
     }

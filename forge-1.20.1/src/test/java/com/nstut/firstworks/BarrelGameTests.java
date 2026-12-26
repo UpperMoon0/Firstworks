@@ -1125,6 +1125,24 @@ public final class BarrelGameTests {
         var player = helper.makeMockSurvivalPlayer();
         var level = helper.getLevel();
         var billet = BuiltInRegistries.ITEM.get(id("cast_copper_billet"));
+        var smith = helper.makeMockPlayer();
+        helper.assertTrue(smith.isCreative(), "Expected a Creative player");
+        smith.getAbilities().instabuild = true;
+        var copperTool = new ItemStack(BuiltInRegistries.ITEM.get(id("copper_tongs")));
+        smith.setItemInHand(InteractionHand.MAIN_HAND, copperTool);
+        var pair = new ItemStack(billet, 2);
+        HotItems.heat(pair, 900, level.getGameTime());
+        var pile = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, pair);
+        pile.setNoPickUpDelay();
+        pile.playerTouch(smith);
+        helper.assertTrue(!pile.isRemoved() && pile.getItem().getCount() == 1 && HotItems.payload(copperTool).is(billet),
+                "Creative tongs bypassed hot drop");
+        pile.playerTouch(smith);
+        helper.assertTrue(!pile.isRemoved() && smith.getInventory().countItem(billet) == 0,
+                "Full creative tongs swallowed another item");
+        HotItems.discharge(smith, copperTool, ItemStack.EMPTY);
+        helper.assertTrue(copperTool.getDamageValue() == 0, "Creative discharge wore tongs");
+
         var stack = new ItemStack(billet);
         HotItems.heat(stack, 500, level.getGameTime());
         var drop = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, stack);

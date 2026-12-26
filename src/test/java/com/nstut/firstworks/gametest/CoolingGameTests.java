@@ -78,6 +78,42 @@ public final class CoolingGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void creativeTongsCaptureHotDropsAndStationItems(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockPlayer(GameType.CREATIVE);
+        player.getAbilities().instabuild = true;
+        var tongs = new ItemStack(ModItems.COPPER_TONGS.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, tongs);
+        var hot = new ItemStack(Items.COPPER_INGOT, 2);
+        ItemHeat.setTemperature(hot, level, 900, 3600);
+        var drop = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, hot);
+        drop.setNoPickUpDelay();
+        drop.playerTouch(player);
+        h.assertTrue(TongsItem.held(tongs).is(Items.COPPER_INGOT) && TongsItem.held(tongs).getCount() == 1
+                && !drop.isRemoved() && drop.getItem().getCount() == 1, "Creative tongs bypassed hot drop");
+        drop.playerTouch(player);
+        h.assertTrue(!drop.isRemoved() && player.getInventory().countItem(Items.COPPER_INGOT) == 0,
+                "Full creative tongs swallowed another item");
+        TongsItem.release(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        h.assertTrue(tongs.getDamageValue() == 0, "Creative release wore tongs");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        drop.playerTouch(player);
+        h.assertTrue(drop.isRemoved(), "Creative bare-hand pickup blocked");
+
+        h.setBlock(POS, ModBlocks.STONE_ANVIL.get());
+        WorkshopBlockEntity anvil = h.getBlockEntity(POS);
+        var billet = new ItemStack(ModItems.ANNEALED_COPPER_BILLET.get());
+        ItemHeat.setTemperature(billet, level, 900, 3600);
+        anvil.insert(billet, false);
+        var primitive = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, primitive);
+        h.assertTrue(anvil.takeStored(player) && anvil.getInput().isEmpty()
+                && TongsItem.held(primitive).is(ModItems.ANNEALED_COPPER_BILLET.get()),
+                "Creative offhand tongs bypassed the anvil");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void creativeTongsRequireRoomToUnload(GameTestHelper h) {
         var player = h.makeMockPlayer(GameType.CREATIVE);
         player.getAbilities().instabuild = true;

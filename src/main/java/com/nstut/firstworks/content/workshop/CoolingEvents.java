@@ -116,7 +116,7 @@ public final class CoolingEvents {
         var player = e.getPlayer();
         var entity = e.getItemEntity();
         var stack = entity.getItem();
-        if (!player.hasInfiniteMaterials() && HeatProtection.hot(ItemHeat.celsius(stack, player.level()))) {
+        if (HeatProtection.hot(ItemHeat.celsius(stack, player.level()))) {
             var hand = TongsItem.equipped(player);
             if (hand != null) {
                 e.setCanPickup(TriState.FALSE);

@@ -187,8 +187,13 @@ final class HotItems {
     }
 
 
+    // Creative players can still use tongs even though bare hands are safe.
+    static boolean hotForTongs(Player player, ItemStack stack) {
+        return heat(stack, player.level().getGameTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
+    }
+
     static boolean hazardous(Player player, ItemStack stack) {
-        return !player.isCreative() && heat(stack, player.level().getGameTime()) >= PortSettings.active.hotHandlingThresholdCelsius && PortSettings.active.requireHeatProtection;
+        return !player.isCreative() && hotForTongs(player, stack);
     }
 
     static void register() {
@@ -204,7 +209,7 @@ final class HotItems {
 
     public static void before(EntityItemPickupEvent event) {
         Player player = event.getEntity();
-        if (!player.level().isClientSide() && hazardous(player, event.getItem().getItem()) && !equipped(player).isEmpty()) {
+        if (!player.level().isClientSide() && hotForTongs(player, event.getItem().getItem()) && !equipped(player).isEmpty()) {
             event.setCanceled(true);
             CompoundTag pickup = event.getItem().saveWithoutId(new CompoundTag());
             if (event.getItem().hasPickUpDelay() || pickup.hasUUID("Owner") && !pickup.getUUID("Owner").equals(player.getUUID())) return;
@@ -251,7 +256,7 @@ final class HotItems {
 
     static int collectAmount(Player player, ProcessingSlots<ItemStack> slots, ItemStack source,
                              java.util.function.ToIntFunction<ItemStack> limit, java.util.function.Consumer<ItemStack> give) {
-        if (hazardous(player, source) && !equipped(player).isEmpty()) return capture(player, source);
+        if (!equipped(player).isEmpty() && hotForTongs(player, source)) return capture(player, source);
         int count = source.getCount();
         return collect(player, slots, source, limit, give) ? count : 0;
     }

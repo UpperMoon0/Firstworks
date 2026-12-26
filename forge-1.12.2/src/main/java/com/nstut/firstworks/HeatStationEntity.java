@@ -196,7 +196,7 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
             }
             if (use == HeatInventory.Use.COLLECT) {
                 ItemStack next = slots.next();
-                if (HotItems.hazardous(player,next) && !tool.isEmpty()) {
+                if (!tool.isEmpty() && HotItems.hotForTongs(player, next)) {
                     int count = HotItems.capture(player,next);
                     if (count <= 0) return;
                     if (count == next.getCount()) slots.take();
