@@ -124,7 +124,7 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
         if (part == SPOUT) {
             int facing = state.getValue(STAGE) % 4;
             boolean extended = state.getValue(LINK[facing]);
-            int lip = extended ? 0 : 8, floor = extended ? 2 : 5;
+            int lip = extended ? 0 : 8, floor = extended ? 0 : 5;
             switch (facing) {
                 case 0: return box(5, floor, lip, 11, 12, 16);
                 case 1: return box(0, floor, 5, 16 - lip, 12, 11);

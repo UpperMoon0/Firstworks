@@ -35,6 +35,35 @@ class FoundryTest {
         boolean valid(String fluid, String item) { return true; }
     }
 
+    @Test void connectedSpoutHasAClosedBackAndContinuousChannelFloor() throws Exception {
+        var models = Path.of("src/main/resources/assets/firstworks/models/block");
+        boolean[][][] solid = new boolean[16][16][16];
+        for (String model : new String[]{"foundry_pouring_spout", "foundry_spout_bridge"}) {
+            var json = com.google.gson.JsonParser.parseString(Files.readString(models.resolve(model + ".json")));
+            for (var element : json.getAsJsonObject().getAsJsonArray("elements")) {
+                var lo = element.getAsJsonObject().getAsJsonArray("from");
+                var hi = element.getAsJsonObject().getAsJsonArray("to");
+                for (int x = lo.get(0).getAsInt(); x < hi.get(0).getAsInt(); x++)
+                    for (int y = lo.get(1).getAsInt(); y < hi.get(1).getAsInt(); y++)
+                        for (int z = lo.get(2).getAsInt(); z < hi.get(2).getAsInt(); z++) {
+                            assertFalse(solid[x][y][z], "Overlapping ceramic elements");
+                            solid[x][y][z] = true;
+                        }
+            }
+        }
+        for (int x = 6; x < 10; x++) {
+            for (int y = 2; y < 7; y++) assertTrue(solid[x][y][8], "Hole under lip");
+            for (int z = 0; z < 8; z++) {
+                assertTrue(solid[x][1][z], "Missing trough floor");
+                int surface = z < 6 ? 4 : 9;
+                for (int y = 2; y < surface; y++) {
+                    assertFalse(solid[x][y][z], "Obstructed fluid path");
+                    assertTrue(solid[5][y][z] && solid[10][y][z], "Missing sidewall");
+                }
+            }
+        }
+    }
+
     @Test void coldMetalAndBlockedPathsNeverWasteCopper() {
         Rig r = new Rig();
         r.values.put(0, SOLID + 1);
