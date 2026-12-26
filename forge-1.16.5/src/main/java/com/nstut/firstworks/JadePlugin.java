@@ -39,7 +39,7 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
                 ? MoundInfo.current(accessor.getWorld(), accessor.getPosition()) : null;
         if (mound != null) {
             for (String[] fields : mound.lines) {
-                tooltip.add(translate(fields));
+                addRow(tooltip, fields);
             }
         }
         JadeSection section;
@@ -59,12 +59,12 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
             String action = accessor.getSide() == net.minecraft.util.Direction.UP
                     ? HeatInventory.action(accessor.getBlockState().getValue(HeatStation.FACING).toString(),
                             hit.x - pos.getX(), hit.y - pos.getY(), hit.z - pos.getZ()) : "none";
-            tooltip.add(new TranslationTextComponent("jade.firstworks.anvil.target",
+            iconRow(tooltip, "firstworks:stone_hammer", new TranslationTextComponent("jade.firstworks.anvil.target",
                     new TranslationTextComponent("action.firstworks." + action)).withStyle(TextFormatting.YELLOW));
         }
         if (accessor.getBlock() instanceof CharcoalPile) {
-            tooltip.add(new TranslationTextComponent("jade.firstworks.charcoal_pile.stored",
-                    accessor.getBlockState().getValue(CharcoalPile.AMOUNT)));
+            addRow(tooltip, new String[]{"jade.firstworks.charcoal_pile.stored",
+                    String.valueOf(accessor.getBlockState().getValue(CharcoalPile.AMOUNT))});
             return;
         }
         CompoundNBT tag = accessor.getServerData();
@@ -74,8 +74,29 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
             String[] fields = row.split("\\|", -1);
             if (!fields[0].startsWith("jade.firstworks.") && !fields[0].startsWith("hint.firstworks.")
                     && !fields[0].equals("heat.firstworks.locked")) continue;
-            tooltip.add(translate(fields));
+            addRow(tooltip, fields);
         }
+    }
+
+    private static void addRow(java.util.List<ITextComponent> tooltip, String[] fields) {
+        ITextComponent label = translate(fields);
+        float progress = StationReadout.progress(fields);
+        if (progress < 0) {
+            iconRow(tooltip, StationReadout.icon(fields), label);
+            return;
+        }
+        int filled = Math.round(progress * 10);
+        ITextComponent bar = new StringTextComponent("||||||||||".substring(0, filled)).withStyle(
+                fields[0].endsWith(".temperature") ? TextFormatting.GOLD : TextFormatting.AQUA)
+                .append(new StringTextComponent("||||||||||".substring(filled)).withStyle(TextFormatting.DARK_GRAY));
+        tooltip.add(new StringTextComponent("").append(bar).append(" ").append(label));
+    }
+
+    private static void iconRow(java.util.List<ITextComponent> tooltip, String id, ITextComponent label) {
+        net.minecraft.item.ItemStack icon = id.isEmpty() ? net.minecraft.item.ItemStack.EMPTY : WorkshopItems.INSTANCE.create(id);
+        if (icon.isEmpty()) tooltip.add(label);
+        else tooltip.add(snownee.jade.Renderables.of(snownee.jade.Renderables.item(icon, 0.65f, 0),
+                snownee.jade.Renderables.spacer(3, 0), label));
     }
 
     static ITextComponent translate(String[] fields) {

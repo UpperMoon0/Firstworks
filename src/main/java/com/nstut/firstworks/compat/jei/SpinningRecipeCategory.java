@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
+import com.nstut.firstworks.RecipeSymbol;
+
 import com.nstut.firstworks.content.SpinningRecipe;
 import com.nstut.firstworks.registry.ModItems;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -52,11 +54,11 @@ public final class SpinningRecipeCategory implements IRecipeCategory<SpinningRec
             double mouseX, double mouseY) {
         arrow.draw(graphics, 66, 5);
         Component time = Component.translatable("jei.firstworks.spinning_time",
-                String.format(java.util.Locale.ROOT, "%.1f", recipe.duration() / 20.0F));
+                WorkshopRecipeCategory.seconds(recipe.duration()));
         int ticks = Math.max(1, Math.round(recipe.duration() * 0.75F));
         Component copper = Component.translatable("jei.firstworks.spinning_copper_time",
-                String.format(java.util.Locale.ROOT, "%.1f", ticks / 20.0F));
-        graphics.drawString(Minecraft.getInstance().font, time, 4, 25, 0xFF606060, false);
-        graphics.drawString(Minecraft.getInstance().font, copper, 4, 36, 0xFF606060, false);
+                WorkshopRecipeCategory.seconds(ticks));
+        RecipeMetric.draw(graphics, RecipeSymbol.TIME, time, getWidth(), 25);
+        RecipeMetric.draw(graphics, RecipeSymbol.TIME, copper, getWidth(), 36);
     }
 }

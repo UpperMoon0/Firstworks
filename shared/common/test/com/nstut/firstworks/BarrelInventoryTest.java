@@ -107,9 +107,7 @@ public class BarrelInventoryTest {
     @Test public void overlayReportsBothEmptyTanksAndStartsTimerBeforeFirstTick() {
         StationReadout view = new StationReadout();
         view.barrel(slots, true);
-        assertArrayEquals(new String[]{"jade.firstworks.barrel.input_fluid", "jade.firstworks.barrel.empty", "0"}, view.lines.get(1));
-        assertArrayEquals(new String[]{"jade.firstworks.barrel.output_fluid", "jade.firstworks.barrel.empty", "0"}, view.lines.get(2));
-        assertEquals("jade.firstworks.barrel.waiting", view.lines.get(3)[0]);
+        assertEquals("jade.firstworks.barrel.waiting", view.lines.get(1)[0]);
         slots.input = slots.create("minecraft:rotten_flesh", 8);
         slots.process.fill(1000);
         view.lines.clear();
@@ -131,8 +129,7 @@ public class BarrelInventoryTest {
         view.barrel(slots, true);
         assertArrayEquals(new String[]{"jade.firstworks.barrel.fluid_capacity", "2500", "4000"}, view.lines.get(0));
         assertArrayEquals(new String[]{"jade.firstworks.barrel.input_fluid", "minecraft:water", "2500"}, view.lines.get(1));
-        assertArrayEquals(new String[]{"jade.firstworks.barrel.output_fluid", "jade.firstworks.barrel.empty", "0"}, view.lines.get(2));
-        assertArrayEquals(new String[]{"jade.firstworks.barrel.cancelled"}, view.lines.get(3));
+        assertArrayEquals(new String[]{"jade.firstworks.barrel.cancelled"}, view.lines.get(2));
         assertEquals(2500, slots.process.water);
         assertTrue(slots.process.cancelled);
     }

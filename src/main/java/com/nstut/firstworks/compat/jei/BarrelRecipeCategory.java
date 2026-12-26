@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
+import com.nstut.firstworks.RecipeSymbol;
+
 import com.nstut.firstworks.content.barrel.BarrelRecipe;
 import com.nstut.firstworks.registry.ModBlocks;
 import com.nstut.firstworks.registry.ModItems;
@@ -97,7 +99,10 @@ public final class BarrelRecipeCategory implements IRecipeCategory<BarrelRecipe>
     public void draw(BarrelRecipe recipe, IRecipeSlotsView slots, GuiGraphics graphics,
             double mouseX, double mouseY) {
         arrow.draw(graphics, 55, 5);
-        Component time = Component.translatable("jei.firstworks.duration", recipe.duration() / 20);
-        graphics.drawString(Minecraft.getInstance().font, time, 4, 38, 0xFF606060, false);
+        Component time = Component.translatable("jei.firstworks.duration", WorkshopRecipeCategory.seconds(recipe.duration()));
+        RecipeMetric.draw(graphics, RecipeSymbol.TIME, time, getWidth(), 28);
+        RecipeMetric.draw(graphics, recipe.sealed() ? RecipeSymbol.SEALED : RecipeSymbol.OPEN,
+                Component.translatable(recipe.sealed() ? "jei.firstworks.barrel.sealed" : "jei.firstworks.barrel.open"),
+                getWidth(), 41);
     }
 }

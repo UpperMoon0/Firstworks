@@ -223,7 +223,8 @@ public final class FirstworksJei implements IModPlugin {
                                    double mouseX, double mouseY) {
             var font = Minecraft.getInstance().font;
             row.data.draw(TEXT, font::width,
-                    (line, left, top) -> gui.text(font, line, left, top, 0xff404040, false));
+                    (line, left, top) -> gui.text(font, line, left, top, 0xff404040, false),
+                    gui::fill);
         }
 
         @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip, Row row,

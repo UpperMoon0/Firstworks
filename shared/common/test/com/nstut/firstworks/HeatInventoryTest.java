@@ -203,8 +203,12 @@ public class HeatInventoryTest {
         view.bellows(slots);
         assertArrayEquals(new String[]{"jade.firstworks.bellows.disconnected"}, view.lines.get(0));
         assertArrayEquals(new String[]{"jade.firstworks.bellows.connected"}, view.lines.get(1));
-        assertArrayEquals(new String[]{"jade.firstworks.bellows.air_reserve", "0"}, view.lines.get(2));
-        assertArrayEquals(new String[]{"jade.firstworks.bellows.air_reserve", "2"}, view.lines.get(4));
+        assertArrayEquals(new String[]{"jade.firstworks.bellows.air_reserve", "0", "0.0"}, view.lines.get(2));
+        String[] reserve = view.lines.get(4);
+        assertEquals("jade.firstworks.bellows.air_reserve", reserve[0]);
+        assertArrayEquals(new Object[]{"2"}, StationReadout.arguments(reserve, id -> id, id -> id));
+        assertEquals(21f / (PortSettings.active.bellowsHoldTicks + PortSettings.active.bellowsDecayTicks),
+                StationReadout.progress(reserve), 0.0001f);
     }
 
     static final class Stack {

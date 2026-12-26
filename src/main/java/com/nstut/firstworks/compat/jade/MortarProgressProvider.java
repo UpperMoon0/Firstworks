@@ -12,6 +12,8 @@ public enum MortarProgressProvider implements IBlockComponentProvider, IServerDa
     INSTANCE;
     @Override public void appendServerData(CompoundTag data, BlockAccessor accessor) {
         if (!(accessor.getBlockEntity() instanceof MortarBlockEntity mortar)) return;
+        JadeVisual.put(data, "In", mortar.getInput());
+        JadeVisual.put(data, "Out", mortar.getOutput());
         data.putInt("Stage", mortar.getStageIndex() + 1);
         data.putInt("Progress", mortar.getStageProgress());
         data.putBoolean("Grinding", mortar.isGrinding());
@@ -19,6 +21,8 @@ public enum MortarProgressProvider implements IBlockComponentProvider, IServerDa
         data.putInt("Input", mortar.getInput().getCount());
         if (!mortar.getOutput().isEmpty()) data.putBoolean("Output", true);
         mortar.getActiveRecipe().ifPresent(h -> {
+            JadeVisual.put(data, "Result", h.value().result());
+            data.putInt("FWCountIn", h.value().inputCount());
             data.putInt("Required", h.value().inputCount());
             data.putInt("Stages", h.value().stages().size());
         });
@@ -29,15 +33,18 @@ public enum MortarProgressProvider implements IBlockComponentProvider, IServerDa
     }
     @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         var data = accessor.getServerData();
-        if (data.getBoolean("Output")) { tooltip.add(Component.translatable("hint.firstworks.collect")); return; }
+        if (data.getBoolean("Output")) { JadeVisual.ready(tooltip, data); return; }
         if (data.getBoolean("Cancelled")) { tooltip.add(Component.translatable("hint.firstworks.cancelled")); return; }
         if (data.getInt("Input") == 0) { tooltip.add(Component.translatable("jade.firstworks.mortar.empty")); return; }
         if (!data.contains("Required")) { tooltip.add(Component.translatable("hint.firstworks.unsupported")); return; }
         if (data.getInt("Input") < data.getInt("Required")) {
-            tooltip.add(Component.translatable("hint.firstworks.input_count", data.getInt("Input"), data.getInt("Required")));
+            JadeVisual.meter(tooltip, data.getInt("Input"), data.getInt("Required"), JadeVisual.WORK,
+                    Component.translatable("hint.firstworks.input_count", data.getInt("Input"), data.getInt("Required")));
             return;
         }
-        tooltip.add(Component.translatable("hint.firstworks.mortar.stage", data.getInt("Stage"), data.getInt("Stages"),
+        JadeVisual.recipe(tooltip, data);
+        JadeVisual.meter(tooltip, data.getInt("Progress"), data.getInt("Work"), JadeVisual.WORK,
+                Component.translatable("hint.firstworks.mortar.stage", data.getInt("Stage"), data.getInt("Stages"),
                 Component.translatable("action.firstworks." + data.getString("Action")), data.getInt("Progress"), data.getInt("Work")));
         tooltip.add(Component.translatable("hint.firstworks.mortar." + data.getString("Action")));
         tooltip.add(Component.translatable(data.getBoolean("Grinding") ? "hint.firstworks.mortar.active" : "hint.firstworks.mortar.paused"));

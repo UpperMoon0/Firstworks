@@ -6,6 +6,25 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ManualInventoryTest {
+    @Test public void quernShowsBatchBeforeWorkThenPickup() {
+        StationReadout view = new StationReadout();
+        slots.input = slots.create("minecraft:egg", 1);
+        view.manual(slots, "quern", 0);
+        assertArrayEquals(new String[]{"jade.firstworks.quern.loaded", "1", "4"}, view.lines.get(0));
+        assertEquals(0.25f, StationReadout.progress(view.lines.get(0)), 0);
+        slots.input = slots.create("minecraft:egg", 4);
+        slots.progress = 5;
+        view.lines.clear();
+        view.manual(slots, "quern", 1);
+        assertEquals("firstworks:crushed_eggshells", StationReadout.icon(view.lines.get(0)));
+        assertEquals(0.2f, StationReadout.progress(view.lines.get(1)), 0.001f);
+        slots.output = slots.create("firstworks:crushed_eggshells", 2);
+        view.lines.clear();
+        view.manual(slots, "quern", 2);
+        assertEquals(1, view.lines.size());
+        assertArrayEquals(new String[]{"jade.firstworks.workshop.collect", "2", "firstworks:crushed_eggshells"}, view.lines.get(0));
+    }
+
     @Test public void potteryWarnsAboutTheNextPickupBeforeOfferingCollection() {
         StationReadout view = new StationReadout();
         slots.input = slots.create("example:clay", 1);
@@ -22,7 +41,7 @@ public class ManualInventoryTest {
         assertEquals("example:fired", view.lines.get(0)[1]);
         assertEquals("heat.firstworks.locked", view.lines.get(1)[0]);
         assertEquals("jade.firstworks.workshop.protected", view.lines.get(2)[0]);
-        assertEquals("hint.firstworks.collect", view.lines.get(3)[0]);
+        assertEquals("jade.firstworks.workshop.collect", view.lines.get(3)[0]);
     }
 
     @Test public void potteryRefusedCollectionKeepsBatchAndProgress() {
@@ -461,8 +480,9 @@ public class ManualInventoryTest {
         assertEquals("hint.firstworks.mortar.crush", slots.mortarHint(ManualInventory.Action.CRUSH, (key, args) -> key));
         view.lines.clear();
         view.manual(slots, mortar, 0);
+        assertEquals("jade.firstworks.mortar.making", view.lines.get(0)[0]);
         assertArrayEquals(new String[]{"hint.firstworks.mortar.stage", "1", "2", "action.firstworks.crush", "0", "1"},
-                view.lines.get(0));
+                view.lines.get(1));
         assertTrue(use(mortar, empty, ManualInventory.Action.CRUSH, 1));
         Stack extra = slots.create("minecraft:egg", 1);
         assertFalse(use(mortar, extra, ManualInventory.Action.NONE, 2));
@@ -474,11 +494,11 @@ public class ManualInventoryTest {
         view.lines.clear();
         view.manual(slots, mortar, 3);
         assertArrayEquals(new String[]{"hint.firstworks.mortar.stage", "2", "2", "action.firstworks.grind", "1", "16"},
-                view.lines.get(0));
-        assertEquals("hint.firstworks.mortar.grind", view.lines.get(1)[0]);
-        assertEquals("hint.firstworks.mortar.active", view.lines.get(2)[0]);
+                view.lines.get(1));
+        assertEquals("hint.firstworks.mortar.grind", view.lines.get(2)[0]);
+        assertEquals("hint.firstworks.mortar.active", view.lines.get(3)[0]);
         view.lines.clear();
         view.manual(slots, mortar, 4);
-        assertEquals("hint.firstworks.mortar.paused", view.lines.get(2)[0]);
+        assertEquals("hint.firstworks.mortar.paused", view.lines.get(3)[0]);
     }
 }

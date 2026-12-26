@@ -920,7 +920,7 @@ def generate_copper(assets, resources, names, legacy):
 
 def generate_heat(target, out):
     package = Path("com/nstut/firstworks")
-    for source in ("Handwork.java", "ToolTypes.java", "WorkHud.java", "Airflow.java", "Foundry.java"):
+    for source in ("Handwork.java", "ToolTypes.java", "WorkHud.java", "RecipeSymbol.java", "Airflow.java", "Foundry.java"):
         common = package / source
         write(out / "java" / common, (RESOURCES.parent / "java" / common).read_text(encoding="utf8"))
     bank = package / "SoundBank.java"

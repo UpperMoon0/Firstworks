@@ -78,12 +78,12 @@ public final class JadePlugin implements IWailaPlugin, IServerDataProvider<Block
             String action = accessor.getHitResult().getDirection() == net.minecraft.core.Direction.UP
                     ? HeatInventory.action(accessor.getBlockState().getValue(HeatStation.FACING).toString(),
                             hit.x - pos.getX(), hit.y - pos.getY(), hit.z - pos.getZ()) : "none";
-            tooltip.add(Component.translatable("jade.firstworks.anvil.target",
+            iconRow(tooltip, "firstworks:stone_hammer", Component.translatable("jade.firstworks.anvil.target",
                     Component.translatable("action.firstworks." + action)).withStyle(ChatFormatting.YELLOW));
         }
         if (accessor.getBlock() instanceof CharcoalPile) {
-            tooltip.add(Component.translatable("jade.firstworks.charcoal_pile.stored",
-                    accessor.getBlockState().getValue(CharcoalPile.AMOUNT)));
+            addRow(tooltip, new String[]{"jade.firstworks.charcoal_pile.stored",
+                    String.valueOf(accessor.getBlockState().getValue(CharcoalPile.AMOUNT))});
             return;
         }
         CompoundTag tag = accessor.getServerData();
@@ -101,12 +101,23 @@ public final class JadePlugin implements IWailaPlugin, IServerDataProvider<Block
         Component label = translate(fields);
         float progress = StationReadout.progress(fields);
         if (progress < 0) {
-            tooltip.add(label);
+            iconRow(tooltip, StationReadout.icon(fields), label);
             return;
         }
         var helper = snownee.jade.api.ui.IElementHelper.get();
         tooltip.add(helper.progress(progress, label, helper.progressStyle().color(0xff376d82).textColor(0xffffffff),
                 new snownee.jade.api.ui.BoxStyle(), false));
+    }
+
+    private static void iconRow(ITooltip tooltip, String id, Component label) {
+        var icon = id.isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : WorkshopItems.INSTANCE.create(id);
+        if (icon.isEmpty()) {
+            tooltip.add(label);
+            return;
+        }
+        tooltip.add(snownee.jade.api.ui.IElementHelper.get().smallItem(icon));
+        tooltip.append(snownee.jade.api.ui.IElementHelper.get().spacer(3, 0));
+        tooltip.append(label);
     }
 
     static Component translate(String[] fields) {

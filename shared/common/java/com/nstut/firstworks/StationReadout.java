@@ -10,16 +10,46 @@ final class StationReadout {
     static float progress(String[] fields) {
         String key = fields[0];
         try {
-            if (fields.length == 3 && (key.endsWith(".remaining") || key.endsWith(".processing")))
+            if (fields.length == 3 && (key.endsWith(".remaining") || key.endsWith(".processing") || key.endsWith(".bellows.air_reserve")))
                 return fraction(Float.parseFloat(fields[2]), 1);
-            if (fields.length == 3 && (key.endsWith(".progress") || key.endsWith(".stroke")))
+            if (fields.length == 3 && (key.endsWith(".progress") || key.endsWith(".stroke")
+                    || key.endsWith(".loaded") || key.endsWith(".loading") || key.endsWith(".filling") || key.endsWith(".input_count")
+                    || key.endsWith(".fluid_capacity")))
                 return fraction(Float.parseFloat(fields[1]), Float.parseFloat(fields[2]));
+            if (fields.length == 3 && key.endsWith(".temperature")
+                    && fields[1].startsWith("temp@") && fields[2].startsWith("temp@"))
+                return fraction(Float.parseFloat(fields[1].substring(5)), Float.parseFloat(fields[2].substring(5)));
+            if (fields.length == 6 && key.endsWith(".mortar.stage"))
+                return fraction(Float.parseFloat(fields[4]), Float.parseFloat(fields[5]));
             if (fields.length == 2 && key.endsWith("quern.progress"))
                 return fraction(Float.parseFloat(fields[1]), 100);
         } catch (NumberFormatException invalid) {
             return -1;
         }
         return -1;
+    }
+
+    static String icon(String[] fields) {
+        String key = fields[0];
+        if (key.endsWith("_fluid") || key.endsWith(".drain_hint")) return "minecraft:bucket";
+        if (key.endsWith(".remaining") || key.endsWith(".processing")) return "";
+        for (int i = 1; i < fields.length; i++) {
+            if (fields[i].startsWith("fluid@")) return "minecraft:bucket";
+            if (fields[i].matches("[a-z0-9_.-]+:[a-z0-9_/.-]+")) return fields[i];
+        }
+        if (key.endsWith(".anvil.target")) return "firstworks:stone_hammer";
+        if (key.endsWith(".workshop.burn_time")) return "minecraft:campfire";
+        if (key.endsWith(".workshop.ignite")) return "firstworks:fire_starter";
+        if (key.endsWith(".workshop.needs_fuel")) return "minecraft:coal";
+        if (key.endsWith(".heat_protection")) return "firstworks:primitive_tongs";
+        if (key.endsWith(".bellows.connected")) return "firstworks:crucible_furnace";
+        if (key.endsWith(".bellows.disconnected")) return "firstworks:crucible_furnace";
+        if (key.endsWith(".charcoal_mound.logs")) return "minecraft:oak_log";
+        if (key.endsWith(".charcoal_mound.expected_yield")) return "minecraft:charcoal";
+        if (key.endsWith(".charcoal_pile.stored")) return "minecraft:charcoal";
+        if (key.endsWith(".workshop.air_reserve")) return "firstworks:bellows";
+        if (key.endsWith(".bellows.air_reserve")) return "firstworks:bellows";
+        return "";
     }
 
     private static float fraction(float work, float total) {
@@ -31,7 +61,7 @@ final class StationReadout {
     static Object[] arguments(String[] fields, java.util.function.Function<String, Object> item,
                               java.util.function.Function<String, Object> fluid) {
         Object[] args = java.util.Arrays.copyOfRange(fields, 1,
-                fields.length == 3 && (fields[0].endsWith(".remaining") || fields[0].endsWith(".processing"))
+                fields.length == 3 && (fields[0].endsWith(".remaining") || fields[0].endsWith(".processing") || fields[0].endsWith(".bellows.air_reserve"))
                         ? 2 : fields.length, Object[].class);
         for (int i = 0; i < args.length; i++) {
             String value = fields[i + 1];
@@ -79,12 +109,11 @@ final class StationReadout {
     <S> void barrel(BarrelInventory<S> slots, boolean sealed) {
         BarrelProcess tank = slots.process;
         line("barrel.fluid_capacity", BarrelProcess.CAPACITY - tank.freeSpace(), BarrelProcess.CAPACITY);
-        if (tank.amount(false) == 0) line("barrel.input_fluid", "jade.firstworks.barrel.empty", 0);
         if (tank.other > 0) line("barrel.input_fluid", tank.otherId, tank.other);
         if (tank.water > 0) line("barrel.input_fluid", "minecraft:water", tank.water);
         if (tank.tannin > 0) line("barrel.input_fluid", "firstworks:tannin_solution", tank.tannin);
-        line("barrel.output_fluid", tank.brewed > 0 ? tank.outputId : "jade.firstworks.barrel.empty", tank.brewed);
-        if (!sealed) line("barrel.drain_hint");
+        if (tank.brewed > 0) line("barrel.output_fluid", tank.outputId, tank.brewed);
+        if (!sealed && tank.freeSpace() < BarrelProcess.CAPACITY) line("barrel.drain_hint");
         boolean loaded = items(slots);
         if (tank.cancelled) {
             line("barrel.cancelled");
@@ -106,7 +135,7 @@ final class StationReadout {
     <S> void loom(LoomInventory<S> slots) {
         int loaded = slots.count(slots.input);
         if (slots.count(slots.output) > 0) {
-            lines.add(new String[]{"hint.firstworks.collect"});
+            line("workshop.collect", slots.count(slots.output), slots.id(slots.output));
             if (loaded == 0) return;
         }
         ManualRecipe recipe = loaded == 0 ? null : slots.forStack(slots.input);
@@ -115,8 +144,7 @@ final class StationReadout {
         else if (loaded < recipe.required) line("loom.loading", loaded, recipe.required);
         else {
             // Local +X points left when viewed from the working side.
-            lines.add(new String[]{slots.passes % 2 == 0 ? "hint.firstworks.loom.throw_left" : "hint.firstworks.loom.throw_right"});
-            lines.add(new String[]{"hint.firstworks.loom.controls"});
+            line(slots.passes % 2 == 0 ? "loom.guide_left" : "loom.guide_right");
             line("loom.weaving", recipe.result);
             line("loom.stroke", slots.passes, recipe.work);
         }
@@ -127,7 +155,7 @@ final class StationReadout {
         boolean brick = station.equals("brick_mold");
         boolean quern = station.equals("quern");
         if (slots.count(slots.output) > 0) {
-            hint("collect");
+            line("workshop.collect", slots.count(slots.output), slots.id(slots.output));
             return;
         }
         if (slots.cancelled) {
@@ -143,6 +171,7 @@ final class StationReadout {
         } else if (recipe == null) {
             ManualRecipe offered = mortar ? slots.smallest(station, slots.input) : slots.offered(station, slots.input);
             if (brick && offered != null) line("brick_mold.filling", count, offered.required);
+            else if (quern && offered != null) line("quern.loaded", count, offered.required);
             else if (mortar && offered != null) hint("input_count", count, offered.required);
             else if (mortar || brick) hint("unsupported");
             else line("workshop.incomplete");
@@ -151,13 +180,17 @@ final class StationReadout {
             line("brick_mold.progress", slots.progress, recipe.work);
             if (slots.progress == 0) line("brick_mold.press");
         } else if (mortar) {
+            line("mortar.making", recipe.result);
             mortar(recipe, slots.progress, slots.grinding(now));
         } else {
             line("workshop.making", recipe.result);
             if (quern) line("quern.progress", 100L * slots.progress / Math.max(1, recipe.work));
             else line("workshop.progress", slots.progress, recipe.work);
         }
-        if (station.equals("pottery_wheel")) line("workshop.pottery_action");
+        if (station.equals("pottery_wheel")) {
+            line("workshop.pottery_action");
+            line("workshop.batch");
+        }
     }
 
     void mortar(ManualRecipe recipe, int progress, boolean grinding) {
@@ -198,7 +231,9 @@ final class StationReadout {
             line("bellows.disconnected");
         } else {
             line("bellows.connected");
-            line("bellows.air_reserve", seconds(furnace.boost));
+            PortSettings settings = PortSettings.active;
+            line("bellows.air_reserve", seconds(furnace.boost),
+                    fraction(furnace.boost, settings.bellowsHoldTicks + settings.bellowsDecayTicks));
         }
     }
 
@@ -234,7 +269,7 @@ final class StationReadout {
         boolean separate = pickup(slots, stack, next, degrees, pickup, thermal, heatable, locked,
                 protectedPlayer, output || kiln || forge);
         if (output) {
-            hint("collect");
+            line("workshop.collect", slots.count(slots.output), slots.id(slots.output));
             return;
         }
         if (slots.cancelled) hint("cancelled");

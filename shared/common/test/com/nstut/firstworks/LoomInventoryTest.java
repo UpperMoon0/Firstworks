@@ -89,15 +89,15 @@ public class LoomInventoryTest {
         slots.input.size++;
         view.lines.clear();
         view.loom(slots);
-        assertEquals("hint.firstworks.loom.throw_left", view.lines.get(0)[0]);
-        assertEquals("hint.firstworks.loom.controls", view.lines.get(1)[0]);
-        assertEquals("jade.firstworks.loom.stroke", view.lines.get(3)[0]);
+        assertEquals("jade.firstworks.loom.guide_left", view.lines.get(0)[0]);
+        assertEquals("jade.firstworks.loom.weaving", view.lines.get(1)[0]);
+        assertEquals("jade.firstworks.loom.stroke", view.lines.get(2)[0]);
         slots.output = slots.create("firstworks:cloth", 1);
         slots.passes = 1;
         view.lines.clear();
         view.loom(slots);
-        assertEquals("hint.firstworks.collect", view.lines.get(0)[0]);
-        assertEquals("hint.firstworks.loom.throw_right", view.lines.get(1)[0]);
+        assertEquals("jade.firstworks.workshop.collect", view.lines.get(0)[0]);
+        assertEquals("jade.firstworks.loom.guide_right", view.lines.get(1)[0]);
     }
 
     @Test public void shuttleAndWeftInterpolateTogetherAndHighlightOnlyOnTarget() {

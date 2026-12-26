@@ -214,7 +214,10 @@ public class ProcessDisplayTest {
         assertEquals("1652.09\u00b0F", ProcessDisplay.threshold(900.05, HeatReadout.Unit.FAHRENHEIT));
         assertEquals("1173.16K", ProcessDisplay.threshold(900.01, HeatReadout.Unit.KELVIN));
         java.util.List<String> lines = new java.util.ArrayList<>();
-        display.draw(text, String::length, (line, x, y) -> lines.add(line));
+        display.draw(text, String::length, (line, x, y) -> lines.add(line), (x, y, right, bottom, color) -> {
+            assertTrue(x >= 3 && right <= 12 && right > x);
+            assertTrue(y >= 27 && bottom <= 48);
+        });
         assertEquals("jei.firstworks.cooling.entry[900.05\u00b0C]", lines.get(1));
         assertEquals("jei.firstworks.cooling.finish[900.01\u00b0C]", lines.get(2));
     }

@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
+import com.nstut.firstworks.RecipeSymbol;
+
 import com.nstut.firstworks.content.loom.LoomRecipe;
 import com.nstut.firstworks.registry.ModBlocks;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -47,7 +49,7 @@ public final class LoomRecipeCategory implements IRecipeCategory<LoomRecipe> {
     public void draw(LoomRecipe recipe, IRecipeSlotsView slots, GuiGraphics graphics,
             double mouseX, double mouseY) {
         arrow.draw(graphics, 43, 5);
-        graphics.drawString(Minecraft.getInstance().font,
-                Component.translatable("jei.firstworks.loom.crossings", recipe.passes()), 8, 30, 0xFF606060, false);
+        RecipeMetric.draw(graphics, RecipeSymbol.PASS,
+                Component.translatable("jei.firstworks.loom.crossings", recipe.passes()), getWidth(), 30);
     }
 }

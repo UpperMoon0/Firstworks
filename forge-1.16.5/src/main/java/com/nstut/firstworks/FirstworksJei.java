@@ -199,7 +199,8 @@ public final class FirstworksJei implements IModPlugin {
         @Override public void setIngredients(Row row, IIngredients ingredients) { row.getIngredients(ingredients); }
         @Override public void draw(Row row, com.mojang.blaze3d.matrix.MatrixStack matrix, double x, double y) {
             row.data.draw(TEXT, Minecraft.getInstance().font::width,
-                    (line, left, top) -> Minecraft.getInstance().font.draw(matrix, line, left, top, 0x404040));
+                    (line, left, top) -> Minecraft.getInstance().font.draw(matrix, line, left, top, 0x404040),
+                    (a, b, c, d, color) -> net.minecraft.client.gui.AbstractGui.fill(matrix, a, b, c, d, color));
         }
 
         @Override public List<net.minecraft.util.text.ITextComponent> getTooltipStrings(Row row, double x, double y) {

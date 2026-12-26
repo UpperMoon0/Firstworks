@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
+import com.nstut.firstworks.RecipeSymbol;
+
 import com.nstut.firstworks.content.quern.QuernGrindingRecipe;
 import com.nstut.firstworks.registry.ModItems;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -70,8 +72,7 @@ public final class QuernGrindingRecipeCategory implements IRecipeCategory<QuernG
             double mouseX, double mouseY) {
         arrow.draw(graphics, 73, 5);
         var font = Minecraft.getInstance().font;
-        graphics.drawString(font,
-                Component.translatable("jei.firstworks.quern.work", recipe.work()),
-                3, 34, 0xFF606060, false);
+        RecipeMetric.draw(graphics, RecipeSymbol.TURN,
+                Component.translatable("jei.firstworks.quern.work", recipe.work()), getWidth(), 34);
     }
 }

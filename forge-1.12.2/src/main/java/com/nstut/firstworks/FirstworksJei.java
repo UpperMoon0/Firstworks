@@ -165,7 +165,8 @@ public final class FirstworksJei implements IModPlugin {
 
         @Override public void drawInfo(Minecraft game, int width, int height, int mouseX, int mouseY) {
             data.draw(TEXT, game.fontRenderer::getStringWidth,
-                    (line, left, top) -> game.fontRenderer.drawString(line, left, top, 0x404040));
+                    (line, left, top) -> game.fontRenderer.drawString(line, left, top, 0x404040),
+                    net.minecraft.client.gui.Gui::drawRect);
         }
 
         @Override public List<String> getTooltipStrings(int x, int y) {

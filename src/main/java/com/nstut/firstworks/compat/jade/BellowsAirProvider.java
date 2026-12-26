@@ -32,6 +32,8 @@ public enum BellowsAirProvider implements IBlockComponentProvider, IServerDataPr
         var outlets = TuyereBlock.outlets(accessor.getLevel(), accessor.getPosition().relative(facing));
         if (!outlets.isEmpty() && accessor.getLevel().getBlockEntity(outlets.get(0)) instanceof WorkshopBlockEntity workshop) {
             data.putBoolean(CONNECTED, true);
+            data.putInt("AirLimit", com.nstut.firstworks.FirstworksConfig.BELLOWS_HOLD_TICKS.get()
+                    + com.nstut.firstworks.FirstworksConfig.BELLOWS_DECAY_TICKS.get());
             data.putInt(AIR, workshop.getStokeTicks());
         } else {
             data.putBoolean(CONNECTED, false);
@@ -42,12 +44,13 @@ public enum BellowsAirProvider implements IBlockComponentProvider, IServerDataPr
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         CompoundTag data = accessor.getServerData();
         if (!data.getBoolean(CONNECTED)) {
-            tooltip.add(Component.translatable("jade.firstworks.bellows.disconnected")
+            JadeVisual.row(tooltip, "firstworks:crucible_furnace", Component.translatable("jade.firstworks.bellows.disconnected")
                     .withStyle(ChatFormatting.YELLOW));
             return;
         }
-        tooltip.add(Component.translatable("jade.firstworks.bellows.connected"));
-        tooltip.add(Component.translatable("jade.firstworks.bellows.air_reserve",
+        JadeVisual.row(tooltip, "firstworks:crucible_furnace", Component.translatable("jade.firstworks.bellows.connected"));
+        JadeVisual.meter(tooltip, data.getInt(AIR), data.getInt("AirLimit"), JadeVisual.FLUID,
+                Component.translatable("jade.firstworks.bellows.air_reserve",
                 (data.getInt(AIR) + 19) / 20));
     }
 

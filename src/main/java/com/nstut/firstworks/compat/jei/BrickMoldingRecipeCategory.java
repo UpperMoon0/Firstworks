@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
+import com.nstut.firstworks.RecipeSymbol;
+
 import com.nstut.firstworks.content.brick_mold.BrickMoldingRecipe;
 import com.nstut.firstworks.registry.ModBlocks;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -47,8 +49,7 @@ public final class BrickMoldingRecipeCategory implements IRecipeCategory<BrickMo
     public void draw(BrickMoldingRecipe recipe, IRecipeSlotsView slots, GuiGraphics graphics,
             double mouseX, double mouseY) {
         arrow.draw(graphics, 47, 10);
-        graphics.drawString(Minecraft.getInstance().font,
-                Component.translatable("jei.firstworks.brick_molding.presses", Math.max(1, recipe.presses())),
-                8, 36, 0xFF606060, false);
+        RecipeMetric.draw(graphics, RecipeSymbol.PRESS,
+                Component.translatable("jei.firstworks.brick_molding.presses", Math.max(1, recipe.presses())), getWidth(), 36);
     }
 }
