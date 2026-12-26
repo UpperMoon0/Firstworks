@@ -115,12 +115,12 @@ public final class WorkshopBarrelEntity extends VisibleStation implements ITicka
                     HeatStationEntity.feedback(player, new net.minecraft.util.text.TextComponentTranslation(
                             "message.firstworks.barrel." + result.name().toLowerCase(java.util.Locale.ROOT)));
                 return;
-            case OPEN: world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_WOODEN_TRAPDOOR_OPEN, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 0.9F); break;
-            case CLOSE: world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 0.9F); break;
-            case INSERT: world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_GRAVEL_PLACE, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 1F); break;
-            case POUR: world.playSound(null, pos, net.minecraft.init.SoundEvents.ITEM_BUCKET_EMPTY, net.minecraft.util.SoundCategory.BLOCKS, 1F, 1F); break;
-            case FILL: world.playSound(null, pos, net.minecraft.init.SoundEvents.ITEM_BUCKET_FILL, net.minecraft.util.SoundCategory.BLOCKS, 1F, 1F); break;
-            case BOTTLE: world.playSound(null, pos, net.minecraft.init.SoundEvents.ITEM_BOTTLE_EMPTY, net.minecraft.util.SoundCategory.BLOCKS, 1F, 1F); break;
+            case OPEN: world.playSound(null, pos, SoundBank.OPEN, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 0.9F); break;
+            case CLOSE: world.playSound(null, pos, SoundBank.CLOSE, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 0.9F); break;
+            case INSERT: world.playSound(null, pos, SoundBank.INSERT, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 1F); break;
+            case POUR: world.playSound(null, pos, SoundBank.POUR, net.minecraft.util.SoundCategory.BLOCKS, 1F, 1F); break;
+            case FILL: world.playSound(null, pos, SoundBank.FILL, net.minecraft.util.SoundCategory.BLOCKS, 1F, 1F); break;
+            case BOTTLE: world.playSound(null, pos, SoundBank.BOTTLE, net.minecraft.util.SoundCategory.BLOCKS, 1F, 1F); break;
             default: break;
         }
         if (result != BarrelInventory.Use.NATIVE && result != BarrelInventory.Use.FILL) slots.process.cancelled = false;

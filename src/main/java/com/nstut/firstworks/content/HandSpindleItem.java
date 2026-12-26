@@ -1,12 +1,13 @@
 package com.nstut.firstworks.content;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.compat.OptionalIntegrations;
 import com.nstut.firstworks.registry.ModRecipes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -77,7 +78,7 @@ public class HandSpindleItem extends Item {
         int elapsed = MAX_USE_DURATION - remainingUseDuration;
         if (elapsed > 0 && elapsed % 8 == 0) {
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.UI_LOOM_SELECT_PATTERN, SoundSource.PLAYERS, 0.35F, 1.25F);
+                    SoundBank.SPIN, SoundSource.PLAYERS, 0.35F, 1.25F);
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.CLOUD,
                         player.getX(), player.getEyeY() - 0.45, player.getZ(),
@@ -108,7 +109,7 @@ public class HandSpindleItem extends Item {
         ItemStack result = recipe.result().copy();
         player.getInventory().placeItemBackInInventory(result.copy());
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.UI_LOOM_TAKE_RESULT, SoundSource.PLAYERS, 0.75F, 1.1F);
+                SoundBank.TWINE, SoundSource.PLAYERS, 0.75F, 1.1F);
 
         ItemStack spindle = player.getMainHandItem();
         player.awardStat(Stats.ITEM_USED.get(spindle.getItem()));

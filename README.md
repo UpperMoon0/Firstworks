@@ -92,7 +92,7 @@ The work HUD shows the ingredient, result and Use control above the hotbar. Foll
 ### 🔥 Earthen Charcoal Mounds
 - **Physical Construction**: Stack connected logs and encase them with suitable earthen blocks, leaving one opening.
 - **Diegetic Feedback**: Ignite the opening, then seal the mound to begin carbonization with smoke, sound, and visual state changes.
-- **Physical Charcoal Piles**: Finished mounds replace logs bottom-up with layered Charcoal Pile blocks storing charcoal directly in-world.
+- **Physical Charcoal Piles**: Finished mounds replace logs bottom-up with layered Charcoal Pile blocks storing charcoal directly in-world. Look for the dark chunks of charcoal and listen for the crunch underfoot.
 
 ### 🧱 Lime & Plaster Construction
 - Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. Fire each Crushed Eggshells item for one Lime. Four matching eggs yield one Lime through the mortar or two through the quern.

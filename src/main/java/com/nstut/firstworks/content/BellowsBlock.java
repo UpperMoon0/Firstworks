@@ -1,5 +1,7 @@
 package com.nstut.firstworks.content;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.mojang.serialization.MapCodec;
 import com.nstut.firstworks.content.workshop.WorkshopBlock;
 import com.nstut.firstworks.content.workshop.WorkshopBlockEntity;
@@ -8,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -102,7 +103,7 @@ public final class BellowsBlock extends BaseEntityBlock {
                         bellows.press();
                     }
                     int pressureStage = 1;
-                    level.playSound(null, pos, SoundEvents.WIND_CHARGE_BURST.value(),
+                    level.playSound(null, pos, SoundBank.BELLOWS,
                             SoundSource.BLOCKS, 0.58F + pressureStage * 0.03F, 0.70F + pressureStage * 0.05F);
                     if (level instanceof ServerLevel server) {
                         double x = pos.getX() + 0.5 + facing.getStepX() * 0.48;

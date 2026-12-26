@@ -3,7 +3,6 @@ package com.nstut.firstworks;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumActionResult;
@@ -28,7 +27,7 @@ public final class FleeceDrops {
         if (event.getWorld().isRemote) return;
         EntityPlayer player = event.getEntityPlayer();
         sheep.setSheared(true);
-        sheep.playSound(SoundEvents.ENTITY_SHEEP_SHEAR, knife ? .8F : 1F, knife ? .85F : 1F);
+        sheep.playSound(SoundBank.SHEAR, knife ? .8F : 1F, knife ? .85F : 1F);
         int amount = knife ? 1 : 3 + sheep.getRNG().nextInt(3);
         ItemStack fleece = WorkshopItems.INSTANCE.fleece(WorkshopCraft.RAW, amount, sheep.getFleeceColor().getMetadata());
         sheep.entityDropItem(fleece, 1F);

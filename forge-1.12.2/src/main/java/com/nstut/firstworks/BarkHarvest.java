@@ -7,7 +7,6 @@ import net.minecraft.block.BlockLog;
 import net.minecraft.block.BlockNewLog;
 import net.minecraft.block.BlockOldLog;
 import net.minecraft.block.BlockRotatedPillar;
-import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -39,7 +38,7 @@ public final class BarkHarvest extends BlockRotatedPillar {
         setRegistryName("firstworks", id);
         setTranslationKey("firstworks." + id);
         setHardness(2);
-        setSoundType(SoundType.WOOD);
+        setSoundType(SoundBank.TIMBER);
         setHarvestLevel("axe", 0);
         setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.Y));
     }
@@ -81,7 +80,7 @@ public final class BarkHarvest extends BlockRotatedPillar {
         if (world.isRemote) return;
         IBlockState result = stripped.get(wood).getDefaultState().withProperty(AXIS, EnumFacing.Axis.valueOf(axis.name()));
         if (!world.setBlockState(pos, result, 3)) return;
-        world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_WOOD_HIT,
+        world.playSound(null, pos, SoundBank.BARK,
                 net.minecraft.util.SoundCategory.BLOCKS, 1, 1);
         ItemStack bark = WorkshopItems.INSTANCE.create("firstworks:tree_bark");
         bark.setCount(1 + world.rand.nextInt(3));

@@ -41,7 +41,7 @@ final class ManualStation extends BaseEntityBlock {
         DeferredRegister<BlockEntityType<?>> types = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, "firstworks");
         List<Supplier<? extends Block>> variants = new ArrayList<>();
         for (String name : ManualData.BLOCKS) {
-            Supplier<? extends Block> block = blocks.register(name, () -> new ManualStation(Properties.copy(material(name))));
+            Supplier<? extends Block> block = blocks.register(name, () -> new ManualStation(Properties.copy(material(name)).sound(name.equals("brick_mold") ? SoundBank.TIMBER : SoundBank.MASONRY)));
             variants.add(block);
             items.register(name, () -> name.equals("mortar_and_pestle") ? new HandheldMortar(block.get(), new Item.Properties()) : new BlockItem(block.get(), new Item.Properties()));
         }

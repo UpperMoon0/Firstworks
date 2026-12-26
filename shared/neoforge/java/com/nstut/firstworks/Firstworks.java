@@ -21,6 +21,7 @@ public final class Firstworks {
     static Supplier<Item> WATER_CLAY_BUCKET;
 
     public Firstworks(IEventBus bus) {
+        FirstworksSounds.register(bus);
         PortSettings.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         ToolTypes.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         ConfiguredWoods.register(bus);
@@ -56,7 +57,7 @@ public final class Firstworks {
         }
         DeferredRegister.Blocks blocks = DeferredRegister.createBlocks("firstworks");
         items.registerSimpleBlockItem("plaster_block", blocks.registerSimpleBlock("plaster_block",
-                () -> Block.Properties.ofFullCopy(Blocks.CALCITE)));
+                () -> Block.Properties.ofFullCopy(Blocks.CALCITE).sound(SoundBank.MASONRY)));
         blocks.register(bus);
         WorkshopBarrel.register(bus, items);
         bus.addListener(StationItems::register);

@@ -21,6 +21,7 @@ public final class Firstworks {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public Firstworks(IEventBus modBus, ModContainer container) {
+        FirstworksSounds.register(modBus);
         ModDataComponents.register(modBus);
         ModItems.register(modBus);
         ModCreativeTabs.register(modBus);

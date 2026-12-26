@@ -97,12 +97,12 @@ final class HandSpindle extends Item implements SpindleWork<World, EntityPlayer,
         if (finished) WorkDisplay.finish(player);
         if (finished) {
             level.playSound(null, player.posX, player.posY, player.posZ,
-                    net.minecraft.init.SoundEvents.ENTITY_ITEM_PICKUP, net.minecraft.util.SoundCategory.PLAYERS, .75F, 1.1F);
+                    SoundBank.TWINE, net.minecraft.util.SoundCategory.PLAYERS, .75F, 1.1F);
             net.minecraft.stats.StatBase stat = net.minecraft.stats.StatList.getObjectUseStats(this);
             if (stat != null) player.addStat(stat);
         } else {
             level.playSound(null, player.posX, player.posY, player.posZ,
-                    net.minecraft.init.SoundEvents.BLOCK_CLOTH_HIT, net.minecraft.util.SoundCategory.PLAYERS, .35F, 1.25F);
+                    SoundBank.SPIN, net.minecraft.util.SoundCategory.PLAYERS, .35F, 1.25F);
             if (level instanceof net.minecraft.world.WorldServer)
                 ((net.minecraft.world.WorldServer) level).spawnParticle(net.minecraft.util.EnumParticleTypes.CLOUD,
                         player.posX, player.posY + player.getEyeHeight() - .45, player.posZ, 1, .08, .08, .08, .005);

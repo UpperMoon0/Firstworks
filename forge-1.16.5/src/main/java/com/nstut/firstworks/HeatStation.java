@@ -7,7 +7,6 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ContainerBlock;
-import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
@@ -79,7 +78,7 @@ final class HeatStation extends ContainerBlock {
 
     HeatStation(String name, Properties props) {
         super(props.strength(name.equals("stone_anvil") ? 1.5F : 2, name.equals("bellows") ? 3 : 6)
-                .sound(name.equals("bellows") ? SoundType.WOOD : SoundType.STONE).noOcclusion()
+                .sound(name.equals("bellows") ? SoundBank.TIMBER : SoundBank.MASONRY).noOcclusion()
                 .lightLevel(state -> state.getValue(LIGHT)));
         station = station(name);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIGHT, 0));

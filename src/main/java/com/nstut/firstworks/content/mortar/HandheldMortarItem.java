@@ -1,5 +1,7 @@
 package com.nstut.firstworks.content.mortar;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.Handwork;
 import com.nstut.firstworks.FirstworksConfig;
 import com.nstut.firstworks.compat.OptionalIntegrations;
@@ -7,7 +9,6 @@ import com.nstut.firstworks.content.MortarGrindingRecipe;
 import com.nstut.firstworks.registry.ModRecipes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -189,7 +190,7 @@ public final class HandheldMortarItem extends BlockItem {
         }
         batch.lastWork = now;
         if (action.equals("crush") || now % 8 == 0) batch.level.playSound(null,
-                player.getX(), player.getY(), player.getZ(), SoundEvents.STONE_HIT,
+                player.getX(), player.getY(), player.getZ(), action.equals("crush") ? SoundBank.POUND : SoundBank.GRIND,
                 SoundSource.PLAYERS, 0.6F, action.equals("crush") ? 0.9F : 1.3F);
         if (++batch.progress < batch.current().work()) {
             return false;
@@ -207,7 +208,7 @@ public final class HandheldMortarItem extends BlockItem {
         if (!player.hasInfiniteMaterials()) batch.tool.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
         com.nstut.firstworks.WorkDisplay.finish(player);
         OptionalIntegrations.fireHandheldMortarCompleted(batch.level, player, batch.recipe.id(), recipe, consumed, result);
-        batch.level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_PICKUP,
+        batch.level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundBank.COLLECT,
                 SoundSource.PLAYERS, 0.7F, 1.15F);
         return true;
     }

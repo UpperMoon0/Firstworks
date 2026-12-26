@@ -16,7 +16,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -79,7 +78,7 @@ final class HeatStation extends BaseEntityBlock {
 
     HeatStation(String name, Properties props) {
         super(props.strength(name.equals("stone_anvil") ? 1.5F : 2, name.equals("bellows") ? 3 : 6)
-                .sound(name.equals("bellows") ? SoundType.WOOD : SoundType.STONE).noOcclusion()
+                .sound(name.equals("bellows") ? SoundBank.TIMBER : SoundBank.MASONRY).noOcclusion()
                 .lightLevel(state -> state.getValue(LIGHT)));
         station = station(name);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIGHT, 0));

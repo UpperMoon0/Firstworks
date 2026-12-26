@@ -7,7 +7,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -22,7 +21,6 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -58,7 +56,7 @@ final class ResinScar extends Block {
     }
 
     ResinScar(Properties props) {
-        super(props.instabreak().sound(SoundType.HONEY_BLOCK).randomTicks().noCollision()
+        super(props.instabreak().sound(SoundBank.STICKY).randomTicks().noCollision()
                 .noLootTable().pushReaction(PushReaction.DESTROY));
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(AGE, 0));
     }
@@ -95,7 +93,7 @@ final class ResinScar extends Block {
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (level.isClientSide()) return;
         if (level.setBlock(pos, scar.get().defaultBlockState().setValue(FACING, side.getOpposite()), 2)) {
-            level.playSound(null, pos, SoundEvents.AXE_STRIP, SoundSource.BLOCKS, .55F, 1.25F);
+            level.playSound(null, pos, SoundBank.BARK, SoundSource.BLOCKS, .55F, 1.25F);
             held.hurtAndBreak(1, player, event.getHand());
         }
     }
@@ -135,7 +133,7 @@ final class ResinScar extends Block {
             else {
                 Block.popResource(level, pos, WorkshopItems.INSTANCE.create("firstworks:resin"));
                 level.setBlock(pos, state.setValue(AGE, 0), 2);
-                level.playSound(null, pos, SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.BLOCKS, .55F, 1.2F);
+                level.playSound(null, pos, SoundBank.RESIN, SoundSource.BLOCKS, .55F, 1.2F);
             }
         }
         return InteractionResult.SUCCESS;

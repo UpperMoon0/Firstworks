@@ -1,5 +1,7 @@
 package com.nstut.firstworks.content.mortar;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.content.MortarGrindingRecipe;
 import com.nstut.firstworks.registry.ModBlockEntities;
 import com.nstut.firstworks.registry.ModRecipes;
@@ -14,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -138,7 +139,7 @@ public final class MortarBlockEntity extends BlockEntity {
         if (!grinding) lastCrushTick = lastWorkTick;
         stageProgress++;
         if (!grinding || lastWorkTick % 10 == 0) {
-            level.playSound(null, worldPosition, grinding ? SoundEvents.GRINDSTONE_USE : SoundEvents.STONE_HIT,
+            level.playSound(null, worldPosition, grinding ? SoundBank.GRIND : SoundBank.POUND,
                     SoundSource.BLOCKS, 0.35F, grinding ? 0.78F : 1.05F);
             server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, input.copyWithCount(1)),
                     worldPosition.getX() + 0.5, worldPosition.getY() + 0.25, worldPosition.getZ() + 0.5,

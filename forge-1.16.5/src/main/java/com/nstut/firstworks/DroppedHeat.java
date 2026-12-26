@@ -50,7 +50,7 @@ final class DroppedHeat {
             if (QuenchEffects.bubbles(contact))
                 server.sendParticles(net.minecraft.particles.ParticleTypes.BUBBLE_POP,
                         pos.getX() + .5, pos.getY() + .6, pos.getZ() + .5, 2, .1, .1, .1, .01);
-            level.playSound(null, pos, net.minecraft.util.SoundEvents.FIRE_EXTINGUISH,
+            level.playSound(null, pos, SoundBank.QUENCH,
                     net.minecraft.util.SoundCategory.BLOCKS, .15F, 1.6F);
         }
         updated = Treatments.observe(level, updated, contact, previous, value, Integer.MAX_VALUE);

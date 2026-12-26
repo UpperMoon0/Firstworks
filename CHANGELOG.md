@@ -1,5 +1,6 @@
 ## 0.0.20
 
+- Hear distinct sounds for grinding, spinning, forging, barrel use and other workshop actions. Charcoal Piles now have their own texture and crunch underfoot.
 - See ingredients, output, controls and work progress above the hotbar. The work HUD respects remapped Use controls and can be disabled.
 - Craft Copper Tongs for 192 transfers. Both Copper Tongs and Copper Shears require one Copper Fastener. Pale ash handles help distinguish wood from copper.
 - Pack makers can register spindles, hammers and tongs in config/firstworks/tools.json and provide 2D sprites or 3D models.

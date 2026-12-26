@@ -832,13 +832,16 @@ def generate_animals(target, out, resources, legacy, modern):
 
 def generate_mounds(target, assets, resources, names, lang, legacy, modern):
     names[("tile." if legacy else "block.") + "firstworks.charcoal_pile"] = lang["block.firstworks.charcoal_pile"]
+    (assets / "textures/block").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ASSETS / "textures/block/charcoal_pile.png", assets / "textures/block/charcoal_pile.png")
+    shutil.copytree(ASSETS / "sounds", assets / "sounds", dirs_exist_ok=True)
+    shutil.copyfile(ASSETS / "sounds.json", assets / "sounds.json")
     state = read(ASSETS / "blockstates/charcoal_pile.json")
     for variant in state["variants"].values():
         name = variant["model"].split("/")[-1]
         model = read(ASSETS / f"models/block/{name}.json")
         if legacy:
             variant["model"] = "firstworks:" + name
-            model["textures"] = {key: "minecraft:blocks/coal_block" for key in model["textures"]}
         emit(assets / f"models/block/{name}.json", model)
     emit(assets / "blockstates/charcoal_pile.json", state)
     emit(assets / "models/item/charcoal_pile.json", read(ASSETS / "models/item/charcoal_pile.json"))
@@ -903,6 +906,12 @@ def generate_heat(target, out):
     for source in ("Handwork.java", "ToolTypes.java", "WorkHud.java"):
         common = package / source
         write(out / "java" / common, (RESOURCES.parent / "java" / common).read_text(encoding="utf8"))
+    bank = package / "SoundBank.java"
+    sounds = (RESOURCES.parent / "java" / bank).read_text(encoding="utf8")
+    if target in ("firstworks-forge-1.12.2", "firstworks-forge-1.16.5"):
+        sounds = sounds.replace("minecraft.sounds.SoundEvent", "minecraft.util.SoundEvent")
+        sounds = sounds.replace("minecraft.world.level.block.SoundType", "minecraft.block.SoundType")
+    write(out / "java" / bank, sounds)
     model = package / "content/workshop/ThermalModel.java"
     write(out / "java" / model, (RESOURCES.parent / "java" / model).read_text(encoding="utf8"))
     recipes = RESOURCES / "data/firstworks/recipe"
@@ -1111,14 +1120,14 @@ final class Materials {{
     generate_stations(target, out, names, lang)
     generate_looms(target, out, names, lang, recipes)
     generate_simple_blocks(target, out, names, lang)
-    names.update({k: v for k, v in lang.items() if k.startswith(("heat.firstworks.", "tooltip.firstworks.", "message.firstworks.", "hint.firstworks.", "hud.firstworks.", "action.firstworks.")) or k == "jade.firstworks.workshop.empty"})
+    names.update({k: v for k, v in lang.items() if k.startswith(("subtitles.firstworks.", "heat.firstworks.", "tooltip.firstworks.", "message.firstworks.", "hint.firstworks.", "hud.firstworks.", "action.firstworks.")) or k == "jade.firstworks.workshop.empty"})
     for key, text in lang.items():
         if key.startswith("jei.firstworks."):
             # Legacy JEI reads escaped line breaks in single-line .lang entries.
             names[key] = text.replace("\n", "\\n") if legacy else text
     names["jade.firstworks.workshop.progress"] = lang["jade.firstworks.workshop.progress"]
     if legacy:
-        write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith(('container.', 'itemGroup.', 'item.firstworks.tree_bark_named', 'color.firstworks.', 'tooltip.', 'message.', 'heat.', 'jade.', 'jei.', 'hint.', 'hud.', 'action.')) else '.name'}={v}\n" for k, v in names.items()))
+        write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith(('container.', 'itemGroup.', 'item.firstworks.tree_bark_named', 'color.firstworks.', 'tooltip.', 'message.', 'heat.', 'jade.', 'jei.', 'hint.', 'hud.', 'action.', 'subtitles.')) else '.name'}={v}\n" for k, v in names.items()))
     else:
         names.update({k: v for k, v in lang.items() if k.startswith(("jade.firstworks.", "config.jade.plugin_firstworks."))})
         names["config.jade.plugin_firstworks.station_progress"] = "Station progress"

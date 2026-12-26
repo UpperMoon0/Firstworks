@@ -21,6 +21,7 @@ final class CharcoalPile extends Block {
 
     CharcoalPile() {
         super(Material.ROCK);
+        setSoundType(SoundBank.COAL);
         setRegistryName("firstworks", "charcoal_pile");
         setTranslationKey("firstworks.charcoal_pile");
         setHardness(0.5F);
@@ -57,7 +58,7 @@ final class CharcoalPile extends Block {
                 || stack.getItem() == Item.getItemFromBlock(this) && !player.isSneaking())) return false;
         if (!world.isRemote && world.setBlockState(pos, state.withProperty(AMOUNT, n + 1), 3)) {
             if (!player.isCreative()) stack.shrink(1);
-            world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_STONE_PLACE,
+            world.playSound(null, pos, SoundBank.CHARCOAL,
                     net.minecraft.util.SoundCategory.BLOCKS, .8F, .8F);
         }
         return true;

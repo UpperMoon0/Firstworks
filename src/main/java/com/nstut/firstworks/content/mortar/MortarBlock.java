@@ -1,5 +1,7 @@
 package com.nstut.firstworks.content.mortar;
 
+import com.nstut.firstworks.SoundBank;
+
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.TooltipFlag;
@@ -11,7 +13,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
@@ -111,7 +112,7 @@ public final class MortarBlock extends BaseEntityBlock {
         }
         if (!mortar.canInsert(stack)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (!level.isClientSide && mortar.insert(stack, player.getAbilities().instabuild)) {
-            level.playSound(null, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 0.55F, 1.15F);
+            level.playSound(null, pos, SoundBank.STONE, SoundSource.BLOCKS, 0.55F, 1.15F);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -122,11 +123,11 @@ public final class MortarBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof MortarBlockEntity mortar)) return InteractionResult.PASS;
         if (!level.isClientSide) {
             if (mortar.takeOutput(player)) {
-                level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.55F, 1.15F);
+                level.playSound(null, pos, SoundBank.COLLECT, SoundSource.BLOCKS, 0.55F, 1.15F);
                 return InteractionResult.SUCCESS;
             }
             if (player.isShiftKeyDown() && mortar.takeInput(player)) {
-                level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.5F, 1.0F);
+                level.playSound(null, pos, SoundBank.COLLECT, SoundSource.BLOCKS, 0.5F, 1.0F);
                 return InteractionResult.SUCCESS;
             }
             String action = actionAt(pos, hitResult);

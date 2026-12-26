@@ -1,4 +1,5 @@
 """Test all generated port recipes and assets against the 1.21.1 source data."""
+import re
 import tempfile
 import unittest
 from zipfile import ZipFile
@@ -19,6 +20,18 @@ class PortTest(unittest.TestCase):
             folder = Path(self.temp.name) / target
             port.generate("firstworks-" + target, folder)
             self.targets[target] = folder / "resources"
+
+    def test_sound_and_pile_parity(self):
+        bank = port.RESOURCES.parent / "java/com/nstut/firstworks/SoundBank.java"
+        keys = re.findall(r'FirstworksSounds.event\("(\w+)"\)', bank.read_text())
+        self.assertTrue(keys)
+        self.assertCountEqual(keys, list(port.read(port.ASSETS / "sounds.json")))
+        self.assertCountEqual(keys, [p.stem for p in (port.ASSETS / "sounds").glob("*.ogg")])
+        for target, folder in self.targets.items():
+            with self.subTest(target=target):
+                files = ["sounds.json", "textures/block/charcoal_pile.png", *[f"sounds/{k}.ogg" for k in keys]]
+                for path in files:
+                    self.assertEqual((port.ASSETS / path).read_bytes(), (folder / "assets/firstworks" / path).read_bytes())
 
     def test_station_tags_cover_every_wood_family(self):
         for target, root in self.targets.items():

@@ -40,7 +40,7 @@ public final class ResinScar extends Block {
         setRegistryName("firstworks", "resin_scar");
         setTranslationKey("firstworks.resin_scar");
         setHardness(0);
-        setSoundType(net.minecraft.block.SoundType.SLIME);
+        setSoundType(SoundBank.STICKY);
         setTickRandomly(true);
         setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH).withProperty(AGE, 0));
     }
@@ -88,7 +88,7 @@ public final class ResinScar extends Block {
         if (!world.isRemote && world.setBlockState(pos, Firstworks.SCAR.getDefaultState()
                 .withProperty(FACING, face.getOpposite()), 2)) {
             // This version predates the axe-strip and honey-block sound events.
-            world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_WOOD_HIT,
+            world.playSound(null, pos, SoundBank.BARK,
                     net.minecraft.util.SoundCategory.BLOCKS, .55F, 1.25F);
             held.damageItem(1, player);
         }
@@ -125,7 +125,7 @@ public final class ResinScar extends Block {
             else {
                 spawnAsEntity(world, pos, WorkshopItems.INSTANCE.create("firstworks:resin"));
                 world.setBlockState(pos, state.withProperty(AGE, 0), 2);
-                world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_SLIME_HIT,
+                world.playSound(null, pos, SoundBank.RESIN,
                         net.minecraft.util.SoundCategory.BLOCKS, .55F, 1.2F);
             }
         }

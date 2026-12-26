@@ -23,6 +23,7 @@ public final class Firstworks {
     static Supplier<Item> WATER_CLAY_BUCKET;
 
     public Firstworks() {
+        FirstworksSounds.register(FMLJavaModLoadingContext.get().getModEventBus());
         PortSettings.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
         ToolTypes.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, "firstworks");
@@ -56,7 +57,7 @@ public final class Firstworks {
                     : new Item(new Item.Properties()));
         }
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
-        Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.CALCITE)));
+        Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.CALCITE).sound(SoundBank.MASONRY)));
         items.register("plaster_block", () -> new BlockItem(plaster.get(), new Item.Properties()));
         blocks.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorkshopBarrel.register(FMLJavaModLoadingContext.get().getModEventBus(), items);

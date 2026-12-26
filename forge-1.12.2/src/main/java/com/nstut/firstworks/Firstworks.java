@@ -108,8 +108,14 @@ public final class Firstworks {
     static final Campfire CAMPFIRE = new Campfire();
     static final CharcoalPile PILE = new CharcoalPile();
     private static final StandingTorch TORCH = new StandingTorch();
-    private static final Block PLASTER = new Block(Material.ROCK).setHardness(.75F).setResistance(1.25F)
+    private static final Block PLASTER = new Block(Material.ROCK) {{ setSoundType(SoundBank.MASONRY); }}.setHardness(.75F).setResistance(1.25F)
             .setTranslationKey("firstworks.plaster_block").setRegistryName("firstworks", "plaster_block");
+
+    @SubscribeEvent
+    public static void sounds(RegistryEvent.Register<net.minecraft.util.SoundEvent> event) {
+        SoundBank.init();
+        FirstworksSounds.register(event.getRegistry());
+    }
 
     @SubscribeEvent
     public static void blocks(RegistryEvent.Register<Block> event) {

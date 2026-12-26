@@ -103,6 +103,13 @@ Edit `config/firstworks-client.toml` on each client.
 
 ---
 
+### Workshop sounds and charcoal
+
+A resource pack can replace one cue by providing a mono Vorbis file at the same path, such as
+`assets/firstworks/sounds/spin.ogg` for the spindle. The event list and subtitle keys are in
+`assets/firstworks/sounds.json`. Keep repeated tool sounds short so consecutive actions remain distinct.
+All four Charcoal Pile heights share `assets/firstworks/textures/block/charcoal_pile.png`, including break particles.
+
 ### Custom tool types
 
 All six builds read `config/firstworks/tools.json` at startup. Install the same file on the server and all clients, then restart. Keep IDs stable once a world uses the items. Model, language and recipe changes use the normal resource or data reload workflow.

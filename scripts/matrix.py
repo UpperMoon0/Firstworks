@@ -73,6 +73,24 @@ def check_jar(path, target, release, version):
                 jar.getinfo(f"{assets}/models/item/{tool}_base.json")
             for frame in range(1, 9):
                 jar.getinfo(f"{assets}/models/item/{tool}_spin_{frame}.json")
+        bank = jar.read("com/nstut/firstworks/SoundBank.class")
+        sounds = json.loads(jar.read(f"{assets}/sounds.json"))
+        if target == "forge-1.12.2":
+            lang = dict(line.split("=", 1) for line in jar.read(f"{assets}/lang/en_us.lang").decode().splitlines() if "=" in line)
+        else:
+            lang = json.loads(jar.read(f"{assets}/lang/en_us.json"))
+        for key, event in sounds.items():
+            data = jar.read(f"{assets}/sounds/{key}.ogg")
+            header = data.find(b"\x01vorbis")
+            if not data.startswith(b"OggS") or header < 0 or data[header + 11] != 1:
+                raise ValueError(f"Expected positional mono Vorbis for {key}")
+            if key.encode() not in bank or event["sounds"] != [f"firstworks:{key}"] or not lang.get(event["subtitle"]):
+                raise ValueError(f"Missing Firstworks sound or subtitle for {key}")
+        jar.getinfo(f"{assets}/textures/block/charcoal_pile.png")
+        for height in range(1, 5):
+            pile = json.loads(jar.read(f"{assets}/models/block/charcoal_pile_{height}.json"))
+            if set(pile["textures"].values()) != {"firstworks:block/charcoal_pile"}:
+                raise ValueError(f"Unexpected charcoal pile texture at height {height}")
         if target == BASE:
             jar.getinfo("data/firstworks/recipe/spin_twine.json")
             jar.getinfo("com/nstut/firstworks/content/mortar/HandheldMortarItem.class")

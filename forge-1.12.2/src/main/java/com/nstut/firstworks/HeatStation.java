@@ -3,7 +3,6 @@ package com.nstut.firstworks;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.BlockHorizontal;
-import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.properties.PropertyInteger;
@@ -59,7 +58,7 @@ public final class HeatStation extends BlockContainer {
         super(name.equals("bellows") ? Material.WOOD : Material.ROCK);
         station = station(name);
         setHardness(station == HeatInventory.Station.STONE_ANVIL ? 1.5F : 2);
-        setSoundType(station == null ? SoundType.WOOD : SoundType.STONE);
+        setSoundType(station == null ? SoundBank.TIMBER : SoundBank.MASONRY);
         setRegistryName("firstworks", name);
         setTranslationKey("firstworks." + name);
         setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH).withProperty(LIGHT, 0));

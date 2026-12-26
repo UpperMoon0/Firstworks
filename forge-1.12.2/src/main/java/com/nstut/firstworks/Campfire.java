@@ -33,7 +33,7 @@ final class Campfire extends BlockContainer {
         setRegistryName("firstworks", "campfire");
         setTranslationKey("firstworks.campfire");
         setHardness(2);
-        setSoundType(net.minecraft.block.SoundType.WOOD);
+        setSoundType(SoundBank.TIMBER);
         setDefaultState(blockState.getBaseState().withProperty(LIT, true));
     }
 

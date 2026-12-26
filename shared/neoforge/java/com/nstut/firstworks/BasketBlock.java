@@ -32,7 +32,7 @@ final class BasketBlock extends BaseEntityBlock {
         DeferredRegister.Blocks blocks = DeferredRegister.createBlocks("firstworks");
         DeferredRegister<BlockEntityType<?>> types = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, "firstworks");
         Supplier<? extends Block> block = blocks.registerBlock("basket", BasketBlock::new,
-                () -> Properties.ofFullCopy(Blocks.BAMBOO_PLANKS));
+                () -> Properties.ofFullCopy(Blocks.BAMBOO_PLANKS).sound(SoundBank.TIMBER));
         items.registerSimpleBlockItem("basket", block);
         TYPE = types.register("basket", () -> new BlockEntityType<>(BasketEntity::new, block.get()));
         blocks.register(bus);

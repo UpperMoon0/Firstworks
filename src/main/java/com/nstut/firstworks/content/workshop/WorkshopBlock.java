@@ -1,11 +1,12 @@
 package com.nstut.firstworks.content.workshop;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.registry.ModBlockEntities;
 import com.nstut.firstworks.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -183,7 +184,7 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
                         if (!player.hasInfiniteMaterials()) {
                             stack.shrink(inserted);
                         }
-                        level.playSound(null, pos, SoundEvents.BRUSH_GENERIC, SoundSource.BLOCKS,
+                        level.playSound(null, pos, SoundBank.WHEEL, SoundSource.BLOCKS,
                                 0.45F, 0.90F + inserted * 0.08F);
                     }
                 }

@@ -2,7 +2,6 @@ package com.nstut.firstworks;
 
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -36,8 +35,8 @@ final class Tannin {
         type = types.register("tannin_solution", () -> new FluidType(FluidType.Properties.create()
                 .density(1000).viscosity(1000).canExtinguish(true).canConvertToSource(true)
                 .supportsBoating(true).canHydrate(true)
-                .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
-                .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
+                .sound(SoundActions.BUCKET_FILL, SoundBank.FILL)
+                .sound(SoundActions.BUCKET_EMPTY, SoundBank.POUR)
                 .descriptionId("fluid.firstworks.tannin_solution")) {});
         types.register(bus);
         source = fluids.register("tannin_solution", () -> new BaseFlowingFluid.Source(properties()));

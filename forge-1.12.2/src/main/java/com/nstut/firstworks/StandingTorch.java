@@ -2,7 +2,6 @@ package com.nstut.firstworks;
 
 import java.util.Random;
 import net.minecraft.block.Block;
-import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.BlockRenderLayer;
@@ -22,7 +21,7 @@ final class StandingTorch extends Block {
         setTranslationKey("firstworks.standing_torch");
         setLightLevel(14F / 15F);
         setHardness(0);
-        setSoundType(SoundType.WOOD);
+        setSoundType(SoundBank.TIMBER);
     }
 
     @Override public boolean isOpaqueCube(IBlockState state) { return false; }

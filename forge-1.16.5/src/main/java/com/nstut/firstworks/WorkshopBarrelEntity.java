@@ -130,12 +130,12 @@ public final class WorkshopBarrelEntity extends VisibleStation implements ITicka
                     HeatStationEntity.feedback(player, new net.minecraft.util.text.TranslationTextComponent(
                             "message.firstworks.barrel." + result.name().toLowerCase(java.util.Locale.ROOT)));
                 return;
-            case OPEN: level.playSound(null, getBlockPos(), net.minecraft.util.SoundEvents.WOODEN_TRAPDOOR_OPEN, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 0.9F); break;
-            case CLOSE: level.playSound(null, getBlockPos(), net.minecraft.util.SoundEvents.WOODEN_TRAPDOOR_CLOSE, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 0.9F); break;
-            case INSERT: level.playSound(null, getBlockPos(), net.minecraft.util.SoundEvents.COMPOSTER_FILL_SUCCESS, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 1F); break;
-            case POUR: level.playSound(null, getBlockPos(), net.minecraft.util.SoundEvents.BUCKET_EMPTY, net.minecraft.util.SoundCategory.BLOCKS, 1F, 1F); break;
-            case FILL: level.playSound(null, getBlockPos(), net.minecraft.util.SoundEvents.BUCKET_FILL, net.minecraft.util.SoundCategory.BLOCKS, 1F, 1F); break;
-            case BOTTLE: level.playSound(null, getBlockPos(), net.minecraft.util.SoundEvents.BOTTLE_EMPTY, net.minecraft.util.SoundCategory.BLOCKS, 1F, 1F); break;
+            case OPEN: level.playSound(null, getBlockPos(), SoundBank.OPEN, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 0.9F); break;
+            case CLOSE: level.playSound(null, getBlockPos(), SoundBank.CLOSE, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 0.9F); break;
+            case INSERT: level.playSound(null, getBlockPos(), SoundBank.INSERT, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 1F); break;
+            case POUR: level.playSound(null, getBlockPos(), SoundBank.POUR, net.minecraft.util.SoundCategory.BLOCKS, 1F, 1F); break;
+            case FILL: level.playSound(null, getBlockPos(), SoundBank.FILL, net.minecraft.util.SoundCategory.BLOCKS, 1F, 1F); break;
+            case BOTTLE: level.playSound(null, getBlockPos(), SoundBank.BOTTLE, net.minecraft.util.SoundCategory.BLOCKS, 1F, 1F); break;
             default: break;
         }
         if (result != BarrelInventory.Use.NATIVE && result != BarrelInventory.Use.FILL) slots.process.cancelled = false;

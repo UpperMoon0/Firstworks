@@ -1,9 +1,10 @@
 package com.nstut.firstworks.registry;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.Firstworks;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -31,8 +32,8 @@ public final class ModFluids {
                     .canConvertToSource(true)
                     .supportsBoating(true)
                     .canHydrate(true)
-                    .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
-                    .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
+                    .sound(SoundActions.BUCKET_FILL, SoundBank.FILL)
+                    .sound(SoundActions.BUCKET_EMPTY, SoundBank.POUR)
                     .descriptionId("fluid.firstworks.tannin_solution")) {
                 @Override
                 @OnlyIn(Dist.CLIENT)

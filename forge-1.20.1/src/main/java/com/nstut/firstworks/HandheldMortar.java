@@ -68,7 +68,7 @@ final class HandheldMortar extends BlockItem {
             if (!player.isCreative()) main(player).hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
         }
         @Override long time(Level level) { return level.getGameTime(); }
-        @Override void cue(Player player, boolean crush, boolean finished) { player.level().playSound(null, player.getX(),player.getY(),player.getZ(), finished ? net.minecraft.sounds.SoundEvents.ITEM_PICKUP : net.minecraft.sounds.SoundEvents.STONE_HIT, net.minecraft.sounds.SoundSource.PLAYERS,.6F,finished ? 1.15F : crush ? .9F : 1.3F); }
+        @Override void cue(Player player, boolean crush, boolean finished) { player.level().playSound(null, player.getX(),player.getY(),player.getZ(), finished ? SoundBank.COLLECT : crush ? SoundBank.POUND : SoundBank.GRIND, net.minecraft.sounds.SoundSource.PLAYERS,.6F,finished ? 1.15F : crush ? .9F : 1.3F); }
         @Override void hint(Player player, String key, Object... args) {
             net.minecraft.network.chat.MutableComponent message = net.minecraft.network.chat.Component.translatable(key, args);
             player.displayClientMessage(message,true); }

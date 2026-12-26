@@ -1,5 +1,7 @@
 package com.nstut.firstworks.content.quern;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.FirstworksConfig;
 import com.nstut.firstworks.compat.OptionalIntegrations;
 import com.nstut.firstworks.registry.ModBlockEntities;
@@ -13,7 +15,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -92,7 +93,7 @@ public final class QuernBlockEntity extends BlockEntity {
         lastVisualWork = Math.max(1, workAmount);
         rotationSteps += workAmount;
 
-        level.playSound(null, worldPosition, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS,
+        level.playSound(null, worldPosition, SoundBank.QUERN, SoundSource.BLOCKS,
                 0.38F, 0.72F + level.random.nextFloat() * 0.1F);
         if (level instanceof ServerLevel server) {
             server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, input.copyWithCount(1)),
@@ -120,7 +121,7 @@ public final class QuernBlockEntity extends BlockEntity {
         if (level instanceof ServerLevel server) {
             OptionalIntegrations.fireQuernGrindingCompleted(server, this, holder.id(), recipe, consumed, output);
         }
-        level.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.25F, 1.55F);
+        level.playSound(null, worldPosition, SoundBank.FINISH, SoundSource.BLOCKS, 0.25F, 1.55F);
         sync();
     }
 

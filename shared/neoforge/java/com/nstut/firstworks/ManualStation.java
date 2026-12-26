@@ -43,7 +43,7 @@ final class ManualStation extends BaseEntityBlock {
         List<Supplier<? extends Block>> variants = new ArrayList<>();
         for (String name : ManualData.BLOCKS) {
             Supplier<? extends Block> block = blocks.registerBlock(name, ManualStation::new,
-                    () -> Properties.ofFullCopy(material(name)));
+                    () -> Properties.ofFullCopy(material(name)).sound(name.equals("brick_mold") ? SoundBank.TIMBER : SoundBank.MASONRY));
             variants.add(block);
             if (name.equals("mortar_and_pestle")) items.registerItem(name, props -> new HandheldMortar(block.get(), props));
             else items.registerSimpleBlockItem(name, block);

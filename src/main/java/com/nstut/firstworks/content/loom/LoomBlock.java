@@ -1,10 +1,11 @@
 package com.nstut.firstworks.content.loom;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.mojang.serialization.MapCodec;
 import com.nstut.firstworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
@@ -103,7 +104,7 @@ public class LoomBlock extends BaseEntityBlock {
         }
         if (!loom.canInsert(stack)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (!level.isClientSide && loom.insert(stack, player.getAbilities().instabuild)) {
-            level.playSound(null, pos, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.65F, 1.15F);
+            level.playSound(null, pos, SoundBank.CLOTH, SoundSource.BLOCKS, 0.65F, 1.15F);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -115,7 +116,7 @@ public class LoomBlock extends BaseEntityBlock {
         if (!level.isClientSide) {
             if (player.isShiftKeyDown()) {
                 if (loom.takeInput(player)) {
-                    level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.5F, 1.0F);
+                    level.playSound(null, pos, SoundBank.COLLECT, SoundSource.BLOCKS, 0.5F, 1.0F);
                 }
                 return InteractionResult.SUCCESS;
             }
