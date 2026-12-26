@@ -147,9 +147,7 @@ Major progression systems can be individually enabled or disabled, including tex
 
 For the full 1.21.1 mod, run `sh gradlew build` or `.\gradlew.bat build` on Windows. The root jar goes to `build/libs/`.
 
-For other targets, follow the [JDK setup and build commands](docs/MULTIVERSION.md). For example, `python scripts/matrix.py forge-1.20.1` writes the release jar to `forge-1.20.1/build/libs/`. Use `python scripts/matrix.py all` to build and check all six jars. See [the current parity audit](docs/validation/PR50.md) for the checks run and remaining gaps.
-
-NsTut-CICD owns the Firstworks Jenkins pipelines. Jenkins runs the standalone and BucketLib GameTests before an approved build can ship to GitHub Releases and CurseForge. Changes to `CURSEFORGE.md` on `main` update the CurseForge project description independently of file releases.
+For other targets, follow the [JDK setup and build commands](docs/MULTIVERSION.md). For example, `python scripts/matrix.py forge-1.20.1` writes the release jar to `forge-1.20.1/build/libs/`. Use `python scripts/matrix.py all` to build and check all six jars.
 
 ---
 

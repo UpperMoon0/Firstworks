@@ -2,8 +2,6 @@
 
 Choose the exact loader and Minecraft pair below. Forge covers the three versions below 1.21.1. NeoForge covers 1.21.1 and both 26.x releases. There are no Fabric targets.
 
-See [the 0.0.19 audit](validation/PR50.md) for source references, dependency checks and validation results.
-
 Forge 1.12.2 and 1.16.5 use Firstworks copper ore, raw copper and copper ingots. Generate fresh terrain to test the ore. Newer targets use vanilla copper items and textures.
 
 ### Copper from another mod
@@ -59,7 +57,7 @@ for the affected invocation.
 
 Substitute the complete target name from the table, such as `neoforge-26.2`. The version comes from [gradle.properties](../gradle.properties). The [matrix runner](../scripts/matrix.py) runs each selected wrapper’s `build` task, then reads the jar. `--verify-only` reads existing jars without compiling or running tests. It can pass on stale files. Rebuild after editing code or resources.
 
-The runner checks the entry class Java version, selected metadata, item models and material textures. It checks the root spinning resource, the port spindle class and 14 port recipes, and 26.x item model references. It does not launch Minecraft, fully decode recipes or compare every metadata field. See the [verification record](validation/PR50.md) for the separate version checks.
+The runner checks the entry class Java version, selected metadata, item models and material textures. It checks the root spinning resource, the port spindle class and 14 port recipes, and 26.x item model references. It does not launch Minecraft, fully decode recipes or compare every metadata field.
 
 To run just the Forge regressions, enter `forge-1.12.2`, set `JAVA_HOME` to JDK 8 and run `sh gradlew test -Ppython=python --tests com.nstut.firstworks.HandSpindleTest`. On Windows use `.\gradlew.bat` in place of `sh gradlew`. The matrix-specific JDK environment variables apply only through the Python runner.
 
@@ -89,8 +87,7 @@ Test the first furnace from a fresh world. Fire molded clay bricks on a campfire
 
 For charcoal, surround four connected logs with dirt except for one face. Use a fire starter on the exposed log. Seal the opening within 1,200 ticks, then wait 6,000 ticks. Check for three charcoal, or one after an early shell breach.
 
-
-Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Keep saves separate between targets. All five ports work without Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. The [validation record](validation/PR50.md) lists tested integrations and limitations. Dedicated server restarts and simultaneous player checks use the [loopback harness](../scripts/dedicated.py). Physical input and visual inspection still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Keep saves separate between targets. All five ports work without Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. Dedicated server restarts and simultaneous player checks use the [loopback harness](../scripts/dedicated.py). Physical input and visual inspection still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
 All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. See the survival routes below, including craftable wood substitutes where the tree is absent. The table below shows the 1.12.2 recipe IDs. From 1.16.5 onward, the base recipe accepts any item in the corresponding binding tag. The separate `_from_crude_cordage` and `_from_hafting_compound` variants only exist on 1.12.2.
 
@@ -227,7 +224,7 @@ was inspected per version. No vanilla source is bundled.
 
 ### Port automation and cooking
 
-Barrels share 4,000 mB between both tanks. The top exposes input, the bottom exposes output and side faces expose both. Seal the lid to lock item and fluid transfers. On querns, supply ingredients from above and collect products below. Thermal machines and pottery wheels expose input, catalyst, fuel and output in that order. Pottery wheels reject fuel. Sneak with an empty hand to retrieve a wheel catalyst before withdrawing input. See the [test record](validation/PR50.md) for the bucket mod fixtures.
+Barrels share 4,000 mB between both tanks. The top exposes input, the bottom exposes output and side faces expose both. Seal the lid to lock item and fluid transfers. On querns, supply ingredients from above and collect products below. Thermal machines and pottery wheels expose input, catalyst, fuel and output in that order. Pottery wheels reject fuel. Sneak with an empty hand to retrieve a wheel catalyst before withdrawing input.
 
 On Forge 1.12.2 surround a furnace with four logs, one on each edge, to craft a smoker. Dough cooks in 100 ticks. Use the four-slot campfire for open-fire cooking. Pack authors can override individual workshop recipes at startup under `config/firstworks/processing/`.
 
