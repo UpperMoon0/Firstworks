@@ -1,10 +1,14 @@
 {
-  "parent":"minecraft:block/block",
-  "textures":{"particle":"firstworks:block/tuyere_clay","clay":"firstworks:block/tuyere_clay","dark":"firstworks:block/tuyere_band"},
-  "elements":[
-    {"from":[2,6.5,6],"to":[14,9.5,10],"faces":{"down":{"texture":"#clay"},"up":{"texture":"#clay"},"north":{"texture":"#clay"},"south":{"texture":"#clay"},"west":{"texture":"#clay"},"east":{"texture":"#clay"}}},
-    {"from":[1,5.8,5.3],"to":[3.4,10.2,10.7],"faces":{"down":{"texture":"#dark"},"up":{"texture":"#dark"},"north":{"texture":"#dark"},"south":{"texture":"#dark"},"west":{"texture":"#dark"},"east":{"texture":"#dark"}}},
-    {"from":[12.5,6.8,6.5],"to":[15,9.2,9.5],"faces":{"down":{"texture":"#dark"},"up":{"texture":"#dark"},"north":{"texture":"#dark"},"south":{"texture":"#dark"},"west":{"texture":"#dark"},"east":{"texture":"#dark"}}}
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "firstworks:block/tuyere_clay", "clay": "firstworks:block/tuyere_clay", "band": "firstworks:block/tuyere_band"},
+  "elements": [
+    {"from": [5, 6, 5], "to": [11, 12, 11], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "east": {"texture": "#clay"}, "west": {"texture": "#clay"}}},
+    {"from": [6, 5, 6], "to": [10, 6, 10], "faces": {"north": {"texture": "#band"}, "south": {"texture": "#band"}, "east": {"texture": "#band"}, "west": {"texture": "#band"}}},
+    {"from": [5, 4, 5], "to": [11, 5, 11], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "east": {"texture": "#clay"}, "west": {"texture": "#clay"}}},
+    {"from": [2, 6.5, 5.5], "to": [5, 11.5, 10.5], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}}},
+    {"from": [0, 6, 5], "to": [2, 12, 11], "faces": {"down": {"texture": "#band"}, "up": {"texture": "#band"}, "east": {"texture": "#band"}, "north": {"texture": "#band"}, "south": {"texture": "#band"}, "west": {"texture": "#band"}}},
+    {"from": [11, 6.5, 5.5], "to": [14, 11.5, 10.5], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "south": {"texture": "#clay"}, "north": {"texture": "#clay"}}},
+    {"from": [14, 6, 5], "to": [16, 12, 11], "faces": {"down": {"texture": "#band"}, "up": {"texture": "#band"}, "west": {"texture": "#band"}, "south": {"texture": "#band"}, "north": {"texture": "#band"}, "east": {"texture": "#band"}}}
   ],
-  "display":{"gui":{"rotation":[25,225,0],"scale":[0.9,0.9,0.9]},"ground":{"translation":[0,3,0],"scale":[0.35,0.35,0.35]},"fixed":{"scale":[0.6,0.6,0.6]}}
+  "display": {"gui": {"rotation": [28, 225, 0], "scale": [0.94, 0.94, 0.94]}, "ground": {"translation": [0, 3, 0], "scale": [0.35, 0.35, 0.35]}, "fixed": {"scale": [0.6, 0.6, 0.6]}}
 }
