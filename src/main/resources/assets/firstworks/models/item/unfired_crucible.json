@@ -12,5 +12,5 @@
     {"from": [1, 12, 3], "to": [3, 14, 13], "faces": {"down": {"texture": "#band"}, "up": {"texture": "#band"}, "north": {"texture": "#band"}, "south": {"texture": "#band"}, "east": {"texture": "#band"}, "west": {"texture": "#band"}}},
     {"from": [13, 12, 3], "to": [15, 14, 13], "faces": {"down": {"texture": "#band"}, "up": {"texture": "#band"}, "north": {"texture": "#band"}, "south": {"texture": "#band"}, "east": {"texture": "#band"}, "west": {"texture": "#band"}}}
   ],
-  "display": {"gui": {"rotation": [30, 225, 0], "scale": [0.9, 0.9, 0.9]}, "ground": {"translation": [0, 3, 0], "scale": [0.35, 0.35, 0.35]}, "fixed": {"scale": [0.6, 0.6, 0.6]}}
+  "display": {"ground": {"translation": [0, 3, 0], "scale": [0.35, 0.35, 0.35]}, "fixed": {"scale": [0.6, 0.6, 0.6]}}
 }
