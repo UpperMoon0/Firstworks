@@ -50,6 +50,7 @@ public final class Firstworks {
         items.register("twine", () -> new Item(CreativeGroup.properties()));
         items.register("hand_spindle", () -> new HandSpindle());
         for (String id : Materials.IDS) {
+            if (id.equals("tuyere")) continue;
             if (!CopperSupply.active.registers(id)) continue;
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
@@ -61,6 +62,8 @@ public final class Firstworks {
         }
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
         CopperOre.register(blocks, items, FMLJavaModLoadingContext.get().getModEventBus());
+        Supplier<Block> tuyere = blocks.register("tuyere", () -> new TuyereBlock(Block.Properties.of(net.minecraft.block.material.Material.STONE)));
+        items.register("tuyere", () -> new BlockItem(tuyere.get(), CreativeGroup.properties()));
         Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.STONE).sound(SoundBank.MASONRY).strength(.75F)));
         items.register("plaster_block", () -> new BlockItem(plaster.get(), CreativeGroup.properties()));
         blocks.register(FMLJavaModLoadingContext.get().getModEventBus());

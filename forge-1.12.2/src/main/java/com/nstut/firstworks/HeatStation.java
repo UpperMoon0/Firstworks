@@ -93,11 +93,12 @@ public final class HeatStation extends BlockContainer {
             if (hand != EnumHand.MAIN_HAND || player.isSpectator()) return true;
             if (station == null) {
                 BlockPos target = pos.offset(state.getValue(FACING));
-                if (world.getBlockState(target).getBlock() instanceof HeatStation
-                        && kind(world.getBlockState(target)) == HeatInventory.Station.CRUCIBLE_FURNACE
-                        && world.getTileEntity(target) instanceof HeatStationEntity
-                        && ((HeatStationEntity) world.getTileEntity(target)).blow(player))
-                    ((HeatStationEntity) world.getTileEntity(pos)).press();
+                for (BlockPos outlet : TuyereBlock.outlets(world, target)) {
+                    if (((HeatStationEntity) world.getTileEntity(outlet)).blow(player)) {
+                        ((HeatStationEntity) world.getTileEntity(pos)).press();
+                        break;
+                    }
+                }
             } else {
                 String action = face == EnumFacing.UP
                         ? HeatInventory.action(state.getValue(FACING).toString(), hitX, hitY, hitZ) : "none";

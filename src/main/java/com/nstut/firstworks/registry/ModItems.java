@@ -105,7 +105,7 @@ public final class ModItems {
     public static final DeferredHolder<Item, Item> UNFIRED_CRUCIBLE = simple("unfired_crucible");
     public static final DeferredHolder<Item, Item> CRUCIBLE = simple("crucible");
     public static final DeferredHolder<Item, Item> UNFIRED_TUYERE = simple("unfired_tuyere");
-    public static final DeferredHolder<Item, Item> TUYERE = simple("tuyere");
+    public static final DeferredHolder<Item, Item> TUYERE = blockItem("tuyere", ModBlocks.TUYERE);
     public static final DeferredHolder<Item, Item> UNFIRED_CASTING_MOLD = simple("unfired_casting_mold");
     public static final DeferredHolder<Item, Item> CASTING_MOLD = simple("casting_mold");
     public static final DeferredHolder<Item, Item> HEAVY_LEATHER = simple("heavy_leather");

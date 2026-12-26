@@ -1,11 +1,11 @@
 package com.nstut.firstworks.content;
 
 import com.nstut.firstworks.SoundBank;
+import com.nstut.firstworks.TuyereBlock;
 
 import com.mojang.serialization.MapCodec;
 import com.nstut.firstworks.content.workshop.WorkshopBlock;
 import com.nstut.firstworks.content.workshop.WorkshopBlockEntity;
-import com.nstut.firstworks.content.workshop.WorkshopRecipe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 
-/** Hand-operated bellows. The nozzle must physically face an adjacent Crucible Furnace. */
+/** Hand-operated bellows. The nozzle must physically face a Tuyère or a Crucible Furnace. */
 public final class BellowsBlock extends BaseEntityBlock {
     public static final MapCodec<BellowsBlock> CODEC = simpleCodec(BellowsBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -91,30 +91,29 @@ public final class BellowsBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hit) {
         Direction facing = state.getValue(FACING);
-        BlockPos furnacePos = pos.relative(facing);
-        if (!(level.getBlockEntity(furnacePos) instanceof WorkshopBlockEntity workshop)
-                || !WorkshopRecipe.CRUCIBLE_FURNACE.equals(workshop.station())) {
-            return InteractionResult.PASS;
-        }
-
+        var outlets = TuyereBlock.outlets(level, pos.relative(facing));
+        if (outlets.isEmpty()) return InteractionResult.PASS;
         if (!level.isClientSide) {
-            if (workshop.blowBellows(player)) {
-                    if (level.getBlockEntity(pos) instanceof BellowsBlockEntity bellows) {
-                        bellows.press();
-                    }
-                    int pressureStage = 1;
-                    level.playSound(null, pos, SoundBank.BELLOWS,
-                            SoundSource.BLOCKS, 0.58F + pressureStage * 0.03F, 0.70F + pressureStage * 0.05F);
-                    if (level instanceof ServerLevel server) {
-                        double x = pos.getX() + 0.5 + facing.getStepX() * 0.48;
-                        double y = pos.getY() + 0.34;
-                        double z = pos.getZ() + 0.5 + facing.getStepZ() * 0.48;
-                        server.sendParticles(ParticleTypes.CLOUD, x, y, z,
-                                4 + pressureStage, 0.045, 0.025, 0.045, 0.018);
-                        server.sendParticles(ParticleTypes.SMALL_FLAME,
-                                furnacePos.getX() + 0.5, furnacePos.getY() + 0.42, furnacePos.getZ() + 0.5,
-                                2 + pressureStage, 0.10, 0.07, 0.10, 0.01);
-                    }
+            for (BlockPos furnacePos : outlets) {
+                if (!(level.getBlockEntity(furnacePos) instanceof WorkshopBlockEntity workshop)
+                        || !workshop.blowBellows(player)) continue;
+                if (level.getBlockEntity(pos) instanceof BellowsBlockEntity bellows) {
+                    bellows.press();
+                }
+                int pressureStage = 1;
+                level.playSound(null, pos, SoundBank.BELLOWS,
+                        SoundSource.BLOCKS, 0.58F + pressureStage * 0.03F, 0.70F + pressureStage * 0.05F);
+                if (level instanceof ServerLevel server) {
+                    double x = pos.getX() + 0.5 + facing.getStepX() * 0.48;
+                    double y = pos.getY() + 0.34;
+                    double z = pos.getZ() + 0.5 + facing.getStepZ() * 0.48;
+                    server.sendParticles(ParticleTypes.CLOUD, x, y, z,
+                            4 + pressureStage, 0.045, 0.025, 0.045, 0.018);
+                    server.sendParticles(ParticleTypes.SMALL_FLAME,
+                            furnacePos.getX() + 0.5, furnacePos.getY() + 0.42, furnacePos.getZ() + 0.5,
+                            2 + pressureStage, 0.10, 0.07, 0.10, 0.01);
+                }
+                break;
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

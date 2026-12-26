@@ -103,6 +103,12 @@ Edit `config/firstworks-client.toml` on each client.
 
 ---
 
+### Tuyère networks
+
+The existing fired item `firstworks:tuyere` places a pipe under the same ID. Unfired pieces must still be fired first. Pipes connect on all six faces. The nozzle is the only Bellows connection. Only Crucible Furnaces receive air.
+
+Routing checks loaded neighbors when a player pumps or requests a Bellows readout. It explores up to 256 pipes in breadth-first order from the nozzle. A stroke selects one eligible furnace with the lowest remaining boost, preferring shorter routes on ties. Loops cannot deliver twice. Cooldown, boost duration and food cost use the existing Bellows settings. Disconnecting a pipe prevents future delivery and leaves previously delivered air to decay normally.
+
 ### Workshop sounds and charcoal
 
 A resource pack can replace one cue by providing a mono Vorbis file at the same path, such as

@@ -176,11 +176,10 @@ public final class JadePlugin implements IWailaPlugin, IServerDataProvider<Block
             } else {
                 net.minecraft.core.BlockPos target = entity.getBlockPos().relative(entity.getBlockState().getValue(HeatStation.FACING));
                 HeatInventory<?> furnace = null;
-                if (entity.getLevel().hasChunkAt(target)
-                        && entity.getLevel().getBlockState(target).getBlock() instanceof HeatStation
-                        && HeatStation.kind(entity.getLevel().getBlockState(target)) == HeatInventory.Station.CRUCIBLE_FURNACE
-                        && entity.getLevel().getBlockEntity(target) instanceof HeatStationEntity)
-                    furnace = ((HeatStationEntity) entity.getLevel().getBlockEntity(target)).slots;
+                for (var outlet : TuyereBlock.outlets(entity.getLevel(), target)) {
+                    furnace = ((HeatStationEntity) entity.getLevel().getBlockEntity(outlet)).slots;
+                    break;
+                }
                 view.bellows(furnace);
             }
         }

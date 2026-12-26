@@ -1,5 +1,6 @@
 ## 0.0.20
 
+- Place fired Tuyères as air pipes. Branch a line between several Bellows and Crucible Furnaces, including vertical runs. Each stroke helps one lit furnace with the lowest air reserve.
 - Equipped tongs now pick up hot drops and workshop items in Creative mode without losing durability.
 - Hear distinct sounds for grinding, spinning, forging, barrel use and other workshop actions. Charcoal Piles now have their own texture and crunch underfoot.
 - See ingredients, output, controls and work progress above the hotbar. The work HUD respects remapped Use controls and can be disabled.

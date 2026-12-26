@@ -50,6 +50,7 @@ public final class Firstworks {
         items.register("twine", () -> new Item(new Item.Properties()));
         items.register("hand_spindle", () -> new HandSpindle());
         for (String id : Materials.IDS) {
+            if (id.equals("tuyere")) continue;
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
             }
@@ -57,6 +58,8 @@ public final class Firstworks {
                     : new Item(new Item.Properties()));
         }
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
+        Supplier<Block> tuyere = blocks.register("tuyere", () -> new TuyereBlock(Block.Properties.of()));
+        items.register("tuyere", () -> new BlockItem(tuyere.get(), new Item.Properties()));
         Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.CALCITE).sound(SoundBank.MASONRY)));
         items.register("plaster_block", () -> new BlockItem(plaster.get(), new Item.Properties()));
         blocks.register(FMLJavaModLoadingContext.get().getModEventBus());

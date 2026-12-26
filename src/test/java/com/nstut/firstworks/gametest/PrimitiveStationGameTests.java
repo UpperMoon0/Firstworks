@@ -111,7 +111,7 @@ public final class PrimitiveStationGameTests {
 
     @GameTest(template = "empty")
     public static void primitiveToolsRecoverStations(GameTestHelper h) {
-        var stone = Set.of(ModBlocks.KILN.get(), ModBlocks.STONE_ANVIL.get(), ModBlocks.CRUCIBLE_FURNACE.get(),
+        var stone = Set.of(ModBlocks.TUYERE.get(), ModBlocks.KILN.get(), ModBlocks.STONE_ANVIL.get(), ModBlocks.CRUCIBLE_FURNACE.get(),
                 ModBlocks.POTTERY_WHEEL.get(), ModBlocks.QUERN.get(), ModBlocks.MORTAR_AND_PESTLE.get(),
                 ModBlocks.PLASTER_BLOCK.get());
         var pos = new BlockPos(3, 1, 3);

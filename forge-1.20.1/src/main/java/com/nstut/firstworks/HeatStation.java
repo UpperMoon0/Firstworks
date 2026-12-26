@@ -101,11 +101,12 @@ final class HeatStation extends BaseEntityBlock {
             if (hand != InteractionHand.MAIN_HAND || player.isSpectator()) return InteractionResult.SUCCESS;
             if (station == null) {
                 BlockPos target = pos.relative(state.getValue(FACING));
-                if (level.getBlockState(target).getBlock() instanceof HeatStation
-                        && kind(level.getBlockState(target)) == HeatInventory.Station.CRUCIBLE_FURNACE
-                        && level.getBlockEntity(target) instanceof HeatStationEntity
-                        && ((HeatStationEntity) level.getBlockEntity(target)).blow(player))
-                    ((HeatStationEntity) level.getBlockEntity(pos)).press();
+                for (BlockPos outlet : TuyereBlock.outlets(level, target)) {
+                    if (((HeatStationEntity) level.getBlockEntity(outlet)).blow(player)) {
+                        ((HeatStationEntity) level.getBlockEntity(pos)).press();
+                        break;
+                    }
+                }
             } else {
                 String action = hit.getDirection() == Direction.UP
                         ? HeatInventory.action(state.getValue(FACING).toString(), hit.getLocation().x - pos.getX(),

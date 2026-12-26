@@ -73,6 +73,25 @@ def check_jar(path, target, release, version):
                 jar.getinfo(f"{assets}/models/item/{tool}_base.json")
             for frame in range(1, 9):
                 jar.getinfo(f"{assets}/models/item/{tool}_spin_{frame}.json")
+        jar.getinfo("com/nstut/firstworks/TuyereBlock.class")
+        jar.getinfo("com/nstut/firstworks/Airflow.class")
+        pipe = json.loads(jar.read(f"{assets}/blockstates/tuyere.json"))["multipart"]
+        sides = {side for part in pipe for side, value in part.get("when", {}).items() if value == "true"}
+        if sides != {"north", "east", "south", "west", "up", "down"}:
+            raise ValueError(f"Missing Tuyère connections for {target}")
+        models = {"item/tuyere", "item/unfired_tuyere"}
+        for part in pipe:
+            name = part["apply"]["model"].split(":")[1].split("/")[-1]
+            models.add(f"block/{name}")
+        for model in models:
+            textures = json.loads(jar.read(f"{assets}/models/{model}.json"))["textures"]
+            for texture in textures.values():
+                if not texture.startswith("firstworks:block/tuyere_"):
+                    raise ValueError(f"Unexpected Tuyère texture in {model}")
+                jar.getinfo(f"{assets}/textures/{texture.split(':')[1]}.png")
+        if not old:
+            folder = "loot_table" if modern or target == BASE else "loot_tables"
+            jar.getinfo(f"data/firstworks/{folder}/blocks/tuyere.json")
         bank = jar.read("com/nstut/firstworks/SoundBank.class")
         sounds = json.loads(jar.read(f"{assets}/sounds.json"))
         if target == "forge-1.12.2":

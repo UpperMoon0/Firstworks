@@ -315,7 +315,7 @@ def generate_simple_blocks(target, out, names, lang):
     (assets / texture).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ASSETS / texture, assets / texture)
     if not legacy and not target.endswith("1.16.5"):
-        available = set(STATIONS) | set(THERMAL) | {"plaster_block", "basket", "standing_torch"}
+        available = set(STATIONS) | set(THERMAL) | {"plaster_block", "basket", "standing_torch", "tuyere"}
         for wood in woods_for(target):
             for base in ("barrel", "loom"):
                 available.add(base if wood == "oak" else wood + "_" + base)
@@ -830,6 +830,26 @@ def generate_animals(target, out, resources, legacy, modern):
               + "\n".join(fields) + "\n}\n")
 
 
+def generate_tuyere(assets, resources, names, lang, legacy, modern):
+    names[("tile." if legacy else "block.") + "firstworks.tuyere"] = lang["block.firstworks.tuyere"]
+    (assets / "textures/block").mkdir(parents=True, exist_ok=True)
+    for tile in ("clay", "band", "raw", "raw_band"):
+        path = f"textures/block/tuyere_{tile}.png"
+        shutil.copyfile(ASSETS / path, assets / path)
+    state = read(ASSETS / "blockstates/tuyere.json")
+    for part in state["multipart"]:
+        ref = part["apply"]["model"]
+        name = ref.split("/")[-1]
+        model = read(ASSETS / f"models/block/{name}.json")
+        if legacy:
+            part["apply"]["model"] = "firstworks:" + name
+        emit(assets / f"models/block/{name}.json", model)
+    emit(assets / "blockstates/tuyere.json", state)
+    if not legacy:
+        loot = read(RESOURCES / "data/firstworks/loot_table/blocks/tuyere.json")
+        emit(resources / "data/firstworks" / ("loot_table" if modern else "loot_tables") / "blocks/tuyere.json", loot)
+
+
 def generate_mounds(target, assets, resources, names, lang, legacy, modern):
     names[("tile." if legacy else "block.") + "firstworks.charcoal_pile"] = lang["block.firstworks.charcoal_pile"]
     (assets / "textures/block").mkdir(parents=True, exist_ok=True)
@@ -903,7 +923,7 @@ def generate_copper(assets, resources, names, legacy):
 
 def generate_heat(target, out):
     package = Path("com/nstut/firstworks")
-    for source in ("Handwork.java", "ToolTypes.java", "WorkHud.java"):
+    for source in ("Handwork.java", "ToolTypes.java", "WorkHud.java", "Airflow.java"):
         common = package / source
         write(out / "java" / common, (RESOURCES.parent / "java" / common).read_text(encoding="utf8"))
     bank = package / "SoundBank.java"
@@ -1027,7 +1047,7 @@ final class Materials {{
                 data.pop("overrides", None)
         elif item in CERAMICS:
             data = read(ASSETS / model)
-            if legacy:
+            if legacy and item not in ("tuyere", "unfired_tuyere"):
                 tiles = {"clay": "clay", "terracotta": "hardened_clay", "gray_terracotta": "hardened_clay_stained_gray",
                          "black_terracotta": "hardened_clay_stained_black", "brown_terracotta": "hardened_clay_stained_brown"}
                 data["textures"] = {key: "minecraft:blocks/" + tiles[value.split("/")[1]]
@@ -1111,6 +1131,7 @@ final class Materials {{
     if not native_copper(target):
         generate_copper(assets, resources, names, legacy)
     generate_animals(target, out, resources, legacy, modern)
+    generate_tuyere(assets, resources, names, lang, legacy, modern)
     generate_mounds(target, assets, resources, names, lang, legacy, modern)
     generate_boards(target, assets, recipes, names)
     generate_barrels(target, out, names, lang, recipes)

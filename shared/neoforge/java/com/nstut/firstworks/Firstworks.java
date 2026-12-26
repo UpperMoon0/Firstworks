@@ -49,6 +49,7 @@ public final class Firstworks {
         items.registerSimpleItem("twine");
         items.registerItem("hand_spindle", props -> new HandSpindle(props));
         for (String id : Materials.IDS) {
+            if (id.equals("tuyere")) continue;
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
             }
@@ -56,6 +57,7 @@ public final class Firstworks {
             else items.registerSimpleItem(id);
         }
         DeferredRegister.Blocks blocks = DeferredRegister.createBlocks("firstworks");
+        items.registerSimpleBlockItem("tuyere", blocks.registerBlock("tuyere", TuyereBlock::new));
         items.registerSimpleBlockItem("plaster_block", blocks.registerSimpleBlock("plaster_block",
                 () -> Block.Properties.ofFullCopy(Blocks.CALCITE).sound(SoundBank.MASONRY)));
         blocks.register(bus);

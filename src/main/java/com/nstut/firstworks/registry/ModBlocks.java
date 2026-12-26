@@ -1,5 +1,6 @@
 package com.nstut.firstworks.registry;
 
+import com.nstut.firstworks.TuyereBlock;
 import com.nstut.firstworks.SoundBank;
 
 import com.nstut.firstworks.Firstworks;
@@ -54,6 +55,9 @@ public final class ModBlocks {
     public static final DeferredHolder<Block, MortarBlock> MORTAR_AND_PESTLE = BLOCKS.register(
             "mortar_and_pestle",
             () -> new MortarBlock(Block.Properties.ofFullCopy(Blocks.STONE).sound(SoundBank.MASONRY).noOcclusion()));
+    public static final DeferredHolder<Block, TuyereBlock> TUYERE =
+            BLOCKS.register("tuyere", () -> new TuyereBlock(Block.Properties.of()));
+
     public static final DeferredHolder<Block, CharcoalPileBlock> CHARCOAL_PILE = BLOCKS.register(
             "charcoal_pile",
             () -> new CharcoalPileBlock(Block.Properties.of()

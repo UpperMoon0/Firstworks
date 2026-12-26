@@ -24,6 +24,56 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Firstworks.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class WorkshopIgnitionGameTests {
+    @GameTest(template = "empty")
+    public static void tuyereBranchesShareOneStrokeAndDisconnect(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        int food = player.getFoodData().getFoodLevel();
+        int cost = com.nstut.firstworks.FirstworksConfig.BELLOWS_FOOD_COST.get();
+        var center = new BlockPos(3, 1, 3);
+        var pipe = ModBlocks.TUYERE.get();
+        h.assertTrue(pipe.asItem() == ModItems.TUYERE.get(), "Fired Tuyère must place the pipe");
+        var facing = com.nstut.firstworks.content.BellowsBlock.FACING;
+        var bellows = ModBlocks.BELLOWS.get().defaultBlockState();
+        h.setBlock(center.west(), bellows.setValue(facing, Direction.EAST));
+        h.setBlock(center.north(), bellows.setValue(facing, Direction.SOUTH));
+        h.setBlock(center, pipe);
+        h.setBlock(center.above(), pipe);
+        h.setBlock(center.east(), pipe);
+        h.setBlock(center.east().above(), pipe);
+        var west = (net.minecraft.world.level.block.state.properties.BooleanProperty)
+                pipe.getStateDefinition().getProperty("west");
+        h.setBlock(center.west(), bellows.setValue(facing, Direction.WEST));
+        h.assertTrue(!h.getBlockState(center).getValue(west), "Backwards nozzle connected");
+        h.setBlock(center.west(), bellows.setValue(facing, Direction.EAST));
+        h.assertTrue(h.getBlockState(center).getValue(west), "Nozzle rotation failed to reconnect");
+        var near = center.south();
+        var far = center.east().above().east();
+        h.setBlock(near, ModBlocks.CRUCIBLE_FURNACE.get());
+        h.setBlock(far, ModBlocks.CRUCIBLE_FURNACE.get());
+        WorkshopBlockEntity first = h.getBlockEntity(near);
+        WorkshopBlockEntity second = h.getBlockEntity(far);
+        h.useBlock(center.west(), player);
+        h.assertTrue(player.getFoodData().getFoodLevel() == food && !first.isHot(), "Cold outlet consumed air");
+        for (var furnace : new WorkshopBlockEntity[]{first, second}) {
+            furnace.insertFuel(new ItemStack(Items.CHARCOAL), false);
+            h.assertTrue(furnace.ignite(), "Furnace ignition failed");
+        }
+        var outlets = com.nstut.firstworks.TuyereBlock.outlets(h.getLevel(), h.absolutePos(center));
+        h.assertTrue(outlets.size() == 2, "Loop duplicated or missed an outlet");
+        h.useBlock(center.west(), player);
+        h.assertTrue(first.getStokeTicks() > 0 && second.getStokeTicks() == 0
+                && player.getFoodData().getFoodLevel() == food - cost, "A stroke must supply exactly one outlet");
+        h.useBlock(center.north(), player);
+        h.assertTrue(second.getStokeTicks() > 0 && player.getFoodData().getFoodLevel() == food - 2 * cost,
+                "Second Bellows failed to reach the other branch");
+        h.setBlock(center, Blocks.AIR);
+        h.assertTrue(com.nstut.firstworks.TuyereBlock.outlets(h.getLevel(), h.absolutePos(center)).isEmpty(),
+                "Broken network still connected");
+        h.useBlock(center.west(), player);
+        h.assertTrue(player.getFoodData().getFoodLevel() == food - 2 * cost, "Disconnected blow cost food");
+        h.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void playerIgnitionCostsAndBothHands(GameTestHelper h) {
         BlockPos pos = new BlockPos(3, 1, 3);

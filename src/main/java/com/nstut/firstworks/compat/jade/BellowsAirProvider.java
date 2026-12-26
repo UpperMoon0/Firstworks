@@ -4,7 +4,7 @@ import com.nstut.firstworks.Firstworks;
 import com.nstut.firstworks.content.BellowsBlock;
 import com.nstut.firstworks.content.BellowsBlockEntity;
 import com.nstut.firstworks.content.workshop.WorkshopBlockEntity;
-import com.nstut.firstworks.content.workshop.WorkshopRecipe;
+import com.nstut.firstworks.TuyereBlock;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -29,9 +29,8 @@ public enum BellowsAirProvider implements IBlockComponentProvider, IServerDataPr
             return;
         }
         Direction facing = accessor.getBlockState().getValue(BellowsBlock.FACING);
-        var furnace = accessor.getLevel().getBlockEntity(accessor.getPosition().relative(facing));
-        if (furnace instanceof WorkshopBlockEntity workshop
-                && WorkshopRecipe.CRUCIBLE_FURNACE.equals(workshop.station())) {
+        var outlets = TuyereBlock.outlets(accessor.getLevel(), accessor.getPosition().relative(facing));
+        if (!outlets.isEmpty() && accessor.getLevel().getBlockEntity(outlets.get(0)) instanceof WorkshopBlockEntity workshop) {
             data.putBoolean(CONNECTED, true);
             data.putInt(AIR, workshop.getStokeTicks());
         } else {

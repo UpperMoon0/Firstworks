@@ -57,7 +57,7 @@ Craft **Primitive Tongs** from two sticks and one Twine before you start. Upgrad
 
 1. Load three Raw Copper into the **Crucible Furnace** with a reusable Casting Mold.
 2. Load coal or charcoal and ignite the fuel.
-3. Work adjacent **Bellows** to provide the airflow required for processing.
+3. Aim **Bellows** directly at the furnace or connect several Bellows and furnaces with fired **Tuyère** pipes. Each stroke supplies one lit furnace.
 4. Collect the Cast Copper Billet.
 5. Anneal the billet on a campfire and heat it in a lit Kiln until its tooltip says **Workable**.
 6. Work the annealed billet on a **Stone Anvil** with a hammer to produce a vanilla Copper Ingot. A Copper Hammer lasts 384 strikes, twice as many as a Stone Hammer.

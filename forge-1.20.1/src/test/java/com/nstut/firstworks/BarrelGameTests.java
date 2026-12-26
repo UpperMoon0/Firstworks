@@ -705,6 +705,21 @@ public final class BarrelGameTests {
             helper.assertTrue(data.getString("firstworksLine0").equals("jade.firstworks.bellows.disconnected"),
                     "Jade bellows direction");
         }
+        var pipe = BuiltInRegistries.BLOCK.get(id("tuyere"));
+        helper.assertTrue(pipe.asItem() == BuiltInRegistries.ITEM.get(id("tuyere")), "Missing Tuyère block item");
+        helper.setBlock(pos.south(), pipe);
+        helper.setBlock(pos.south().above(), pipe);
+        var remote = pos.south().above().east();
+        helper.setBlock(remote, bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.WEST));
+        helper.useBlock(remote, player);
+        helper.assertTrue(furnace.slots.boost == 900 && player.getFoodData().getFoodLevel() == food - 1,
+                "Bellows failed to route through vertical elbow");
+        helper.setBlock(pos.south(), net.minecraft.world.level.block.Blocks.AIR);
+        helper.assertTrue(TuyereBlock.outlets(helper.getLevel(), helper.absolutePos(pos.south().above())).isEmpty(),
+                "Removed pipe retained an outlet");
+        furnace.slots.boost = 0;
+        furnace.slots.lastBlow = Long.MIN_VALUE;
+        player.getFoodData().setFoodLevel(food);
         helper.setBlock(pos.south(), bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.NORTH));
         helper.useBlock(pos.south(), player);
         helper.useBlock(pos.south(), player);

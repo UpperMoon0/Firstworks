@@ -106,6 +106,7 @@ public final class Firstworks {
     private static final Item COPPER = PrimitiveTools.knife(PrimitiveTools.COPPER, -1.8F);
     static final Smoker SMOKER = new Smoker();
     static final Campfire CAMPFIRE = new Campfire();
+    static final TuyereBlock TUYERE = new TuyereBlock();
     static final CharcoalPile PILE = new CharcoalPile();
     private static final StandingTorch TORCH = new StandingTorch();
     private static final Block PLASTER = new Block(Material.ROCK) {{ setSoundType(SoundBank.MASONRY); }}.setHardness(.75F).setResistance(1.25F)
@@ -125,6 +126,7 @@ public final class Firstworks {
             event.getRegistry().register(COPPER_ORE);
         event.getRegistry().register(SCAR);
         event.getRegistry().register(TORCH);
+        event.getRegistry().register(TUYERE);
         event.getRegistry().register(PILE);
         event.getRegistry().register(SMOKER);
         net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(SmokerEntity.class, SMOKER.getRegistryName());
@@ -147,6 +149,7 @@ public final class Firstworks {
             if (!CopperSupply.active.registers(id)) continue;
             Item item;
             switch (id) {
+                case "tuyere": item = new ItemBlock(TUYERE); break;
                 case "tree_bark": item = new BarkItem(); break;
                 case "raw_fleece":
                 case "clean_wool": item = new CreativeGroup.MaterialItem(); break;
