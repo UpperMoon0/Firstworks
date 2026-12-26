@@ -127,7 +127,8 @@ public final class HandheldMortarItem extends BlockItem {
             player.stopUsingItem();
             return;
         }
-        int held = USE_DURATION - remainingUseDuration;
+        // Minecraft decrements remaining use time after this callback.
+        int held = USE_DURATION - remainingUseDuration + 1;
         if (batch.current().action().equals("grind") && held > batch.tapTicks) {
             if (work(player, batch, "grind")) player.stopUsingItem();
         } else if (batch.current().action().equals("crush") && held > batch.tapTicks) {

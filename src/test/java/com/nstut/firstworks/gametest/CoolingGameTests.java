@@ -28,6 +28,51 @@ import java.util.Objects;
 public final class CoolingGameTests {
     private static final BlockPos POS=new BlockPos(3,1,3);
     @GameTest(template = "empty")
+    public static void exposedWorkpiecesBurnByTemperatureEvenWithEmptyTongs(GameTestHelper h) {
+        float mild = inventoryDamage(h, 600, false);
+        float hot = inventoryDamage(h, 1050, false);
+        h.assertTrue(mild > 0 && hot > mild, "Hotter exposed workpieces should cause more damage");
+        h.assertTrue(inventoryDamage(h, 1050, true) == 0, "Loaded tongs should protect the player");
+        h.assertTrue(inventoryDamage(h, 400, false) == 0, "Cool workpieces should be safe");
+        h.succeed();
+    }
+
+    private static float inventoryDamage(GameTestHelper h, int degrees, boolean loaded) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var billet = new ItemStack(ModItems.ANNEALED_COPPER_BILLET.get());
+        ItemHeat.setTemperature(billet, h.getLevel(), degrees, 3600);
+        var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+        if (loaded) TongsItem.store(tongs, billet);
+        else player.getInventory().setItem(9, billet);
+        float before = player.getHealth();
+        player.tickCount = 20;
+        CoolingEvents.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
+        return before - player.getHealth();
+    }
+
+    @GameTest(template = "empty")
+    public static void creativeTongsRequireRoomToUnload(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.CREATIVE);
+        player.getAbilities().instabuild = true;
+        var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+        var hand = InteractionHand.OFF_HAND;
+        player.setItemInHand(hand, tongs);
+        player.setShiftKeyDown(true);
+        TongsItem.store(tongs, new ItemStack(Items.COPPER_INGOT));
+        var inventory = player.getInventory();
+        for (int i = 0; i < 36; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
+        h.assertTrue(player.hasInfiniteMaterials(), "Expected Creative inventory behavior");
+        tongs.use(h.getLevel(), player, hand);
+        h.assertTrue(TongsItem.held(tongs).is(Items.COPPER_INGOT), "Full inventory lost the workpiece");
+        inventory.setItem(9, new ItemStack(Items.COPPER_INGOT, 63));
+        tongs.use(h.getLevel(), player, hand);
+        h.assertTrue(TongsItem.held(tongs).isEmpty() && inventory.getItem(9).getCount() == 64,
+                "Expected one workpiece to merge into the existing stack");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void sneakRetrievalWithTongsUsesServerDispatch(GameTestHelper h) {
         h.setBlock(POS, ModBlocks.STONE_ANVIL.get());
         WorkshopBlockEntity anvil = h.getBlockEntity(POS);

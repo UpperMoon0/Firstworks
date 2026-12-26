@@ -80,9 +80,16 @@ public class HandheldMortarWorkTest {
             assertEquals(4,f.result);
             Fixture grind=new Fixture(); grind.recipe.mortarStages=new int[]{-1};
             PortSettings.active=new PortSettings(values);
-            grind.begin(); assertFalse(grind.tick(grind.player,grind.player.main,USE_TICKS-10));
+            grind.begin();
+            // Vanilla calls tick before decrementing the remaining duration.
+            int remaining = USE_TICKS;
+            for (int i = 0; i < 10; i++) {
+                grind.tick++;
+                assertFalse(grind.tick(grind.player, grind.player.main, remaining--));
+            }
             assertEquals(0,grind.result);
-            assertTrue(grind.tick(grind.player,grind.player.main,USE_TICKS-11));
+            grind.tick++;
+            assertTrue(grind.tick(grind.player, grind.player.main, remaining));
             assertEquals(4,grind.result);
         } finally { PortSettings.active=original; }
     }

@@ -31,7 +31,7 @@ public final class HandheldMortarGameTests {
     }
     private static void tick(Player p, int held) {
         var stack = p.getMainHandItem();
-        mortar(p).onUseTick(p.level(), p, stack, mortar(p).getUseDuration(stack, p) - held);
+        mortar(p).onUseTick(p.level(), p, stack, mortar(p).getUseDuration(stack, p) - held + 1);
     }
     private static void release(Player p, int held) {
         var stack = p.getMainHandItem();

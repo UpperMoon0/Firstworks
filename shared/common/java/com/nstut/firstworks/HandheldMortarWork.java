@@ -71,7 +71,8 @@ abstract class HandheldMortarWork<L, P, S> {
     boolean tick(P player, S stack, int remaining) {
         Batch<L,S> batch=active(player);
         if (batch == null || batch.tool != stack) return true;
-        if (USE_TICKS - remaining <= batch.tapTicks) return false;
+        // Count the current tick. Minecraft decrements remaining time after this callback.
+        if (USE_TICKS - remaining + 1 <= batch.tapTicks) return false;
         if (batch.crush()) {
             if (time(batch.level) % 8 == 0) hint(player,"hint.firstworks.handheld_mortar.tap");
             return false;

@@ -70,7 +70,13 @@ public final class TongsItem extends Item {
                 if (slot < 0) { store(tongs, payload); return InteractionResultHolder.pass(tongs); }
                 player.getInventory().setItem(slot, payload);
                 payload = ItemStack.EMPTY;
-            } else player.getInventory().add(payload);
+            } else {
+                // Creative inventory insertion discards the offered item when no slot can accept it.
+                if (player.getInventory().getFreeSlot() < 0 && player.getInventory().getSlotWithRemainingSpace(payload) < 0) {
+                    store(tongs, payload); return InteractionResultHolder.pass(tongs);
+                }
+                player.getInventory().add(payload);
+            }
             release(player, hand, payload);
         }
         return InteractionResultHolder.sidedSuccess(tongs, level.isClientSide);

@@ -339,7 +339,13 @@ final class HotItems {
             if (slot < 0) return;
             player.getInventory().setItem(slot, contents);
             contents = ItemStack.EMPTY;
-        } else player.getInventory().add(contents);
+        } else {
+            // Creative inventory insertion discards the offered item when no slot can accept it.
+            if (player.getInventory().getFreeSlot() < 0 && player.getInventory().getSlotWithRemainingSpace(contents) < 0) {
+                return;
+            }
+            player.getInventory().add(contents);
+        }
         discharge(player, tool, contents);
     }
 
