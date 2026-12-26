@@ -59,7 +59,7 @@ Starting in **0.0.11**, Firstworks registers all gameplay options as a **`SERVER
 | `enableGrainProgression` | Boolean | `true` | `true / false` | When enabled, rewrites the winning `minecraft:bread`, `minecraft:cookie`, and `minecraft:cake` recipes to require `#c:doughs/wheat` / `#c:flours/wheat`. When disabled, Firstworks leaves those recipe IDs untouched so vanilla or another datapack/mod can own them. |
 | `enablePrimitiveCopperProgression` | Boolean | `true` | `true / false` | Replaces `minecraft:furnace` with the Copper Fastener recipe and removes six vanilla copper cooking IDs. Disable to retain winning pack recipes at those IDs. Independent of masonry. Reload datapacks or restart. |
 | `enableAmbientCooling` | Boolean | `true` | `true / false` | Scale air cooling by biome temperature. |
-| `requireHeatProtection` | Boolean | `true` | `true / false` | Require equipped protection to collect hot workpieces by hand. |
+| `requireHeatProtection` | Boolean | `true` | `true / false` | Master switch for hot pickup restrictions and inventory burns. |
 | `hotHandlingThresholdCelsius` | Integer | `500` | `21–5000` | First temperature in °C at which manual collection and dropped-item pickup require protection. |
 | `rainFillsBarrels` | Boolean | `true` | `true / false` | Allows rain to gradually fill open barrels with water during precipitation events. |
 | `rainFillAmount` | Integer | `100` | `1 – 4000` | Millibuckets of water gathered per precipitation event. |
@@ -70,6 +70,11 @@ Starting in **0.0.11**, Firstworks registers all gameplay options as a **`SERVER
 | `charcoalNormalYield` | Double | `0.75` | `0.05 – 1.0` | Charcoal multiplier when mound finishes without breach (default: 75% yield). |
 | `charcoalBreachedYield` | Double | `0.25` | `0.0 – 1.0` | Charcoal multiplier if mound is breached during carbonization (default: 25% yield). |
 | `plantFibreHandChance` | Double | `0.30` | `0.0 – 1.0` | Chance to gather Plant Fibre with an empty hand or non-knife tool (default: 30%). |
+| `requireTongsForPickup` | Boolean | `true` | `true / false` | Disable to permit bare pickup while retaining burns. Equipped empty tongs still collect hot workpieces. |
+| `burnDamageMultiplier` | Double | `1.0` | `0–10` | Scale temperature-based damage after the base cap of 8 health points. Zero disables inventory burns. |
+| `burnIntervalTicks` | Integer | `20` | `10–1200` | Server ticks between burn checks. Exposure uses the hottest unprotected workpiece. |
+| `mortarTapPreference` | Integer | `0` | `0–20` | Client preference in ticks. Zero follows the server default. |
+| `mortarTapMin` / `mortarTapMax` | Integer | `1` / `20` | `1–20` | Server bounds for tap timing. Set both equal to enforce a fixed duration. |
 | `mortarTapTicks` | Integer | `6` | `1–20` | Maximum server-held Use ticks counted as a handheld mortar tap; longer input grinds. Sampled at gesture start. |
 | `quernManualWorkPerCrank` | Integer | `5` | `1 – 100` | Work progress added per manual empty-hand crank of the Quern. |
 | `defaultMaxHeatCelsius` | Integer | `1000` | 21–5000 | Maximum °C for heatable items without an override. |
@@ -124,7 +129,7 @@ Firstworks exposes data-driven tags for extensible pack integration. Below are t
 | `#firstworks:lime_sources/mineral` | `minecraft:calcite` | Mineral lime source. |
 | `#firstworks:lime_sources/large_shell` | `minecraft:nautilus_shell` | Large shell lime source. |
 | `#firstworks:lime_sources/small_shell` | Empty | Add small shells for [lime production](#carbonate-inputs). |
-| `#firstworks:lime_sources/eggs` | `minecraft:egg`, optional `minecraft:blue_egg` and `minecraft:brown_egg` | Mortar ingredients for crushed eggshells. |
+| `#firstworks:lime_sources/eggs` | `minecraft:egg`, optional `minecraft:blue_egg` and `minecraft:brown_egg` | Mortar and Quern ingredients for crushed eggshells. |
 
 ### Common NeoForge Tags (`data/c/tags/item/`)
 
@@ -301,6 +306,8 @@ recipe.work ÷ quernManualWorkPerCrank = required player cranks
 ```
 
 For the shipped Wheat recipe, `60 work ÷ 5 work per crank = 12 cranks` at the default config. Packs can change the labor rate without rewriting every recipe.
+
+The bundled quern recipes cover all standard mortar ingredients. Four matching eggs yield two Crushed Eggshells for 25 work, one bone yields four Bone Meal for 30 work, and one charcoal yields three Charcoal Powder for 35 work. Override `firstworks:quern_eggshells`, `firstworks:quern_bone` and `firstworks:quern_charcoal` to rebalance them. Custom mortar recipes need their own `firstworks:quern_grinding` recipes so packs can control progression independently.
 
 The Quern is intentionally player-operated. Item transfer can be automated, but grinding cannot: hoppers and pipes may load a valid batch and extract its finished result, while a player must still turn the crank to provide every unit of processing work.
 
@@ -871,7 +878,7 @@ Jade reports input/output fluid names and individual amounts alongside shared ca
 
 Crucible results eligible for hot forging or `#firstworks:heatable_items` receive actual station temperature, capped by the item maximum. `result_heat` defaults to `"station"`; `"none"` preserves the recipe result's original state. `required_temperature` remains a processing threshold. No new annealing or alloy conversion is bundled.
 
-The default handling cutoff is 500?C. Survival players can collect one hot workpiece into empty Primitive Tongs held in either hand, including an indivisible forged batch. The tongs retain its item data, forging progress and cooling history. Right-click a compatible station with loaded tongs to insert the workpiece; sneak-right-click in the air to unload into inventory if space permits. A successfully discharged workpiece spends one durability. A hot workpiece outside tongs burns its carrier once per second, with damage increasing at higher temperatures. Tagged heat-protective armor remains an explicit packmaker exemption. Creative players are exempt from protection and damage.
+The default handling cutoff is 500?C. Survival players can collect one hot workpiece into empty Primitive Tongs held in either hand, including an indivisible forged batch. The tongs retain its item data, forging progress and cooling history. Right-click a compatible station with loaded tongs to insert the workpiece; sneak-right-click in the air to unload into inventory if space permits. A successfully discharged workpiece spends one durability. By default, a hot workpiece outside tongs burns its carrier once per second, with damage increasing at higher temperatures. Tagged heat-protective armor remains an explicit packmaker exemption. Creative players are exempt from protection and damage.
 
 The default air profile reaches 20°C. Firstworks samples biome temperature for active hot stacks every 20 ticks during ordinary air cooling. It also samples on pickup, on arrival in a new dimension and when switching to air. Colder biomes accelerate air cooling, warmer biomes slow it, bounded to 0.5–2×. `CoolingSystem.setAmbientProvider` accepts a server-side adapter returning a bounded multiplier; Cold Sweat is not bundled. Dormant storage retains the last sampled profile and cools against world game time. No inventory discovery or chunk loading is performed. Player travel checkpoints departure temperature and adopts the destination air profile on arrival, before the next inventory tick.
 

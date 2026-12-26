@@ -247,8 +247,18 @@ public class ManualInventoryTest {
         assertEquals(ManualInventory.Action.GRIND, ManualInventory.action("mortar_and_pestle", true, .5, .1));
     }
 
+    @Test public void everyBundledMortarInputHasAQuernRecipeWithAtLeastEqualYield() {
+        for (ManualRecipe mortar : ManualData.RECIPES) {
+            if (!mortar.station.equals("mortar_and_pestle")) continue;
+            assertTrue(mortar.ingredient, java.util.Arrays.stream(ManualData.RECIPES).anyMatch(q ->
+                    q.station.equals("quern") && q.ingredient.equals(mortar.ingredient)
+                    && q.result.equals(mortar.result)
+                    && q.yieldCount * mortar.required >= mortar.yieldCount * q.required));
+        }
+    }
+
     @Test public void everyDefaultRecipeConsumesOneBatchAndPaysOnce() {
-        assertTrue(ManualData.RECIPES.length == 13 || ManualData.RECIPES.length == 15);
+        assertTrue(ManualData.RECIPES.length == 16 || ManualData.RECIPES.length == 20);
         long start = 0;
         for (ManualRecipe recipe : ManualData.RECIPES) {
             cues.clear();

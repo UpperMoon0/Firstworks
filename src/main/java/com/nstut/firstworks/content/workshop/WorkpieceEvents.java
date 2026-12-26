@@ -17,6 +17,9 @@ public final class WorkpieceEvents {
         var payload = TongsItem.held(stack);
         if (!payload.isEmpty()) {
             event.getToolTip().add(Component.translatable("tooltip.firstworks.tongs_payload", payload.getHoverName()));
+            if (player != null && HeatProtection.hot(ItemHeat.celsius(payload, player.level()))
+                    && com.nstut.firstworks.FirstworksConfig.BURN_DAMAGE_MULTIPLIER.get() > 0)
+                event.getToolTip().add(Component.translatable("hint.firstworks.tongs.hot").withStyle(ChatFormatting.RED));
             stack = payload;
         }
         if (player != null && (stack.has(ModDataComponents.HEAT.get()) || ItemHeat.capacity(stack, player.level()) > 0)) {

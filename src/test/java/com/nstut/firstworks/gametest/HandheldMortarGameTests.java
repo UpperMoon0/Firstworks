@@ -136,6 +136,23 @@ public final class HandheldMortarGameTests {
             h.succeed();
         } finally { FirstworksConfig.MORTAR_TAP_TICKS.set(original); }
     }
+    @GameTest(template = "empty")
+    public static void personalTimingRespectsServerLimits(GameTestHelper h) {
+        int original = FirstworksConfig.MORTAR_TAP_MAX.get();
+        try {
+            var p = player(h, new ItemStack(Items.EMERALD));
+            FirstworksConfig.MORTAR_TAP_MAX.set(9);
+            com.nstut.firstworks.Handwork.prefer(p, 15);
+            start(p); release(p, 10);
+            check(h, !p.getOffhandItem().isEmpty(), "Preference exceeded server maximum");
+            start(p); release(p, 9);
+            check(h, p.getOffhandItem().isEmpty(), "Allowed personal tap was ignored");
+            h.succeed();
+        } finally {
+            FirstworksConfig.MORTAR_TAP_MAX.set(original);
+        }
+    }
+
     @GameTest(template = "empty", timeoutTicks = 15)
     public static void vanillaReleaseItemRoutesToHandheldStrike(GameTestHelper h) {
         var p = player(h, new ItemStack(Items.EMERALD));

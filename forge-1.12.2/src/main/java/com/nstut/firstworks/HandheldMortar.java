@@ -20,7 +20,7 @@ final class HandheldMortar extends ItemBlock {
     @Override public ActionResult<ItemStack> onItemRightClick(World level, EntityPlayer player, EnumHand hand) {
         ItemStack stack=player.getHeldItem(hand);
         if (hand != EnumHand.MAIN_HAND || player.isSneaking() || player.isSpectator()) return new ActionResult<>(EnumActionResult.PASS,stack);
-        if (player.getHeldItemOffhand().isEmpty() || (!level.isRemote && !work.begin(player))) return new ActionResult<>(EnumActionResult.FAIL,stack);
+        if (level.isRemote ? player.getHeldItemOffhand().isEmpty() : !work.begin(player)) return new ActionResult<>(EnumActionResult.FAIL,stack);
         player.setActiveHand(hand);
         return new ActionResult<>(EnumActionResult.SUCCESS,stack);
     }
@@ -37,7 +37,7 @@ final class HandheldMortar extends ItemBlock {
         if (!level.isRemote && entity instanceof EntityPlayer) work.release((EntityPlayer) entity,stack,remaining);
     }
     @Override public void onUpdate(ItemStack stack, World level, Entity entity, int slot, boolean selected) {
-        if (!level.isRemote && entity instanceof EntityPlayer) work.validate((EntityPlayer) entity);
+        if (!level.isRemote && entity instanceof EntityPlayer) work.observe((EntityPlayer) entity, stack);
     }
 
     private ItemStack output(ManualRecipe recipe) { if ("minecraft:bone_meal".equals(recipe.result)) return StackPatch.apply(new ItemStack(net.minecraft.init.Items.DYE,recipe.yieldCount,15),recipe.components);
@@ -59,6 +59,8 @@ final class HandheldMortar extends ItemBlock {
             ManualRecipe recipe=LegacyProcesses.active.select("mortar_and_pestle",id,input.getCount(),"",0,input,ItemStack.EMPTY);
             return recipe == null || output(recipe).isEmpty() ? null : recipe;
         }
+        @Override Object resultName(ManualRecipe recipe) { return output(recipe).getDisplayName(); }
+        @Override Object inputName(ItemStack input) { return input.getDisplayName(); }
         @Override boolean event(EntityPlayer player, ManualRecipe recipe, ItemStack consumed, boolean before) {
             return ScriptHooks.fire(player,"mortarGrinding",before,recipe.recipeId,consumed,output(recipe),ItemStack.EMPTY);
         }
@@ -68,8 +70,10 @@ final class HandheldMortar extends ItemBlock {
         }
         @Override long time(World level) { return level.getTotalWorldTime(); }
         @Override void cue(EntityPlayer player, boolean crush, boolean finished) { player.world.playSound(null, player.posX,player.posY,player.posZ, finished ? net.minecraft.init.SoundEvents.ENTITY_ITEM_PICKUP : net.minecraft.init.SoundEvents.BLOCK_STONE_HIT, net.minecraft.util.SoundCategory.PLAYERS,.6F,finished ? 1.15F : crush ? .9F : 1.3F); }
-        @Override void hint(EntityPlayer player, String key, Object... args) { net.minecraft.util.text.ITextComponent message = new net.minecraft.util.text.TextComponentTranslation(key);
-            if (args.length > 0) message.appendText(" ").appendSibling(new net.minecraft.util.text.TextComponentTranslation("hint.firstworks.handheld_mortar.progress",args));
+        @Override void hint(EntityPlayer player, String key, Object... args) {
+            boolean progress = args.length > 0 && (key.endsWith(".tap") || key.endsWith(".hold"));
+            net.minecraft.util.text.ITextComponent message = new net.minecraft.util.text.TextComponentTranslation(key, progress ? new Object[0] : args);
+            if (progress) message.appendText(" ").appendSibling(new net.minecraft.util.text.TextComponentTranslation("hint.firstworks.handheld_mortar.progress",args));
             player.sendStatusMessage(message,true); }
     };
 }

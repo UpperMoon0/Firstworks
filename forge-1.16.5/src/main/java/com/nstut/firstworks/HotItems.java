@@ -150,7 +150,12 @@ final class HotItems {
     }
     static int capture(PlayerEntity player, ItemStack source) {
         ItemStack tool = equipped(player);
-        if (tool.isEmpty() || !payload(tool).isEmpty() || tongs(source)) return 0;
+        if (tool.isEmpty() || tongs(source)) return 0;
+        if (!payload(tool).isEmpty()) {
+            if (PlayerFeedback.HEAT.due(player, player.level.getGameTime()))
+                HeatStationEntity.feedback(player, new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.tongs.full"));
+            return 0;
+        }
         int count = workpieceCount(source);
         if (count <= 0 || count > source.getCount()) return 0;
         ItemStack offered = source.copy(); offered.setCount(count);
@@ -209,7 +214,7 @@ final class HotItems {
             }
             return;
         }
-        if (hazardous(player, event.getItem().getItem()) && !protectedByEquipment(player)) {
+        if (hazardous(player, event.getItem().getItem()) && PortSettings.active.requireTongsForPickup && !protectedByEquipment(player)) {
             event.setCanceled(true);
             if (PlayerFeedback.HEAT.due(player, player.level.getGameTime()))
                 HeatStationEntity.feedback(player, new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.heat_protection"));
@@ -253,7 +258,7 @@ final class HotItems {
                            java.util.function.ToIntFunction<ItemStack> limit, java.util.function.Consumer<ItemStack> give) {
         long now = player.level.getGameTime();
         boolean hot = hazardous(player, source);
-        if (hot && !protectedByEquipment(player)) {
+        if (hot && PortSettings.active.requireTongsForPickup && !protectedByEquipment(player)) {
             if (PlayerFeedback.HEAT.due(player, now))
                 HeatStationEntity.feedback(player, new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.heat_protection"));
             return false;
@@ -290,7 +295,7 @@ final class HotItems {
     }
 
     static void burnInventory(PlayerEntity player) {
-        if (player.level.isClientSide() || player.isCreative() || !PortSettings.active.requireHeatProtection) return;
+        if (player.level.isClientSide() || player.isCreative() || !PortSettings.active.requireHeatProtection || PortSettings.active.burnDamageMultiplier == 0) return;
         for (ItemStack armor : player.getArmorSlots()) if (protects(armor) && !tongs(armor)) return;
         double hottest = 20;
         for (int i=0;i<player.inventory.getContainerSize();i++) {
@@ -298,14 +303,16 @@ final class HotItems {
             if (!tongs(stack) && hasHeat(stack)) hottest = Math.max(hottest,heat(stack,player.level.getGameTime()));
         }
         if (hottest >= PortSettings.active.hotHandlingThresholdCelsius) {
-            float damage = (float)Math.min(8, 1 + (hottest-PortSettings.active.hotHandlingThresholdCelsius)/150);
+            float damage = (float)(PortSettings.active.burnDamageMultiplier * Math.min(8, 1 + (hottest-PortSettings.active.hotHandlingThresholdCelsius)/150));
             player.hurt(net.minecraft.util.DamageSource.HOT_FLOOR,damage);
         }
     }
 
     public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
-        if (event.phase == net.minecraftforge.event.TickEvent.Phase.END && event.player.tickCount % 20 == 0)
-            { observe(event.player, false); burnInventory(event.player); }
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        boolean burn = event.player.tickCount % PortSettings.active.burnIntervalTicks == 0;
+        if (burn || event.player.tickCount % 20 == 0) observe(event.player, false);
+        if (burn) burnInventory(event.player);
     }
 
     public static void arrived(PlayerEvent.PlayerChangedDimensionEvent event) {
@@ -330,18 +337,21 @@ final class HotItems {
         if (player.level.isClientSide()) return;
         observe(player, false);
         contents = payload(tool);
+        boolean warn = hazardous(player, contents) && PortSettings.active.burnDamageMultiplier > 0;
         if (contents.getCount() > 1) {
             int slot = player.inventory.getFreeSlot();
-            if (slot < 0) return;
+            if (slot < 0) { HeatStationEntity.feedback(player, new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.inventory_full")); return; }
             player.inventory.setItem(slot, contents);
             contents = ItemStack.EMPTY;
         } else {
             // Creative inventory insertion discards the offered item when no slot can accept it.
             if (player.inventory.getFreeSlot() < 0 && player.inventory.getSlotWithRemainingSpace(contents) < 0) {
+                HeatStationEntity.feedback(player, new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.inventory_full"));
                 return;
             }
             player.inventory.add(contents);
         }
+        if (warn && contents.isEmpty()) HeatStationEntity.feedback(player, new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.tongs.hot"));
         discharge(player, tool, contents);
     }
 

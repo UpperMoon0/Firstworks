@@ -13,6 +13,9 @@ public final class FirstworksClientConfig {
     public static final ModConfigSpec.BooleanValue DISCOVER_MODDED_BARK = BUILDER
             .comment("Scan for additional modded log textures. Disable to generate only vanilla and explicitly registered bark on reload.")
             .define("discoverModdedBark", true);
+    public static final ModConfigSpec.IntValue MORTAR_TAP_PREFERENCE = BUILDER
+            .comment("Preferred tap duration in ticks. Zero uses the server default. Server limits apply.")
+            .defineInRange("mortarTapPreference", 0, 0, 20);
     public static final ModConfigSpec SPEC = BUILDER.build();
     private FirstworksClientConfig() {}
 }

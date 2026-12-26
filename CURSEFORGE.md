@@ -53,7 +53,7 @@ Wet Mortar remains the primitive binder for structural brick construction.
 
 ## Primitive copperworking
 
-Craft **Primitive Tongs** from two sticks and one Twine before you start. Use empty tongs in either hand to collect a hot workpiece (500°C or hotter by default). Each pair carries one item, or an indivisible unfinished forging batch. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it. Hot items carried outside tongs cause temperature-dependent burns unless tagged worn protection applies.
+Craft **Primitive Tongs** from two sticks and one Twine before you start. Use empty tongs in either hand to collect a hot workpiece (500°C or hotter by default). Each pair carries one item, or an indivisible unfinished forging batch. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it. Hot items carried outside tongs cause temperature-dependent burns unless tagged worn protection applies.
 
 1. Load three Raw Copper into the **Crucible Furnace** with a reusable Casting Mold.
 2. Load coal or charcoal and ignite the fuel.
@@ -71,9 +71,22 @@ The handheld Mortar & Pestle handles small precision grinding jobs: hold the ing
 
 Mill wheat into Flour (`#c:flours/wheat`), knead Wheat Dough (`#c:doughs/wheat`), and use it for early food progression. Quern recipes support explicit overlap priority for pack-defined ingredients.
 
+
+The Quern accepts all five standard Mortar & Pestle ingredients. It also mills wheat into flour. Turn the crank by hand after loading the batch.
+
+| Ingredient | Mortar & Pestle | Quern | Default cranks |
+| --- | --- | --- | --- |
+| 4 matching eggs | 1 Crushed Eggshells | 2 Crushed Eggshells | 5 |
+| 1 bone | 3 Bone Meal | 4 Bone Meal | 6 |
+| 1 charcoal | 2 Charcoal Powder | 3 Charcoal Powder | 7 |
+| 1 brick | 1 Grog | 2 Grog | 8 |
+| 4 Raw Ochre | 8 Ground Ochre in four batches | 8 Ground Ochre in one batch | 12 |
+
+The handheld mortar previews the result above the hotbar. Follow the action prompt and progress bar to finish each stage. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
+
 - Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). By default, craft each Ground Ochre into one vanilla Red Dye for normal coloring. Packs may override these recipes.
 
-Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. For one Lime, crush four matching eggs once in the Mortar and Pestle, grind for 16 ticks, then fire the Crushed Eggshells. Use Lime to make Plaster and reversible Plaster Blocks.
+Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. Fire each Crushed Eggshells item for one Lime. Four matching eggs yield one Lime through the mortar or two through the quern. Use Lime to make Plaster and reversible Plaster Blocks.
 
 ## Earthen charcoal mounds
 

@@ -71,6 +71,19 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 
 ### 🥣 Mortar & Pestle
 - Hold the Mortar and Pestle in your main hand and the ingredient batch in your offhand. Tap use to pound and hold use to grind, following the recipe stages. Sneak-use places the legacy station for an in-world workflow; existing placed mortars and their contents remain usable.
+
+The Quern accepts all five standard Mortar & Pestle ingredients. It also mills wheat into flour. Turn the crank by hand after loading the batch.
+
+| Ingredient | Mortar & Pestle | Quern | Default cranks |
+| --- | --- | --- | --- |
+| 4 matching eggs | 1 Crushed Eggshells | 2 Crushed Eggshells | 5 |
+| 1 bone | 3 Bone Meal | 4 Bone Meal | 6 |
+| 1 charcoal | 2 Charcoal Powder | 3 Charcoal Powder | 7 |
+| 1 brick | 1 Grog | 2 Grog | 8 |
+| 4 Raw Ochre | 8 Ground Ochre in four batches | 8 Ground Ochre in one batch | 12 |
+
+The handheld mortar previews the result above the hotbar. Follow the action prompt and progress bar to finish each stage. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
+
 - Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). By default, craft each Ground Ochre into one vanilla Red Dye for normal coloring. Packs may override these recipes.
 
 ### 🔥 Earthen Charcoal Mounds
@@ -79,7 +92,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Physical Charcoal Piles**: Finished mounds replace logs bottom-up with layered Charcoal Pile blocks storing charcoal directly in-world.
 
 ### 🧱 Lime & Plaster Construction
-- Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. For one Lime, crush four matching eggs once in the Mortar and Pestle, grind for 16 ticks, then fire the Crushed Eggshells.
+- Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. Fire each Crushed Eggshells item for one Lime. Four matching eggs yield one Lime through the mortar or two through the quern.
 - Make Plaster with Lime, sand and a Water Clay Bucket. Craft four Plaster into a Plaster Block or break the block down again in the crafting grid.
 
 ### 📦 Woven Baskets
@@ -111,7 +124,7 @@ Both stations burn fuel continuously using native Minecraft furnace durations, i
 
 A workable item shows the time until it cools below the forging minimum if its cooling profile can reach that point. Cast billets can show `Annealing required`. A permanent reheating restriction remains visible even when cold. Temperature is stored in Celsius with a 20°C ambient baseline. Forge recipes set minimum_temperature; copper defaults to 500°C. heat_ticks controls cooling duration. Item maxima do not rescale already-hot items. Server config `defaultMaxHeatCelsius` supplies the default maximum (1000°C); `itemMaxHeatCelsius` accepts entries such as `minecraft:copper_ingot=1100` or `othermod:metal=1450`. Copper billets and ingots default to 1100°C, iron ingots to 1250°C, and gold ingots to 1000°C. These settings apply only to items that are heatable through a forge recipe or the heatable-item tag.
 
-Crucible castings leave at the furnace's actual temperature and cool while waiting. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Held workpieces cool in air. By default, use empty Primitive Tongs in either hand to collect a hazardous workpiece at 500°C or hotter from a station or the ground. Each pair holds one item; an indivisible unfinished forging batch stays together to preserve its progress. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it if your inventory has space. Tongs have 64 durability and wear on successful unloading or insertion. Hot inventory items carried outside tongs cause burns that increase with temperature; tagged worn heat protection is a packmaker-configurable exemption. See the [Packmaker Guide](docs/PACKMAKERS.md#cooling-and-hot-handling-0017) for cooling settings and datapack or KubeJS treatments.
+Crucible castings leave at the furnace's actual temperature and cool while waiting. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Held workpieces cool in air. By default, use empty Primitive Tongs in either hand to collect a hazardous workpiece at 500°C or hotter from a station or the ground. Each pair holds one item; an indivisible unfinished forging batch stays together to preserve its progress. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it if your inventory has space. Tongs have 64 durability and wear on successful unloading or insertion. Hot inventory items carried outside tongs cause burns that increase with temperature; tagged worn heat protection is a packmaker-configurable exemption. See the [Packmaker Guide](docs/PACKMAKERS.md#cooling-and-hot-handling-0017) for cooling settings and datapack or KubeJS treatments.
 
 Client config `heatTemperatureUnit` in `firstworks-client.toml` accepts `CELSIUS` (default), `FAHRENHEIT`, or `KELVIN`. Conversion happens automatically, including the cold baseline; it never changes item heat or forge readiness.
 

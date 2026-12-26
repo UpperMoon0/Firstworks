@@ -174,7 +174,7 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
                         && slots.insertCarried(station, offered, !HotItems.forgeSignature(offered).isEmpty())) {
                     HotItems.discharge(player, tool, offered);
                     inventoryChanged();
-                }
+                } else HeatStationEntity.feedback(player, new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.tongs.rejected"));
                 return;
             }
             if (held == tool) held = ItemStack.EMPTY;

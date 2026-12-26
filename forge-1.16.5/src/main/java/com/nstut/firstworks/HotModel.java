@@ -15,6 +15,7 @@ import java.util.List;
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = "firstworks", value = net.minecraftforge.api.distmarker.Dist.CLIENT,
         bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD)
 public final class HotModel extends BakedModelWrapper<IBakedModel> {
+    private IBakedModel workpiece;
     private final int color;
 
     private HotModel(IBakedModel model, int color) {
@@ -29,11 +30,44 @@ public final class HotModel extends BakedModelWrapper<IBakedModel> {
                 ? new HotModel(base, 0) : base);
     }
 
+    private static final class Workpiece extends BakedModelWrapper<IBakedModel> {
+        Workpiece(IBakedModel source) { super(source); }
+
+        @Override public List<BakedQuad> getQuads(net.minecraft.block.BlockState state, net.minecraft.util.Direction side, java.util.Random random) {
+            List<BakedQuad> pieces = new ArrayList<>();
+            for (BakedQuad q : originalModel.getQuads(state, side, random)) {
+                int[] data = q.getVertices().clone();
+                for (int v = 0; v < 4; v++) {
+                    int start = v * (data.length / 4);
+                    for (int axis = 0; axis < 3; axis++) {
+                        float value = Float.intBitsToFloat(data[start + axis]);
+                        float center = axis == 1 ? .89F : .5F;
+                        data[start + axis] = Float.floatToRawIntBits(center + (value - .5F) * .32F);
+                    }
+                }
+                pieces.add(new BakedQuad(data, -1, q.getDirection(), q.getSprite(), false));
+            }
+            return pieces;
+        }
+    }
+
     @Override public ItemOverrideList getOverrides() {
         return new ItemOverrideList() {
             @Override public IBakedModel resolve(IBakedModel ignored, ItemStack stack,
                     net.minecraft.client.world.ClientWorld world, net.minecraft.entity.LivingEntity entity) {
                 IBakedModel base = originalModel.getOverrides().resolve(originalModel, stack, world, entity);
+                if (base != null && HotItems.tongs(stack)) {
+                    ItemStack item = HotItems.payload(stack);
+                    if (!item.isEmpty() && !HotItems.tongs(item)) {
+                        IBakedModel source = Minecraft.getInstance().getItemRenderer().getModel(item, world, entity);
+                        net.minecraft.client.world.ClientWorld level = world == null ? Minecraft.getInstance().level : world;
+                        int heat = level == null || !HotItems.hasHeat(item) ? 0
+                                : HeatColor.color(HotItems.heat(item, level.getGameTime()), HotItems.maximum(item));
+                        HotModel loaded = new HotModel(base, heat);
+                        loaded.workpiece = new Workpiece(source instanceof HotModel ? ((HotModel) source).originalModel : source);
+                        return loaded;
+                    }
+                }
                 if (base == null || base.getClass() != SimpleBakedModel.class || !HotItems.hasHeat(stack)) return base;
                 net.minecraft.client.world.ClientWorld clock = world != null ? world : Minecraft.getInstance().level;
                 if (clock == null) return base;
@@ -60,9 +94,16 @@ public final class HotModel extends BakedModelWrapper<IBakedModel> {
         }
     }
 
-    @Override public boolean isLayered() { return color != 0; }
+    @Override public boolean isLayered() { return workpiece != null || color != 0; }
 
     @Override public List<Pair<IBakedModel, RenderType>> getLayerModels(ItemStack stack, boolean direct) {
+        if (workpiece != null) {
+            List<Pair<IBakedModel, RenderType>> layers = new ArrayList<>();
+            layers.add(Pair.of(originalModel, RenderTypeLookup.getRenderType(stack, direct)));
+            layers.add(Pair.of(workpiece, RenderTypeLookup.getRenderType(stack, direct)));
+            if (color != 0) layers.add(Pair.of(new HotModel(workpiece, color), HeatLayer.GLOW));
+            return layers;
+        }
         return java.util.Arrays.asList(Pair.of(originalModel, RenderTypeLookup.getRenderType(stack, direct)),
                 Pair.of(this, HeatLayer.GLOW));
     }

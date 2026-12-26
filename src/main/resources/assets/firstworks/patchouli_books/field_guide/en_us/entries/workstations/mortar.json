@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Crush Then Grind",
-      "text": "Hold the mortar in your main hand and matching material in your offhand. Tap Use to pound; hold Use to grind. Follow the recipe stages in order. A short tap cannot replace a held grind stage."
+      "text": "Hold the mortar in your main hand and matching material in your offhand. Tap Use to pound; hold Use to grind. Check the preview above the hotbar. Follow each action prompt and its progress bar. A short tap cannot replace a held grind stage."
     },
     {
       "type": "patchouli:text",

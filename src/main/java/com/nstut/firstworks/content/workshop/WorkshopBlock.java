@@ -136,6 +136,7 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
                     TongsItem.store(stack, payload);
                     if (workshop.insertCarried(payload))
                         TongsItem.release(player, hand, payload);
+                    else player.displayClientMessage(net.minecraft.network.chat.Component.translatable("hint.firstworks.tongs.rejected"), true);
                 } else if (!workshop.takeOutput(player)) {
                     workshop.takeStored(player);
                 }

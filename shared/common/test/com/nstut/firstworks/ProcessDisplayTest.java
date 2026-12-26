@@ -257,7 +257,7 @@ public class ProcessDisplayTest {
                 }
             }
         }
-        assertEquals(26, count);
+        assertEquals(29, count);
         assertEquals(new HashSet<>(Arrays.asList(ProcessDisplay.STATIONS)), stations);
         assertEquals(11, ProcessDisplay.catalysts("barrel").length);
         assertEquals(11, ProcessDisplay.catalysts("loom").length);

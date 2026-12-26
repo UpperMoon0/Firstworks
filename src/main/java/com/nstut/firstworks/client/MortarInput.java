@@ -16,8 +16,19 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = Firstworks.MOD_ID, value = Dist.CLIENT)
 public final class MortarInput {
     private static BlockPos previous;
+    private static java.lang.ref.WeakReference<Object> lastPlayer = new java.lang.ref.WeakReference<>(null);
+    private static int lastPreference = -1;
+
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.getConnection() != null) {
+            int preference = com.nstut.firstworks.FirstworksClientConfig.MORTAR_TAP_PREFERENCE.get();
+            if (lastPlayer.get() != mc.player || lastPreference != preference) {
+                PacketDistributor.sendToServer(new MortarInputPayload.Preference(preference));
+                lastPlayer = new java.lang.ref.WeakReference<>(mc.player);
+                lastPreference = preference;
+            }
+        }
         BlockPos current = null;
         if (mc.player != null && mc.level != null && mc.screen == null && !mc.isPaused()
                 && mc.options.keyUse.isDown() && mc.player.getMainHandItem().isEmpty() && !mc.player.isShiftKeyDown()

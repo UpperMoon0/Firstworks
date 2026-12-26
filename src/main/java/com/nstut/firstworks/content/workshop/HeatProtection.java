@@ -21,6 +21,10 @@ public final class HeatProtection {
     }
 
     public static boolean hazardous(double temperature) {
+        return FirstworksConfig.REQUIRE_TONGS_FOR_PICKUP.get() && hot(temperature);
+    }
+
+    public static boolean hot(double temperature) {
         return FirstworksConfig.REQUIRE_HEAT_PROTECTION.get()
                 && temperature >= FirstworksConfig.HOT_HANDLING_THRESHOLD.get();
     }

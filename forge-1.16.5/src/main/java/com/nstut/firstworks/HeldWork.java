@@ -14,12 +14,15 @@ import net.minecraftforge.fml.network.simple.SimpleChannel;
 
 final class HeldWork {
     static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation("firstworks", "held_work"), () -> "3", "3"::equals, "3"::equals);
+            new ResourceLocation("firstworks", "held_work"), () -> "4", "4"::equals, "4"::equals);
     private final BlockPos pos;
     private final boolean held, assisted;
 
     HeldWork(BlockPos pos, boolean held) { this(pos, held, false); }
-    HeldWork(BlockPos pos, boolean held, boolean assisted) {
+    private int preference = -1;
+    HeldWork(BlockPos pos, boolean held, boolean assisted) { this(pos, held, assisted, -1); }
+    HeldWork(BlockPos pos, boolean held, boolean assisted, int preference) {
+        this.preference = preference;
         this.pos = pos;
         this.held = held;
         this.assisted = assisted;
@@ -28,8 +31,8 @@ final class HeldWork {
     static void register() {
         MoundInfo.register();
         CHANNEL.registerMessage(0, HeldWork.class,
-                (sample, buf) -> { buf.writeBlockPos(sample.pos); buf.writeBoolean(sample.held); buf.writeBoolean(sample.assisted); },
-                buf -> new HeldWork(buf.readBlockPos(), buf.readBoolean(), buf.readBoolean()), (sample, supplier) -> {
+                (sample, buf) -> { buf.writeBlockPos(sample.pos); buf.writeBoolean(sample.held); buf.writeBoolean(sample.assisted); buf.writeByte(sample.preference); },
+                buf -> new HeldWork(buf.readBlockPos(), buf.readBoolean(), buf.readBoolean(), buf.readByte()), (sample, supplier) -> {
                     net.minecraftforge.fml.network.NetworkEvent.Context context = supplier.get();
                     context.enqueueWork(() -> sample.apply(context.getSender()));
                     context.setPacketHandled(true);
@@ -38,6 +41,10 @@ final class HeldWork {
 
     // The client supplies the target, button state and assistance preference. Recompute aim and reach on the server.
     void apply(PlayerEntity player) {
+        if (player != null && preference >= 0) {
+            Handwork.prefer(player, preference);
+            return;
+        }
         if (player == null || !player.isAlive() || player.isSpectator()) return;
         World level = player.level;
         if (!level.hasChunkAt(pos)) return;

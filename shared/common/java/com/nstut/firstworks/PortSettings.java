@@ -31,6 +31,11 @@ final class PortSettings {
     final double charcoalNormalYield;
     final double charcoalBreachedYield;
     final double plantFibreHandChance;
+    final int mortarTapMin;
+    final int mortarTapMax;
+    final int burnIntervalTicks;
+    final double burnDamageMultiplier;
+    final int mortarTapPreference;
     final int mortarTapTicks;
     final int quernManualWorkPerCrank;
     final int crucibleBaseTemperature;
@@ -47,6 +52,7 @@ final class PortSettings {
     private final java.util.Map<String, Integer> itemMaxima = new java.util.HashMap<>();
     private final int defaultMaximum;
     final boolean enableAmbientCooling;
+    final boolean requireTongsForPickup;
     final boolean requireHeatProtection;
     final int hotHandlingThresholdCelsius;
 
@@ -90,6 +96,11 @@ final class PortSettings {
         charcoalNormalYield = decimal(p, "charcoalNormalYield", 0.75D, 0.05D, 1.0D);
         charcoalBreachedYield = decimal(p, "charcoalBreachedYield", 0.25D, 0.0D, 1.0D);
         plantFibreHandChance = decimal(p, "plantFibreHandChance", 0.30D, 0.0D, 1.0D);
+        mortarTapMin = integer(p, "mortarTapMin", 1, 1, 20);
+        mortarTapMax = integer(p, "mortarTapMax", 20, 1, 20);
+        burnIntervalTicks = integer(p, "burnIntervalTicks", 20, 10, 1200);
+        burnDamageMultiplier = decimal(p, "burnDamageMultiplier", 1.0, 0.0, 10.0);
+        mortarTapPreference = integer(p, "mortarTapPreference", 0, 0, 20);
         mortarTapTicks = integer(p, "mortarTapTicks", 6, 1, 20);
         quernManualWorkPerCrank = integer(p, "quernManualWorkPerCrank", 5, 1, 100);
         crucibleBaseTemperature = integer(p, "crucibleBaseTemperature", 800, 21, 5000);
@@ -114,6 +125,7 @@ final class PortSettings {
             }
         }
         enableAmbientCooling = flag(p, "enableAmbientCooling", true);
+        requireTongsForPickup = flag(p, "requireTongsForPickup", true);
         requireHeatProtection = flag(p, "requireHeatProtection", true);
         hotHandlingThresholdCelsius = integer(p, "hotHandlingThresholdCelsius", 500, 21, 5000);
         if (charcoalMinLogs > charcoalMaxLogs) throw new IllegalArgumentException("charcoalMinLogs > charcoalMaxLogs");

@@ -86,6 +86,21 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Quern Bone",
+      "text": "Input: Bone. Input count: 1. Work: 30. Output: 4 Bone Meal."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Charcoal",
+      "text": "Input: Charcoal. Input count: 1. Work: 35. Output: 3 Charcoal Powder."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Eggshells",
+      "text": "Input: Eggs. Input count: 4. Work: 25. Output: 2 Crushed Eggshells."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Quern Grog",
       "text": "Input: Brick. Input count: 1. Work: 40. Output: 2 Grog."
     },

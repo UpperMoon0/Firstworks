@@ -873,6 +873,8 @@ def generate_copper(assets, resources, names, legacy):
 
 def generate_heat(target, out):
     package = Path("com/nstut/firstworks")
+    common = package / "Handwork.java"
+    write(out / "java" / common, (RESOURCES.parent / "java" / common).read_text(encoding="utf8"))
     model = package / "content/workshop/ThermalModel.java"
     write(out / "java" / model, (RESOURCES.parent / "java" / model).read_text(encoding="utf8"))
     recipes = RESOURCES / "data/firstworks/recipe"

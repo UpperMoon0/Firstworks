@@ -51,18 +51,40 @@ abstract class HandheldMortarWork<L, P, S> {
 
     void validate(P player) { active(player); }
 
+    Object resultName(ManualRecipe recipe) { return recipe.result; }
+    Object inputName(S input) { return input; }
+
+    void observe(P player, S stack) {
+        Batch<L,S> batch = active(player);
+        S input = off(player);
+        if (main(player) == stack && Handwork.previewChanged(player, stack, input, count(input), time(level(player)))
+                && batch == null && count(input) > 0) preview(player, input, recipe(level(player), input));
+    }
+
+    private void preview(P player, S input, ManualRecipe match) {
+        if (count(input) == 0) hint(player, "hint.firstworks.handheld_mortar.empty");
+        else if (match != null) hint(player, "hint.firstworks.handheld_mortar.preview",
+                match.required, inputName(input), match.yieldCount, resultName(match));
+        else {
+            ManualRecipe larger = recipe(level(player), snapshot(input, 64));
+            if (larger == null) hint(player, "hint.firstworks.handheld_mortar.invalid");
+            else hint(player, "hint.firstworks.handheld_mortar.short", larger.required);
+        }
+    }
+
     boolean begin(P player) {
         if (!eligible(player)) return false;
         Batch<L,S> batch=active(player);
         if (batch == null) {
             S input=off(player);
             ManualRecipe recipe=recipe(level(player),input);
-            if (recipe == null) return false;
+            if (recipe == null) { preview(player, input, null); return false; }
             batch=new Batch<>(level(player),main(player),input,snapshot(input,count(input)),recipe);
             sessions.put(player,batch);
         }
         if (batch.cancelled) { hint(player,"hint.firstworks.cancelled"); return false; }
-        batch.tapTicks = PortSettings.active.mortarTapTicks;
+        PortSettings settings = PortSettings.active;
+        batch.tapTicks = Handwork.tapTicks(player, settings.mortarTapTicks, settings.mortarTapMin, settings.mortarTapMax);
         progress(player,batch);
         return true;
     }
@@ -89,7 +111,9 @@ abstract class HandheldMortarWork<L, P, S> {
 
     private void progress(P player, Batch<L,S> batch) {
         hint(player, batch.crush() ? "hint.firstworks.handheld_mortar.tap" : "hint.firstworks.handheld_mortar.hold",
-                batch.stage+1, batch.stages.length, batch.progress, Math.abs(batch.stages[batch.stage]));
+                batch.stage+1, batch.stages.length, batch.progress, Math.abs(batch.stages[batch.stage]),
+                Handwork.bar(batch.progress, Math.abs(batch.stages[batch.stage])), batch.recipe.yieldCount,
+                resultName(batch.recipe));
     }
 
     private boolean work(P player, Batch<L,S> batch, boolean crush) {

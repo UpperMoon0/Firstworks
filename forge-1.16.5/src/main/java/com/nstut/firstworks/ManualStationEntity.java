@@ -81,7 +81,7 @@ public final class ManualStationEntity extends VisibleStation implements net.min
                     if (HotItems.forgeSignature(offered).isEmpty() && offered.getCount() == 1 && slots.insertCarriedWheel(offered)) {
                         HotItems.discharge(player, tool, offered);
                         inventoryChanged();
-                    }
+                    } else HeatStationEntity.feedback(player, new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.tongs.rejected"));
                     return;
                 }
                 held = ItemStack.EMPTY;

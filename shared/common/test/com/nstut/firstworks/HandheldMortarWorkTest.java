@@ -34,6 +34,18 @@ public class HandheldMortarWorkTest {
         void tap() { tick+=4; release(player,player.main,USE_TICKS-2); }
         boolean grind() { tick++; return tick(player,player.main,USE_TICKS-7); }
     }
+    @Test public void personalTimingIsPlayerSpecificAndBounded() {
+        Object a = new Object(), b = new Object();
+        Handwork.prefer(a, 18);
+        assertEquals(10, Handwork.tapTicks(a, 6, 4, 10));
+        assertEquals(6, Handwork.tapTicks(b, 6, 4, 10));
+        Handwork.prefer(a, 1);
+        assertEquals(4, Handwork.tapTicks(a, 6, 4, 10));
+        Handwork.prefer(a, 0);
+        assertEquals(6, Handwork.tapTicks(a, 6, 4, 10));
+        assertEquals("[|||||.....]", Handwork.bar(2, 4));
+    }
+
     @Test public void mixedStagesResumeAndConsumeOnlyAtCompletion() {
         Fixture f=new Fixture(); f.begin(); assertFalse(f.grind()); assertEquals(0,f.starts);
         f.tap(); assertEquals(1,f.starts); assertEquals(3,f.player.off.count);

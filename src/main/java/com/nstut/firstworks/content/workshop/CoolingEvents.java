@@ -1,5 +1,6 @@
 package com.nstut.firstworks.content.workshop;
 
+import com.nstut.firstworks.FirstworksConfig;
 import com.nstut.firstworks.Firstworks;
 import com.nstut.firstworks.registry.ModDataComponents;
 import net.minecraft.core.BlockPos;
@@ -73,7 +74,10 @@ public final class CoolingEvents {
     }
     @SubscribeEvent public static void playerTick(PlayerTickEvent.Post e) {
         var p=e.getEntity();
-        if (!p.level().isClientSide && p.tickCount % 20 == 0) observeInventory(p, true);
+        if (p.level().isClientSide) return;
+        boolean burn = p.tickCount % FirstworksConfig.BURN_INTERVAL_TICKS.get() == 0
+                && FirstworksConfig.BURN_DAMAGE_MULTIPLIER.get() > 0;
+        if (burn || p.tickCount % 20 == 0) observeInventory(p, burn);
     }
 
     @SubscribeEvent
@@ -95,13 +99,13 @@ public final class CoolingEvents {
                 hottest = Math.max(hottest, ItemHeat.celsius(stack, p.level()));
             }
         }
-        if (burn && !p.hasInfiniteMaterials() && HeatProtection.hazardous(hottest)
+        if (burn && !p.hasInfiniteMaterials() && HeatProtection.hot(hottest)
                 && !wornProtection(p)) {
             double threshold = com.nstut.firstworks.FirstworksConfig.HOT_HANDLING_THRESHOLD.get();
-            p.hurt(p.damageSources().hotFloor(), (float)Math.min(8, 1 + Math.max(0, hottest - threshold) / 150));
+            p.hurt(p.damageSources().hotFloor(), (float)(FirstworksConfig.BURN_DAMAGE_MULTIPLIER.get() * Math.min(8, 1 + Math.max(0, hottest - threshold) / 150)));
         }
     }
-    private static boolean wornProtection(Player p) {
+    static boolean wornProtection(Player p) {
         for (var stack : p.getArmorSlots())
             if (!TongsItem.isTongs(stack) && stack.is(com.nstut.firstworks.registry.ModTags.HEAT_PROTECTION)) return true;
         return false;
@@ -111,7 +115,7 @@ public final class CoolingEvents {
         var player = e.getPlayer();
         var entity = e.getItemEntity();
         var stack = entity.getItem();
-        if (!player.hasInfiniteMaterials() && HeatProtection.hazardous(ItemHeat.celsius(stack, player.level()))) {
+        if (!player.hasInfiniteMaterials() && HeatProtection.hot(ItemHeat.celsius(stack, player.level()))) {
             var hand = TongsItem.equipped(player);
             if (hand != null) {
                 e.setCanPickup(TriState.FALSE);

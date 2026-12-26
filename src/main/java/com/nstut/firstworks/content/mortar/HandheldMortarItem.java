@@ -1,5 +1,6 @@
 package com.nstut.firstworks.content.mortar;
 
+import com.nstut.firstworks.Handwork;
 import com.nstut.firstworks.FirstworksConfig;
 import com.nstut.firstworks.compat.OptionalIntegrations;
 import com.nstut.firstworks.content.MortarGrindingRecipe;
@@ -74,6 +75,27 @@ public final class HandheldMortarItem extends BlockItem {
                         .reversed().thenComparing(h -> h.id().toString())).findFirst();
     }
 
+    private static void preview(Player player) {
+        var input = player.getOffhandItem();
+        var level = player.level();
+        var match = find(level, input);
+        Component message;
+        if (input.isEmpty()) {
+            message = Component.translatable("hint.firstworks.handheld_mortar.empty");
+        } else if (match.isPresent()) {
+            var recipe = match.get().value();
+            message = Component.translatable("hint.firstworks.handheld_mortar.preview",
+                    recipe.inputCount(), input.getHoverName(), recipe.result().getCount(), recipe.result().getHoverName());
+        } else {
+            int needed = level.getRecipeManager().getAllRecipesFor(ModRecipes.MORTAR_GRINDING_TYPE.get()).stream()
+                    .map(RecipeHolder::value).filter(r -> r.ingredient().test(input))
+                    .mapToInt(MortarGrindingRecipe::inputCount).min().orElse(0);
+            message = needed > input.getCount() ? Component.translatable("hint.firstworks.handheld_mortar.short", needed)
+                    : Component.translatable("hint.firstworks.handheld_mortar.invalid");
+        }
+        player.displayClientMessage(message, true);
+    }
+
     private Batch getBatch(Player player) {
         Batch batch = batches.get(player);
         if (batch == null) return null;
@@ -90,7 +112,10 @@ public final class HandheldMortarItem extends BlockItem {
         if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || player.isShiftKeyDown())
             return InteractionResultHolder.pass(tool);
         var recipe = find(level, player.getOffhandItem());
-        if (recipe.isEmpty()) return InteractionResultHolder.fail(tool);
+        if (recipe.isEmpty()) {
+            if (!level.isClientSide) preview(player);
+            return InteractionResultHolder.fail(tool);
+        }
         if (level instanceof ServerLevel server) {
             Batch batch = getBatch(player);
             if (batch == null) {
@@ -101,7 +126,8 @@ public final class HandheldMortarItem extends BlockItem {
                 player.displayClientMessage(Component.translatable("hint.firstworks.cancelled"), true);
                 return InteractionResultHolder.fail(tool);
             }
-            batch.tapTicks = FirstworksConfig.MORTAR_TAP_TICKS.get();
+            batch.tapTicks = Handwork.tapTicks(player, FirstworksConfig.MORTAR_TAP_TICKS.get(),
+                    FirstworksConfig.MORTAR_TAP_MIN.get(), FirstworksConfig.MORTAR_TAP_MAX.get());
             hint(player, batch);
         }
         player.startUsingItem(hand);
@@ -193,11 +219,18 @@ public final class HandheldMortarItem extends BlockItem {
         String action = batch.current().action().equals("crush") ? "tap" : "hold";
         player.displayClientMessage(Component.translatable("hint.firstworks.handheld_mortar." + action)
                 .append(" ").append(Component.translatable("hint.firstworks.handheld_mortar.progress",
-                        batch.stage + 1, batch.recipe.value().stages().size(), batch.progress, batch.current().work())), true);
+                        batch.stage + 1, batch.recipe.value().stages().size(), batch.progress, batch.current().work(),
+                        Handwork.bar(batch.progress, batch.current().work()), batch.recipe.value().result().getCount(),
+                        batch.recipe.value().result().getHoverName())), true);
     }
 
     @Override public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        if (!level.isClientSide && entity instanceof Player player) getBatch(player);
+        if (!level.isClientSide && entity instanceof Player player) {
+            var batch = getBatch(player);
+            var input = player.getOffhandItem();
+            if (stack == player.getMainHandItem() && Handwork.previewChanged(player, stack, input,
+                    input.getCount(), level.getGameTime()) && batch == null && !input.isEmpty()) preview(player);
+        }
     }
 
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {

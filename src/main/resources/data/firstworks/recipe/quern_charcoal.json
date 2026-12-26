@@ -1,0 +1,7 @@
+{
+  "type": "firstworks:quern_grinding",
+  "ingredient": {"item": "minecraft:charcoal"},
+  "input_count": 1,
+  "result": {"id": "firstworks:charcoal_powder", "count": 3},
+  "work": 35
+}

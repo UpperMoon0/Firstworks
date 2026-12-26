@@ -16,6 +16,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Higher Yields",
+      "text": "The Quern handles every standard mortar ingredient. Four matching eggs give two Crushed Eggshells in five default cranks. One Bone gives four Bone Meal in six cranks. One Charcoal gives three Charcoal Powder in seven cranks."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Automation",
       "text": "Item handlers load and extract but do not crank. Collect waiting output before processing another batch. Packs can define counts, work values, outputs, and recipe priority. A running animation is feedback for manual work, not powered milling."
     },

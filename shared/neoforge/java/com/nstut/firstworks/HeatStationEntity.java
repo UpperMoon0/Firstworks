@@ -177,7 +177,7 @@ public final class HeatStationEntity extends VisibleStation {
                         && slots.insertCarried(station, offered, !HotItems.forgeSignature(offered).isEmpty())) {
                     HotItems.discharge(player, tool, offered);
                     inventoryChanged();
-                }
+                } else HeatStationEntity.feedback(player, net.minecraft.network.chat.Component.translatable("hint.firstworks.tongs.rejected"));
                 return;
             }
             if (held == tool) held = ItemStack.EMPTY;

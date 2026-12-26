@@ -37,6 +37,32 @@ public final class CoolingGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void pickupAndBurnSettingsAreIndependent(GameTestHelper h) {
+        boolean pickup = FirstworksConfig.REQUIRE_TONGS_FOR_PICKUP.get();
+        double scale = FirstworksConfig.BURN_DAMAGE_MULTIPLIER.get();
+        int interval = FirstworksConfig.BURN_INTERVAL_TICKS.get();
+        try {
+            float baseline = inventoryDamage(h, 900, false);
+            FirstworksConfig.REQUIRE_TONGS_FOR_PICKUP.set(false);
+            FirstworksConfig.BURN_DAMAGE_MULTIPLIER.set(0.5);
+            h.assertTrue(!HeatProtection.hazardous(900) && HeatProtection.hot(900), "Pickup protection still required");
+            h.assertTrue(Math.abs(inventoryDamage(h, 900, false) - baseline / 2) < 0.01, "Incorrect burn multiplier");
+            FirstworksConfig.BURN_INTERVAL_TICKS.set(40);
+            h.assertTrue(inventoryDamage(h, 900, false) == 0, "Burn occurred before the configured interval");
+            FirstworksConfig.BURN_INTERVAL_TICKS.set(20);
+            FirstworksConfig.REQUIRE_TONGS_FOR_PICKUP.set(true);
+            FirstworksConfig.BURN_DAMAGE_MULTIPLIER.set(0.0);
+            h.assertTrue(HeatProtection.hazardous(900) && inventoryDamage(h, 900, false) == 0,
+                    "Disabling damage also disabled pickup protection");
+            h.succeed();
+        } finally {
+            FirstworksConfig.REQUIRE_TONGS_FOR_PICKUP.set(pickup);
+            FirstworksConfig.BURN_DAMAGE_MULTIPLIER.set(scale);
+            FirstworksConfig.BURN_INTERVAL_TICKS.set(interval);
+        }
+    }
+
     private static float inventoryDamage(GameTestHelper h, int degrees, boolean loaded) {
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         var billet = new ItemStack(ModItems.ANNEALED_COPPER_BILLET.get());

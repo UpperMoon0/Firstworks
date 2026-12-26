@@ -290,7 +290,7 @@ final class StationReadout {
         }
         if (locked) add("heat.firstworks.locked");
         PortSettings settings = PortSettings.active;
-        boolean hot = slots.count(next) > 0 && settings.requireHeatProtection && pickup >= settings.hotHandlingThresholdCelsius;
+        boolean hot = slots.count(next) > 0 && settings.requireHeatProtection && settings.requireTongsForPickup && pickup >= settings.hotHandlingThresholdCelsius;
         boolean separate = next != stack && slots.count(next) > 0 && (hot || heatable);
         if (separate) line("workshop.collect_next", slots.id(next), "temp@" + pickup);
         if (hot) line(protectedPlayer ? "workshop.protected" : "heat_protection");

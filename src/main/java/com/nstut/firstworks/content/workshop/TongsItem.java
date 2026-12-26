@@ -2,6 +2,7 @@ package com.nstut.firstworks.content.workshop;
 
 import com.nstut.firstworks.registry.ModDataComponents;
 import com.nstut.firstworks.registry.ModItems;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 public final class TongsItem extends Item {
+    private static final java.util.Map<Player, Long> FULL_HINTS = new java.util.WeakHashMap<>();
     public TongsItem(Properties properties) { super(properties); }
     public static boolean isTongs(ItemStack stack) { return stack.is(ModItems.PRIMITIVE_TONGS.get()); }
     public static ItemStack held(ItemStack tongs) {
@@ -36,7 +38,15 @@ public final class TongsItem extends Item {
     public static boolean capture(Player p, InteractionHand hand, ItemStack payload) {
         if (hand == null || p.level().isClientSide || payload.isEmpty() || isTongs(payload)) return false;
         var tongs = p.getItemInHand(hand);
-        if (!isTongs(tongs) || !held(tongs).isEmpty() || payload.getCount() != workpieceCount(payload)) return false;
+        if (!isTongs(tongs) || payload.getCount() != workpieceCount(payload)) return false;
+        if (!held(tongs).isEmpty()) {
+            long now = p.level().getGameTime();
+            if (now - FULL_HINTS.getOrDefault(p, now - 40) >= 40) {
+                FULL_HINTS.put(p, now);
+                p.displayClientMessage(Component.translatable("hint.firstworks.tongs.full"), true);
+            }
+            return false;
+        }
         store(tongs, payload);
         // Consume durability only once its payload has been safely discharged.
         return true;
@@ -56,6 +66,11 @@ public final class TongsItem extends Item {
         if (!payload.isEmpty()) store(outer, CoolingSystem.carried(payload, level, pos, item -> workpieceCount(payload)));
         return outer;
     }
+    private static InteractionResultHolder<ItemStack> full(Player player, ItemStack tongs, ItemStack payload) {
+        store(tongs, payload);
+        player.displayClientMessage(Component.translatable("hint.firstworks.inventory_full"), true);
+        return InteractionResultHolder.consume(tongs);
+    }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         var tongs = player.getItemInHand(hand);
         var payload = held(tongs);
@@ -64,19 +79,23 @@ public final class TongsItem extends Item {
         if (!level.isClientSide) {
             int limit = workpieceCount(payload);
             payload = CoolingSystem.carried(payload, level, player.blockPosition(), ignored -> limit);
+            boolean warn = !player.hasInfiniteMaterials() && !CoolingEvents.wornProtection(player)
+                    && com.nstut.firstworks.FirstworksConfig.BURN_DAMAGE_MULTIPLIER.get() > 0
+                    && HeatProtection.hot(ItemHeat.celsius(payload, level));
             // Vanilla inventory insertion mutates only the offered copy, retaining any remainder.
             if (payload.getCount() > 1) {
                 int slot = player.getInventory().getFreeSlot();
-                if (slot < 0) { store(tongs, payload); return InteractionResultHolder.pass(tongs); }
+                if (slot < 0) { return full(player, tongs, payload); }
                 player.getInventory().setItem(slot, payload);
                 payload = ItemStack.EMPTY;
             } else {
                 // Creative inventory insertion discards the offered item when no slot can accept it.
                 if (player.getInventory().getFreeSlot() < 0 && player.getInventory().getSlotWithRemainingSpace(payload) < 0) {
-                    store(tongs, payload); return InteractionResultHolder.pass(tongs);
+                    return full(player, tongs, payload);
                 }
                 player.getInventory().add(payload);
             }
+            if (warn && payload.isEmpty()) player.displayClientMessage(Component.translatable("hint.firstworks.tongs.hot"), true);
             release(player, hand, payload);
         }
         return InteractionResultHolder.sidedSuccess(tongs, level.isClientSide);

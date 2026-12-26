@@ -19,7 +19,7 @@ final class HandheldMortar extends BlockItem {
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack=player.getItemInHand(hand);
         if (hand != InteractionHand.MAIN_HAND || player.isShiftKeyDown() || player.isSpectator()) return InteractionResultHolder.pass(stack);
-        if (player.getOffhandItem().isEmpty() || (!level.isClientSide() && !work.begin(player))) return InteractionResultHolder.fail(stack);
+        if (level.isClientSide() ? player.getOffhandItem().isEmpty() : !work.begin(player)) return InteractionResultHolder.fail(stack);
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
     }
@@ -38,7 +38,7 @@ final class HandheldMortar extends BlockItem {
 
     }
     @Override public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        if (!level.isClientSide() && entity instanceof Player) work.validate((Player) entity);
+        if (!level.isClientSide() && entity instanceof Player) work.observe((Player) entity, stack);
     }
 
     private ItemStack output(ManualRecipe recipe) { return ProcessRecipe.result(recipe); }
@@ -56,6 +56,8 @@ final class HandheldMortar extends BlockItem {
             ManualRecipe recipe=ProcessRecipe.select(level,"mortar_and_pestle",WorkshopItems.INSTANCE.id(input),input.getCount(),"",0,input,ItemStack.EMPTY);
             return recipe == null || output(recipe).isEmpty() ? null : recipe;
         }
+        @Override Object resultName(ManualRecipe recipe) { return output(recipe).getHoverName(); }
+        @Override Object inputName(ItemStack input) { return input.getHoverName(); }
         @Override boolean event(Player player, ManualRecipe recipe, ItemStack consumed, boolean before) {
             return ScriptHooks.fire(player,"mortarGrinding",before,recipe.recipeId,consumed,output(recipe),ItemStack.EMPTY);
         }
@@ -65,8 +67,10 @@ final class HandheldMortar extends BlockItem {
         }
         @Override long time(Level level) { return level.getGameTime(); }
         @Override void cue(Player player, boolean crush, boolean finished) { player.level().playSound(null, player.getX(),player.getY(),player.getZ(), finished ? net.minecraft.sounds.SoundEvents.ITEM_PICKUP : net.minecraft.sounds.SoundEvents.STONE_HIT, net.minecraft.sounds.SoundSource.PLAYERS,.6F,finished ? 1.15F : crush ? .9F : 1.3F); }
-        @Override void hint(Player player, String key, Object... args) { net.minecraft.network.chat.MutableComponent message = net.minecraft.network.chat.Component.translatable(key);
-            if (args.length > 0) message.append(" ").append(net.minecraft.network.chat.Component.translatable("hint.firstworks.handheld_mortar.progress",args));
+        @Override void hint(Player player, String key, Object... args) {
+            boolean progress = args.length > 0 && (key.endsWith(".tap") || key.endsWith(".hold"));
+            net.minecraft.network.chat.MutableComponent message = net.minecraft.network.chat.Component.translatable(key, progress ? new Object[0] : args);
+            if (progress) message.append(" ").append(net.minecraft.network.chat.Component.translatable("hint.firstworks.handheld_mortar.progress",args));
             player.displayClientMessage(message,true); }
     };
 }

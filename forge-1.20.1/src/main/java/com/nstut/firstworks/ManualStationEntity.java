@@ -82,7 +82,7 @@ public final class ManualStationEntity extends VisibleStation {
                     if (HotItems.forgeSignature(offered).isEmpty() && offered.getCount() == 1 && slots.insertCarriedWheel(offered)) {
                         HotItems.discharge(player, tool, offered);
                         inventoryChanged();
-                    }
+                    } else HeatStationEntity.feedback(player, net.minecraft.network.chat.Component.translatable("hint.firstworks.tongs.rejected"));
                     return;
                 }
                 held = ItemStack.EMPTY;

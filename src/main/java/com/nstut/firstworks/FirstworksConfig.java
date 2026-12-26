@@ -143,10 +143,21 @@ public final class FirstworksConfig {
             .comment("Sample biome warmth as a bounded air cooling multiplier; terminal temperature remains 20 C.")
             .define("enableAmbientCooling", true);
     public static final ModConfigSpec.BooleanValue REQUIRE_HEAT_PROTECTION = BUILDER
-            .comment("Require offhand or worn heat protection when manually collecting hot station outputs or dropped items.")
+            .comment("Master switch for hot pickup protection and inventory burns.")
             .define("requireHeatProtection", true);
     public static final ModConfigSpec.IntValue HOT_HANDLING_THRESHOLD = BUILDER
             .defineInRange("hotHandlingThresholdCelsius", 500, 21, 5000);
+    public static final ModConfigSpec.IntValue MORTAR_TAP_MIN = BUILDER
+            .defineInRange("mortarTapMin", 1, 1, 20);
+    public static final ModConfigSpec.IntValue MORTAR_TAP_MAX = BUILDER
+            .defineInRange("mortarTapMax", 20, 1, 20);
+    public static final ModConfigSpec.BooleanValue REQUIRE_TONGS_FOR_PICKUP = BUILDER
+            .comment("Restrict bare hot pickup. Empty tongs can still capture hot workpieces when disabled.")
+            .define("requireTongsForPickup", true);
+    public static final ModConfigSpec.IntValue BURN_INTERVAL_TICKS = BUILDER
+            .defineInRange("burnIntervalTicks", 20, 10, 1200);
+    public static final ModConfigSpec.DoubleValue BURN_DAMAGE_MULTIPLIER = BUILDER
+            .defineInRange("burnDamageMultiplier", 1.0, 0.0, 10.0);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private FirstworksConfig() {}
