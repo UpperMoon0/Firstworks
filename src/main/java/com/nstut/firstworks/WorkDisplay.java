@@ -3,10 +3,22 @@ package com.nstut.firstworks;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
+import com.nstut.firstworks.content.workshop.TongsItem;
+import com.nstut.firstworks.registry.ModItems;
 import java.util.WeakHashMap;
 
 public final class WorkDisplay {
     private static final WeakHashMap<Player, WorkHud.Feed<ItemStack>> feeds = new WeakHashMap<>();
+
+    public static void tooHot(Player player, ItemStack stack) {
+        if (!(player instanceof ServerPlayer) || ((ServerPlayer) player).connection == null) return;
+        var hand = TongsItem.equipped(player);
+        ItemStack tongs = hand == null ? new ItemStack(ModItems.PRIMITIVE_TONGS.get())
+                : new ItemStack(player.getItemInHand(hand).getItem());
+        boolean full = hand != null && !TongsItem.held(player.getItemInHand(hand)).isEmpty();
+        WorkPacket.send((ServerPlayer) player, new WorkHud<>(new ItemStack(stack.getItem()), tongs,
+                full ? "tongs_full" : "hot", 0, 1));
+    }
 
     public static void finish(Player player) {
         WorkHud.Feed<ItemStack> feed = feeds.get(player);

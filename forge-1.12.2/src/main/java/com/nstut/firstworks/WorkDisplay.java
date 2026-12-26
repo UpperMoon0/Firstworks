@@ -10,6 +10,16 @@ import net.minecraft.util.math.RayTraceResult;
 public final class WorkDisplay {
     private static final WeakHashMap<EntityPlayer, WorkHud.Feed<ItemStack>> feeds = new WeakHashMap<>();
 
+    public static void tooHot(EntityPlayer player, ItemStack stack) {
+        if (!(player instanceof EntityPlayerMP) || ((EntityPlayerMP) player).connection == null) return;
+        ItemStack held = HotItems.equipped(player);
+        boolean full = !held.isEmpty() && !HotItems.payload(held).isEmpty();
+        ItemStack tongs = held.isEmpty() ? WorkshopItems.INSTANCE.create("firstworks:primitive_tongs")
+                : new ItemStack(held.getItem());
+        WorkPacket.send((EntityPlayerMP) player, new WorkHud<>(new ItemStack(stack.getItem()), tongs,
+                full ? "tongs_full" : "hot", 0, 1));
+    }
+
     public static void finish(EntityPlayer player) {
         WorkHud.Feed<ItemStack> feed = feeds.get(player);
         if (feed == null || !(player instanceof EntityPlayerMP)) return;

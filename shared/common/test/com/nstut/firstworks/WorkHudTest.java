@@ -37,6 +37,39 @@ public class WorkHudTest {
         assertNull(feed.update(null, 22, "", String::equals));
     }
 
+    @Test public void heatNoticeKeepsWorkStateAndDoesNotOverflow() {
+        WorkHud.Inbox<String> inbox = new WorkHud.Inbox<>();
+        WorkHud<String> hot = new WorkHud<>("ingot", "tongs", "hot", 0, 1);
+        WorkHud<String> work = new WorkHud<>("bone", "meal", "grind", 2, 10);
+        inbox.receive(hot, 0);
+        inbox.receive(work, 1_500_000_000L);
+        assertSame(hot, inbox.current(1_600_000_000L));
+        assertSame(work, inbox.current(2_000_000_000L));
+        inbox.receive(hot, 2_000_000_000L);
+        inbox.dismiss();
+        assertSame(work, inbox.current(2_100_000_000L));
+        assertNull(inbox.current(3_000_000_000L));
+
+        List<String> icons = new ArrayList<>(), labels = new ArrayList<>();
+        WorkHud.Canvas<String> canvas = new WorkHud.Canvas<String>() {
+            public void fill(int a, int b, int x, int y, int color) { assertTrue(a >= 0 && x <= 144); }
+            public void icon(String item, int x, int y) { icons.add(item); }
+            public void text(String label, int x, int y, int color) {
+                assertTrue(x >= 0 && x + width(label) <= 144);
+                labels.add(label);
+            }
+            public int width(String label) { return label.length() * 6; }
+            public String translate(String key) {
+                return key.endsWith("hot") ? "Too hot" : "An unusually long translation of the empty tongs hint";
+            }
+        };
+        hot.draw(canvas, 144, 220, "Use", true, false);
+        assertEquals(Arrays.asList("ingot", "tongs"), icons);
+        assertEquals("Too hot", labels.get(0));
+        assertTrue(labels.get(1).endsWith("..."));
+        assertTrue(new WorkHud<>("iron", "copper_tongs", "tongs_full", 0, 1).heatWarning());
+    }
+
     @Test public void visualHintsHideRedundantCountersAndShowRemappedControls() {
         List<String> labels = new ArrayList<>();
         WorkHud.Canvas<String> canvas = new WorkHud.Canvas<String>() {

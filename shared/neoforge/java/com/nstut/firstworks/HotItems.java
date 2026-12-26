@@ -162,7 +162,7 @@ final class HotItems {
         if (tool.isEmpty() || tongs(source)) return 0;
         if (!payload(tool).isEmpty()) {
             if (PlayerFeedback.HEAT.due(player, player.level().getGameTime()))
-                HeatStationEntity.feedback(player, net.minecraft.network.chat.Component.translatable("hint.firstworks.tongs.full"));
+                WorkDisplay.tooHot(player, source);
             return 0;
         }
         int count = workpieceCount(source);
@@ -230,7 +230,7 @@ final class HotItems {
         if (hazardous(player, event.getItemEntity().getItem()) && PortSettings.active.requireTongsForPickup && !protectedByEquipment(player)) {
             event.setCanPickup(TriState.FALSE);
             if (PlayerFeedback.HEAT.due(player, player.level().getGameTime()))
-                HeatStationEntity.feedback(player, net.minecraft.network.chat.Component.translatable("hint.firstworks.heat_protection"));
+                WorkDisplay.tooHot(player, event.getItemEntity().getItem());
         }
     }
 
@@ -272,7 +272,7 @@ final class HotItems {
         boolean hot = hazardous(player, source);
         if (hot && PortSettings.active.requireTongsForPickup && !protectedByEquipment(player)) {
             if (PlayerFeedback.HEAT.due(player, now))
-                HeatStationEntity.feedback(player, net.minecraft.network.chat.Component.translatable("hint.firstworks.heat_protection"));
+                WorkDisplay.tooHot(player, source);
             return false;
         }
         // Resolve due treatment on a copy so a failed fit leaves the original batch intact.

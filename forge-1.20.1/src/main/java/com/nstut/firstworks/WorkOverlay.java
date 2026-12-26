@@ -11,8 +11,19 @@ public final class WorkOverlay {
     @SubscribeEvent public static void render(net.minecraftforge.client.event.RenderGuiEvent.Post event) {
         WorkHud<ItemStack> view = WorkPacket.current();
         Minecraft mc = Minecraft.getInstance();
-        if (view == null || mc.player == null || mc.screen != null || mc.options.hideGui
-                || !PortSettings.active.workHud) return;
+        if (view == null || mc.player == null || mc.screen != null || mc.options.hideGui) return;
+        if (view.action.equals("hot") && HotItems.protectedByEquipment(mc.player)) {
+            WorkPacket.dismissHeat();
+            return;
+        }
+        if (!PortSettings.active.workHud) {
+            if (view.heatWarning()) {
+                mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable(view.action.equals("tongs_full")
+                        ? "hint.firstworks.tongs.full" : "hint.firstworks.heat_protection"), false);
+                WorkPacket.dismissHeat();
+            }
+            return;
+        }
         var g = event.getGuiGraphics();
         view.draw(new WorkHud.Canvas<ItemStack>() {
             public void fill(int a, int b, int c, int d, int color) { g.fill(a, b, c, d, color); }

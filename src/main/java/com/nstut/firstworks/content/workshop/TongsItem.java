@@ -43,7 +43,7 @@ public final class TongsItem extends Item {
             long now = p.level().getGameTime();
             if (now - FULL_HINTS.getOrDefault(p, now - 40) >= 40) {
                 FULL_HINTS.put(p, now);
-                p.displayClientMessage(Component.translatable("hint.firstworks.tongs.full"), true);
+                com.nstut.firstworks.WorkDisplay.tooHot(p, payload);
             }
             return false;
         }

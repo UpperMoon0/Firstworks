@@ -2,7 +2,6 @@ package com.nstut.firstworks.content.workshop;
 
 import com.nstut.firstworks.FirstworksConfig;
 import com.nstut.firstworks.registry.ModTags;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -42,7 +41,7 @@ public final class HeatProtection {
         if (!requiresProtection(player, stack) || protectedByEquipment(player,hand)) return true;
         long now=player.level().getGameTime();
         if (!player.level().isClientSide && now-HINTS.getOrDefault(player,now-40)>=40) {
-            player.displayClientMessage(Component.translatable("hint.firstworks.heat_protection"),true);
+            com.nstut.firstworks.WorkDisplay.tooHot(player, stack);
             HINTS.put(player,now);
         }
         return false;

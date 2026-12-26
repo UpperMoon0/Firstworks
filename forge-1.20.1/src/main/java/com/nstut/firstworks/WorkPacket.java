@@ -30,13 +30,8 @@ final class WorkPacket {
         HeldWork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WorkPacket(view));
     }
 
-    private static volatile WorkHud<ItemStack> latest;
-    private static volatile long received;
-    static void receive(WorkHud<ItemStack> view) {
-        received = System.nanoTime();
-        latest = view;
-    }
-    static WorkHud<ItemStack> current() {
-        return System.nanoTime() - received < 1200000000L ? latest : null;
-    }
+    private static final WorkHud.Inbox<ItemStack> inbox = new WorkHud.Inbox<>();
+    static void receive(WorkHud<ItemStack> view) { inbox.receive(view, System.nanoTime()); }
+    static WorkHud<ItemStack> current() { return inbox.current(System.nanoTime()); }
+    static void dismissHeat() { inbox.dismiss(); }
 }

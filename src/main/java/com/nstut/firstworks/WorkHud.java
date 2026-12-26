@@ -62,9 +62,63 @@ public final class WorkHud<S> {
     public boolean continuous() { return action.equals("grind") || action.equals("spin"); }
     public boolean ready() { return action.equals("collect") || action.equals("done"); }
 
+    public boolean heatWarning() { return action.equals("hot") || action.equals("tongs_full"); }
+
+    // A pickup rejection is transient and must not replace the server's last work snapshot.
+    static final class Inbox<T> {
+        private WorkHud<T> work, warning;
+        private long updated, warned;
+
+        synchronized void receive(WorkHud<T> view, long now) {
+            if (view.heatWarning()) {
+                warning = view;
+                warned = now;
+            } else {
+                work = view;
+                updated = now;
+            }
+        }
+
+        synchronized WorkHud<T> current(long now) {
+            if (warning != null && now - warned < 2_000_000_000L) return warning;
+            warning = null;
+            return now - updated < 1_200_000_000L ? work : null;
+        }
+
+        synchronized void dismiss() { warning = null; }
+    }
+
+    private void drawHeat(Canvas<S> c, int width, int bottom) {
+        String title = c.translate(action.equals("tongs_full") ? "hud.firstworks.full" : "hud.firstworks.hot");
+        String help = c.translate(action.equals("tongs_full") ? "hud.firstworks.unload" : "hud.firstworks.tongs");
+        int limit = width - 42;
+        title = fit(c, title, limit);
+        help = fit(c, help, limit);
+        int size = Math.max(114, Math.max(c.width(title), c.width(help)) + 34);
+        int left = (width - size) / 2;
+        c.fill(left, bottom - 40, left + size, bottom, 0xd0101015);
+        c.fill(left, bottom - 40, left + 2, bottom, 0xffff803c);
+        c.icon(input, left + 6, bottom - 37);
+        c.icon(output, left + 6, bottom - 19);
+        c.text(title, left + 27, bottom - 33, 0xffffa050);
+        c.text(help, left + 27, bottom - 15, 0xffffffff);
+    }
+
+    private static String fit(Canvas<?> c, String text, int width) {
+        if (c.width(text) <= width) return text;
+        int end = text.length();
+        while (end > 0 && c.width(text.substring(0, end) + "...") > width)
+            end = text.offsetByCodePoints(end, -1);
+        return text.substring(0, end) + "...";
+    }
+
     /** Positions use GUI units. Keep clear of the vanilla action bar and hotbar. */
     public void draw(Canvas<S> c, int screenWidth, int screenHeight, String useKey, boolean mouse, boolean pressed) {
         if (screenWidth < 144 || screenHeight < 130 || action.isEmpty()) return;
+        if (heatWarning()) {
+            drawHeat(c, screenWidth, screenHeight - 68);
+            return;
+        }
         int x = screenWidth / 2, y = screenHeight - 100;
         boolean done = action.equals("done");
         String verb = c.translate("hud.firstworks." + action);

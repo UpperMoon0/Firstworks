@@ -12,8 +12,19 @@ public final class WorkOverlay {
         if (event.getType() != net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType.ALL) return;
         WorkHud<ItemStack> view = WorkPacket.current();
         Minecraft mc = Minecraft.getMinecraft();
-        if (view == null || mc.player == null || mc.currentScreen != null || mc.gameSettings.hideGUI
-                || !PortSettings.active.workHud) return;
+        if (view == null || mc.player == null || mc.currentScreen != null || mc.gameSettings.hideGUI) return;
+        if (view.action.equals("hot") && HotItems.protectedByEquipment(mc.player)) {
+            WorkPacket.dismissHeat();
+            return;
+        }
+        if (!PortSettings.active.workHud) {
+            if (view.heatWarning()) {
+                mc.ingameGUI.setOverlayMessage(net.minecraft.client.resources.I18n.format(view.action.equals("tongs_full")
+                        ? "hint.firstworks.tongs.full" : "hint.firstworks.heat_protection"), false);
+                WorkPacket.dismissHeat();
+            }
+            return;
+        }
         net.minecraft.client.gui.ScaledResolution res = event.getResolution();
         view.draw(new WorkHud.Canvas<ItemStack>() {
             public void fill(int a, int b, int c, int d, int color) { net.minecraft.client.gui.Gui.drawRect(a, b, c, d, color); }
