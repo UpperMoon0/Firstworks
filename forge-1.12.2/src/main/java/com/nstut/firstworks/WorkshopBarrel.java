@@ -6,7 +6,6 @@ import net.minecraft.world.IBlockAccess;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
-import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
@@ -39,7 +38,7 @@ public final class WorkshopBarrel extends BlockContainer {
     WorkshopBarrel(ResourceLocation key) {
         super(Material.WOOD);
         setHardness(2.5F);
-        setSoundType(SoundType.WOOD);
+        setSoundType(SoundBank.TIMBER);
         setRegistryName(key);
         setTranslationKey(key.getNamespace() + "." + key.getPath());
         setDefaultState(blockState.getBaseState().withProperty(SEALED, false).withProperty(POWERED, false));
@@ -158,8 +157,8 @@ public final class WorkshopBarrel extends BlockContainer {
             barrel.slots.lidChanged();
             barrel.inventoryChanged();
         }
-        level.playSound(null, pos, sealed ? net.minecraft.init.SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE
-                : net.minecraft.init.SoundEvents.BLOCK_WOODEN_TRAPDOOR_OPEN, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 0.9F);
+        level.playSound(null, pos, sealed ? SoundBank.CLOSE
+                : SoundBank.OPEN, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 0.9F);
     }
 
     // Legacy script-generated variants are keyed by the entire state string.

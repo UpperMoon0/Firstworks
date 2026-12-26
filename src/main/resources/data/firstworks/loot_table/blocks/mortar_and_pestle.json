@@ -3,7 +3,8 @@
   "pools": [{
     "bonus_rolls": 0.0,
     "conditions": [{ "condition": "minecraft:survives_explosion" }],
-    "entries": [{ "type": "minecraft:item", "name": "firstworks:mortar_and_pestle" }],
+    "entries": [{ "type": "minecraft:item", "name": "firstworks:mortar_and_pestle",
+      "functions": [{ "function": "minecraft:copy_components", "source": "block_entity", "include": ["minecraft:damage"] }] }],
     "rolls": 1.0
   }]
 }

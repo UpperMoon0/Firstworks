@@ -1,9 +1,10 @@
 package com.nstut.firstworks.content.brick_mold;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
@@ -97,8 +98,13 @@ public class BrickMoldBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof BrickMoldBlockEntity mold)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        // A click completes exactly one step, including collection with the next batch in hand.
+        if (!mold.getOutput().isEmpty()) {
+            useWithoutItem(state, level, pos, player, hitResult);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if ((!stack.isEmpty() || !player.isShiftKeyDown())
-                && !mold.getInput().isEmpty() && mold.getOutput().isEmpty()
+                && !mold.getInput().isEmpty()
                 && mold.getMatchingRecipe().filter(r -> mold.getInput().getCount() >= r.value().inputCount()).isPresent()) {
             press(level, pos, mold);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -106,7 +112,7 @@ public class BrickMoldBlock extends BaseEntityBlock {
         if (stack.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!mold.canInsert(stack)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (!level.isClientSide && mold.insert(stack, player.getAbilities().instabuild)) {
-            level.playSound(null, pos, SoundEvents.GRAVEL_PLACE, SoundSource.BLOCKS, 0.7F, 1.0F);
+            level.playSound(null, pos, SoundBank.LOAD_CLAY, SoundSource.BLOCKS, 0.7F, 1.0F);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -117,11 +123,11 @@ public class BrickMoldBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof BrickMoldBlockEntity mold)) return InteractionResult.PASS;
         if (!level.isClientSide) {
             if (mold.takeOutput(player)) {
-                level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.6F, 1.1F);
+                level.playSound(null, pos, SoundBank.COLLECT, SoundSource.BLOCKS, 0.6F, 1.1F);
                 return InteractionResult.SUCCESS;
             }
             if (player.isShiftKeyDown() && mold.takeInput(player)) {
-                level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.5F, 1.0F);
+                level.playSound(null, pos, SoundBank.COLLECT, SoundSource.BLOCKS, 0.5F, 1.0F);
                 return InteractionResult.SUCCESS;
             }
             if (!player.isShiftKeyDown()) press(level, pos, mold);
@@ -133,7 +139,7 @@ public class BrickMoldBlock extends BaseEntityBlock {
         if (level.isClientSide) return;
         ItemStack pressedMaterial = mold.getInput().copyWithCount(1);
         if (mold.press()) {
-            level.playSound(null, pos, SoundEvents.MUD_HIT, SoundSource.BLOCKS, 0.8F, 0.85F);
+            level.playSound(null, pos, SoundBank.CLAY, SoundSource.BLOCKS, 0.8F, 0.85F);
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM,
                                 pressedMaterial),

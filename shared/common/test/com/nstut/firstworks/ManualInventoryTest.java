@@ -6,6 +6,25 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ManualInventoryTest {
+    @Test public void quernShowsBatchBeforeWorkThenPickup() {
+        StationReadout view = new StationReadout();
+        slots.input = slots.create("minecraft:egg", 1);
+        view.manual(slots, "quern", 0);
+        assertArrayEquals(new String[]{"jade.firstworks.quern.loaded", "1", "4"}, view.lines.get(0));
+        assertEquals(0.25f, StationReadout.progress(view.lines.get(0)), 0);
+        slots.input = slots.create("minecraft:egg", 4);
+        slots.progress = 5;
+        view.lines.clear();
+        view.manual(slots, "quern", 1);
+        assertEquals("firstworks:crushed_eggshells", StationReadout.icon(view.lines.get(0)));
+        assertEquals(0.2f, StationReadout.progress(view.lines.get(1)), 0.001f);
+        slots.output = slots.create("firstworks:crushed_eggshells", 2);
+        view.lines.clear();
+        view.manual(slots, "quern", 2);
+        assertEquals(1, view.lines.size());
+        assertArrayEquals(new String[]{"jade.firstworks.workshop.collect", "2", "firstworks:crushed_eggshells"}, view.lines.get(0));
+    }
+
     @Test public void potteryWarnsAboutTheNextPickupBeforeOfferingCollection() {
         StationReadout view = new StationReadout();
         slots.input = slots.create("example:clay", 1);
@@ -22,7 +41,7 @@ public class ManualInventoryTest {
         assertEquals("example:fired", view.lines.get(0)[1]);
         assertEquals("heat.firstworks.locked", view.lines.get(1)[0]);
         assertEquals("jade.firstworks.workshop.protected", view.lines.get(2)[0]);
-        assertEquals("hint.firstworks.collect", view.lines.get(3)[0]);
+        assertEquals("jade.firstworks.workshop.collect", view.lines.get(3)[0]);
     }
 
     @Test public void potteryRefusedCollectionKeepsBatchAndProgress() {
@@ -48,6 +67,42 @@ public class ManualInventoryTest {
         assertEquals(2, slots.input.size);
     }
 
+    @Test public void potterySinglePayloadCollectionPreservesUncollectedOutputAndFailedTransfer() {
+        Stack result = new Stack("example:hot", 3, 7);
+        slots.output = result;
+        slots.catalyst = new Stack("example:mold", 1, 2);
+        assertTrue(slots.interactAmountChecked("pottery_wheel", slots.empty, false, false,
+                ManualInventory.Action.NONE, 1, source -> 1));
+        assertSame(result, slots.output);
+        assertEquals(2, result.size);
+        assertEquals(7, result.component);
+        assertFalse(slots.interactAmountChecked("pottery_wheel", slots.empty, false, false,
+                ManualInventory.Action.NONE, 2, source -> 0));
+        assertSame(result, slots.output);
+        assertEquals(2, result.size);
+        assertTrue(slots.interactAmountChecked("pottery_wheel", slots.empty, false, false,
+                ManualInventory.Action.NONE, 3, source -> 2));
+        assertSame(slots.empty, slots.output);
+        assertEquals(1, slots.catalyst.size);
+    }
+
+    @Test public void carriedWheelInsertionIsWholeAndDoesNotShapeRejectedInput() {
+        override = new ManualRecipe("pottery_wheel", "example:input", 2, "example:output", 1, 0, 3);
+        Stack offered = new Stack("example:input", 2, 7);
+        slots.output = new Stack("example:result", 1, 0);
+        assertFalse(slots.insertCarriedWheel(offered));
+        assertEquals(2, offered.size);
+        slots.output = slots.empty;
+        assertTrue(slots.insertCarriedWheel(offered));
+        assertEquals(0, offered.size);
+        assertEquals(2, slots.input.size);
+        assertEquals(7, slots.input.component);
+        Stack bad = new Stack("example:wrong", 1, 0);
+        assertFalse(slots.insertCarriedWheel(bad));
+        assertEquals(1, bad.size);
+        assertEquals(0, slots.progress);
+    }
+
     @Test public void wheelTreatsOutputAndDropsWithoutChangingOtherManualStations() {
         StationSlots<Stack> wheel = new StationSlots<>(slots, () -> "pottery_wheel", () -> {},
                 (source, limit) -> new Stack(source.item, source.size, 7));
@@ -62,9 +117,9 @@ public class ManualInventoryTest {
         assertSame(material, wheel.drop(material, "brick_mold"));
     }
 
-    @Test public void spindleUsesTwoTicksPerFrame() {
-        float[] frames = {0, .34F, .67F, 1F};
-        for (int tick = 0; tick < 24; tick++) assertEquals(frames[tick / 2 % 4], SpindleFrame.property(tick), 0F);
+    @Test public void spindleCyclesEightActiveFramesWithoutIdle() {
+        float[] frames = {1F, .125F, .25F, .375F, .5F, .625F, .75F, .875F};
+        for (int tick = 0; tick < 24; tick++) assertEquals(frames[tick % 8], SpindleFrame.property(tick), 0F);
     }
 
     static final class Stack {
@@ -211,8 +266,18 @@ public class ManualInventoryTest {
         assertEquals(ManualInventory.Action.GRIND, ManualInventory.action("mortar_and_pestle", true, .5, .1));
     }
 
+    @Test public void everyBundledMortarInputHasAQuernRecipeWithAtLeastEqualYield() {
+        for (ManualRecipe mortar : ManualData.RECIPES) {
+            if (!mortar.station.equals("mortar_and_pestle")) continue;
+            assertTrue(mortar.ingredient, java.util.Arrays.stream(ManualData.RECIPES).anyMatch(q ->
+                    q.station.equals("quern") && q.ingredient.equals(mortar.ingredient)
+                    && q.result.equals(mortar.result)
+                    && q.yieldCount * mortar.required >= mortar.yieldCount * q.required));
+        }
+    }
+
     @Test public void everyDefaultRecipeConsumesOneBatchAndPaysOnce() {
-        assertTrue(ManualData.RECIPES.length == 13 || ManualData.RECIPES.length == 15);
+        assertTrue(ManualData.RECIPES.length == 16 || ManualData.RECIPES.length == 20);
         long start = 0;
         for (ManualRecipe recipe : ManualData.RECIPES) {
             cues.clear();
@@ -341,8 +406,13 @@ public class ManualInventoryTest {
         for (int n = 0; n < 3; n++) assertTrue(use("brick_mold", clay, ManualInventory.Action.NONE, n));
         assertEquals(7, clay.size);
         assertEquals("firstworks:unfired_clay_brick", slots.output.item);
-        assertFalse(use("brick_mold", clay, ManualInventory.Action.NONE, 4));
-        assertTrue(use("brick_mold", empty, ManualInventory.Action.NONE, 5));
+        assertTrue(use("brick_mold", clay, ManualInventory.Action.NONE, 4));
+        assertEquals(7, clay.size);
+        assertEquals(0, slots.input.size);
+        assertEquals(0, slots.output.size);
+        assertEquals(1, returned.size());
+        assertEquals("firstworks:unfired_clay_brick", returned.get(0).item);
+        assertFalse(use("brick_mold", empty, ManualInventory.Action.NONE, 5));
         override = new ManualRecipe("brick_mold", clay.item, 2, "example:brick", 1, 0, 1);
         assertFalse(new ManualRecipe("brick_mold", clay.item, 3, "example:other", 1, 0, 1).preferredTo(override));
         assertTrue(use("brick_mold", clay, ManualInventory.Action.NONE, 6));
@@ -410,8 +480,9 @@ public class ManualInventoryTest {
         assertEquals("hint.firstworks.mortar.crush", slots.mortarHint(ManualInventory.Action.CRUSH, (key, args) -> key));
         view.lines.clear();
         view.manual(slots, mortar, 0);
+        assertEquals("jade.firstworks.mortar.making", view.lines.get(0)[0]);
         assertArrayEquals(new String[]{"hint.firstworks.mortar.stage", "1", "2", "action.firstworks.crush", "0", "1"},
-                view.lines.get(0));
+                view.lines.get(1));
         assertTrue(use(mortar, empty, ManualInventory.Action.CRUSH, 1));
         Stack extra = slots.create("minecraft:egg", 1);
         assertFalse(use(mortar, extra, ManualInventory.Action.NONE, 2));
@@ -423,11 +494,11 @@ public class ManualInventoryTest {
         view.lines.clear();
         view.manual(slots, mortar, 3);
         assertArrayEquals(new String[]{"hint.firstworks.mortar.stage", "2", "2", "action.firstworks.grind", "1", "16"},
-                view.lines.get(0));
-        assertEquals("hint.firstworks.mortar.grind", view.lines.get(1)[0]);
-        assertEquals("hint.firstworks.mortar.active", view.lines.get(2)[0]);
+                view.lines.get(1));
+        assertEquals("hint.firstworks.mortar.grind", view.lines.get(2)[0]);
+        assertEquals("hint.firstworks.mortar.active", view.lines.get(3)[0]);
         view.lines.clear();
         view.manual(slots, mortar, 4);
-        assertEquals("hint.firstworks.mortar.paused", view.lines.get(2)[0]);
+        assertEquals("hint.firstworks.mortar.paused", view.lines.get(3)[0]);
     }
 }

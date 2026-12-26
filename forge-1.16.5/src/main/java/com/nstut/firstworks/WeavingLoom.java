@@ -9,7 +9,6 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ContainerBlock;
-import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
@@ -62,7 +61,7 @@ final class WeavingLoom extends ContainerBlock {
     }
 
     WeavingLoom(Properties props) {
-        super(props.strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+        super(props.strength(2.5F).sound(SoundBank.TIMBER).noOcclusion());
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(SHUTTLE, 0));
     }
 

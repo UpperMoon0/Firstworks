@@ -38,6 +38,8 @@ public final class Firstworks {
     @Mod.EventHandler
     public void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent event) {
         PortSettings.load(event.getModConfigurationDirectory().toPath());
+        ToolTypes.load(event.getModConfigurationDirectory().toPath());
+        Foundry.load(event.getModConfigurationDirectory().toPath());
         AnimalProfiles profiles = new AnimalProfiles();
         java.io.File directory = new java.io.File(event.getModConfigurationDirectory(), AnimalProfiles.PATH);
         java.io.File[] files = directory.listFiles(file -> file.isFile() && file.getName().endsWith(".json"));
@@ -73,6 +75,7 @@ public final class Firstworks {
                 throw new IllegalStateException("Copper requires a standalone item ID, not metadata variants of " + id);
             return true;
         });
+        COPPER_ARMOR.setRepairItem(new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(copper.ingot))));
         PrimitiveTools.COPPER.setRepairItem(new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(copper.ingot))));
         if (copper.generateOre)
             net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new CopperOre.Generator(), 0);
@@ -102,13 +105,27 @@ public final class Firstworks {
     private static final Item SPINDLE = new HandSpindle();
 
     static final ResinScar SCAR = new ResinScar();
+    private static final net.minecraft.item.ItemArmor.ArmorMaterial COPPER_ARMOR =
+            net.minecraftforge.common.util.EnumHelper.addArmorMaterial("FIRSTWORKS_COPPER", "firstworks:copper", 11,
+                    new int[]{1,4,5,2}, 9, net.minecraft.init.SoundEvents.ITEM_ARMOR_EQUIP_IRON, 0);
     private static final Item COPPER = PrimitiveTools.knife(PrimitiveTools.COPPER, -1.8F);
     static final Smoker SMOKER = new Smoker();
     static final Campfire CAMPFIRE = new Campfire();
+    static final CastingBlock CRUCIBLE = new CastingBlock("crucible");
+    static final CastingBlock CASTING_MOLD = new CastingBlock("casting_mold");
+    static final CastingBlock CASTING_CHANNEL = new CastingBlock("casting_channel");
+    static final CastingBlock POURING_SPOUT = new CastingBlock("pouring_spout");
+    static final TuyereBlock TUYERE = new TuyereBlock();
     static final CharcoalPile PILE = new CharcoalPile();
     private static final StandingTorch TORCH = new StandingTorch();
-    private static final Block PLASTER = new Block(Material.ROCK).setHardness(.75F).setResistance(1.25F)
+    private static final Block PLASTER = new Block(Material.ROCK) {{ setSoundType(SoundBank.MASONRY); }}.setHardness(.75F).setResistance(1.25F)
             .setTranslationKey("firstworks.plaster_block").setRegistryName("firstworks", "plaster_block");
+
+    @SubscribeEvent
+    public static void sounds(RegistryEvent.Register<net.minecraft.util.SoundEvent> event) {
+        SoundBank.init();
+        FirstworksSounds.register(event.getRegistry());
+    }
 
     @SubscribeEvent
     public static void blocks(RegistryEvent.Register<Block> event) {
@@ -118,6 +135,11 @@ public final class Firstworks {
             event.getRegistry().register(COPPER_ORE);
         event.getRegistry().register(SCAR);
         event.getRegistry().register(TORCH);
+        event.getRegistry().register(CRUCIBLE);
+        event.getRegistry().register(CASTING_MOLD);
+        event.getRegistry().register(CASTING_CHANNEL);
+        event.getRegistry().register(POURING_SPOUT);
+        event.getRegistry().register(TUYERE);
         event.getRegistry().register(PILE);
         event.getRegistry().register(SMOKER);
         net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(SmokerEntity.class, SMOKER.getRegistryName());
@@ -140,6 +162,11 @@ public final class Firstworks {
             if (!CopperSupply.active.registers(id)) continue;
             Item item;
             switch (id) {
+                case "crucible": item = new ItemBlock(CRUCIBLE); break;
+                case "casting_mold": item = new ItemBlock(CASTING_MOLD); break;
+                case "casting_channel": item = new ItemBlock(CASTING_CHANNEL); break;
+                case "pouring_spout": item = new ItemBlock(POURING_SPOUT); break;
+                case "tuyere": item = new ItemBlock(TUYERE); break;
                 case "tree_bark": item = new BarkItem(); break;
                 case "raw_fleece":
                 case "clean_wool": item = new CreativeGroup.MaterialItem(); break;
@@ -155,13 +182,26 @@ public final class Firstworks {
             WoodCompatibility.registerMaterial(id, item);
         }
         PrimitiveTools.register((id, item) -> registerTool(event, id, item), "bone", PrimitiveTools.BONE);
+        PrimitiveTools.register((id, item) -> registerTool(event, id, item), "copper", PrimitiveTools.COPPER);
+        for (net.minecraft.inventory.EntityEquipmentSlot slot : net.minecraft.inventory.EntityEquipmentSlot.values()) {
+            if (slot.getSlotType() == net.minecraft.inventory.EntityEquipmentSlot.Type.ARMOR)
+                registerTool(event, "copper_" + new String[]{"boots","leggings","chestplate","helmet"}[slot.getIndex()],
+                        new net.minecraft.item.ItemArmor(COPPER_ARMOR, 0, slot));
+        }
         PrimitiveTools.register((id, item) -> registerTool(event, id, item), "flint", PrimitiveTools.FLINT);
         registerTool(event, "clay_bucket", CLAY_BUCKET);
         registerTool(event, "water_clay_bucket", WATER_CLAY_BUCKET);
         registerTool(event, "fire_starter", new ItemFlintAndSteel().setMaxDamage(3));
         registerTool(event, "bone_knife", BONE);
         registerTool(event, "flint_knife", FLINT);
+        registerTool(event, "copper_tongs", new Item().setMaxStackSize(1).setMaxDamage(191));
+        for (ToolTypes.Tool tool : ToolTypes.all())
+            registerTool(event, tool.id, tool.spindle() ? new HandSpindle(tool.durability, tool.scale)
+                    : new Item().setMaxStackSize(1).setMaxDamage(tool.durability - 1));
         registerTool(event, "primitive_tongs", new Item().setMaxStackSize(1).setMaxDamage(63));
+        registerTool(event, "copper_spindle", new HandSpindle(true));
+        registerTool(event, "copper_hammer", new Item().setMaxStackSize(1).setMaxDamage(383));
+        registerTool(event, "copper_shears", new net.minecraft.item.ItemShears().setMaxDamage(127));
         registerTool(event, "stone_hammer", new Item().setMaxStackSize(1).setMaxDamage(191));
         event.getRegistry().register(SPINDLE.setTranslationKey("firstworks.hand_spindle")
                 .setRegistryName("firstworks", "hand_spindle"));
@@ -209,10 +249,12 @@ public final class Firstworks {
             for (ResourceLocation id : ScriptWood.blocks.keySet())
                 ModelLoader.setCustomModelResourceLocation(ForgeRegistries.ITEMS.getValue(id), 0,
                         new ModelResourceLocation(id, "inventory"));
-            SPINDLE.addPropertyOverride(new net.minecraft.util.ResourceLocation("firstworks", "spinning"),
+            for (String id : ToolTypes.animated())
+                ForgeRegistries.ITEMS.getValue(new ResourceLocation("firstworks", id)).addPropertyOverride(new net.minecraft.util.ResourceLocation("firstworks", "spinning"),
                     (stack, world, user) -> user != null && user.isHandActive() && user.getActiveItemStack() == stack
                             ? SpindleFrame.property(user.getItemInUseMaxCount()) : 0F);
             StationRenderer.register(SPINDLE);
+            for (ToolTypes.Tool tool : ToolTypes.all()) registerModels(new String[]{tool.id});
             registerModels(BarrelData.BLOCKS);
             registerModels(ManualData.BLOCKS);
             registerModels(LoomData.BLOCKS);

@@ -1,11 +1,12 @@
 package com.nstut.firstworks.content;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.registry.ModItems;
 import com.nstut.firstworks.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -101,7 +102,7 @@ public final class ResinScarBlock extends Block {
             }
             Block.popResource(level, pos, new ItemStack(ModItems.RESIN.get()));
             level.setBlock(pos, state.setValue(AGE, 0), Block.UPDATE_CLIENTS);
-            level.playSound(null, pos, SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.BLOCKS, 0.55F, 1.2F);
+            level.playSound(null, pos, SoundBank.RESIN, SoundSource.BLOCKS, 0.55F, 1.2F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

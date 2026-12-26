@@ -2,6 +2,14 @@ package com.nstut.firstworks.compat.jei;
 
 import com.nstut.firstworks.content.brick_mold.BrickMoldingRecipe;
 import com.nstut.firstworks.Firstworks;
+import com.nstut.firstworks.Foundry;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.recipe.category.IRecipeCategory;
 import com.nstut.firstworks.content.barrel.BarrelBlock;
 import com.nstut.firstworks.content.barrel.BarrelRecipe;
 import com.nstut.firstworks.content.loom.LoomBlock;
@@ -65,6 +73,8 @@ public final class FirstworksJeiPlugin implements IModPlugin {
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
+        casting = new CastCategory(registration.getJeiHelpers().getGuiHelper());
+        registration.addRecipeCategories(casting);
         registration.addRecipeCategories(new BarrelRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
         registration.addRecipeCategories(new LoomRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
         registration.addRecipeCategories(new SpinningRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
@@ -75,8 +85,21 @@ public final class FirstworksJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        registration.addIngredientInfo(ModItems.PRIMITIVE_TONGS.get(),
-                Component.translatable("jei.firstworks.primitive_tongs.use"));
+        List<CastRow> pours = new java.util.ArrayList<>();
+        for (Foundry.Page page : Foundry.pages("minecraft:raw_copper", "minecraft:copper_ingot")) {
+            CastRow row = new CastRow(page);
+            if (row.available()) pours.add(row);
+        }
+        registration.addRecipes(casting.type, pours);
+        for (var entry : ModItems.ITEMS.getEntries()) {
+            if (entry.get() instanceof com.nstut.firstworks.content.workshop.TongsItem)
+                registration.addIngredientInfo(entry.get(), Component.translatable("jei.firstworks.primitive_tongs.use"));
+        }
+        for (var part : java.util.List.of(ModItems.CRUCIBLE_FURNACE.get(), ModItems.CRUCIBLE.get(),
+                ModItems.CAST_COPPER_BILLET.get(), ModItems.BELLOWS.get(), ModItems.TUYERE.get(),
+                ModItems.CASTING_MOLD.get(), ModItems.POURING_SPOUT.get(), ModItems.CASTING_CHANNEL.get())) {
+            registration.addIngredientInfo(part, Component.translatable("jei.firstworks.foundry"));
+        }
         registration.addIngredientInfo(ModItems.RAW_OCHRE.get(),
                 Component.translatable("jei.firstworks.raw_ochre.obtain"));
         registration.addIngredientInfo(ModItems.TREE_BARK.get(),
@@ -141,12 +164,18 @@ public final class FirstworksJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        for (String id : EQUIPMENT)
+            registration.addRecipeCatalyst(stack("firstworks:" + id, 1), casting.type);
         BuiltInRegistries.BLOCK.stream()
                 .filter(BarrelBlock.class::isInstance)
                 .forEach(barrel -> registration.addRecipeCatalyst(barrel, BARREL_PROCESSING));
         BuiltInRegistries.BLOCK.stream()
                 .filter(LoomBlock.class::isInstance)
                 .forEach(loom -> registration.addRecipeCatalyst(loom, LOOM_WEAVING));
+        for (var tool : com.nstut.firstworks.ToolTypes.all()) if (tool.spindle())
+            registration.addRecipeCatalyst(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    com.nstut.firstworks.Firstworks.id(tool.id)), SPINDLE_SPINNING);
+        registration.addRecipeCatalyst(ModItems.COPPER_SPINDLE.get(), SPINDLE_SPINNING);
         registration.addRecipeCatalyst(ModItems.HAND_SPINDLE.get(), SPINDLE_SPINNING);
         registration.addRecipeCatalyst(ModBlocks.BRICK_MOLD.get(), BRICK_MOLDING);
         registration.addRecipeCatalyst(ModBlocks.MORTAR_AND_PESTLE.get(), MORTAR_GRINDING);
@@ -194,5 +223,70 @@ public final class FirstworksJeiPlugin implements IModPlugin {
 
     private static Ingredient exactFleece(Item item, DyeColor color) {
         return DataComponentIngredient.of(true, ColoredFleeceItem.create(item, color, 1));
+    }
+
+    private static final String[] EQUIPMENT = {"crucible_furnace", "crucible", "bellows", "tuyere",
+            "pouring_spout", "casting_channel", "casting_mold"};
+    private CastCategory casting;
+
+    private static ItemStack stack(String id, int count) {
+        if (id == null) return ItemStack.EMPTY;
+        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)), count);
+    }
+
+    private static final class CastRow {
+        final Foundry.Page page;
+        final ItemStack input, output;
+        final List<ItemStack> stations = new java.util.ArrayList<>();
+        CastRow(Foundry.Page page) {
+            this.page = page;
+            input = stack(page.input, page.count);
+            output = stack(page.output, 1);
+            for (String id : page.stations()) stations.add(stack("firstworks:" + id, 1));
+        }
+
+        boolean available() {
+            return (page.input == null || !input.isEmpty()) && (page.output == null || !output.isEmpty())
+                    && (page.fluid == null || BuiltInRegistries.FLUID.get(ResourceLocation.parse(page.fluid)) != net.minecraft.world.level.material.Fluids.EMPTY);
+        }
+
+        String label() {
+            String key = "jei.firstworks.foundry." + page.action;
+            String arg = page.ticks > 0 ? java.math.BigDecimal.valueOf(page.ticks)
+                    .divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString()
+                    : com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get().format(page.temperature);
+            return Component.translatable(key, arg).getString();
+        }
+    }
+
+    private static final class CastCategory implements IRecipeCategory<CastRow> {
+        final IDrawable icon;
+        final RecipeType<CastRow> type = RecipeType.create("firstworks", "casting", CastRow.class);
+        CastCategory(IGuiHelper gui) { icon = gui.createDrawableItemStack(stack("firstworks:crucible", 1)); }
+        @Override public RecipeType<CastRow> getRecipeType() { return type; }
+        @Override public IDrawable getIcon() { return icon; }
+        @Override public int getWidth() { return 168; }
+        @Override public int getHeight() { return 66; }
+        @Override public Component getTitle() { return Component.translatable("jei.firstworks.foundry"); }
+        @Override public void setRecipe(IRecipeLayoutBuilder layout, CastRow row, IFocusGroup focus) {
+            Foundry.Page page = row.page;
+            if (!row.input.isEmpty()) layout.addSlot(RecipeIngredientRole.INPUT, 5, 4)
+                    .setStandardSlotBackground().addItemStack(row.input);
+            if (!row.output.isEmpty()) layout.addSlot(RecipeIngredientRole.OUTPUT, 144, 4)
+                    .setOutputSlotBackground().addItemStack(row.output);
+            for (int j = 0; j < row.stations.size(); j++)
+                layout.addSlot(RecipeIngredientRole.CATALYST, 5 + 24 * j, 27)
+                        .setStandardSlotBackground().addItemStack(row.stations.get(j));
+            if (page.fluid != null) layout.addSlot(page.fluidIn ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT,
+                    page.fluidIn ? 38 : 112, 4).setStandardSlotBackground()
+                    .setFluidRenderer(page.amount, false, 16, 16).addFluidStack(BuiltInRegistries.FLUID.get(ResourceLocation.parse(page.fluid)), page.amount);
+        }
+        @Override public void draw(CastRow row, IRecipeSlotsView slots, net.minecraft.client.gui.GuiGraphics gui,
+                                   double x, double y) {
+            var font = net.minecraft.client.Minecraft.getInstance().font;
+            gui.drawString(font, "→", 80, 9, 0xff404040, false);
+            gui.drawString(font, row.label(), 4, 52, 0xff404040, false);
+            if (row.page.fluid != null) gui.drawString(font, row.page.amount + " mB", 94, 31, 0xff404040, false);
+        }
     }
 }

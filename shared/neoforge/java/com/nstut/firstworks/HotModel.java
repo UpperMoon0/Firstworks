@@ -60,6 +60,35 @@ public final class HotModel implements ItemModel {
     @Override public void update(ItemStackRenderState output, ItemStack stack, ItemModelResolver resolver,
                                  ItemDisplayContext context, ClientLevel level, ItemOwner owner, int seed) {
         ClientLevel clock = level != null ? level : Minecraft.getInstance().level;
+        if (HotItems.tongs(stack)) {
+            ItemStack item = HotItems.payload(stack);
+            var id = item.get(net.minecraft.core.component.DataComponents.ITEM_MODEL);
+            if (!item.isEmpty() && !HotItems.tongs(item) && id != null) {
+                var source = Minecraft.getInstance().getModelManager().getItemModel(id);
+                if (source instanceof HotModel hot && hot != this) {
+                    LayerCapture tool = new LayerCapture(output);
+                    base.update(tool, stack, resolver, context, level, owner, seed);
+                    LayerCapture piece = new LayerCapture(new ItemStackRenderState());
+                    hot.update(piece, item, resolver, ItemDisplayContext.NONE, level, owner, seed);
+                    var target = tool.layer;
+                    int offset = target.tintLayers().size();
+                    target.tintLayers().addAll(piece.layer.tintLayers());
+                    for (var q : piece.layer.prepareQuadList()) {
+                        var m = q.materialInfo();
+                        int tint = m.tintIndex() < 0 ? -1 : offset + m.tintIndex();
+                        var material = new BakedQuad.MaterialInfo(m.sprite(), m.layer(), m.itemRenderType(), tint,
+                                m.shade(), m.lightEmission(), m.ambientOcclusion());
+                        target.prepareQuadList().add(new BakedQuad(jaw(q, 0), jaw(q, 1), jaw(q, 2), jaw(q, 3),
+                                q.packedUV0(), q.packedUV1(), q.packedUV2(), q.packedUV3(), q.direction(),
+                                material, q.bakedNormals(), q.bakedColors()));
+                    }
+                    output.setAnimated();
+                    output.appendModelIdentityElement(id);
+                    output.appendModelIdentityElement(piece.layer.tintLayers().hashCode());
+                    return;
+                }
+            }
+        }
         int color = clock == null || !HotItems.hasHeat(stack) ? 0
                 : HeatColor.color(HotItems.heat(stack, clock.getGameTime()), HotItems.maximum(stack));
         if (color == 0) {
@@ -85,6 +114,10 @@ public final class HotModel implements ItemModel {
                     q.packedUV0(), q.packedUV1(), q.packedUV2(), q.packedUV3(), q.direction(),
                     material, q.bakedNormals(), q.bakedColors()));
         }
+    }
+
+    private static Vector3fc jaw(BakedQuad q, int index) {
+        return new Vector3f(q.position(index)).sub(.5F, .5F, .5F).mul(.32F).add(.5F, .89F, .5F);
     }
 
     private static Vector3fc offset(BakedQuad quad, int index) {

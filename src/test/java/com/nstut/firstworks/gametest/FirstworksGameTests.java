@@ -66,17 +66,19 @@ public final class FirstworksGameTests {
                     new net.neoforged.neoforge.event.OnDatapackSyncEvent(level.getServer().getPlayerList(), null));
         }
         var manager = level.getRecipeManager();
-        for (var input : List.of(Items.RAW_COPPER, Items.COPPER_ORE, Items.DEEPSLATE_COPPER_ORE)) {
+        for (var input : List.of(Items.RAW_COPPER, Items.COPPER_ORE, Items.DEEPSLATE_COPPER_ORE,
+                Items.RAW_IRON, Items.IRON_ORE, Items.DEEPSLATE_IRON_ORE, Items.RAW_GOLD, Items.GOLD_ORE,
+                Items.DEEPSLATE_GOLD_ORE, Items.NETHER_GOLD_ORE)) {
             check(helper, campfire(helper, new ItemStack(input)).isEmpty(), "Campfire bypassed casting");
             var recipeInput = new net.minecraft.world.item.crafting.SingleRecipeInput(new ItemStack(input));
             check(helper, manager.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING,
-                    recipeInput, level).isEmpty(), "Copper still smelts directly in furnace");
+                    recipeInput, level).isEmpty(), input + " still smelts directly in furnace");
             check(helper, manager.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.BLASTING,
-                    recipeInput, level).isEmpty(), "Copper still smelts directly in blast furnace");
+                    recipeInput, level).isEmpty(), input + " still smelts directly in blast furnace");
         }
         check(helper, manager.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING,
-                new net.minecraft.world.item.crafting.SingleRecipeInput(new ItemStack(Items.RAW_IRON)), level).isPresent(),
-                "Unrelated iron smelting was removed");
+                new net.minecraft.world.item.crafting.SingleRecipeInput(new ItemStack(Items.SAND)), level).isPresent(),
+                "Unrelated glass smelting was removed");
         var grid = new java.util.ArrayList<>(java.util.Collections.nCopies(9, new ItemStack(Items.COBBLESTONE)));
         for (boolean gated : List.of(false, true)) {
             grid.set(4, gated ? new ItemStack(ModItems.COPPER_FASTENERS.get()) : ItemStack.EMPTY);

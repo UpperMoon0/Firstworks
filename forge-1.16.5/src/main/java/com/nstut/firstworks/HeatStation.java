@@ -7,7 +7,6 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ContainerBlock;
-import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
@@ -69,6 +68,10 @@ final class HeatStation extends ContainerBlock {
             variants.add(block);
             items.register(name, () -> new BlockItem(block.get(), CreativeGroup.properties()));
         }
+        CastingEntity.TYPE = types.register("casting", () -> {
+            Block[] valid = ForgeRegistries.BLOCKS.getValues().stream().filter(CastingBlock.class::isInstance).toArray(Block[]::new);
+            return TileEntityType.Builder.of(CastingEntity::new, valid).build(null);
+        });
         TYPE = types.register("thermal_station", () -> {
             Block[] valid = variants.stream().map(Supplier::get).toArray(Block[]::new);
             return TileEntityType.Builder.of(HeatStationEntity::new, valid).build(null);
@@ -79,7 +82,7 @@ final class HeatStation extends ContainerBlock {
 
     HeatStation(String name, Properties props) {
         super(props.strength(name.equals("stone_anvil") ? 1.5F : 2, name.equals("bellows") ? 3 : 6)
-                .sound(name.equals("bellows") ? SoundType.WOOD : SoundType.STONE).noOcclusion()
+                .sound(name.equals("bellows") ? SoundBank.TIMBER : SoundBank.MASONRY).noOcclusion()
                 .lightLevel(state -> state.getValue(LIGHT)));
         station = station(name);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIGHT, 0));
@@ -95,16 +98,18 @@ final class HeatStation extends ContainerBlock {
 
     @Override public ActionResultType use(BlockState state, World level, BlockPos pos, PlayerEntity player,
             Hand hand, BlockRayTraceResult hit) {
+        if (station == HeatInventory.Station.CRUCIBLE_FURNACE && CastingBlock.placing(player.getMainHandItem())) return ActionResultType.PASS;
         if (!(level.getBlockEntity(pos) instanceof HeatStationEntity)) return ActionResultType.PASS;
         if (!level.isClientSide()) {
             if (hand != Hand.MAIN_HAND || player.isSpectator()) return ActionResultType.SUCCESS;
             if (station == null) {
                 BlockPos target = pos.relative(state.getValue(FACING));
-                if (level.getBlockState(target).getBlock() instanceof HeatStation
-                        && kind(level.getBlockState(target)) == HeatInventory.Station.CRUCIBLE_FURNACE
-                        && level.getBlockEntity(target) instanceof HeatStationEntity
-                        && ((HeatStationEntity) level.getBlockEntity(target)).blow(player))
-                    ((HeatStationEntity) level.getBlockEntity(pos)).press();
+                for (BlockPos outlet : TuyereBlock.outlets(level, target)) {
+                    if (((HeatStationEntity) level.getBlockEntity(outlet)).blow(player)) {
+                        ((HeatStationEntity) level.getBlockEntity(pos)).press();
+                        break;
+                    }
+                }
             } else {
                 String action = hit.getDirection() == Direction.UP
                         ? HeatInventory.action(state.getValue(FACING).toString(), hit.getLocation().x - pos.getX(),
@@ -204,6 +209,7 @@ final class HeatStation extends ContainerBlock {
     }
 
     @Override public VoxelShape getShape(BlockState state, IBlockReader level, BlockPos pos, ISelectionContext context) {
+        if (station == HeatInventory.Station.CRUCIBLE_FURNACE) return Block.box(1, 0, 1, 15, 16, 15);
         return PARTS[station == null ? 3 : station.ordinal()][turns(state)];
     }
 }

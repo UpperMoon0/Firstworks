@@ -18,6 +18,7 @@ final class Smoker extends BlockFurnace {
 
     Smoker() {
         super(false);
+        setSoundType(SoundBank.MASONRY);
         setRegistryName("firstworks", "smoker");
         setTranslationKey("firstworks.smoker");
         setCreativeTab(CreativeTabs.DECORATIONS);

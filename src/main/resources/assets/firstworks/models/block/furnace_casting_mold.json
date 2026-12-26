@@ -1,6 +1,6 @@
 {
   "parent":"minecraft:block/block",
-  "textures":{"clay":"minecraft:block/terracotta","dark":"minecraft:block/brown_terracotta","copper":"minecraft:block/copper_block","hot":"minecraft:block/magma","particle":"minecraft:block/terracotta"},
+  "textures":{"clay":"firstworks:block/crucible_ceramic","dark":"firstworks:block/tuyere_band","copper":"firstworks:block/work_copper","hot":"firstworks:block/molten_copper","particle":"firstworks:block/crucible_ceramic"},
   "elements":[
     {"from":[4.5,11.5,11.6],"to":[11.5,12.1,14.8],"faces":{"down":{"texture":"#dark"},"up":{"texture":"#dark"},"north":{"texture":"#dark"},"south":{"texture":"#dark"},"west":{"texture":"#dark"},"east":{"texture":"#dark"}}},
     {"from":[4.5,12.1,11.6],"to":[5.2,13.2,14.8],"faces":{"up":{"texture":"#clay"},"north":{"texture":"#clay"},"south":{"texture":"#clay"},"west":{"texture":"#clay"},"east":{"texture":"#clay"}}},

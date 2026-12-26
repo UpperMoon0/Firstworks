@@ -28,7 +28,7 @@ final class JadeProbe {
         expect(translate, "Brick", "barrel.making_both", "minecraft:brick", "fluid@minecraft:water");
         expect(translate, "Water", "barrel.making_both", "minecraft:brick", "fluid@minecraft:water");
         expect(translate, "5 Charcoal", "charcoal_pile.stored", "5");
-        expect(translate, "Crucible Furnace", "bellows.connected");
+        expect(translate, "Smelter", "bellows.connected");
         expect(translate, "3 s", "bellows.air_reserve", "3");
         StationReadout view = new StationReadout();
         view.mound(true, 8, 1220, 6);

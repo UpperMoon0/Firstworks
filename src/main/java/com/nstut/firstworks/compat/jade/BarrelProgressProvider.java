@@ -44,6 +44,7 @@ public enum BarrelProgressProvider implements IBlockComponentProvider, IServerDa
         barrel.getActiveRecipe().ifPresent(holder -> {
             var recipe = holder.value();
             if (!recipe.result().isEmpty()) {
+                JadeVisual.put(data, "Result", recipe.result());
                 data.putString(OUTPUT_ITEM, recipe.result().getDescriptionId());
             }
             if (!recipe.outputFluid().equals(com.nstut.firstworks.content.barrel.BarrelRecipe.NO_FLUID)) {
@@ -79,16 +80,16 @@ public enum BarrelProgressProvider implements IBlockComponentProvider, IServerDa
         boolean hasItemOutput = data.contains(OUTPUT_ITEM);
         boolean hasFluidOutput = data.contains(OUTPUT_FLUID);
         if (hasItemOutput && hasFluidOutput) {
-            tooltip.add(Component.translatable("jade.firstworks.barrel.making_both",
+            JadeVisual.row(tooltip, data.getString("FWIconResult"), Component.translatable("jade.firstworks.barrel.making_both",
                     Component.translatable(data.getString(OUTPUT_ITEM)).withStyle(ChatFormatting.GOLD),
                     Component.translatable(data.getString(OUTPUT_FLUID)).withStyle(ChatFormatting.GOLD))
                     .withStyle(ChatFormatting.WHITE));
         } else if (hasItemOutput) {
-            tooltip.add(Component.translatable("jade.firstworks.barrel.making",
+            JadeVisual.row(tooltip, data.getString("FWIconResult"), Component.translatable("jade.firstworks.barrel.making",
                     Component.translatable(data.getString(OUTPUT_ITEM)).withStyle(ChatFormatting.GOLD))
                     .withStyle(ChatFormatting.WHITE));
         } else if (hasFluidOutput) {
-            tooltip.add(Component.translatable("jade.firstworks.barrel.making",
+            JadeVisual.row(tooltip, "minecraft:bucket", Component.translatable("jade.firstworks.barrel.making",
                     Component.translatable(data.getString(OUTPUT_FLUID)).withStyle(ChatFormatting.GOLD))
                     .withStyle(ChatFormatting.WHITE));
         }
@@ -119,14 +120,16 @@ public enum BarrelProgressProvider implements IBlockComponentProvider, IServerDa
 
     private void appendStoredFluids(ITooltip tooltip, CompoundTag data) {
         for (String store : java.util.List.of("Input", "Output")) {
+            if (data.getInt("Firstworks" + store + "Amount") <= 0) continue;
             Component name = data.contains("Firstworks" + store + "Name")
                     ? Component.translatable(data.getString("Firstworks" + store + "Name"))
                     : Component.translatable("jade.firstworks.barrel.empty");
-            tooltip.add(Component.translatable("jade.firstworks.barrel." + store.toLowerCase(java.util.Locale.ROOT) + "_fluid",
+            JadeVisual.row(tooltip, "minecraft:bucket", Component.translatable("jade.firstworks.barrel." + store.toLowerCase(java.util.Locale.ROOT) + "_fluid",
                     name, data.getInt("Firstworks" + store + "Amount")));
         }
-        if (!data.getBoolean(SEALED)) tooltip.add(Component.translatable("jade.firstworks.barrel.drain_hint"));
-        tooltip.add(Component.translatable("jade.firstworks.barrel.fluid_capacity",
+        if (!data.getBoolean(SEALED) && data.getInt(TOTAL_FLUID) > 0) JadeVisual.row(tooltip, "minecraft:bucket", Component.translatable("jade.firstworks.barrel.drain_hint"));
+        JadeVisual.meter(tooltip, data.getInt(TOTAL_FLUID), data.getInt(CAPACITY), JadeVisual.FLUID,
+                Component.translatable("jade.firstworks.barrel.fluid_capacity",
                 data.getInt(TOTAL_FLUID), data.getInt(CAPACITY)).withStyle(ChatFormatting.WHITE));
     }
 

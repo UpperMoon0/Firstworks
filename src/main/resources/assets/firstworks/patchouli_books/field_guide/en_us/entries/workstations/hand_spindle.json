@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Spin by Hand",
-      "text": "Put the spindle in your main hand and at least two Retted Fibre in your offhand. Hold Use for the spin. The default recipe takes 32 ticks, consumes two fibre, and gives two Twine. Completing the batch uses spindle durability."
+      "text": "Put the spindle in your main hand and at least two Retted Fibre in your offhand. Hold Use for the spin. The default recipe takes 32 ticks, consumes two fibre, and gives two Twine. A Hand Spindle lasts 128 batches. A Copper Spindle takes 24 ticks and lasts 256 batches."
     },
     {
       "type": "patchouli:text",
@@ -16,7 +16,8 @@
     },
     {
       "type": "patchouli:crafting",
-      "recipe": "firstworks:hand_spindle"
+      "recipe": "firstworks:hand_spindle",
+      "recipe2": "firstworks:copper_spindle"
     }
   ]
 }

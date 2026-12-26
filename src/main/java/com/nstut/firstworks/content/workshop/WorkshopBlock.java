@@ -1,11 +1,12 @@
 package com.nstut.firstworks.content.workshop;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.registry.ModBlockEntities;
 import com.nstut.firstworks.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -127,12 +128,35 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof WorkshopBlockEntity workshop) || stack.isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (this instanceof CrucibleFurnaceBlock && stack.is(com.nstut.firstworks.registry.ModItems.CRUCIBLE.get()))
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        if (TongsItem.isTongs(stack)) {
+            var payload = TongsItem.held(stack);
+            if (!level.isClientSide) {
+                if (!payload.isEmpty()) {
+                    int limit = TongsItem.workpieceCount(payload);
+                    payload = CoolingSystem.carried(payload, level, player.blockPosition(), ignored -> limit);
+                    TongsItem.store(stack, payload);
+                    if (workshop.insertCarried(payload))
+                        TongsItem.release(player, hand, payload);
+                    else player.displayClientMessage(net.minecraft.network.chat.Component.translatable("hint.firstworks.tongs.rejected"), true);
+                } else if (!workshop.takeOutput(player)) {
+                    workshop.takeStored(player);
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if ((station.equals(WorkshopRecipe.KILN) || station.equals(WorkshopRecipe.CRUCIBLE_FURNACE))
                 && WorkshopIgnition.isIgniter(stack)) {
             if (!level.isClientSide && workshop.ignite()) WorkshopIgnition.consume(stack, player, hand);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (station.equals(WorkshopRecipe.STONE_ANVIL) && stack.is(ModTags.HAMMERS)) {
+        // Keep the normal heat, inventory capacity and tongs checks on every pickup.
+        if (!player.isShiftKeyDown() && !workshop.getOutput().isEmpty()) {
+            if (!level.isClientSide) workshop.takeOutput(player);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (station.equals(WorkshopRecipe.STONE_ANVIL) && ModTags.hammer(stack)) {
             if (!level.isClientSide && workshop.forge(player, StoneAnvilBlock.actionAt(state, pos, hit))) {
                 if (!player.hasInfiniteMaterials()) {
                     stack.hurtAndBreak(1, player, slotFor(hand));
@@ -162,7 +186,7 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
                         if (!player.hasInfiniteMaterials()) {
                             stack.shrink(inserted);
                         }
-                        level.playSound(null, pos, SoundEvents.BRUSH_GENERIC, SoundSource.BLOCKS,
+                        level.playSound(null, pos, SoundBank.WHEEL, SoundSource.BLOCKS,
                                 0.45F, 0.90F + inserted * 0.08F);
                     }
                 }
@@ -194,11 +218,12 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof WorkshopBlockEntity workshop)) {
             return InteractionResult.PASS;
         }
+        if (!TongsItem.held(player.getOffhandItem()).isEmpty()) return InteractionResult.PASS;
         if ((station.equals(WorkshopRecipe.KILN) || station.equals(WorkshopRecipe.CRUCIBLE_FURNACE))
                 && WorkshopIgnition.isIgniter(player.getOffhandItem())) return InteractionResult.PASS;
         // Let vanilla try the offhand rather than consuming an empty main-hand interaction.
         if (station.equals(WorkshopRecipe.STONE_ANVIL) && workshop.getOutput().isEmpty()
-                && player.getOffhandItem().is(ModTags.HAMMERS)) return InteractionResult.PASS;
+                && ModTags.hammer(player.getOffhandItem())) return InteractionResult.PASS;
         if (!level.isClientSide) {
             if (workshop.takeOutput(player)) {
                 return InteractionResult.SUCCESS;

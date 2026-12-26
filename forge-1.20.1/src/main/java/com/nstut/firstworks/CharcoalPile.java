@@ -17,7 +17,6 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -41,7 +40,7 @@ final class CharcoalPile extends Block {
     }
 
     CharcoalPile(Properties props) {
-        super(props.strength(0.5F).sound(SoundType.STONE).noOcclusion());
+        super(props.strength(0.5F).sound(SoundBank.COAL).noOcclusion());
         registerDefaultState(stateDefinition.any().setValue(AMOUNT, 1));
     }
 
@@ -81,7 +80,7 @@ final class CharcoalPile extends Block {
         if (n == 4 || stack.getItem() != Items.CHARCOAL) return InteractionResult.PASS;
         if (!level.isClientSide() && level.setBlock(pos, state.setValue(AMOUNT, n + 1), 3)) {
             if (!player.isCreative()) stack.shrink(1);
-            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.STONE_PLACE,
+            level.playSound(null, pos, SoundBank.CHARCOAL,
                     net.minecraft.sounds.SoundSource.BLOCKS, .8F, .8F);
         }
         return InteractionResult.SUCCESS;

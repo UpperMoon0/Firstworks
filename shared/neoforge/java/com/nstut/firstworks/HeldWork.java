@@ -12,21 +12,27 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-record HeldWork(BlockPos pos, boolean held, boolean assisted) implements CustomPacketPayload {
+record HeldWork(BlockPos pos, boolean held, boolean assisted, int preference) implements CustomPacketPayload {
+    HeldWork(BlockPos pos, boolean held, boolean assisted) { this(pos, held, assisted, -1); }
     HeldWork(BlockPos pos, boolean held) { this(pos, held, false); }
     static final Type<HeldWork> TYPE = new Type<>(Identifier.parse("firstworks:held_work"));
     static final StreamCodec<RegistryFriendlyByteBuf, HeldWork> CODEC = StreamCodec.of(
-            (buf, sample) -> { buf.writeBlockPos(sample.pos); buf.writeBoolean(sample.held); buf.writeBoolean(sample.assisted); },
-            buf -> new HeldWork(buf.readBlockPos(), buf.readBoolean(), buf.readBoolean()));
+            (buf, sample) -> { buf.writeBlockPos(sample.pos); buf.writeBoolean(sample.held); buf.writeBoolean(sample.assisted); buf.writeByte(sample.preference); },
+            buf -> new HeldWork(buf.readBlockPos(), buf.readBoolean(), buf.readBoolean(), buf.readByte()));
 
     @Override public Type<HeldWork> type() { return TYPE; }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("2").playToServer(TYPE, CODEC, (sample, context) -> sample.apply(context.player()));
+        WorkPacket.register(event);
+        event.registrar("3").playToServer(TYPE, CODEC, (sample, context) -> sample.apply(context.player()));
     }
 
     // The client supplies the target, button state and assistance preference. Recompute aim and reach on the server.
     void apply(Player player) {
+        if (player != null && preference >= 0) {
+            Handwork.prefer(player, preference);
+            return;
+        }
         if (player == null || !player.isAlive() || player.isSpectator()) return;
         Level level = player.level();
         if (!level.hasChunkAt(pos)) return;

@@ -150,8 +150,11 @@ public class ProcessDisplayTest {
                 assertArrayEquals(new Object[]{5, 24, 25, "2m 5s", 83, 14}, args);
             } else assertEquals(0, args.length);
         });
-        assertEquals(new HashSet<>(Arrays.asList("firstworks:primitive_tongs", "firstworks:raw_ochre",
+        assertEquals(new HashSet<>(Arrays.asList("firstworks:primitive_tongs", "firstworks:copper_tongs", "firstworks:raw_ochre",
                 "firstworks:tree_bark", "firstworks:plant_fibre", "firstworks:raw_fleece", "firstworks:kiln",
+                "firstworks:crucible_furnace", "firstworks:crucible", "firstworks:cast_copper_billet",
+                "firstworks:bellows", "firstworks:tuyere", "firstworks:casting_mold",
+                "firstworks:casting_channel", "firstworks:pouring_spout",
                 "minecraft:charcoal", "firstworks:charcoal_pile")), pages);
     }
 
@@ -211,7 +214,10 @@ public class ProcessDisplayTest {
         assertEquals("1652.09\u00b0F", ProcessDisplay.threshold(900.05, HeatReadout.Unit.FAHRENHEIT));
         assertEquals("1173.16K", ProcessDisplay.threshold(900.01, HeatReadout.Unit.KELVIN));
         java.util.List<String> lines = new java.util.ArrayList<>();
-        display.draw(text, String::length, (line, x, y) -> lines.add(line));
+        display.draw(text, String::length, (line, x, y) -> lines.add(line), (x, y, right, bottom, color) -> {
+            assertTrue(x >= 3 && right <= 12 && right > x);
+            assertTrue(y >= 27 && bottom <= 48);
+        });
         assertEquals("jei.firstworks.cooling.entry[900.05\u00b0C]", lines.get(1));
         assertEquals("jei.firstworks.cooling.finish[900.01\u00b0C]", lines.get(2));
     }
@@ -257,8 +263,10 @@ public class ProcessDisplayTest {
                 }
             }
         }
-        assertEquals(26, count);
-        assertEquals(new HashSet<>(Arrays.asList(ProcessDisplay.STATIONS)), stations);
+        assertEquals(28, count);
+        Set<String> bundled = new HashSet<>(Arrays.asList(ProcessDisplay.STATIONS));
+        assertTrue(bundled.remove("crucible_furnace")); // remains available to custom workshop recipes
+        assertEquals(bundled, stations);
         assertEquals(11, ProcessDisplay.catalysts("barrel").length);
         assertEquals(11, ProcessDisplay.catalysts("loom").length);
     }

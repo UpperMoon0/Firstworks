@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
+import com.nstut.firstworks.RecipeSymbol;
+
 import com.nstut.firstworks.content.workshop.WorkshopRecipe;
 import com.nstut.firstworks.registry.ModItems;
 import com.nstut.firstworks.registry.ModTags;
@@ -35,7 +37,7 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
     @Override public RecipeType<WorkshopRecipe> getRecipeType() { return recipeType; }
     @Override public Component getTitle() { return stationName(station); }
     @Override public int getWidth() { return 170; }
-    @Override public int getHeight() { return WorkshopRecipe.STONE_ANVIL.equals(station) ? 94 : WorkshopRecipe.CRUCIBLE_FURNACE.equals(station) ? 110 : 208; }
+    @Override public int getHeight() { return WorkshopRecipe.STONE_ANVIL.equals(station) ? 94 : WorkshopRecipe.CRUCIBLE_FURNACE.equals(station) ? 110 : 96; }
     @Override public IDrawable getIcon() { return icon; }
 
     @Override
@@ -68,7 +70,12 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
         switch (station) {
             case WorkshopRecipe.STONE_ANVIL -> builder.addSlot(RecipeIngredientRole.CATALYST, 35, 31)
                     .setStandardSlotBackground()
-                    .addItemStacks(Arrays.stream(Ingredient.of(ModTags.HAMMERS).getItems()).toList());
+                    .addItemStacks(java.util.stream.Stream.concat(
+                            Arrays.stream(Ingredient.of(ModTags.HAMMERS).getItems()),
+                            com.nstut.firstworks.ToolTypes.all().stream().filter(t -> t.kind.equals("hammer"))
+                                    .map(t -> net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                                            com.nstut.firstworks.Firstworks.id(t.id)).getDefaultInstance())
+                                    .filter(stack -> !stack.is(ModTags.HAMMERS))).toList());
             case WorkshopRecipe.CRUCIBLE_FURNACE -> {
                 builder.addSlot(RecipeIngredientRole.INPUT, 35, 45).setStandardSlotBackground()
                         .setSlotName("fuel")
@@ -174,13 +181,14 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
                     if (!sequence.getSiblings().isEmpty()) sequence.append(" > ");
                     sequence.append(Component.translatable("action.firstworks." + action));
                 }
-                var lines = font.split(Component.translatable("hint.firstworks.anvil.sequence", sequence), 164);
+                RecipeSymbol.HAMMER.draw(graphics::fill, 3, 55);
+                var lines = font.split(sequence, 150);
                 for (int i = 0; i < Math.min(3, lines.size()); i++) {
-                    graphics.drawString(font, lines.get(i), 3, 55 + i * 10, 0xFF606060, false);
+                    graphics.drawString(font, lines.get(i), 16, 55 + i * 10, 0xFF606060, false);
                 }
-                if (forge.heatTicks() > 0) graphics.drawString(font, Component.translatable("jei.firstworks.workshop.temperature",
+                if (forge.heatTicks() > 0) RecipeMetric.draw(graphics, RecipeSymbol.HEAT, Component.translatable("jei.firstworks.workshop.temperature",
                         com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get().format(forge.minimumTemperature())),
-                        3, 85, 0xFF606060, false);
+                        getWidth(), 85);
             });
             return;
         }
@@ -188,12 +196,12 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
                 Component.translatable("jei.firstworks.workshop.station", stationName(recipe.station())),
                 3, 55, 0xFF606060, false);
         boolean heated = WorkshopRecipe.CRUCIBLE_FURNACE.equals(recipe.station());
-        graphics.drawString(font,
+        RecipeMetric.draw(graphics, heated ? RecipeSymbol.TIME : RecipeSymbol.TURN,
                 Component.translatable(heated
                                 ? "jei.firstworks.workshop.processing_seconds"
                                 : "jei.firstworks.workshop.manual_actions",
                         heated ? seconds(recipe.requiredWork()) : recipe.requiredWork()),
-                3, crucible ? 81 : 67, 0xFF606060, false);
+                getWidth(), crucible ? 81 : 67);
 
         int detailsY = crucible ? 93 : 79;
         if (WorkshopRecipe.POTTERY_WHEEL.equals(recipe.station()) && recipe.inputCount() <= 3) {
@@ -202,10 +210,9 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
             detailsY += 12;
         }
         if (WorkshopRecipe.CRUCIBLE_FURNACE.equals(recipe.station())) {
-            graphics.drawString(font, Component.translatable("jei.firstworks.workshop.temperature",
+            RecipeMetric.draw(graphics, RecipeSymbol.HEAT, Component.translatable("jei.firstworks.workshop.temperature",
                             com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get().format(recipe.requiredTemperature())),
-                    3, detailsY, 0xFF606060, false);
-            detailsY += 12;
+                    getWidth(), detailsY);
         }
     }
 

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"clay": "firstworks:block/crucible_ceramic", "fluid": "firstworks:block/molten_copper", "particle": "firstworks:block/crucible_ceramic"},
+  "elements": [
+    {"from": [6, 2, 4], "to": [10, 6, 6], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "east": {"texture": "#clay"}, "west": {"texture": "#clay"}}}
+  ]
+}

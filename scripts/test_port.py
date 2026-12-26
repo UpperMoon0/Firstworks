@@ -1,4 +1,5 @@
 """Test all generated port recipes and assets against the 1.21.1 source data."""
+import re
 import tempfile
 import unittest
 from zipfile import ZipFile
@@ -19,6 +20,18 @@ class PortTest(unittest.TestCase):
             folder = Path(self.temp.name) / target
             port.generate("firstworks-" + target, folder)
             self.targets[target] = folder / "resources"
+
+    def test_sound_and_pile_parity(self):
+        bank = port.RESOURCES.parent / "java/com/nstut/firstworks/SoundBank.java"
+        keys = re.findall(r'FirstworksSounds.event\("(\w+)"\)', bank.read_text())
+        self.assertTrue(keys)
+        self.assertCountEqual(keys, list(port.read(port.ASSETS / "sounds.json")))
+        self.assertCountEqual(keys, [p.stem for p in (port.ASSETS / "sounds").glob("*.ogg")])
+        for target, folder in self.targets.items():
+            with self.subTest(target=target):
+                files = ["sounds.json", "textures/block/charcoal_pile.png", *[f"sounds/{k}.ogg" for k in keys]]
+                for path in files:
+                    self.assertEqual((port.ASSETS / path).read_bytes(), (folder / "assets/firstworks" / path).read_bytes())
 
     def test_station_tags_cover_every_wood_family(self):
         for target, root in self.targets.items():
@@ -58,26 +71,51 @@ class PortTest(unittest.TestCase):
                 geometry = port.read(assets / f"models/block/{part}.json")
                 self.assertEqual(len(geometry["elements"]), count)
 
+    def test_copper_tool_tags_and_textures(self):
+        def members(path):
+            return port.read(path)["values"]
+        self.assertIn("firstworks:copper_shears", members(port.RESOURCES / "data/c/tags/item/tools/shear.json"))
+        for target, root in self.targets.items():
+            for material in ("wood", "thread", "stone", "copper"):
+                path = f"textures/block/handwork_{material}.png"
+                self.assertEqual((root / "assets/firstworks" / path).read_bytes(), (port.ASSETS / path).read_bytes())
+            if target == "forge-1.12.2":
+                continue
+            modern = target.startswith("neoforge")
+            path = "c/tags/item/tools/shear" if modern else "forge/tags/items/tools/shears"
+            self.assertIn("firstworks:copper_shears", members(root / f"data/{path}.json"))
+            folder = "item" if modern else "items"
+            self.assertIn("firstworks:copper_hammer", members(root / f"data/firstworks/tags/{folder}/hammers.json"))
+
     def test_spindle_frames_match_use_ticks(self):
         for target, root in self.targets.items():
             assets = root / "assets/firstworks"
-            for frame in range(1, 4):
-                path = f"models/item/hand_spindle_spin_{frame}.json"
-                self.assertEqual(port.read(port.ASSETS / path), port.read(assets / path))
-            if target.startswith("neoforge"):
-                model = port.read(assets / "items/hand_spindle.json")["model"]
-                self.assertEqual(model["property"], "minecraft:use_cycle")
-                for tick in range(16):
-                    remaining = (10000001 - tick) % model["period"]
-                    selected = model["fallback"]
-                    for entry in model["entries"]:
-                        if remaining >= entry["threshold"]:
-                            selected = entry["model"]
-                    frame = tick // 2 % 4
-                    self.assertEqual(selected["model"], "firstworks:item/hand_spindle" + (f"_spin_{frame}" if frame else ""))
-            else:
-                path = "models/item/hand_spindle.json"
-                self.assertEqual(port.read(port.ASSETS / path), port.read(assets / path))
+            for item in ("hand_spindle", "copper_spindle", "mortar_and_pestle"):
+                spindle = item != "mortar_and_pestle"
+                idle = port.read(assets / f"models/item/{item}.json")
+                if spindle:
+                    self.assertNotIn("thread", idle["textures"])
+                    self.assertIn("thread", port.read(assets / f"models/item/{item}_base.json")["textures"])
+                for frame in range(1, 9):
+                    path = f"models/item/{item}_spin_{frame}.json"
+                    self.assertEqual(port.read(port.ASSETS / path), port.read(assets / path))
+                if target.startswith("neoforge"):
+                    model = port.read(assets / f"items/{item}.json")["model"]
+                    if spindle:
+                        self.assertEqual(model["property"], "minecraft:using_item")
+                        self.assertEqual(model["on_false"]["model"], f"firstworks:item/{item}")
+                        model = model["on_true"]
+                    self.assertEqual(model["property"], "minecraft:use_cycle")
+                    for tick in range(16):
+                        remaining = (10000000 - tick) % model["period"]
+                        selected = model["fallback"]
+                        for entry in model["entries"]:
+                            if remaining >= entry["threshold"]:
+                                selected = entry["model"]
+                        frame = tick % 8 or (8 if spindle else 0)
+                        self.assertEqual(selected["model"], f"firstworks:item/{item}" + (f"_spin_{frame}" if frame else ""))
+                else:
+                    self.assertEqual(len(idle["overrides"]), 8)
 
     def test_bark_mask_and_wood_tints(self):
         for target, root in self.targets.items():
@@ -216,16 +254,19 @@ class PortTest(unittest.TestCase):
             path = "assets/firstworks/recipes" if target == "forge-1.12.2" else (
                 "data/firstworks/recipe" if modern else "data/firstworks/recipes")
             recipes = {p.stem: port.read(p) for p in (root / path).glob("*.json")}
+            gear = () if modern else port.COPPER_GEAR
+            for name in port.COPPER_GEAR:
+                self.assertEqual(name in recipes, not modern, (target, name))
             metal = ("copper_knife",)
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
             cooking = 0 if target == "forge-1.12.2" else 27
-            self.assertEqual(len(recipes), (73 if target == "forge-1.12.2" else 71) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking, target)
-            for name in (*tools, *metal, "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
+            self.assertEqual(len(recipes), (81 if target == "forge-1.12.2" else 79) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
+            for name in (*tools, *gear, *metal, "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs", "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "basket", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
                 variants = [("", "firstworks:rope")]
-                if name == "copper_knife":
+                if name in (*gear[:5], "copper_knife", "copper_spindle", "copper_hammer"):
                     variants.append(("_from_hafting_compound", "firstworks:hafting_compound"))
                 elif name in (*tools, "fire_starter", "bone_knife", "flint_knife", "hand_spindle"):
                     variants.append(("_from_crude_cordage", "firstworks:crude_cordage"))
@@ -423,8 +464,12 @@ class PortTest(unittest.TestCase):
                 with self.subTest(target=target, part=part):
                     model = port.read(assets / f"models/block/{part}.json")
                     self.assertTrue(model["elements"])
-                    if target == "forge-1.12.2":
-                        self.assertTrue(all(value.startswith(("minecraft:blocks/", "#"))
+                    if part in ("furnace_casting_mold", "furnace_casting_metal", "crucible_furnace_contents"):
+                        for value in model["textures"].values():
+                            self.assertTrue(value.startswith("firstworks:block/"), value)
+                            self.assertTrue((assets / "textures" / (value.split(":")[1] + ".png")).is_file(), value)
+                    elif target == "forge-1.12.2":
+                        self.assertTrue(all(value.startswith(("minecraft:blocks/", "firstworks:block/handwork_", "#"))
                                             for value in model["textures"].values()))
                     if target == "forge-1.16.5":
                         self.assertNotIn("minecraft:block/copper_block", model["textures"].values())

@@ -10,8 +10,16 @@ import net.minecraft.util.Hand;
 import net.minecraft.world.World;
 
 final class HandSpindle extends Item implements SpindleWork<World, PlayerEntity, ItemStack> {
-    HandSpindle() {
-        super(CreativeGroup.properties().durability(128));
+    private final float scale;
+    @Override public float durationScale() { return scale; }
+
+    HandSpindle() { this(false); }
+    HandSpindle(boolean copper) {
+        this(copper ? 256 : 128, copper ? .75F : 1F);
+    }
+    HandSpindle(int durability, float scale) {
+        super(CreativeGroup.properties().durability(durability));
+        this.scale = scale;
     }
 
     @Override
@@ -34,7 +42,7 @@ final class HandSpindle extends Item implements SpindleWork<World, PlayerEntity,
 
     @Override
     public UseAction getUseAnimation(ItemStack stack) {
-        return UseAction.BOW;
+        return UseAction.NONE;
     }
 
     @Override
@@ -72,13 +80,14 @@ final class HandSpindle extends Item implements SpindleWork<World, PlayerEntity,
     }
 
     @Override public void feedback(World level, PlayerEntity player, boolean finished) {
+        if (finished) WorkDisplay.finish(player);
         if (finished) {
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    net.minecraft.util.SoundEvents.UI_LOOM_TAKE_RESULT, net.minecraft.util.SoundCategory.PLAYERS, .75F, 1.1F);
+                    SoundBank.TWINE, net.minecraft.util.SoundCategory.PLAYERS, .75F, 1.1F);
             player.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(this));
         } else {
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    net.minecraft.util.SoundEvents.UI_LOOM_SELECT_PATTERN, net.minecraft.util.SoundCategory.PLAYERS, .35F, 1.25F);
+                    SoundBank.SPIN, net.minecraft.util.SoundCategory.PLAYERS, .35F, 1.25F);
             if (level instanceof net.minecraft.world.server.ServerWorld)
                 ((net.minecraft.world.server.ServerWorld) level).sendParticles(net.minecraft.particles.ParticleTypes.CLOUD,
                         player.getX(), player.getEyeY() - .45, player.getZ(), 1, .08, .08, .08, .005);

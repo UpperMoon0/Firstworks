@@ -25,7 +25,7 @@ public final class DroppedHeat {
         if (!(event.getEntity() instanceof EntityItem)) return;
         EntityItem item = (EntityItem) event.getEntity();
         World level = item.world;
-        if (!level.isRemote && HotItems.heat(item.getItem(), level.getTotalWorldTime()) > 20) TRACKED.add(item);
+        if (!level.isRemote && (HotItems.heat(item.getItem(), level.getTotalWorldTime()) > 20 || HotItems.hasHeat(HotItems.payload(item.getItem())))) TRACKED.add(item);
     }
 
     @SubscribeEvent
@@ -39,6 +39,7 @@ public final class DroppedHeat {
     static boolean observe(EntityItem item) {
         World level = item.world;
         long now = level.getTotalWorldTime();
+        if (HotItems.tongs(item.getItem())) return HotItems.coolPayloadDrop(item);
         if (!HotItems.hasHeat(item.getItem())) return false;
         if (HotItems.heatedAt(item.getItem()) == now) return true;
         double previous = HotItems.heat(item.getItem(), now - 1);
@@ -54,7 +55,7 @@ public final class DroppedHeat {
             if (QuenchEffects.bubbles(contact))
                 server.spawnParticle(net.minecraft.util.EnumParticleTypes.WATER_BUBBLE,
                         pos.getX() + .5, pos.getY() + .6, pos.getZ() + .5, 2, .1, .1, .1, .01);
-            level.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_FIRE_EXTINGUISH,
+            level.playSound(null, pos, SoundBank.QUENCH,
                     net.minecraft.util.SoundCategory.BLOCKS, .15F, 1.6F);
         }
         updated = Treatments.observe(level, updated, contact, previous, value, Integer.MAX_VALUE);

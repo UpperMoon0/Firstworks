@@ -54,7 +54,7 @@ public final class WeavingLoomEntity extends VisibleStation {
 
     boolean transfer(Player player, ItemStack held) {
         Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
-        if (!held.isEmpty()) {
+        if (!held.isEmpty() && (slots.output.isEmpty() || player.isShiftKeyDown())) {
             if (slots.insert(held, player.isCreative())) inventoryChanged();
             return true;
         }

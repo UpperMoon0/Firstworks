@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"clay": "firstworks:block/crucible_ceramic", "band": "firstworks:block/tuyere_band", "fluid": "firstworks:block/molten_copper", "particle": "firstworks:block/crucible_ceramic"},
+  "elements": [
+    {"from": [1, 0, 2], "to": [15, 2, 14], "faces": {"down": {"texture": "#band"}, "up": {"texture": "#band"}, "north": {"texture": "#band"}, "south": {"texture": "#band"}, "east": {"texture": "#band"}, "west": {"texture": "#band"}}},
+    {"from": [1, 2, 2], "to": [15, 5, 4], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "east": {"texture": "#clay"}, "west": {"texture": "#clay"}}},
+    {"from": [1, 2, 12], "to": [15, 5, 14], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "east": {"texture": "#clay"}, "west": {"texture": "#clay"}}},
+    {"from": [1, 2, 4], "to": [3, 5, 12], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "east": {"texture": "#clay"}, "west": {"texture": "#clay"}}},
+    {"from": [13, 2, 4], "to": [15, 5, 12], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "east": {"texture": "#clay"}, "west": {"texture": "#clay"}}}
+  ]
+}

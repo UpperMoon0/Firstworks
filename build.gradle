@@ -65,7 +65,10 @@ neoForge {
     mods {
         "${mod_id}" {
             sourceSet(sourceSets.main)
-            sourceSet(sourceSets.test)
+            // The GameTest pack includes custom machine recipes that would change normal play.
+            if (gradle.startParameter.taskNames.any { it.toLowerCase().contains('gametest') }) {
+                sourceSet(sourceSets.test)
+            }
         }
     }
 }

@@ -1,0 +1,7 @@
+{
+  "type": "firstworks:quern_grinding",
+  "ingredient": {"item": "minecraft:bone"},
+  "input_count": 1,
+  "result": {"id": "minecraft:bone_meal", "count": 4},
+  "work": 30
+}

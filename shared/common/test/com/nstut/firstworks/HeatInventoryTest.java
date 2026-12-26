@@ -5,6 +5,34 @@ import static org.junit.Assert.*;
 import static com.nstut.firstworks.HeatInventory.Station.*;
 
 public class HeatInventoryTest {
+    @Test public void carriedForgedBatchNeverFallsBackToCatalystFuelOrCrucible() {
+        Stack forged = new Stack(HeatData.INGOT, 1);
+        forged.steps = 1;
+        assertFalse(slots.insertCarried(CRUCIBLE_FURNACE, forged, true));
+        assertEquals(1, forged.count);
+        assertEquals(0, slots.input.count);
+        assertEquals(0, slots.mold.count);
+        assertEquals(0, slots.fuel.count);
+        slots.input = new Stack(HeatData.INGOT, 1);
+        assertFalse(slots.insertCarried(STONE_ANVIL, forged, true));
+        assertEquals(1, forged.count);
+        slots.input = new Stack("", 0);
+        assertTrue(slots.insertCarried(KILN, forged, true));
+        assertEquals(0, forged.count);
+        assertEquals(1, slots.input.count);
+        assertEquals(1, slots.input.steps);
+    }
+
+    @Test public void forgedGripUsesEncodedBatchSizeAndRejectsMalformedOrIncompleteWorkpieces() {
+        assertEquals(1, HeatInventory.workpieceCount("", 4));
+        assertEquals(2, HeatInventory.workpieceCount("pack:recipe/subpath/2/flatten,draw", 6));
+        assertEquals(0, HeatInventory.workpieceCount("pack:recipe/2/flatten,draw", 1));
+        assertEquals(0, HeatInventory.workpieceCount("pack:recipe/0/flatten", 5));
+        assertEquals(0, HeatInventory.workpieceCount("pack:recipe/not-a-number/flatten", 5));
+        assertEquals(0, HeatInventory.workpieceCount("pack:recipe/2/", 5));
+        assertEquals(0, HeatInventory.workpieceCount("broken", 5));
+    }
+
     @Test public void stagedForgingClampsToTheLastModelAndKeepsFallback() {
         String json = "{'station':'stone_anvil','ingredient':{'item':'minecraft:iron_ingot'},"
                 + "'result':{'id':'minecraft:iron_nugget'},'work':3,'forge':{'actions':['draw','bend','bend'],"
@@ -175,8 +203,12 @@ public class HeatInventoryTest {
         view.bellows(slots);
         assertArrayEquals(new String[]{"jade.firstworks.bellows.disconnected"}, view.lines.get(0));
         assertArrayEquals(new String[]{"jade.firstworks.bellows.connected"}, view.lines.get(1));
-        assertArrayEquals(new String[]{"jade.firstworks.bellows.air_reserve", "0"}, view.lines.get(2));
-        assertArrayEquals(new String[]{"jade.firstworks.bellows.air_reserve", "2"}, view.lines.get(4));
+        assertArrayEquals(new String[]{"jade.firstworks.bellows.air_reserve", "0", "0.0"}, view.lines.get(2));
+        String[] reserve = view.lines.get(4);
+        assertEquals("jade.firstworks.bellows.air_reserve", reserve[0]);
+        assertArrayEquals(new Object[]{"2"}, StationReadout.arguments(reserve, id -> id, id -> id));
+        assertEquals(21f / (PortSettings.active.bellowsHoldTicks + PortSettings.active.bellowsDecayTicks),
+                StationReadout.progress(reserve), 0.0001f);
     }
 
     static final class Stack {
@@ -349,6 +381,17 @@ public class HeatInventoryTest {
         assertTrue(slots.strike("none", 3));
         assertEquals("example:dust", slots.output.item);
         assertEquals(1, slots.input.count);
+    }
+
+    @Test public void finishedOutputPrecedesLoadingMoreFuel() {
+        slots.output = new Stack("example:finished", 1);
+        Stack coal = new Stack("coal", 2);
+        assertEquals(HeatInventory.Use.COLLECT, slots.use(KILN, coal, false, false, false, false));
+        assertEquals(2, coal.count);
+        assertEquals(HeatInventory.Use.IGNITE_MAIN, slots.use(KILN, coal, false, false, true, false));
+        assertEquals(HeatInventory.Use.INSERTED, slots.use(KILN, coal, false, true, false, false));
+        assertEquals(1, coal.count);
+        assertEquals("example:finished", slots.take().item);
     }
 
     @Test public void rejectedMainHandAllowsIgnitionOrDefaultCollection() {

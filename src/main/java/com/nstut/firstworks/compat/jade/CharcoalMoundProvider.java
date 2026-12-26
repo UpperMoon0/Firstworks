@@ -50,7 +50,7 @@ public enum CharcoalMoundProvider implements IBlockComponentProvider, IServerDat
 
         tooltip.add(Component.translatable("jade.firstworks.charcoal_mound.title")
                 .withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("jade.firstworks.charcoal_mound.logs", logs)
+        JadeVisual.row(tooltip, "minecraft:oak_log", Component.translatable("jade.firstworks.charcoal_mound.logs", logs)
                 .withStyle(ChatFormatting.GRAY));
 
         int secondsLeft = Math.max(0, (int) ((remainingTicks + 19) / 20));
@@ -78,7 +78,7 @@ public enum CharcoalMoundProvider implements IBlockComponentProvider, IServerDat
                             .withStyle(ChatFormatting.WHITE),
                     IElementHelper.get().progressStyle().color(0xFF302B27, 0xFF51463C).textColor(0xFFFFFFFF),
                     BoxStyle.getTransparent(), false).size(new Vec2(140, 12)));
-            tooltip.add(Component.translatable("jade.firstworks.charcoal_mound.expected_yield", expectedYield)
+            JadeVisual.row(tooltip, "minecraft:charcoal", Component.translatable("jade.firstworks.charcoal_mound.expected_yield", expectedYield)
                     .withStyle(ChatFormatting.GREEN));
         }
     }

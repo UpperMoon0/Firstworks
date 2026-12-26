@@ -34,7 +34,7 @@ final class BasketBlock extends BaseEntityBlock {
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
         DeferredRegister<BlockEntityType<?>> types = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, "firstworks");
         Supplier<? extends Block> block = blocks.register("basket",
-                () -> new BasketBlock(Properties.copy(Blocks.BAMBOO_PLANKS)));
+                () -> new BasketBlock(Properties.copy(Blocks.BAMBOO_PLANKS).sound(SoundBank.TIMBER)));
         items.register("basket", () -> new BlockItem(block.get(), new Item.Properties()));
         TYPE = types.register("basket", () -> BlockEntityType.Builder.of(BasketEntity::new, block.get()).build(null));
         blocks.register(bus);

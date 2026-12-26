@@ -5,7 +5,6 @@ import java.util.function.Supplier;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
@@ -20,7 +19,6 @@ import net.minecraft.util.ActionResultType;
 import net.minecraft.util.Direction;
 import net.minecraft.util.Hand;
 import net.minecraft.util.SoundCategory;
-import net.minecraft.util.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.BlockRayTraceResult;
 import net.minecraft.util.math.shapes.ISelectionContext;
@@ -56,7 +54,7 @@ final class ResinScar extends Block {
     }
 
     ResinScar(Properties props) {
-        super(props.instabreak().sound(SoundType.HONEY_BLOCK).randomTicks().noCollission()
+        super(props.instabreak().sound(SoundBank.STICKY).randomTicks().noCollission()
                 .noDrops());
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(AGE, 0));
     }
@@ -93,7 +91,7 @@ final class ResinScar extends Block {
         event.setCancellationResult(ActionResultType.SUCCESS);
         if (level.isClientSide()) return;
         if (level.setBlock(pos, scar.get().defaultBlockState().setValue(FACING, side.getOpposite()), 2)) {
-            level.playSound(null, pos, SoundEvents.AXE_STRIP, SoundCategory.BLOCKS, .55F, 1.25F);
+            level.playSound(null, pos, SoundBank.BARK, SoundCategory.BLOCKS, .55F, 1.25F);
             held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(event.getHand()));
         }
     }
@@ -133,7 +131,7 @@ final class ResinScar extends Block {
             else {
                 Block.popResource(level, pos, WorkshopItems.INSTANCE.create("firstworks:resin"));
                 level.setBlock(pos, state.setValue(AGE, 0), 2);
-                level.playSound(null, pos, SoundEvents.HONEY_BLOCK_SLIDE, SoundCategory.BLOCKS, .55F, 1.2F);
+                level.playSound(null, pos, SoundBank.RESIN, SoundCategory.BLOCKS, .55F, 1.2F);
             }
         }
         return ActionResultType.SUCCESS;

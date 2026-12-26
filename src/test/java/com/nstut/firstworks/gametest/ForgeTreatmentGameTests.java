@@ -125,15 +125,16 @@ public final class ForgeTreatmentGameTests {
                     for (int i = 0; i < player.getInventory().items.size(); i++)
                         player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
                     furnace.takeStored(player);
-                    h.assertTrue(ItemStack.matches(before, furnace.getCatalyst()) && tongs.getDamageValue() == 1,
-                            "Blocked pickup changed the catalyst or wore tongs");
+                    h.assertTrue(furnace.getCatalyst().isEmpty() && !TongsItem.held(tongs).isEmpty(),
+                            "Empty tongs should capture catalyst despite full inventory");
                     player.getInventory().setItem(0, ItemStack.EMPTY);
                 }
-                h.assertTrue(furnace.takeStored(player) && furnace.getCatalyst().isEmpty(), "Manual pickup failed");
+                if (tickFirst) h.assertTrue(furnace.takeStored(player) && furnace.getCatalyst().isEmpty(), "Manual pickup failed");
                 player.tickCount = 20;
                 CoolingEvents.playerTick(new PlayerTickEvent.Post(player));
-                checkRejectedExpansion(h, player.getInventory().removeItemNoUpdate(0), player.blockPosition(),
+                checkRejectedExpansion(h, TongsItem.held(tongs), player.blockPosition(),
                         ModItems.CASTING_MOLD.get());
+                TongsItem.release(player, InteractionHand.OFF_HAND, ItemStack.EMPTY);
             }
             h.assertTrue(tongs.getDamageValue() == 2, "Expected one tongs use per pickup");
             h.succeed();
@@ -196,8 +197,8 @@ public final class ForgeTreatmentGameTests {
                     "Immediate manual pickup failed");
             player.tickCount = 20;
             CoolingEvents.playerTick(new PlayerTickEvent.Post(player));
-            checkRejectedExpansion(h, player.getMainHandItem(), player.blockPosition());
-            h.assertTrue(player.getOffhandItem().getDamageValue() == 1, "Expected one tongs use");
+            checkRejectedExpansion(h, TongsItem.held(player.getOffhandItem()), player.blockPosition());
+            h.assertTrue(player.getOffhandItem().getDamageValue() == 0, "Tool wear occurs on discharge");
             h.succeed();
         });
     }

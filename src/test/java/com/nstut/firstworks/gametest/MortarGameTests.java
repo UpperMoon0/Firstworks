@@ -26,7 +26,14 @@ public final class MortarGameTests {
         mortar.insert(new ItemStack(Items.EMERALD), false);
         check(h, mortar.getStage().orElseThrow().action().equals("crush"), "Small batch displays wrong action");
         check(h, mortar.operate(p, "crush") && mortar.getOutput().is(Items.PAPER), "Small crush batch failed");
-        mortar.takeOutput(p);
+        var next = new ItemStack(Items.EMERALD, 3);
+        p.setItemInHand(InteractionHand.MAIN_HAND, next);
+        var at = mortar.getBlockPos();
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at),
+                net.minecraft.core.Direction.UP, at, false);
+        mortar.getBlockState().useItemOn(next, h.getLevel(), p, InteractionHand.MAIN_HAND, hit);
+        check(h, next.getCount() == 3 && mortar.getOutput().isEmpty() && p.getInventory().countItem(Items.PAPER) == 1,
+                "Held ingredients should collect the finished batch first");
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         h.runAtTickTime(5, () -> {
             check(h, mortar.getItemHandler(null).insertItem(0, new ItemStack(Items.EMERALD, 3), false).isEmpty(), "Overlapping small recipe prevented larger batch loading");

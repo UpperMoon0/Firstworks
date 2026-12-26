@@ -25,6 +25,13 @@ public final class ClayBucketItem extends BucketItem {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (content == Fluids.EMPTY) {
             BlockHitResult hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
+            if (hit.getType() == HitResult.Type.BLOCK && Fluids.LAVA.isSame(level.getFluidState(hit.getBlockPos()).getType())) {
+                if (!level.isClientSide()) {
+                    if (!player.hasInfiniteMaterials()) player.getItemInHand(hand).shrink(1);
+                    com.nstut.firstworks.CastingBlock.hint(player, "shattered");
+                }
+                return InteractionResultHolder.success(player.getItemInHand(hand));
+            }
             Fluid target = hit.getType() == HitResult.Type.BLOCK
                     ? level.getFluidState(hit.getBlockPos()).getType()
                     : Fluids.EMPTY;

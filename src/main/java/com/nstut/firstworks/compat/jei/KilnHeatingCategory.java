@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
+import com.nstut.firstworks.RecipeSymbol;
+
 import com.nstut.firstworks.registry.ModItems;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -41,10 +43,10 @@ public final class KilnHeatingCategory implements IRecipeCategory<ItemStack> {
         var font = Minecraft.getInstance().font;
         WorkshopRecipeCategory.drawSlotLabel(graphics, "fuel", 43, 65);
         WorkshopRecipeCategory.drawSlotLabel(graphics, "igniter", 99, 65);
-        graphics.drawString(font, Component.translatable("jei.firstworks.kiln.maximum",
-                unit.format(com.nstut.firstworks.content.workshop.HeatTemperature.maximum(item))), 3, 81, 0xFF606060, false);
-        graphics.drawString(font, Component.translatable("jei.firstworks.kiln.heat_time",
+        RecipeMetric.draw(graphics, RecipeSymbol.HEAT, Component.translatable("jei.firstworks.kiln.maximum",
+                unit.format(com.nstut.firstworks.content.workshop.HeatTemperature.maximum(item))), getWidth(), 81);
+        RecipeMetric.draw(graphics, RecipeSymbol.TIME, Component.translatable("jei.firstworks.kiln.heat_time",
                 unit.format(com.nstut.firstworks.content.workshop.ThermalModel.AMBIENT),
-                WorkshopRecipeCategory.seconds(com.nstut.firstworks.FirstworksConfig.KILN_HEATING_TICKS.get())), 3, 93, 0xFF606060, false);
+                WorkshopRecipeCategory.seconds(com.nstut.firstworks.FirstworksConfig.KILN_HEATING_TICKS.get())), getWidth(), 93);
     }
 }

@@ -12,6 +12,7 @@ final class PortSettings {
     static volatile PortSettings active = new PortSettings(new Properties());
 
     final HeatReadout.Unit heatTemperatureUnit;
+    final boolean workHud;
     final boolean loomInputAssistance;
     final boolean replaceAnimalLeatherDrops;
     final boolean addAnimalBoneDrops;
@@ -31,7 +32,14 @@ final class PortSettings {
     final double charcoalNormalYield;
     final double charcoalBreachedYield;
     final double plantFibreHandChance;
+    final int mortarTapMin;
+    final int mortarTapMax;
+    final int burnIntervalTicks;
+    final double burnDamageMultiplier;
+    final int mortarTapPreference;
+    final int mortarTapTicks;
     final int quernManualWorkPerCrank;
+    final boolean enableMetalCastingProgression;
     final int crucibleBaseTemperature;
     final int crucibleBoostTemperature;
     final double crucibleHeatingRate;
@@ -41,11 +49,12 @@ final class PortSettings {
     final int bellowsDecayTicks;
     final int bellowsCooldownTicks;
     final int bellowsFoodCost;
-    private static final String MAXIMA = "minecraft:copper_ingot=1100,firstworks:cast_copper_billet=1100,"
+    private static final String MAXIMA = "firstworks:cast_iron_billet=1250,firstworks:cast_gold_billet=1100,minecraft:copper_ingot=1100,firstworks:cast_copper_billet=1100,"
             + "firstworks:annealed_copper_billet=1100,minecraft:iron_ingot=1250,minecraft:gold_ingot=1000";
     private final java.util.Map<String, Integer> itemMaxima = new java.util.HashMap<>();
     private final int defaultMaximum;
     final boolean enableAmbientCooling;
+    final boolean requireTongsForPickup;
     final boolean requireHeatProtection;
     final int hotHandlingThresholdCelsius;
 
@@ -70,6 +79,7 @@ final class PortSettings {
 
     PortSettings(Properties p) {
         heatTemperatureUnit = HeatReadout.Unit.valueOf(p.getProperty("heatTemperatureUnit", "CELSIUS").trim());
+        workHud = flag(p, "workHud", true);
         loomInputAssistance = flag(p, "loomInputAssistance", false);
         replaceAnimalLeatherDrops = flag(p, "replaceAnimalLeatherDrops", true);
         addAnimalBoneDrops = flag(p, "addAnimalBoneDrops", true);
@@ -89,7 +99,14 @@ final class PortSettings {
         charcoalNormalYield = decimal(p, "charcoalNormalYield", 0.75D, 0.05D, 1.0D);
         charcoalBreachedYield = decimal(p, "charcoalBreachedYield", 0.25D, 0.0D, 1.0D);
         plantFibreHandChance = decimal(p, "plantFibreHandChance", 0.30D, 0.0D, 1.0D);
+        mortarTapMin = integer(p, "mortarTapMin", 1, 1, 20);
+        mortarTapMax = integer(p, "mortarTapMax", 20, 1, 20);
+        burnIntervalTicks = integer(p, "burnIntervalTicks", 20, 10, 1200);
+        burnDamageMultiplier = decimal(p, "burnDamageMultiplier", 1.0, 0.0, 10.0);
+        mortarTapPreference = integer(p, "mortarTapPreference", 0, 0, 20);
+        mortarTapTicks = integer(p, "mortarTapTicks", 6, 1, 20);
         quernManualWorkPerCrank = integer(p, "quernManualWorkPerCrank", 5, 1, 100);
+        enableMetalCastingProgression = flag(p, "enableMetalCastingProgression", true);
         crucibleBaseTemperature = integer(p, "crucibleBaseTemperature", 800, 21, 5000);
         crucibleBoostTemperature = Math.max(crucibleBaseTemperature, integer(p, "crucibleBoostTemperature", 1150, 21, 5000));
         crucibleHeatingRate = decimal(p, "crucibleHeatingRate", 1, 0.01, 100);
@@ -112,6 +129,7 @@ final class PortSettings {
             }
         }
         enableAmbientCooling = flag(p, "enableAmbientCooling", true);
+        requireTongsForPickup = flag(p, "requireTongsForPickup", true);
         requireHeatProtection = flag(p, "requireHeatProtection", true);
         hotHandlingThresholdCelsius = integer(p, "hotHandlingThresholdCelsius", 500, 21, 5000);
         if (charcoalMinLogs > charcoalMaxLogs) throw new IllegalArgumentException("charcoalMinLogs > charcoalMaxLogs");
@@ -127,6 +145,7 @@ final class PortSettings {
     boolean changeVanilla(String name) {
         if (name.equals("leather")) return replaceAnimalLeatherDrops;
         if (name.equals("bread") || name.equals("cookie") || name.equals("cake")) return enableGrainProgression;
+        if (Foundry.vanillaCooking(name)) return enableMetalCastingProgression;
         if (name.equals("furnace") || name.startsWith("copper_ingot_from_")) return enablePrimitiveCopperProgression;
         if (name.startsWith("brick")) return enableMasonryProgression;
         if (name.endsWith("_bed") || name.equals("white_wool_from_string") || name.equals("string_to_wool"))

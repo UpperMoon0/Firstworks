@@ -2,7 +2,7 @@
 
 Firstworks 0.0.19 supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. On NeoForge 1.21.1 install Patchouli 1.21.1-93 or later on both sides. The other builds work without Patchouli. Craft the Field Guide with a Book and Plant Fibre.
 
-Firstworks brings primitive, hands-on processing into the world through Barrels, hand tools, Looms, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Crucible Furnaces, Querns, and Charcoal Mounds. Load materials directly into each workstation and watch the work take shape without a machine screen or instant conversion.
+Firstworks brings primitive, hands-on processing into the world through Barrels, hand tools, Looms, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Smelters, Querns, and Charcoal Mounds. Load materials directly into each workstation and watch the work take shape without a machine screen or instant conversion.
 
 Its early-survival chains cover fibre and cloth, leatherworking, resin and tool bindings, masonry, refractory ceramics, primitive copperworking, lime/plaster construction, grain milling, and charcoal production. The systems are data-driven and deliberately reusable by modpacks.
 
@@ -22,7 +22,7 @@ Barrels anchor tanning, fibre retting, mortar mixing, tannin brewing, and other 
 
 ## Fibre, weaving, hides, and stronger tools
 
-Gather Plant Fibre, twist Crude Cordage, ret better fibres, and spin Twine with the Hand Spindle. Wooden Looms turn Twine or String into Cloth through visible manual shuttle work. Sheep provide color-aware Raw Fleece that can be washed into Clean Wool for textile progression.
+Gather Plant Fibre, twist Crude Cordage, ret better fibres, and spin Twine with the Hand Spindle. The Copper Spindle takes 24 ticks per batch and lasts twice as long. Copper Shears let you shear sheep before reaching iron and last 128 uses. Wooden Looms turn Twine or String into Cloth through visible manual shuttle work. Sheep provide color-aware Raw Fleece that can be washed into Clean Wool for textile progression.
 
 Animals provide Raw Hide. Seal eight Rotten Flesh with 1000 mB of water in a Barrel for five minutes to recover one Raw Hide. Soak, scrape, tan and dry hides from either source to make Leather. Heavy Leather extends that chain into tougher workshop components such as Bellows.
 
@@ -38,7 +38,7 @@ Public resin-tree and tapping-tool tags let modpacks add third-party trees or to
 
 ## Pottery, refractory ceramics, and masonry
 
-The Wooden Brick Mold shapes early masonry pieces by hand. The Pottery Wheel provides a broader data-driven workshop for shaping refractory components directly in-world.
+Keep clay in hand at the Wooden Brick Mold. Right-click to load, press twice, then collect the unfired brick. Repeat without changing slots. The Pottery Wheel provides a broader data-driven workshop for shaping refractory components directly in-world.
 
 The pottery chain includes:
 
@@ -53,27 +53,47 @@ Wet Mortar remains the primitive binder for structural brick construction.
 
 ## Primitive copperworking
 
-Craft **Primitive Tongs** from two sticks and one Twine before you start. By default, collecting workpieces at 500°C or hotter requires tongs in your offhand or tagged protective armor. Keep your main hand empty when collecting from a station.
+Craft **Primitive Tongs** from two sticks and one Twine before you start. Upgrade to **Copper Tongs** for 192 transfers, three times the life of primitive tongs. Both Copper Tongs and Copper Shears use one Copper Fastener each. Use empty tongs in either hand to collect a hot workpiece (500°C or hotter by default). Each pair carries one item, or an indivisible unfinished forging batch. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it. Hot items carried outside tongs cause temperature-dependent burns unless tagged worn protection applies.
 
-1. Load three Raw Copper into the **Crucible Furnace** with a reusable Casting Mold.
-2. Load coal or charcoal and ignite the fuel.
-3. Work adjacent **Bellows** to provide the airflow required for processing.
-4. Collect the Cast Copper Billet.
-5. Anneal the billet on a campfire and heat it in a lit Kiln until its tooltip says **Workable**.
-6. Work the annealed billet on a **Stone Anvil** with a hammer to produce a vanilla Copper Ingot.
-7. Reheat the ingot and forge eight Copper Fasteners. Surround one fastener with eight cobblestone to craft a furnace.
+1. Build a **Smelter** with seven refractory bricks. Place a fired **Crucible** on top. Load coal or charcoal into the base and light it.
+2. Add three Raw Copper or three matching copper ore blocks to the Crucible. After 12 seconds at 750°C or hotter, collect the Crude Copper Billet with tongs.
+3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. Reheat the ingot and forge eight Copper Fasteners.
+4. Spend two fasteners on **Bellows**. Point them at the Smelter directly or through fired **Tuyères**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
+5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
+6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Collect the ingots after four seconds. If copper solidifies below 1030°C, reheat it to 1085°C.
+
+**Iron and gold** follow the same route. One raw metal or ore makes one billet at 750°C. Use the Bellows to melt it, then pour 144 mB per ingot. Gold melts at 1064°C and cools in four seconds. Iron melts at 1125°C and cools in five. These are gameplay temperatures. Direct furnace and blast furnace recipes for these ores are disabled by default. Look up the ore, billet, fluid or ingot in JEI under **Smelting and casting**.
+
+**Moving molten metal** requires an iron bucket. Close the spout and add matching billets while the metal is hot. Seven billets make 1008 mB. Filling a bucket takes 1000 mB and leaves 8 mB in the Crucible. Use the filled bucket on another Crucible to empty it. A clay bucket breaks on contact with molten metal.
+
+**Copper equipment** fills the gap between bone or flint and iron. On versions without vanilla copper equipment, craft a copper sword, pickaxe, axe, shovel, hoe and four armor pieces. The tools last 220 uses and mine the same blocks as stone tools. Versions with vanilla copper equipment keep their native set.
+
+Surround one fastener with eight cobblestone to craft a furnace.
 
 Packs can disable `enablePrimitiveCopperProgression` to retain their furnace crafting and copper smelting recipes.
 
 ## Mortar, Quern, grain, and construction materials
 
-The Mortar & Pestle handles small precision grinding jobs. The hand-operated Quern handles bulk milling: load a batch, turn the runner stone manually, and retrieve the finished product. Item insertion and extraction can be automated, but processing work remains intentionally manual.
+The handheld Mortar & Pestle handles small precision grinding jobs: hold the ingredients in your offhand, tap use to pound and hold use to grind. One mortar lasts 128 handheld batches. Sneak-use places it as a workstation. Breaking it returns the mortar with its wear intact. The hand-operated Quern handles bulk milling: load a batch, turn the runner stone manually, and retrieve the finished product. Item insertion and extraction can be automated, but processing work remains intentionally manual.
 
 Mill wheat into Flour (`#c:flours/wheat`), knead Wheat Dough (`#c:doughs/wheat`), and use it for early food progression. Quern recipes support explicit overlap priority for pack-defined ingredients.
 
+
+The Quern accepts all five standard Mortar & Pestle ingredients. It also mills wheat into flour. Turn the crank by hand after loading the batch.
+
+| Ingredient | Mortar & Pestle | Quern | Default cranks |
+| --- | --- | --- | --- |
+| 4 matching eggs | 1 Crushed Eggshells | 2 Crushed Eggshells | 5 |
+| 1 bone | 3 Bone Meal | 4 Bone Meal | 6 |
+| 1 charcoal | 2 Charcoal Powder | 3 Charcoal Powder | 7 |
+| 1 brick | 1 Grog | 2 Grog | 8 |
+| 4 Raw Ochre | 8 Ground Ochre in four batches | 8 Ground Ochre in one batch | 12 |
+
+The work HUD shows the ingredient, result and Use control above the hotbar. Follow the bar for held work and the segments for individual actions. It appears for spindles, handheld and placed mortars, brick molds, querns, pottery wheels and stone anvils. Set `workHud=false` in the client configuration to hide it. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
+
 - Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). By default, craft each Ground Ochre into one vanilla Red Dye for normal coloring. Packs may override these recipes.
 
-Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. For one Lime, crush four matching eggs once in the Mortar and Pestle, grind for 16 ticks, then fire the Crushed Eggshells. Use Lime to make Plaster and reversible Plaster Blocks.
+Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. Fire each Crushed Eggshells item for one Lime. Four matching eggs yield one Lime through the mortar or two through the quern. Use Lime to make Plaster and reversible Plaster Blocks.
 
 ## Earthen charcoal mounds
 
@@ -92,7 +112,7 @@ Firstworks can stand alone as a tactile early-game overhaul or serve as the prim
 
 Optional integrations make the systems readable without replacing their in-world character:
 
-- **Jade** shows live status for Barrels, Looms, Brick Molds, Mortar & Pestle, Querns, Charcoal Mounds/Piles, Pottery Wheels, Stone Anvils, Kilns, Crucible Furnaces, and Bellows airflow.
+- **Jade** shows live status for Barrels, Looms, Brick Molds, Mortar & Pestle, Querns, Charcoal Mounds/Piles, Pottery Wheels, Stone Anvils, Kilns, Smelters, and Bellows airflow.
 - **JEI** adds categories for Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, Workshop Processing, Kiln Heating, Cooling Treatment, and Charcoal Mound information. Workshop views include station catalysts, Bellows requirements, and pack-added Crucible fuels.
 - **KubeJS** supports custom recipes, wood registration, and start/completion lifecycle events, including cancellable workshop starts.
 

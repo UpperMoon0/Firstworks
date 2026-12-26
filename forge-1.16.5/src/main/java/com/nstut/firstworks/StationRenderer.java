@@ -27,6 +27,7 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
             ClientRegistry.bindTileEntityRenderer(ManualStation.TYPE.get(), StationRenderer::new);
             ClientRegistry.bindTileEntityRenderer(WeavingLoom.TYPE.get(), StationRenderer::new);
             ClientRegistry.bindTileEntityRenderer(WorkshopBarrel.TYPE.get(), StationRenderer::new);
+            ClientRegistry.bindTileEntityRenderer(CastingEntity.TYPE.get(), CastingRenderer::new);
             ClientRegistry.bindTileEntityRenderer(HeatStation.TYPE.get(), StationRenderer::new);
         });
     }

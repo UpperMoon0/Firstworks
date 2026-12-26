@@ -28,8 +28,19 @@ public final class HeldWorkClient {
         suppressed = true;
     }
 
+    private static java.lang.ref.WeakReference<Object> lastPlayer = new java.lang.ref.WeakReference<>(null);
+    private static int lastPreference = -1;
+
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
         Minecraft mc = Minecraft.getMinecraft();
+        if (mc.player != null && mc.getConnection() != null) {
+            int preference = PortSettings.active.mortarTapPreference;
+            if (lastPlayer.get() != mc.player || lastPreference != preference) {
+                HeldWork.CHANNEL.sendToServer(new HeldWork(new BlockPos(0, 0, 0), false, false, preference));
+                lastPlayer = new java.lang.ref.WeakReference<>(mc.player);
+                lastPreference = preference;
+            }
+        }
         if (event.phase == TickEvent.Phase.START) {
             suppressUse(mc);
             return;
@@ -80,7 +91,7 @@ public final class HeldWorkClient {
                 event.getToolTip().add(net.minecraft.client.resources.I18n.format("hint.firstworks.loom.controls"));
                 event.getToolTip().add(net.minecraft.client.resources.I18n.format("hint.firstworks.loom.retrieve"));
             } else if (block instanceof ManualStation && "mortar_and_pestle".equals(((ManualStation) block).name())) {
-                event.getToolTip().add(net.minecraft.client.resources.I18n.format("hint.firstworks.mortar.controls"));
+                event.getToolTip().add(net.minecraft.client.resources.I18n.format("hint.firstworks.handheld_mortar.controls"));
             } else if (block instanceof HeatStation) {
                 HeatInventory.Station kind = HeatStation.kind(((HeatStation) block).getDefaultState());
                 if (kind == HeatInventory.Station.KILN || kind == HeatInventory.Station.CRUCIBLE_FURNACE)
@@ -99,12 +110,17 @@ public final class HeldWorkClient {
             event.getToolTip().add(net.minecraft.util.text.TextFormatting.GRAY + net.minecraft.client.resources.I18n.format(materialTip));
         if (event.getEntityPlayer() == null) return;
         net.minecraft.item.ItemStack stack = event.getItemStack();
+        net.minecraft.item.ItemStack contents = HotItems.payload(stack);
+        if (!contents.isEmpty()) { event.getToolTip().add(net.minecraft.client.resources.I18n.format("tooltip.firstworks.tongs_payload", contents.getDisplayName())); stack = contents; }
         net.minecraft.world.World level = event.getEntityPlayer().world;
         if (stack.isEmpty() || level == null) return;
         ManualRecipe forge = LegacyProcesses.active.previewForge(stack);
         boolean heatable = LegacyProcesses.active.capacity(stack) > 0;
         if (Treatments.locked(stack)) event.getToolTip().add(net.minecraft.client.resources.I18n.format("heat.firstworks.locked"));
         if (!heatable && !HotItems.hasHeat(stack)) return;
+        if (!contents.isEmpty() && PortSettings.active.requireHeatProtection && PortSettings.active.burnDamageMultiplier > 0
+                && HotItems.heat(contents, level.getTotalWorldTime()) >= PortSettings.active.hotHandlingThresholdCelsius)
+            event.getToolTip().add(net.minecraft.client.resources.I18n.format("hint.firstworks.tongs.hot"));
         double degrees = HotItems.heat(stack, level.getTotalWorldTime());
         HeatReadout reading = HotItems.readout(stack, forge, degrees);
         String text = net.minecraft.client.resources.I18n.format("heat.firstworks.tooltip", PortSettings.active.heatTemperatureUnit.format(degrees),

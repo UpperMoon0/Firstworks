@@ -14,7 +14,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -70,7 +69,7 @@ public final class GameplayEvents {
     public static void allowAnvilHammerControls(PlayerInteractEvent.RightClickBlock event) {
         if (event.isCanceled() || !event.getUseBlock().isDefault()) return;
         if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof com.nstut.firstworks.content.workshop.StoneAnvilBlock
-                && event.getItemStack().is(ModTags.HAMMERS)) {
+                && ModTags.hammer(event.getItemStack())) {
             event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
         }
     }
@@ -116,7 +115,7 @@ public final class GameplayEvents {
 
         event.getLevel().setBlock(scarPos, ModBlocks.RESIN_SCAR.get().defaultBlockState()
                 .setValue(ResinScarBlock.FACING, face.getOpposite()), Block.UPDATE_CLIENTS);
-        event.getLevel().playSound(null, scarPos, SoundEvents.AXE_STRIP, SoundSource.BLOCKS, 0.55F, 1.25F);
+        event.getLevel().playSound(null, scarPos, SoundBank.BARK, SoundSource.BLOCKS, 0.55F, 1.25F);
         if (!event.getEntity().hasInfiniteMaterials()) {
             tool.hurtAndBreak(1, event.getEntity(), slotFor(event.getHand()));
         }
@@ -291,7 +290,7 @@ public final class GameplayEvents {
             return;
         }
 
-        sheep.level().playSound(null, sheep, SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1.0F, 1.0F);
+        sheep.level().playSound(null, sheep, SoundBank.SHEAR, SoundSource.PLAYERS, 1.0F, 1.0F);
         sheep.setSheared(true);
         sheep.gameEvent(GameEvent.SHEAR, event.getEntity());
         sheep.spawnAtLocation(ColoredFleeceItem.create(ModItems.RAW_FLEECE.get(), sheep.getColor(),
@@ -319,7 +318,7 @@ public final class GameplayEvents {
             return;
         }
 
-        sheep.level().playSound(null, sheep, SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 0.8F, 0.85F);
+        sheep.level().playSound(null, sheep, SoundBank.SHEAR, SoundSource.PLAYERS, 0.8F, 0.85F);
         sheep.setSheared(true);
         sheep.gameEvent(GameEvent.SHEAR, event.getEntity());
         sheep.spawnAtLocation(ColoredFleeceItem.create(ModItems.RAW_FLEECE.get(), sheep.getColor(), 1));

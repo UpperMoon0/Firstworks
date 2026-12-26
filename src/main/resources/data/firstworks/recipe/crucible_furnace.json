@@ -1,11 +1,17 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["RCR", "RTR", "RRR"],
+  "pattern": [
+    "R R",
+    "R R",
+    "RRR"
+  ],
   "key": {
-    "R": {"item": "firstworks:refractory_brick"},
-    "C": {"item": "firstworks:crucible"},
-    "T": {"item": "firstworks:tuyere"}
+    "R": {
+      "item": "firstworks:refractory_brick"
+    }
   },
-  "result": {"id": "firstworks:crucible_furnace"}
+  "result": {
+    "id": "firstworks:crucible_furnace"
+  }
 }

@@ -1,5 +1,9 @@
 package com.nstut.firstworks.registry;
 
+import com.nstut.firstworks.CastingBlock;
+import com.nstut.firstworks.TuyereBlock;
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.Firstworks;
 import com.nstut.firstworks.content.BellowsBlock;
 import com.nstut.firstworks.content.ResinScarBlock;
@@ -41,27 +45,38 @@ public final class ModBlocks {
             () -> new StandingTorchBlock(Block.Properties.of()
                     .instabreak()
                     .lightLevel(state -> 14)
-                    .sound(SoundType.WOOD)
+                    .sound(SoundBank.TIMBER)
                     .pushReaction(PushReaction.DESTROY)));
     public static final DeferredHolder<Block, BrickMoldBlock> BRICK_MOLD = BLOCKS.register(
             "brick_mold",
-            () -> new BrickMoldBlock(Block.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion()));
+            () -> new BrickMoldBlock(Block.Properties.ofFullCopy(Blocks.OAK_PLANKS).sound(SoundBank.TIMBER).noOcclusion()));
     public static final DeferredHolder<Block, BasketBlock> BASKET = BLOCKS.register(
             "basket",
-            () -> new BasketBlock(Block.Properties.ofFullCopy(Blocks.BAMBOO_PLANKS).noOcclusion()));
+            () -> new BasketBlock(Block.Properties.ofFullCopy(Blocks.BAMBOO_PLANKS).sound(SoundBank.TIMBER).noOcclusion()));
     public static final DeferredHolder<Block, MortarBlock> MORTAR_AND_PESTLE = BLOCKS.register(
             "mortar_and_pestle",
-            () -> new MortarBlock(Block.Properties.ofFullCopy(Blocks.STONE).noOcclusion()));
+            () -> new MortarBlock(Block.Properties.ofFullCopy(Blocks.STONE).sound(SoundBank.MASONRY).noOcclusion()));
+    public static final DeferredHolder<Block, CastingBlock> CRUCIBLE = BLOCKS.register("crucible",
+            () -> new CastingBlock("crucible", Block.Properties.of()));
+    public static final DeferredHolder<Block, CastingBlock> CASTING_MOLD = BLOCKS.register("casting_mold",
+            () -> new CastingBlock("casting_mold", Block.Properties.of()));
+    public static final DeferredHolder<Block, CastingBlock> CASTING_CHANNEL = BLOCKS.register("casting_channel",
+            () -> new CastingBlock("casting_channel", Block.Properties.of()));
+    public static final DeferredHolder<Block, CastingBlock> POURING_SPOUT = BLOCKS.register("pouring_spout",
+            () -> new CastingBlock("pouring_spout", Block.Properties.of()));
+    public static final DeferredHolder<Block, TuyereBlock> TUYERE =
+            BLOCKS.register("tuyere", () -> new TuyereBlock(Block.Properties.of()));
+
     public static final DeferredHolder<Block, CharcoalPileBlock> CHARCOAL_PILE = BLOCKS.register(
             "charcoal_pile",
             () -> new CharcoalPileBlock(Block.Properties.of()
                     .strength(0.5F)
-                    .sound(SoundType.STONE)
+                    .sound(SoundBank.COAL)
                     .noOcclusion()
                     .pushReaction(PushReaction.DESTROY)));
     public static final DeferredHolder<Block, QuernBlock> QUERN = BLOCKS.register(
             "quern",
-            () -> new QuernBlock(Block.Properties.ofFullCopy(Blocks.STONE).noOcclusion()));
+            () -> new QuernBlock(Block.Properties.ofFullCopy(Blocks.STONE).sound(SoundBank.MASONRY).noOcclusion()));
     public static final DeferredHolder<Block, LiquidBlock> TANNIN_SOLUTION = BLOCKS.register(
             "tannin_solution",
             () -> new LiquidBlock(ModFluids.TANNIN_SOLUTION.get(), Block.Properties.of()
@@ -78,27 +93,27 @@ public final class ModBlocks {
             "resin_scar",
             () -> new ResinScarBlock(Block.Properties.of()
                     .instabreak()
-                    .sound(SoundType.HONEY_BLOCK)
+                    .sound(SoundBank.STICKY)
                     .pushReaction(PushReaction.DESTROY)
                     .noLootTable()));
     public static final DeferredHolder<Block, PotteryWheelBlock> POTTERY_WHEEL = BLOCKS.register(
             "pottery_wheel",
-            () -> new PotteryWheelBlock(Block.Properties.ofFullCopy(Blocks.SMOOTH_STONE).noOcclusion()));
+            () -> new PotteryWheelBlock(Block.Properties.ofFullCopy(Blocks.SMOOTH_STONE).sound(SoundBank.MASONRY).noOcclusion()));
     public static final DeferredHolder<Block, KilnBlock> KILN = BLOCKS.register("kiln",
-            () -> new KilnBlock(Block.Properties.ofFullCopy(Blocks.BRICKS).noOcclusion()
+            () -> new KilnBlock(Block.Properties.ofFullCopy(Blocks.BRICKS).sound(SoundBank.MASONRY).noOcclusion()
                     .lightLevel(s -> s.getValue(WorkshopBlock.HEAT_LIGHT))));
     public static final DeferredHolder<Block, StoneAnvilBlock> STONE_ANVIL = BLOCKS.register(
             "stone_anvil",
-            () -> new StoneAnvilBlock(Block.Properties.ofFullCopy(Blocks.STONE).noOcclusion().lightLevel(s -> s.getValue(WorkshopBlock.HEAT_LIGHT))));
+            () -> new StoneAnvilBlock(Block.Properties.ofFullCopy(Blocks.STONE).sound(SoundBank.MASONRY).noOcclusion().lightLevel(s -> s.getValue(WorkshopBlock.HEAT_LIGHT))));
     public static final DeferredHolder<Block, BellowsBlock> BELLOWS = BLOCKS.register(
             "bellows",
-            () -> new BellowsBlock(Block.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion()));
+            () -> new BellowsBlock(Block.Properties.ofFullCopy(Blocks.OAK_PLANKS).sound(SoundBank.TIMBER).noOcclusion()));
     public static final DeferredHolder<Block, CrucibleFurnaceBlock> CRUCIBLE_FURNACE = BLOCKS.register(
             "crucible_furnace",
-            () -> new CrucibleFurnaceBlock(Block.Properties.ofFullCopy(Blocks.BRICKS).noOcclusion()));
+            () -> new CrucibleFurnaceBlock(Block.Properties.ofFullCopy(Blocks.BRICKS).sound(SoundBank.MASONRY).noOcclusion()));
     public static final DeferredHolder<Block, Block> PLASTER_BLOCK = BLOCKS.register(
             "plaster_block",
-            () -> new Block(Block.Properties.ofFullCopy(Blocks.CALCITE)));
+            () -> new Block(Block.Properties.ofFullCopy(Blocks.CALCITE).sound(SoundBank.MASONRY)));
 
     public static final DeferredHolder<Block, BarrelBlock> BARREL = barrel("barrel");
     public static final DeferredHolder<Block, BarrelBlock> SPRUCE_BARREL = barrel("spruce_barrel");
@@ -126,14 +141,14 @@ public final class ModBlocks {
 
     private static DeferredHolder<Block, BarrelBlock> barrel(String name) {
         DeferredHolder<Block, BarrelBlock> holder = BLOCKS.register(name,
-                () -> new BarrelBlock(Block.Properties.ofFullCopy(Blocks.BARREL).noOcclusion()));
+                () -> new BarrelBlock(Block.Properties.ofFullCopy(Blocks.BARREL).sound(SoundBank.TIMBER).noOcclusion()));
         BARRELS.put(name, holder);
         return holder;
     }
 
     private static DeferredHolder<Block, LoomBlock> loom(String name) {
         DeferredHolder<Block, LoomBlock> holder = BLOCKS.register(name,
-                () -> new LoomBlock(Block.Properties.ofFullCopy(Blocks.LOOM).noOcclusion()));
+                () -> new LoomBlock(Block.Properties.ofFullCopy(Blocks.LOOM).sound(SoundBank.TIMBER).noOcclusion()));
         LOOMS.put(name, holder);
         return holder;
     }

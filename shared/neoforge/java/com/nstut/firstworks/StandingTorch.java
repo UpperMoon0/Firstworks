@@ -7,7 +7,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
@@ -19,7 +18,7 @@ final class StandingTorch extends TorchBlock {
     private static final VoxelShape COLLISION = Block.box(6, 0, 6, 10, 16, 10);
 
     StandingTorch(Properties props) {
-        super(ParticleTypes.FLAME, props.instabreak().lightLevel(state -> 14).sound(SoundType.WOOD).pushReaction(PushReaction.DESTROY));
+        super(ParticleTypes.FLAME, props.instabreak().lightLevel(state -> 14).sound(SoundBank.TIMBER).pushReaction(PushReaction.DESTROY));
     }
 
     private static final MapCodec<StandingTorch> CODEC = simpleCodec(StandingTorch::new);

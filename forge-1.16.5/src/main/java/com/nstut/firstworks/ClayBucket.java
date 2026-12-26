@@ -27,6 +27,13 @@ final class ClayBucket extends BucketItem {
     @Override public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         if (!filled) {
             net.minecraft.util.math.BlockRayTraceResult hit = getPlayerPOVHitResult(level, player, RayTraceContext.FluidMode.SOURCE_ONLY);
+            if (hit.getType() == RayTraceResult.Type.BLOCK && Fluids.LAVA.isSame(level.getFluidState(hit.getBlockPos()).getType())) {
+                if (!level.isClientSide) {
+                    if (!player.isCreative()) player.getItemInHand(hand).shrink(1);
+                    com.nstut.firstworks.CastingBlock.hint(player, "shattered");
+                }
+                return ActionResult.success(player.getItemInHand(hand));
+            }
             if (hit.getType() != RayTraceResult.Type.BLOCK || (!Fluids.WATER.isSame(level.getFluidState(hit.getBlockPos()).getType())
                     && !Tannin.source.get().isSame(level.getFluidState(hit.getBlockPos()).getType()))) {
                 return ActionResult.fail(player.getItemInHand(hand));

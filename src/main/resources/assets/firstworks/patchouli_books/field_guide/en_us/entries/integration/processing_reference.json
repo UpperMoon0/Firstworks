@@ -42,7 +42,7 @@
     {
       "type": "patchouli:text",
       "title": "Furnace Cast Copper",
-      "text": "Crucible Furnace. Input: 3 Raw Copper and reusable Casting Mold. Requires 1085°C for 240 processing ticks. Base ceiling: 800°C; use Bellows for a temporary 1150°C ceiling. Fuel uses native furnace burn times across recipes."
+      "text": "Load three Raw Copper in the Crucible over a lit Smelter. At 750°C the charge becomes one Crude Copper Billet after 240 ticks. Use Bellows to melt billets at 1085°C."
     },
     {
       "type": "patchouli:text",
@@ -83,6 +83,21 @@
       "type": "patchouli:text",
       "title": "Mold Unfired Refractory Brick",
       "text": "Input: Refractory Clay. Input count: 1. Presses: 2. Output: 1 Unfired Refractory Brick."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Bone",
+      "text": "Input: Bone. Input count: 1. Work: 30. Output: 4 Bone Meal."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Charcoal",
+      "text": "Input: Charcoal. Input count: 1. Work: 35. Output: 3 Charcoal Powder."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Eggshells",
+      "text": "Input: Eggs. Input count: 4. Work: 25. Output: 2 Crushed Eggshells."
     },
     {
       "type": "patchouli:text",
@@ -167,7 +182,7 @@
     {
       "type": "patchouli:text",
       "title": "Campfire Anneal Copper",
-      "text": "Fire Cast Copper Billet for 420 ticks on a campfire to obtain 1 Annealed Copper Billet."
+      "text": "Fire Crude Copper Billet for 420 ticks on a campfire to obtain 1 Annealed Copper Billet."
     },
     {
       "type": "patchouli:text",

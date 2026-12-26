@@ -1,11 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["PHP", "BBB", "PHP"],
+  "pattern": [
+    "PHP",
+    "FBF",
+    "PHP"
+  ],
   "key": {
-    "P": {"tag": "minecraft:planks"},
-    "H": {"item": "firstworks:heavy_leather"},
-    "B": {"tag": "firstworks:strong_bindings"}
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "H": {
+      "item": "firstworks:heavy_leather"
+    },
+    "B": {
+      "tag": "firstworks:strong_bindings"
+    },
+    "F": {
+      "item": "firstworks:copper_fasteners"
+    }
   },
-  "result": {"id": "firstworks:bellows"}
+  "result": {
+    "id": "firstworks:bellows"
+  }
 }

@@ -18,27 +18,46 @@ public class StoneCopperProgressionRecipeTest {
         String fasteners = resource("data/firstworks/recipe/copper_fasteners.json");
         assertTrue(fasteners.contains("minecraft:copper_ingot"));
 
+        for (String tool : new String[]{"copper_spindle", "copper_hammer", "copper_shears"}) {
+            String recipe = resource("data/firstworks/recipe/" + tool + ".json");
+            assertTrue(recipe.contains("minecraft:copper_ingot") && recipe.contains("firstworks:" + tool));
+            if (!tool.equals("copper_shears")) assertTrue(recipe.contains("firstworks:strong_bindings"));
+        }
+
         String knife = resource("data/firstworks/recipe/copper_knife.json");
         assertTrue(knife.contains("minecraft:copper_ingot"));
         assertTrue(knife.contains("firstworks:strong_bindings"));
     }
 
     @Test
-    public void genericCopperBloatIsNotShipped() {
-        for (String id : new String[]{
-                "copper_pickaxe", "copper_axe", "copper_shovel", "copper_hoe", "copper_sword", "copper_bucket",
-                "copper_shears"}) {
-            assertFalse(Files.exists(Path.of("src/main/resources/data/firstworks/recipe", id + ".json")),
-                    "Redundant copper recipe should not be shipped: " + id);
+    public void bothHingedToolsRequireOneFastener() throws Exception {
+        for (String tool : new String[]{"copper_tongs", "copper_shears"}) {
+            var recipe = com.google.gson.JsonParser.parseString(resource("data/firstworks/recipe/" + tool + ".json")).getAsJsonObject();
+            var keys = recipe.getAsJsonObject("key");
+            assertTrue(keys.getAsJsonObject("F").get("item").getAsString().equals("firstworks:copper_fasteners"));
+            org.junit.jupiter.api.Assertions.assertEquals(1, recipe.getAsJsonArray("pattern").toString()
+                    .chars().filter(c -> c == 'F').count());
         }
     }
 
     @Test
-    public void primitiveCopperRequiresCastingAnnealingAndWorking() throws Exception {
-        String casting = resource("data/firstworks/recipe/furnace_cast_copper.json");
-        assertTrue(casting.contains("\"station\": \"crucible_furnace\""));
-        assertTrue(casting.contains("firstworks:casting_mold"));
-        assertTrue(casting.contains("minecraft:raw_copper"));
+    public void backportedCopperEquipmentUsesCopperAndHasMatchingModels() throws Exception {
+        for (String part : new String[]{"pickaxe", "axe", "shovel", "hoe", "sword", "helmet", "chestplate", "leggings", "boots"}) {
+            String id = "copper_" + part;
+            String spec = resource("data/firstworks/recipe/" + id + ".json");
+            assertTrue(spec.contains("minecraft:copper_ingot") && spec.contains("firstworks:" + id));
+            assertTrue(resource("assets/firstworks/models/item/" + id + ".json").contains("firstworks:item/" + id));
+        }
+        assertFalse(Files.exists(Path.of("src/main/resources/data/firstworks/recipe/copper_bucket.json")));
+    }
+
+    @Test
+    public void firstCopperWorksBeforeAirflow() throws Exception {
+        assertFalse(Files.exists(Path.of("src/main/resources/data/firstworks/recipe/furnace_cast_copper.json")));
+        String smelter = resource("data/firstworks/recipe/crucible_furnace.json");
+        assertTrue(smelter.contains("firstworks:refractory_brick"));
+        assertFalse(smelter.contains("firstworks:tuyere") || smelter.contains("copper_fasteners"));
+        assertTrue(Foundry.SMELT <= 800 && Foundry.MELT > 800 && Foundry.MELT <= 1150);
 
         String annealing = resource("data/firstworks/recipe/smelt_anneal_copper.json");
         assertTrue(annealing.contains("firstworks:cast_copper_billet"));
@@ -75,11 +94,11 @@ public class StoneCopperProgressionRecipeTest {
     }
 
     @Test
-    public void bellowsHasNoCopperBootstrapCycle() throws Exception {
+    public void bellowsRequiresFastenersAfterFirstCopper() throws Exception {
         String bellows = resource("data/firstworks/recipe/bellows.json");
         assertTrue(bellows.contains("firstworks:heavy_leather"));
         assertTrue(bellows.contains("firstworks:strong_bindings"));
-        assertFalse(bellows.contains("firstworks:copper_fasteners"));
+        assertTrue(bellows.contains("firstworks:copper_fasteners"));
     }
     @Test
     public void hammerHasAHandleAndMortarUnlocksCopperBeforeQuern() throws Exception {

@@ -91,6 +91,13 @@ public final class ToolBindingRecipes {
         int changed = 0;
         int removed = 0;
         for (RecipeHolder<?> holder : manager.getRecipes()) {
+            if (FirstworksConfig.ENABLE_METAL_CASTING_PROGRESSION.get()
+                    && (holder.value() instanceof net.minecraft.world.item.crafting.SmeltingRecipe
+                    || holder.value() instanceof net.minecraft.world.item.crafting.BlastingRecipe)
+                    && holder.id().getNamespace().equals("minecraft") && Foundry.vanillaCooking(holder.id().getPath())) {
+                removed++;
+                continue;
+            }
             if (primitiveCopper && isVanillaCopperSmeltingRecipe(holder.id())) {
                 removed++;
                 continue;

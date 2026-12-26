@@ -19,7 +19,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -57,7 +56,7 @@ final class WorkshopBarrel extends BaseEntityBlock {
     }
 
     WorkshopBarrel(Properties props) {
-        super(props.strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+        super(props.strength(2.5F).sound(SoundBank.TIMBER).noOcclusion());
         registerDefaultState(stateDefinition.any().setValue(SEALED, false).setValue(POWERED, false));
     }
 
@@ -153,7 +152,7 @@ final class WorkshopBarrel extends BaseEntityBlock {
             barrel.slots.lidChanged();
             barrel.inventoryChanged();
         }
-        level.playSound(null, pos, sealed ? net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_CLOSE
-                : net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 0.9F);
+        level.playSound(null, pos, sealed ? SoundBank.CLOSE
+                : SoundBank.OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 0.9F);
     }
 }

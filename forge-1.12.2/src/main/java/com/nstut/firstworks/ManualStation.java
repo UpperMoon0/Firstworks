@@ -3,7 +3,6 @@ package com.nstut.firstworks;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.BlockHorizontal;
-import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
@@ -36,7 +35,7 @@ public final class ManualStation extends BlockContainer {
         setHardness(wooden ? 2F : 1.5F);
         setResistance(wooden ? 5F : 10F);
         if (!wooden) setHarvestLevel("pickaxe", 0);
-        setSoundType(wooden ? SoundType.WOOD : SoundType.STONE);
+        setSoundType(wooden ? SoundBank.TIMBER : SoundBank.MASONRY);
         setRegistryName("firstworks", name);
         setTranslationKey("firstworks." + name);
         setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
@@ -52,7 +51,7 @@ public final class ManualStation extends BlockContainer {
     public static void registerItems(RegistryEvent.Register<net.minecraft.item.Item> event) {
         for (String id : ManualData.BLOCKS) {
             ResourceLocation key = new ResourceLocation("firstworks", id);
-            event.getRegistry().register(new ItemBlock(ForgeRegistries.BLOCKS.getValue(key)).setRegistryName(key));
+            event.getRegistry().register((id.equals("mortar_and_pestle") ? new HandheldMortar(ForgeRegistries.BLOCKS.getValue(key)) : new ItemBlock(ForgeRegistries.BLOCKS.getValue(key))).setRegistryName(key));
         }
     }
 
@@ -73,6 +72,36 @@ public final class ManualStation extends BlockContainer {
                     ManualInventory.action(name(), face == EnumFacing.UP, hitX, hitZ), world.getTotalWorldTime());
         }
         return true;
+    }
+
+    @Override public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
+            net.minecraft.entity.EntityLivingBase placer, net.minecraft.item.ItemStack stack) {
+        super.onBlockPlacedBy(world, pos, state, placer, stack);
+        TileEntity tile = world.getTileEntity(pos);
+        if (stack.getItem() instanceof HandheldMortar && tile != null) {
+            tile.getTileData().setInteger("FirstworksWear", stack.getItemDamage());
+            tile.markDirty();
+        }
+    }
+
+    @Override public boolean removedByPlayer(IBlockState state, World world, BlockPos pos, EntityPlayer player, boolean harvest) {
+        return harvest && name().equals("mortar_and_pestle") || super.removedByPlayer(state, world, pos, player, harvest);
+    }
+
+    @Override public void harvestBlock(World world, EntityPlayer player, BlockPos pos, IBlockState state,
+            TileEntity tile, net.minecraft.item.ItemStack tool) {
+        super.harvestBlock(world, player, pos, state, tile, tool);
+        if (name().equals("mortar_and_pestle")) world.setBlockToAir(pos);
+    }
+
+    @Override public void getDrops(net.minecraft.util.NonNullList<net.minecraft.item.ItemStack> drops,
+            net.minecraft.world.IBlockAccess world, BlockPos pos, IBlockState state, int fortune) {
+        super.getDrops(drops, world, pos, state, fortune);
+        TileEntity tile = world.getTileEntity(pos);
+        if (tile != null && name().equals("mortar_and_pestle")) {
+            for (net.minecraft.item.ItemStack drop : drops) if (drop.getItem() instanceof HandheldMortar)
+                drop.setItemDamage(tile.getTileData().getInteger("FirstworksWear"));
+        }
     }
 
     @Override public void breakBlock(World world, BlockPos pos, IBlockState state) {

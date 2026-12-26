@@ -2,7 +2,6 @@ package com.nstut.firstworks;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
-import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -31,7 +30,7 @@ public final class BasketBlock extends BlockContainer {
     private BasketBlock(String name) {
         super(Material.WOOD);
         setHardness(2F);
-        setSoundType(SoundType.WOOD);
+        setSoundType(SoundBank.TIMBER);
         setRegistryName("firstworks", name);
         setTranslationKey("firstworks." + name);
     }

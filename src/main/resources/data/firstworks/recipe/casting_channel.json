@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "R R",
+    "RRR"
+  ],
+  "key": {
+    "R": {
+      "item": "firstworks:refractory_brick"
+    }
+  },
+  "result": {
+    "id": "firstworks:casting_channel",
+    "count": 4
+  }
+}

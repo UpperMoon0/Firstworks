@@ -1,5 +1,7 @@
 package com.nstut.firstworks.content.barrel;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.mojang.serialization.MapCodec;
 import com.nstut.firstworks.registry.ModBlockEntities;
 import com.nstut.firstworks.registry.ModFluids;
@@ -7,7 +9,6 @@ import com.nstut.firstworks.FirstworksConfig;
 import com.nstut.firstworks.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
@@ -104,7 +105,7 @@ public class BarrelBlock extends BaseEntityBlock {
             if (level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel) {
                 barrel.onLidChanged(sealed);
             }
-            level.playSound(null, pos, sealed ? SoundEvents.WOODEN_TRAPDOOR_CLOSE : SoundEvents.WOODEN_TRAPDOOR_OPEN,
+            level.playSound(null, pos, sealed ? SoundBank.CLOSE : SoundBank.OPEN,
                     SoundSource.BLOCKS, 0.8F, 0.9F);
             return;
         }
@@ -157,7 +158,7 @@ public class BarrelBlock extends BaseEntityBlock {
         // Explicit sneak-use inserts a matching ingredient; ordinary use transfers fluid.
         if (player.isShiftKeyDown() && barrel.canInsert(stack)) {
             if (!level.isClientSide && barrel.insertIngredient(stack, player.getAbilities().instabuild)) {
-                level.playSound(null, pos, SoundEvents.COMPOSTER_FILL_SUCCESS, SoundSource.BLOCKS, 0.8F, 1.0F);
+                level.playSound(null, pos, SoundBank.INSERT, SoundSource.BLOCKS, 0.8F, 1.0F);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -169,7 +170,7 @@ public class BarrelBlock extends BaseEntityBlock {
                     stack.shrink(1);
                     player.getInventory().placeItemBackInInventory(new ItemStack(ModItems.CLAY_BUCKET.get()));
                 }
-                level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.playSound(null, pos, SoundBank.POUR, SoundSource.BLOCKS, 1.0F, 1.0F);
             } else if (!level.isClientSide) {
                 transferFeedback(player, failedInputReason(barrel, new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000)));
             }
@@ -182,7 +183,7 @@ public class BarrelBlock extends BaseEntityBlock {
                     stack.shrink(1);
                     player.getInventory().placeItemBackInInventory(new ItemStack(ModItems.CLAY_BUCKET.get()));
                 }
-                level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.playSound(null, pos, SoundBank.POUR, SoundSource.BLOCKS, 1.0F, 1.0F);
             } else if (!level.isClientSide) {
                 transferFeedback(player, failedInputReason(barrel, new FluidStack(ModFluids.TANNIN_SOLUTION.get(), 1000)));
             }
@@ -195,7 +196,7 @@ public class BarrelBlock extends BaseEntityBlock {
                 if (!filledBucket.isEmpty()) {
                     if (!player.getAbilities().instabuild) stack.shrink(1);
                     player.getInventory().placeItemBackInInventory(filledBucket);
-                    level.playSound(null, pos, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
+                    level.playSound(null, pos, SoundBank.FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
                 } else {
                     transferFeedback(player, barrel.getTotalFluidAmount() == 0 ? "empty" : "refused");
                 }
@@ -209,7 +210,7 @@ public class BarrelBlock extends BaseEntityBlock {
                     stack.shrink(1);
                     player.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE));
                 }
-                level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.playSound(null, pos, SoundBank.BOTTLE, SoundSource.BLOCKS, 1.0F, 1.0F);
             } else if (!level.isClientSide) {
                 transferFeedback(player, failedInputReason(barrel, new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 250)));
             }
@@ -247,9 +248,14 @@ public class BarrelBlock extends BaseEntityBlock {
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
+        // Explicit container transfers above keep priority over item collection.
+        if (!player.isShiftKeyDown() && !barrel.getOutput().isEmpty()) {
+            if (!level.isClientSide) barrel.takeOutput(player);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (barrel.canInsert(stack)) {
             if (!level.isClientSide && barrel.insertIngredient(stack, player.getAbilities().instabuild)) {
-                level.playSound(null, pos, SoundEvents.COMPOSTER_FILL_SUCCESS, SoundSource.BLOCKS, 0.8F, 1.0F);
+                level.playSound(null, pos, SoundBank.INSERT, SoundSource.BLOCKS, 0.8F, 1.0F);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -325,7 +331,7 @@ public class BarrelBlock extends BaseEntityBlock {
         if (!level.isClientSide) {
             level.setBlock(pos, state.setValue(SEALED, sealed), 3);
             barrel.onLidChanged(sealed);
-            level.playSound(null, pos, sealed ? SoundEvents.WOODEN_TRAPDOOR_CLOSE : SoundEvents.WOODEN_TRAPDOOR_OPEN,
+            level.playSound(null, pos, sealed ? SoundBank.CLOSE : SoundBank.OPEN,
                     SoundSource.BLOCKS, 0.8F, 0.9F);
         }
     }

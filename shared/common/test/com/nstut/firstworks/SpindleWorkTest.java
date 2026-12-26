@@ -22,6 +22,17 @@ public class SpindleWorkTest implements SpindleWork<Void, Void, Integer> {
     }
     public void wear(Void player, Integer tool) { calls.append("wear"); }
 
+    private boolean copper;
+    @Override public float durationScale() { return copper ? 0.75F : 1F; }
+
+    @Test public void copperSpinsInThreeQuartersOfTheRecipeDuration() {
+        copper = true;
+        assertTrue(begin(null, null, 2));
+        assertFalse(advance(null, null, 1, 2, USE_TICKS - 11, true));
+        assertTrue(advance(null, null, 1, 2, USE_TICKS - 12, true));
+        assertEquals("begin consume finish end wear", calls.toString());
+    }
+
     @Test public void feedbackAndWearFollowElapsedTicks() {
         assertTrue(begin(null, null, 2));
         for (int elapsed = 0; elapsed < 16; elapsed++) {

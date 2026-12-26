@@ -17,18 +17,22 @@ public final class HeldWork implements IMessage {
 
     public HeldWork() {}
     HeldWork(BlockPos pos, boolean held) { this(pos, held, false); }
-    HeldWork(BlockPos pos, boolean held, boolean assisted) {
+    private int preference = -1;
+    HeldWork(BlockPos pos, boolean held, boolean assisted) { this(pos, held, assisted, -1); }
+    HeldWork(BlockPos pos, boolean held, boolean assisted, int preference) {
+        this.preference = preference;
         this.pos = pos;
         this.held = held;
         this.assisted = assisted;
     }
 
     static void register() {
+        WorkPacket.register();
         CHANNEL.registerMessage(Handler.class, HeldWork.class, 0, Side.SERVER);
     }
 
-    @Override public void toBytes(ByteBuf buf) { buf.writeLong(pos.toLong()); buf.writeBoolean(held); buf.writeBoolean(assisted); }
-    @Override public void fromBytes(ByteBuf buf) { pos = BlockPos.fromLong(buf.readLong()); held = buf.readBoolean(); assisted = buf.isReadable() && buf.readBoolean(); }
+    @Override public void toBytes(ByteBuf buf) { buf.writeLong(pos.toLong()); buf.writeBoolean(held); buf.writeBoolean(assisted); buf.writeByte(preference); }
+    @Override public void fromBytes(ByteBuf buf) { pos = BlockPos.fromLong(buf.readLong()); held = buf.readBoolean(); assisted = buf.isReadable() && buf.readBoolean(); preference = buf.isReadable() ? buf.readByte() : -1; }
 
     public static final class Handler implements IMessageHandler<HeldWork, IMessage> {
         @Override public IMessage onMessage(HeldWork sample, MessageContext context) {
@@ -40,6 +44,10 @@ public final class HeldWork implements IMessage {
 
     // The client supplies the target, button state and assistance preference. Recompute aim and reach on the server.
     void apply(EntityPlayer player) {
+        if (player != null && preference >= 0) {
+            Handwork.prefer(player, preference);
+            return;
+        }
         if (player == null || !player.isEntityAlive() || player.isSpectator()) return;
         World level = player.world;
         if (!level.isBlockLoaded(pos)) return;

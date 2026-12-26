@@ -1,7 +1,6 @@
 package com.nstut.firstworks;
 
 import net.minecraft.particles.ParticleTypes;
-import net.minecraft.util.SoundEvents;
 import com.nstut.firstworks.CharcoalMounds.Material;
 import com.nstut.firstworks.CharcoalMounds.Pos;
 import com.nstut.firstworks.CharcoalMounds.Probe;
@@ -67,13 +66,13 @@ public final class MoundData extends WorldSavedData {
             public void sound(Pos p, CharcoalMounds.Sound cue, float volume, float pitch) {
                 net.minecraft.util.SoundEvent sound;
                 switch (cue) {
-                    case IGNITE: sound = SoundEvents.FIRECHARGE_USE; break;
-                    case FIRE: sound = SoundEvents.FIRE_AMBIENT; break;
-                    case SEAL: sound = SoundEvents.GENERIC_EXTINGUISH_FIRE; break;
-                    case GRAVEL: sound = SoundEvents.GRAVEL_PLACE; break;
-                    case EXTINGUISH: sound = SoundEvents.FIRE_EXTINGUISH; break;
-                    case BREAK: sound = SoundEvents.WOOD_BREAK; break;
-                    case CRACKLE: sound = SoundEvents.CAMPFIRE_CRACKLE; break;
+                    case IGNITE: sound = SoundBank.IGNITE; break;
+                    case FIRE: sound = SoundBank.FIRE; break;
+                    case SEAL: sound = SoundBank.SMOTHER; break;
+                    case GRAVEL: sound = SoundBank.LOAD_CLAY; break;
+                    case EXTINGUISH: sound = SoundBank.QUENCH; break;
+                    case BREAK: sound = SoundBank.SPLINTER; break;
+                    case CRACKLE: sound = SoundBank.FIRE; break;
                     default: throw new AssertionError(cue);
                 }
                 level.playSound(null, block(p), sound, net.minecraft.util.SoundCategory.BLOCKS, volume, pitch);

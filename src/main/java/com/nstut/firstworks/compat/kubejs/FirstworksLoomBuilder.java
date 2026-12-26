@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.kubejs;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.google.gson.JsonObject;
 import com.nstut.firstworks.Firstworks;
 import com.nstut.firstworks.content.loom.LoomBlock;
@@ -25,7 +27,7 @@ public final class FirstworksLoomBuilder extends FirstworksVariantBuilder {
 
     @Override
     public Block createObject() {
-        return new LoomBlock(Block.Properties.ofFullCopy(Blocks.LOOM).noOcclusion());
+        return new LoomBlock(Block.Properties.ofFullCopy(Blocks.LOOM).sound(SoundBank.TIMBER).noOcclusion());
     }
 
     @Override

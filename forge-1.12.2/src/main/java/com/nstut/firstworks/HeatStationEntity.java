@@ -156,11 +156,27 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
     void interact(EntityPlayer player, HeatInventory.Station station, String action) {
         ItemStack held = player.getHeldItemMainhand();
         ItemStack off = player.getHeldItemOffhand();
+        ItemStack tool = HotItems.equipped(player);
+        if (!tool.isEmpty()) {
+            ItemStack payload = HotItems.payload(tool);
+            if (!payload.isEmpty() && (held.isEmpty() || held == tool)) {
+                ItemStack offered = HotItems.departure(player.world, player.getPosition(), payload, result -> payload.getCount());
+                HotItems.savePayload(tool, offered);
+                if (HotItems.workpieceCount(offered) == offered.getCount()
+                        && slots.insertCarried(station, offered, !HotItems.forgeSignature(offered).isEmpty())) {
+                    HotItems.discharge(player, tool, offered);
+                    inventoryChanged();
+                } else HeatStationEntity.feedback(player, new net.minecraft.util.text.TextComponentTranslation("hint.firstworks.tongs.rejected"));
+                return;
+            }
+            if (held == tool) held = ItemStack.EMPTY;
+        }
         boolean creative = player.isCreative();
         long now = world.getTotalWorldTime();
         boolean anvil = station == HeatInventory.Station.STONE_ANVIL;
         boolean hammer = anvil && (WorkshopItems.tagged(held, "hammers") || WorkshopItems.tagged(off, "hammers"));
-        if (hammer && (WorkshopItems.tagged(held, "hammers") || slots.useOffhandHammer(held))) {
+        if (hammer && (slots.output.isEmpty() || player.isSneaking())
+                && (WorkshopItems.tagged(held, "hammers") || slots.useOffhandHammer(held))) {
             if (!slots.strike(action, now)) {
                 if (slots.cancelled) inventoryChanged();
                 guide(player, action, true, now);
@@ -180,6 +196,14 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
             }
             if (use == HeatInventory.Use.COLLECT) {
                 ItemStack next = slots.next();
+                if (!tool.isEmpty() && HotItems.hotForTongs(player, next)) {
+                    int count = HotItems.capture(player,next);
+                    if (count <= 0) return;
+                    if (count == next.getCount()) slots.take();
+                    else next.shrink(count);
+                    inventoryChanged();
+                    return;
+                }
                 Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(world, stack);
                 if (!HotItems.collect(player, slots, next, result -> slots.sourceLimit(station, next, result), give)) return;
                 slots.take();

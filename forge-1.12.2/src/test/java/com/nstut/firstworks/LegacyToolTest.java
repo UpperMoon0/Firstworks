@@ -15,7 +15,7 @@ public class LegacyToolTest {
     @BeforeClass public static void bootstrap() { Bootstrap.register(); }
 
     @Test public void boneAndFlintHaveExactUsesAndRepairItems() {
-        verify("bone", PrimitiveTools.BONE, Items.BONE, 250);
+        verify("bone", PrimitiveTools.BONE, Items.BONE, 180);
         verify("flint", PrimitiveTools.FLINT, Items.FLINT, 150);
     }
 

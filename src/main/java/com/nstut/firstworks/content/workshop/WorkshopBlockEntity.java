@@ -1,5 +1,7 @@
 package com.nstut.firstworks.content.workshop;
 
+import com.nstut.firstworks.SoundBank;
+
 import net.minecraft.core.particles.ParticleTypes;
 import com.nstut.firstworks.registry.ModDataComponents;
 import com.nstut.firstworks.FirstworksConfig;
@@ -16,7 +18,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Containers;
@@ -154,7 +155,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
             }
             workshop.running = true;
             started = true;
-            level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.55F, 0.85F);
+            level.playSound(null, pos, SoundBank.CAST, SoundSource.BLOCKS, 0.55F, 0.85F);
         }
 
         workshop.progress++;
@@ -173,7 +174,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     public boolean ignite() {
         if (level == null || level.isClientSide || !needsIgnition()) return false;
         if (!consumeFuel()) return false;
-        level.playSound(null, worldPosition, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, worldPosition, SoundBank.IGNITE, SoundSource.BLOCKS, 1.0F, 1.0F);
         sync();
         return true;
     }
@@ -359,7 +360,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     public int getBurnTicks() { return burnTicks; }
 
     private static boolean hasHammer(Player player) {
-        return player.getMainHandItem().is(ModTags.HAMMERS) || player.getOffhandItem().is(ModTags.HAMMERS);
+        return ModTags.hammer(player.getMainHandItem()) || ModTags.hammer(player.getOffhandItem());
     }
 
     public boolean forge(Player player, String action) {
@@ -383,7 +384,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         server.sendParticles(ParticleTypes.CRIT,
                 worldPosition.getX() + 0.5, worldPosition.getY() + 0.72, worldPosition.getZ() + 0.5,
                 3, 0.12, 0.02, 0.12, 0.02);
-        level.playSound(null, worldPosition, SoundEvents.ANVIL_HIT, SoundSource.BLOCKS, 0.45F,
+        level.playSound(null, worldPosition, SoundBank.HAMMER, SoundSource.BLOCKS, 0.45F,
                 action.equals("draw") ? 1.5F : action.equals("bend") ? 0.85F : 1.15F);
         if (progress >= recipe.requiredWork()) complete(active.get());
         else sync();
@@ -414,7 +415,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         actionSteps++;
         if (level != null) {
             level.playSound(null, worldPosition,
-                    station.equals(WorkshopRecipe.POTTERY_WHEEL) ? SoundEvents.BRUSH_GENERIC : SoundEvents.ANVIL_HIT,
+                    station.equals(WorkshopRecipe.POTTERY_WHEEL) ? SoundBank.WHEEL : SoundBank.HAMMER,
                     SoundSource.BLOCKS, 0.45F, station.equals(WorkshopRecipe.POTTERY_WHEEL) ? 1.15F : 1.35F);
         }
         if (progress >= holder.get().value().work()) {
@@ -472,7 +473,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
                     eventInput, eventCatalyst, output);
         }
         if (level != null) {
-            level.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.22F, 1.65F);
+            level.playSound(null, worldPosition, SoundBank.FINISH, SoundSource.BLOCKS, 0.22F, 1.65F);
         }
         sync();
     }
@@ -646,6 +647,18 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return preferredPlayerInsertionSlot(stack) >= 0;
     }
 
+    /** Tongs may only discharge a worked batch atomically into an empty valid anvil or kiln. */
+    public boolean insertCarried(ItemStack held) {
+        var forged = held.get(ModDataComponents.FORGE_PROGRESS.get());
+        if (forged == null) return held.getCount() == 1 && insert(held, false);
+        if (held.getCount() != forged.batchSize() || held.getCount() > held.getMaxStackSize()
+                || !input.isEmpty() || !output.isEmpty()
+                || !(station().equals(WorkshopRecipe.STONE_ANVIL) || station().equals(WorkshopRecipe.KILN))
+                || !canInsertInput(held) || (station().equals(WorkshopRecipe.STONE_ANVIL)
+                        && stationRecipes().noneMatch(recipe -> forged.matches(recipe, held)))) return false;
+        return insert(held, false);
+    }
+
     public boolean insert(ItemStack held, boolean creative) {
         int slot = preferredPlayerInsertionSlot(held);
         if (slot == INPUT_SLOT && (station().equals(WorkshopRecipe.STONE_ANVIL) || station().equals(WorkshopRecipe.KILN))
@@ -799,11 +812,21 @@ public final class WorkshopBlockEntity extends BlockEntity {
         ItemStack candidate = stackInSlot(slot);
         if (candidate.isEmpty()) return false;
         if (!HeatProtection.allow(player, candidate, InteractionHand.MAIN_HAND)) return true;
-        ItemStack delivered = previewExtraction(slot, player.blockPosition());
-        if (!canCollect(player, delivered)) return true;
-        clearSlot(slot);
-        player.getInventory().placeItemBackInInventory(delivered);
-        HeatProtection.wearTongs(player, candidate, InteractionHand.MAIN_HAND);
+        var tongHand = TongsItem.equipped(player);
+        if (tongHand != null && HeatProtection.hot(ItemHeat.celsius(candidate, level))) {
+            int count = TongsItem.workpieceCount(candidate);
+            if (count > candidate.getCount()) return true;
+            ItemStack delivered = CoolingSystem.carried(candidate.copyWithCount(count), level,
+                    player.blockPosition(), ignored -> count);
+            if (!TongsItem.capture(player, tongHand, delivered)) return true;
+            candidate.shrink(count);
+            if (candidate.isEmpty()) clearSlot(slot);
+        } else {
+            ItemStack delivered = previewExtraction(slot, player.blockPosition());
+            if (!canCollect(player, delivered)) return true;
+            clearSlot(slot);
+            player.getInventory().placeItemBackInInventory(delivered);
+        }
         if (slot != OUTPUT_SLOT) {
             forgeHeat = 0;
             lastForgeAction = "";

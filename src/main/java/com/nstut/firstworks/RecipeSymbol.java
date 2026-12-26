@@ -1,0 +1,36 @@
+package com.nstut.firstworks;
+
+/** Nine-pixel recipe symbols shared by JEI renderers. Each bit is one GUI pixel. */
+public enum RecipeSymbol {
+    TIME(0xff28566b, 0x07c, 0x082, 0x111, 0x111, 0x119, 0x101, 0x101, 0x082, 0x07c),
+    HEAT(0xffa43914, 0x038, 0x028, 0x02e, 0x028, 0x03e, 0x038, 0x07c, 0x07c, 0x038),
+    COOL(0xff175989, 0x010, 0x092, 0x054, 0x038, 0x1ff, 0x038, 0x054, 0x092, 0x010),
+    PRESS(0xff6a3e24, 0x010, 0x010, 0x054, 0x038, 0x010, 0, 0x101, 0x1ff, 0x1ff),
+    TURN(0xff216358, 0x078, 0x086, 0x10e, 0x100, 0x101, 0x001, 0x0e1, 0x0c2, 0x03c),
+    PASS(0xff634529, 0, 0, 0x044, 0x082, 0x1ff, 0x082, 0x044, 0, 0),
+    HAMMER(0xff70412a, 0x030, 0x078, 0x03c, 0x01e, 0x036, 0x060, 0x0c0, 0x180, 0),
+    SEALED(0xff6a3e24, 0x038, 0x044, 0x044, 0x0fe, 0x0ee, 0x0ee, 0x0fe, 0x0fe, 0),
+    OPEN(0xff216358, 0x038, 0x044, 0x040, 0x0fe, 0x0ee, 0x0ee, 0x0fe, 0x0fe, 0);
+
+    public interface Fill { void rect(int x, int y, int right, int bottom, int color); }
+
+    private final int color;
+    private final int[] rows;
+
+    RecipeSymbol(int color, int... rows) {
+        this.color = color;
+        this.rows = rows;
+    }
+
+    public void draw(Fill fill, int x, int y) {
+        for (int row = 0; row < rows.length; row++) {
+            int bits = rows[row];
+            while (bits != 0) {
+                int start = Integer.numberOfTrailingZeros(bits);
+                int end = start + Integer.numberOfTrailingZeros(~(bits >>> start));
+                fill.rect(x + 9 - end, y + row, x + 9 - start, y + row + 1, color);
+                bits &= -1 << end;
+            }
+        }
+    }
+}

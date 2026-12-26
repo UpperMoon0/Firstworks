@@ -23,24 +23,37 @@ public final class Firstworks {
     static Supplier<Item> WATER_CLAY_BUCKET;
 
     public Firstworks() {
+        FirstworksSounds.register(FMLJavaModLoadingContext.get().getModEventBus());
         PortSettings.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
+        ToolTypes.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
+        Foundry.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, "firstworks");
         CLAY_BUCKET = items.register("clay_bucket", () -> new ClayBucket(false, new Item.Properties()));
         WATER_CLAY_BUCKET = items.register("water_clay_bucket",
                 () -> new ClayBucket(true, new Item.Properties().craftRemainder(CLAY_BUCKET.get())));
         Supplier<Item> plant = items.register("plant_fibre", () -> new Item(new Item.Properties()));
         PrimitiveTier.BONE.register(items, "bone");
+        PrimitiveTier.COPPER.register(items, "copper");
+        CopperArmor.register(items);
         PrimitiveTier.FLINT.register(items, "flint");
         Supplier<Item> flint = items.register("flint_knife", () -> PrimitiveTier.FLINT.knife(-1.8F));
         Supplier<Item> bone = items.register("bone_knife", () -> PrimitiveTier.BONE.knife(-2.0F));
         Supplier<Item> copper = items.register("copper_knife", () -> PrimitiveTier.COPPER.knife(-1.8F));
+        items.register("copper_tongs", () -> new Item(new Item.Properties().durability(192)));
+        for (ToolTypes.Tool tool : ToolTypes.all())
+            items.register(tool.id, () -> tool.spindle() ? new HandSpindle(tool.durability, tool.scale)
+                    : new Item(new Item.Properties().durability(tool.durability)));
         items.register("primitive_tongs", () -> new Item(new Item.Properties().durability(64)));
+        items.register("copper_spindle", () -> new HandSpindle(true));
+        items.register("copper_hammer", () -> new Item(new Item.Properties().durability(384)));
+        items.register("copper_shears", () -> new net.minecraft.world.item.ShearsItem(new Item.Properties().durability(128)));
         items.register("stone_hammer", () -> new Item(new Item.Properties().durability(192)));
         items.register("fire_starter", () -> new FlintAndSteelItem(new Item.Properties().durability(4)));
         items.register("retted_fibre", () -> new Item(new Item.Properties()));
         items.register("twine", () -> new Item(new Item.Properties()));
         items.register("hand_spindle", () -> new HandSpindle());
         for (String id : Materials.IDS) {
+            if (id.equals("tuyere") || CastingBlock.isPart(id)) continue;
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
             }
@@ -48,7 +61,13 @@ public final class Firstworks {
                     : new Item(new Item.Properties()));
         }
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
-        Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.CALCITE)));
+        for (String part : CastingBlock.PARTS) {
+            Supplier<Block> block = blocks.register(part, () -> new CastingBlock(part, Block.Properties.of()));
+            items.register(part, () -> new BlockItem(block.get(), new Item.Properties()));
+        }
+        Supplier<Block> tuyere = blocks.register("tuyere", () -> new TuyereBlock(Block.Properties.of()));
+        items.register("tuyere", () -> new BlockItem(tuyere.get(), new Item.Properties()));
+        Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.CALCITE).sound(SoundBank.MASONRY)));
         items.register("plaster_block", () -> new BlockItem(plaster.get(), new Item.Properties()));
         blocks.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorkshopBarrel.register(FMLJavaModLoadingContext.get().getModEventBus(), items);

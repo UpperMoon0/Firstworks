@@ -115,6 +115,24 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
         return x * x + z * z <= 0.13 * 0.13 ? Action.CRUSH : Action.GRIND;
     }
 
+    /** Loading a carried payload never triggers a shaping gesture or splits a forged batch. */
+    boolean insertCarriedWheel(S held) {
+        int amount = count(held);
+        if (amount <= 0 || count(output) > 0) return false;
+        int capacity = inputLimit("pottery_wheel", held);
+        boolean permitsCatalyst = offeredCatalyst(held) && (count(catalyst) == 0 || same(catalyst, held))
+                && count(catalyst) + amount <= limit(held);
+        if (count(input) + amount <= capacity && (count(input) == 0 || same(input, held))
+                && !(permitsCatalyst && count(input) > 0 && prefersCatalyst(held))) {
+            input = copy(held, count(input) + amount);
+        } else if (permitsCatalyst) catalyst = copy(held, count(catalyst) + amount);
+        else return false;
+        consume(held, amount);
+        progress = 0;
+        cancelled = false;
+        return true;
+    }
+
     boolean interact(String station, S held, boolean creative, boolean sneak, Action action, long time, Consumer<S> give) {
         return interactChecked(station, held, creative, sneak, action, time, stack -> {
             give.accept(stack);
@@ -124,15 +142,28 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
 
     boolean interactChecked(String station, S held, boolean creative, boolean sneak, Action action, long time,
                             java.util.function.Predicate<S> collect) {
+        return interactAmountChecked(station, held, creative, sneak, action, time, stack -> {
+            int available = count(stack);
+            return collect.test(stack) ? available : 0;
+        });
+    }
+
+    /** Amount-based collection preserves the uncollected tail of a hot stack. */
+    boolean interactAmountChecked(String station, S held, boolean creative, boolean sneak, Action action, long time,
+                                  java.util.function.ToIntFunction<S> collect) {
         boolean bare = count(held) == 0;
         if (count(output) > 0 || (bare && sneak && (count(input) > 0 || count(catalyst) > 0))) {
-            if (!bare && !station.equals("pottery_wheel") && !station.equals("quern")) return false;
             boolean resultTaken = count(output) > 0;
             boolean catalystTaken = !resultTaken && count(catalyst) > 0;
-            if (!collect.test(resultTaken ? output : catalystTaken ? catalyst : input)) return false;
-            if (resultTaken) output = empty;
-            else if (catalystTaken) catalyst = empty;
-            else input = empty;
+            S source = resultTaken ? output : catalystTaken ? catalyst : input;
+            int available = count(source);
+            int taken = collect.applyAsInt(source);
+            if (taken <= 0 || taken > available) return false;
+            if (taken == available) {
+                if (resultTaken) output = empty;
+                else if (catalystTaken) catalyst = empty;
+                else input = empty;
+            } else consume(source, taken);
             progress = 0;
             cancelled = false;
             if (station.equals("brick_mold")) cue(resultTaken ? StationCue.MOLD_TAKE : StationCue.WITHDRAW);
@@ -173,7 +204,7 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
             } else {
                 // Only the wheel and quern pass non-insertable stacks to default block use.
                 if (!station.equals("pottery_wheel") && !station.equals("quern")) return false;
-                return interactChecked(station, empty, creative, sneak, action, time, collect);
+                return interactAmountChecked(station, empty, creative, sneak, action, time, collect);
             }
             cancelled = false;
             if (!creative) consume(held, offered);

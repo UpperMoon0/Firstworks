@@ -1,5 +1,8 @@
 package com.nstut.firstworks.gametest;
 
+import com.nstut.firstworks.CastingBlock;
+import com.nstut.firstworks.CastingEntity;
+import com.nstut.firstworks.Foundry;
 import com.nstut.firstworks.Firstworks;
 import com.nstut.firstworks.content.workshop.*;
 import com.nstut.firstworks.registry.*;
@@ -24,6 +27,219 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Firstworks.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class WorkshopIgnitionGameTests {
+    @GameTest(template = "empty")
+    public static void castingConnectionsFollowOnlyTheOpenLip(GameTestHelper h) {
+        var tap = new BlockPos(3, 2, 3);
+        var spout = ModBlocks.POURING_SPOUT.get().defaultBlockState().setValue(CastingBlock.STAGE, 1);
+        h.setBlock(tap, spout);
+        h.setBlock(tap.east(), ModBlocks.CASTING_CHANNEL.get());
+        h.setBlock(tap.north(), ModBlocks.CASTING_CHANNEL.get());
+        h.setBlock(tap.east(2), ModBlocks.CASTING_MOLD.get());
+        h.assertTrue(connected(h, tap, "east") && connected(h, tap.east(), "west"), "No outlet bridge");
+        h.assertTrue(!connected(h, tap, "north") && !connected(h, tap.north(), "south"), "Side leaked");
+        h.assertTrue(connected(h, tap.east(), "east") && connected(h, tap.east(2), "west"), "Mold wall stayed shut");
+        h.setBlock(tap.east(), Blocks.AIR);
+        h.assertTrue(!connected(h, tap, "east") && !connected(h, tap.east(2), "west"), "Stale inlets");
+        h.setBlock(tap.east(), ModBlocks.CASTING_MOLD.get());
+        h.assertTrue(connected(h, tap, "east") && connected(h, tap.east(), "west"), "Direct mold connection missing");
+        h.assertTrue(!connected(h, tap.east(2), "west"), "Two molds connected");
+        h.succeed();
+    }
+
+    private static boolean connected(GameTestHelper h, BlockPos pos, String side) {
+        var state = h.getBlockState(pos);
+        var property = (net.minecraft.world.level.block.state.properties.BooleanProperty)
+                state.getBlock().getStateDefinition().getProperty(side);
+        return state.getValue(property);
+    }
+
+    @GameTest(template = "empty")
+    public static void moltenBucketsAndCastingProgression(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 2);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        h.setBlock(pos, ModBlocks.CRUCIBLE.get());
+        CastingEntity vessel = h.getBlockEntity(pos);
+        for (String metal : new String[]{"iron", "gold", "copper"}) {
+            String fluid = "firstworks:molten_" + metal;
+            ItemStack filled = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    Firstworks.id("molten_" + metal + "_bucket")));
+            h.assertTrue(!filled.isEmpty() && filled.getMaxStackSize() == 1, "Missing metal bucket");
+            player.setItemInHand(InteractionHand.MAIN_HAND, filled);
+            h.useBlock(pos, player);
+            h.assertTrue(vessel.contents.amount == 1000 && fluid.equals(vessel.contents.fluid), "Wrong fluid or volume");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CLAY_BUCKET.get()));
+            h.useBlock(pos, player);
+            h.assertTrue(player.getMainHandItem().isEmpty() && vessel.contents.amount == 1000, "Clay should shatter without draining");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
+            h.useBlock(pos, player);
+            h.assertTrue(vessel.contents.amount == 0 && player.getInventory().countItem(
+                    net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Firstworks.id("molten_" + metal + "_bucket"))) == 1,
+                    "Metal bucket did not round trip");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void waterSurvivesPickupAndRejectsMixing(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 2);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var block = ModBlocks.CRUCIBLE.get();
+        h.setBlock(pos, block);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+        h.useBlock(pos, player);
+        CastingEntity vessel = h.getBlockEntity(pos);
+        h.assertTrue(vessel.contents.amount == 1000 && !vessel.contents.glow, "Water volume or glow incorrect");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LAVA_BUCKET));
+        h.useBlock(pos, player);
+        h.assertTrue(player.getMainHandItem().is(Items.LAVA_BUCKET) && vessel.contents.amount == 1000,
+                "Incompatible fluid consumed");
+        var drops = net.minecraft.world.level.block.Block.getDrops(h.getBlockState(pos), h.getLevel(), h.absolutePos(pos), vessel);
+        h.setBlock(pos, Blocks.AIR);
+        h.setBlock(pos, block);
+        block.setPlacedBy(h.getLevel(), h.absolutePos(pos), h.getBlockState(pos), player, drops.getFirst());
+        CastingEntity restored = h.getBlockEntity(pos);
+        h.assertTrue(restored.contents.amount == 1000 && restored.contents.fluid.equals("minecraft:water"),
+                "Picking up a filled crucible lost its fluid");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
+        h.useBlock(pos, player);
+        h.assertTrue(restored.contents.amount == 0 && player.getInventory().countItem(Items.WATER_BUCKET) == 1,
+                "Water bucket did not round trip");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void separateSmelterCastsThroughLoadedChannel(GameTestHelper h) {
+        var base = new BlockPos(2, 1, 2);
+        var vessel = base.above();
+        var mold = base.east(2);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        h.setBlock(base, ModBlocks.CRUCIBLE_FURNACE.get());
+        h.setBlock(vessel, ModBlocks.CRUCIBLE.get());
+        h.setBlock(base.east(), ModBlocks.CASTING_CHANNEL.get());
+        h.setBlock(mold, ModBlocks.CASTING_MOLD.get());
+        h.setBlock(vessel.east(), ModBlocks.POURING_SPOUT.get().defaultBlockState().setValue(CastingBlock.STAGE, 1));
+        WorkshopBlockEntity heat = h.getBlockEntity(base);
+        heat.insertFuel(new ItemStack(Items.COAL), false);
+        h.assertTrue(heat.ignite(), "Smelter needs fuel, not air");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RAW_COPPER, 3));
+        for (int i = 0; i < 3; i++) h.useBlock(vessel, player);
+        h.assertTrue(player.getMainHandItem().isEmpty(), "Charge did not consume exactly three copper");
+        for (int i = 0; i < 800; i++)
+            WorkshopBlockEntity.serverTick(h.getLevel(), h.absolutePos(base), h.getBlockState(base), heat);
+        for (int i = 0; i < 6; i++) process(h, vessel);
+        CastingEntity pot = h.getBlockEntity(vessel);
+        h.assertTrue(Foundry.BILLET.equals(pot.contents.item) && pot.contents.amount == 0, "First billet requires no air");
+        h.assertTrue(heat.stoke(900), "Lit Smelter rejected air");
+        for (int i = 0; i < 500; i++)
+            WorkshopBlockEntity.serverTick(h.getLevel(), h.absolutePos(base), h.getBlockState(base), heat);
+        process(h, vessel);
+        h.assertTrue(pot.contents.amount == 144 && Foundry.COPPER.equals(pot.contents.fluid), "Closed tap lost melt");
+        h.useBlock(vessel.east(), player);
+        process(h, vessel);
+        CastingEntity target = h.getBlockEntity(mold);
+        h.assertTrue(target.contents.amount == 144 && pot.contents.amount == 0, "Channel failed to transfer one ingot");
+        for (int i = 0; i < 4; i++) process(h, mold);
+        h.useBlock(mold, player);
+        h.assertTrue(player.getInventory().countItem(Items.COPPER_INGOT) == 1 && target.contents.amount == 0,
+                "Ingot must collect once");
+
+        // Reuse the empty mold and branch from the landing channel to a second mold.
+        h.setBlock(base.east().south(), ModBlocks.CASTING_CHANNEL.get());
+        h.setBlock(mold.south(), ModBlocks.CASTING_MOLD.get());
+        player.getInventory().selected = 1; // Keep the first ingot in slot zero.
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CAST_COPPER_BILLET.get(), 2));
+        h.useBlock(vessel, player);
+        h.useBlock(vessel, player);
+        process(h, vessel);
+        CastingEntity fork = h.getBlockEntity(base.east());
+        CastingEntity second = h.getBlockEntity(mold.south());
+        h.assertTrue(pot.contents.amount == 0 && target.contents.amount == 144 && second.contents.amount == 144,
+                "One pour must fill both empty molds");
+        h.assertTrue(fork.contents.flow == 6, "Landing channel must display east and south together");
+        for (int i = 0; i < 4; i++) {
+            process(h, mold);
+            process(h, mold.south());
+        }
+        h.useBlock(mold, player);
+        h.useBlock(mold.south(), player);
+        h.useBlock(mold, player);
+        h.useBlock(mold.south(), player);
+        h.assertTrue(player.getInventory().countItem(Items.COPPER_INGOT) == 3
+                && target.contents.amount == 0 && second.contents.amount == 0, "Both casts should be collectible once");
+
+        h.useBlock(vessel.east(), player); // Close the tap before accumulating a bucket.
+        player.getInventory().selected = 2;
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RAW_IRON));
+        h.useBlock(vessel, player);
+        for (int i = 0; i < 6; i++) process(h, vessel);
+        h.assertTrue(Foundry.IRON.equals(pot.contents.fluid) && pot.contents.amount == 144,
+                "One raw iron should smelt and melt under forced air");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CAST_IRON_BILLET.get(), 6));
+        for (int i = 0; i < 6; i++) h.useBlock(vessel, player);
+        h.assertTrue(player.getMainHandItem().isEmpty() && pot.contents.amount == 1008,
+                "Hot crucible must accept matching billets beyond the four-solid limit");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
+        h.useBlock(vessel, player);
+        h.assertTrue(pot.contents.amount == 8 && Foundry.IRON.equals(pot.contents.fluid),
+                "Filling a bucket must preserve the remaining 8 mB");
+        h.succeed();
+    }
+
+    private static void process(GameTestHelper h, BlockPos p) {
+        var state = h.getBlockState(p);
+        ((CastingBlock) state.getBlock()).tick(state, h.getLevel(), h.absolutePos(p), h.getLevel().random);
+    }
+
+    @GameTest(template = "empty")
+    public static void tuyereBranchesShareOneStrokeAndDisconnect(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        int food = player.getFoodData().getFoodLevel();
+        int cost = com.nstut.firstworks.FirstworksConfig.BELLOWS_FOOD_COST.get();
+        var center = new BlockPos(3, 1, 3);
+        var pipe = ModBlocks.TUYERE.get();
+        h.assertTrue(pipe.asItem() == ModItems.TUYERE.get(), "Fired TuyÃ¨re must place the pipe");
+        var facing = com.nstut.firstworks.content.BellowsBlock.FACING;
+        var bellows = ModBlocks.BELLOWS.get().defaultBlockState();
+        h.setBlock(center.west(), bellows.setValue(facing, Direction.EAST));
+        h.setBlock(center.north(), bellows.setValue(facing, Direction.SOUTH));
+        h.setBlock(center, pipe);
+        h.setBlock(center.above(), pipe);
+        h.setBlock(center.east(), pipe);
+        h.setBlock(center.east().above(), pipe);
+        var west = (net.minecraft.world.level.block.state.properties.BooleanProperty)
+                pipe.getStateDefinition().getProperty("west");
+        h.setBlock(center.west(), bellows.setValue(facing, Direction.WEST));
+        h.assertTrue(!h.getBlockState(center).getValue(west), "Backwards nozzle connected");
+        h.setBlock(center.west(), bellows.setValue(facing, Direction.EAST));
+        h.assertTrue(h.getBlockState(center).getValue(west), "Nozzle rotation failed to reconnect");
+        var near = center.south();
+        var far = center.east().above().east();
+        h.setBlock(near, ModBlocks.CRUCIBLE_FURNACE.get());
+        h.setBlock(far, ModBlocks.CRUCIBLE_FURNACE.get());
+        WorkshopBlockEntity first = h.getBlockEntity(near);
+        WorkshopBlockEntity second = h.getBlockEntity(far);
+        h.useBlock(center.west(), player);
+        h.assertTrue(player.getFoodData().getFoodLevel() == food && !first.isHot(), "Cold outlet consumed air");
+        for (var furnace : new WorkshopBlockEntity[]{first, second}) {
+            furnace.insertFuel(new ItemStack(Items.CHARCOAL), false);
+            h.assertTrue(furnace.ignite(), "Furnace ignition failed");
+        }
+        var outlets = com.nstut.firstworks.TuyereBlock.outlets(h.getLevel(), h.absolutePos(center));
+        h.assertTrue(outlets.size() == 2, "Loop duplicated or missed an outlet");
+        h.useBlock(center.west(), player);
+        h.assertTrue(first.getStokeTicks() > 0 && second.getStokeTicks() == 0
+                && player.getFoodData().getFoodLevel() == food - cost, "A stroke must supply exactly one outlet");
+        h.useBlock(center.north(), player);
+        h.assertTrue(second.getStokeTicks() > 0 && player.getFoodData().getFoodLevel() == food - 2 * cost,
+                "Second Bellows failed to reach the other branch");
+        h.setBlock(center, Blocks.AIR);
+        h.assertTrue(com.nstut.firstworks.TuyereBlock.outlets(h.getLevel(), h.absolutePos(center)).isEmpty(),
+                "Broken network still connected");
+        h.useBlock(center.west(), player);
+        h.assertTrue(player.getFoodData().getFoodLevel() == food - 2 * cost, "Disconnected blow cost food");
+        h.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void playerIgnitionCostsAndBothHands(GameTestHelper h) {
         BlockPos pos = new BlockPos(3, 1, 3);

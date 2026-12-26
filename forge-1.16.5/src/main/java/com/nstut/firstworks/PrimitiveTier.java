@@ -21,9 +21,9 @@ import net.minecraft.item.crafting.Ingredient;
 import net.minecraftforge.registries.DeferredRegister;
 
 enum PrimitiveTier implements IItemTier {
-    BONE(250, 4.25F, 1.25F, 10, Items.BONE),
-    FLINT(150, 5.5F, 2.0F, 6, Items.FLINT),
-    COPPER(220, 6, 2, 8, null);
+    BONE(180, 4.25F, 1.25F, 10, Items.BONE),
+    FLINT(150, 5.5F, 1.5F, 6, Items.FLINT),
+    COPPER(220, 5.75F, 1.75F, 8, null);
 
     private final int uses;
     private final float speed;
@@ -42,7 +42,7 @@ enum PrimitiveTier implements IItemTier {
     public int getUses() { return uses; }
     public float getSpeed() { return speed; }
     public float getAttackDamageBonus() { return damage; }
-    public int getLevel() { return this == COPPER ? 2 : 1; }
+    public int getLevel() { return 1; }
     public int getEnchantmentValue() { return enchantment; }
     public Ingredient getRepairIngredient() {
         if (this != COPPER) return Ingredient.of(repair);
@@ -51,7 +51,7 @@ enum PrimitiveTier implements IItemTier {
     }
 
     void register(DeferredRegister<Item> items, String prefix) {
-        items.register(prefix + "_axe", () -> new AxeItem(this, 7, -3.2F, CreativeGroup.properties()));
+        items.register(prefix + "_axe", () -> new AxeItem(this, 6, -3.2F, CreativeGroup.properties()));
         items.register(prefix + "_pickaxe", () -> new PickaxeItem(this, 1, -2.8F, CreativeGroup.properties()));
         items.register(prefix + "_shovel", () -> new ShovelItem(this, 1.5F, -3, CreativeGroup.properties()));
         items.register(prefix + "_hoe", () -> new HoeItem(this, -1, -2, CreativeGroup.properties()));

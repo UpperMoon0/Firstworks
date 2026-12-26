@@ -1,32 +1,45 @@
 {
-  "name": "Crucible Furnace",
+  "name": "Smelter",
   "category": "firstworks:workstations",
   "icon": "firstworks:crucible_furnace",
   "sortnum": 14,
   "pages": [
     {
       "type": "patchouli:text",
-      "title": "Load the Charge",
-      "text": "Load three Raw Copper, one reusable fired Casting Mold, and furnace fuel. The mold slot holds only one item; copper and fuel can stack. Ignite explicitly. Fuel burns continuously using its Minecraft furnace duration, including between recipes. The unassisted ceiling is 800°C: too cool for copper casting."
+      "title": "First Copper",
+      "text": "Fuel and light the Smelter. Place a fired Crucible on top and add three Raw Copper or three matching copper ore blocks. At 750Â°C a billet forms. Use tongs, anneal the billet, then heat and forge it for your first ingot."
     },
     {
       "type": "patchouli:text",
-      "title": "Cast with Air",
-      "text": "Bellows raise the ceiling to 1150°C, but heat rises gradually. Copper casting requires 1085°C and 240 ticks at or above that temperature. Below the requirement, progress pauses without being erased. Completing a recipe does not extinguish the fire."
+      "title": "Melting",
+      "text": "Make fasteners from your first ingot. Craft Bellows and point them into the lit Smelter directly or via TuyÃ¨res. Use Bellows to reach 1085Â°C. Melt up to four matching billets in an empty Crucible."
     },
     {
       "type": "patchouli:text",
-      "title": "Air Loss",
-      "text": "A blow holds the boosted ceiling for 30 seconds, then it falls over 15 seconds toward 800°C. Current temperature drops with that ceiling. Blow again to maintain casting heat; boosts refresh rather than stack. Jade shows current/max temperature and the recipe requirement."
+      "title": "Iron and Gold",
+      "text": "Heat one raw iron, raw gold or matching ore block to 750°C for one billet. Use Bellows to melt gold at 1064°C or iron at 1125°C. Pour through a spout into an Ingot Mold. Each cast takes 144 mB."
     },
     {
       "type": "patchouli:text",
-      "title": "Loading Roles",
-      "text": "Use an empty main hand to collect output or sneak to retrieve materials. For hot items, equip offhand Primitive Tongs or wear heat protection. Normal insertion favours input and catalyst. Sneak-use a valid fuel to force the fuel role when a pack also uses that item as a recipe ingredient."
+      "title": "Moving Metal",
+      "text": "Feed matching billets into hot liquid to build up a larger batch. A metal bucket moves 1000 mB between crucibles. Clay shatters on hot metal or lava. A pour fills as many molds as possible, nearest first."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pouring",
+      "text": "Use a Pouring Spout on the side of the Crucible. Place an Ingot Mold or Casting Channel in front of the open end or below the spout. The front takes priority. Run channels sideways or down to molds. Open the spout by hand or with redstone. Collect the ingot after four seconds."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "firstworks:crucible_furnace"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:casting_channel"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:pouring_spout"
     }
   ]
 }

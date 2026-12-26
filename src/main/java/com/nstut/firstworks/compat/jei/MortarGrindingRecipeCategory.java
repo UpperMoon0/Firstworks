@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
+import com.nstut.firstworks.RecipeSymbol;
+
 import com.nstut.firstworks.content.MortarGrindingRecipe;
 import com.nstut.firstworks.registry.ModItems;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -43,12 +45,19 @@ public final class MortarGrindingRecipeCategory implements IRecipeCategory<Morta
         arrow.draw(graphics, 66, 5);
         var font = Minecraft.getInstance().font;
         int y = 30;
-        for (var stage : recipe.stages()) {
-            if (y >= 70) break;
-            graphics.drawString(font, stageDescription(stage), 4, y, 0xFF606060, false);
-            y += 10;
+        int shown = Math.min(4, recipe.stages().size());
+        for (var stage : recipe.stages().subList(0, shown)) {
+            RecipeMetric.draw(graphics, stage.action().equals("crush") ? RecipeSymbol.PRESS : RecipeSymbol.TURN,
+                    stageDescription(stage), getWidth(), y);
+            y += 12;
         }
-        graphics.drawWordWrap(font, Component.translatable("hint.firstworks.mortar.controls"), 4, y + 4, 182, 0xFF606060);
+        if (shown < recipe.stages().size()) {
+            graphics.drawString(font, Component.translatable("jei.firstworks.mortar.more",
+                    recipe.stages().size() - shown), 4, y, 0xff404040, false);
+            y += 12;
+        }
+        graphics.drawString(font, Component.translatable("jei.firstworks.mortar.hands"), 4, y + 3, 0xff404040, false);
+        graphics.drawString(font, Component.translatable("jei.firstworks.mortar.use"), 4, y + 14, 0xff404040, false);
     }
 
     private static Component stageDescription(com.nstut.firstworks.content.mortar.MortarStage stage) {
@@ -61,5 +70,6 @@ public final class MortarGrindingRecipeCategory implements IRecipeCategory<Morta
             IRecipeSlotsView slots, double mouseX, double mouseY) {
         if (mouseY < 30) return;
         for (var stage : recipe.stages()) tooltip.add(stageDescription(stage));
+        tooltip.add(Component.translatable("hint.firstworks.handheld_mortar.controls"));
     }
 }

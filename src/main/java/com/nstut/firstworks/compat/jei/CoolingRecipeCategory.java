@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
+import com.nstut.firstworks.RecipeSymbol;
+
 import com.nstut.firstworks.content.workshop.CoolingRecipe;
 import com.nstut.firstworks.FirstworksClientConfig;
 import com.nstut.firstworks.registry.ModItems;
@@ -43,13 +45,7 @@ public final class CoolingRecipeCategory implements IRecipeCategory<CoolingRecip
     }
 
     private void drawThreshold(GuiGraphics graphics, Component line, int y) {
-        var font = Minecraft.getInstance().font;
-        float scale = Math.min(1f, (getWidth() - 16f) / font.width(line));
-        graphics.pose().pushPose();
-        graphics.pose().translate(8, y, 0);
-        graphics.pose().scale(scale, scale, 1);
-        graphics.drawString(font, line, 0, 0, 0xFF606060, false);
-        graphics.pose().popPose();
+        RecipeMetric.draw(graphics, y == 27 ? RecipeSymbol.HEAT : RecipeSymbol.COOL, line, getWidth(), y);
     }
 
     private void drawInfo(CoolingRecipe recipe, GuiGraphics graphics) {

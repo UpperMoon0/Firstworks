@@ -12,6 +12,23 @@ public class QuernManualOnlyTest {
     private static final Path QUERN_PACKAGE = Path.of("src/main/java/com/nstut/firstworks/content/quern");
 
     @Test
+    public void everyMortarIngredientHasAStationaryRecipe() throws Exception {
+        var folder = Path.of("src/main/resources/data/firstworks/recipe");
+        try (var files = Files.list(folder)) {
+            var recipes = new java.util.ArrayList<com.google.gson.JsonObject>();
+            for (var file : files.filter(f -> f.toString().endsWith(".json")).toList())
+                recipes.add(com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonObject());
+            for (var mortar : recipes) {
+                if (!"firstworks:mortar_grinding".equals(mortar.get("type").getAsString())) continue;
+                assertTrue(recipes.stream().anyMatch(q -> "firstworks:quern_grinding".equals(q.get("type").getAsString())
+                        && q.get("ingredient").equals(mortar.get("ingredient"))
+                        && q.getAsJsonObject("result").get("id").equals(mortar.getAsJsonObject("result").get("id"))),
+                        mortar.toString());
+            }
+        }
+    }
+
+    @Test
     public void quernHasNoExternalPowerApi() throws Exception {
         assertFalse(Files.exists(QUERN_PACKAGE.resolve("QuernDriveable.java")));
 

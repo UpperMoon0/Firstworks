@@ -50,6 +50,10 @@ public final class FirstworksConfig {
                     "Changing this option requires a datapack reload or game restart.")
             .define("enableGrainProgression", true);
 
+    public static final ModConfigSpec.BooleanValue ENABLE_METAL_CASTING_PROGRESSION = BUILDER
+            .comment("Route vanilla iron and gold ores through casting instead of smelting or blasting.")
+            .define("enableMetalCastingProgression", true);
+
     public static final ModConfigSpec.BooleanValue ENABLE_PRIMITIVE_COPPER_PROGRESSION = BUILDER
             .comment("Remove vanilla copper smelting/blasting routes so copper ingots must pass through Firstworks primitive casting,",
                     "annealing, and Stone Anvil work. Require a Copper Fastener in the furnace recipe.",
@@ -100,6 +104,11 @@ public final class FirstworksConfig {
                     "Range: 0.0 ~ 1.0")
             .defineInRange("plantFibreHandChance", 0.30D, 0.0D, 1.0D);
 
+    public static final ModConfigSpec.IntValue MORTAR_TAP_TICKS = BUILDER
+            .comment("Maximum server-held Use ticks counted as one mortar pestle strike; holding longer grinds.",
+                    "The value is sampled when each use gesture begins.")
+            .defineInRange("mortarTapTicks", 6, 1, 20);
+
     public static final ModConfigSpec.IntValue QUERN_MANUAL_WORK_PER_CRANK = BUILDER
             .comment("Work progress added per manual empty-hand crank of the Quern.",
                     "Default: 5",
@@ -112,6 +121,7 @@ public final class FirstworksConfig {
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> ITEM_MAX_HEAT_CELSIUS = BUILDER
             .comment("Per-item maximum temperature, as namespace:item=degreesCelsius. Synced to clients. Last duplicate wins; supports modded item IDs.")
             .defineListAllowEmpty("itemMaxHeatCelsius", java.util.List.of(
+                    "firstworks:cast_iron_billet=1250", "firstworks:cast_gold_billet=1100",
                     "minecraft:copper_ingot=1100", "firstworks:cast_copper_billet=1100",
                     "firstworks:annealed_copper_billet=1100", "minecraft:iron_ingot=1250",
                     "minecraft:gold_ingot=1000"), com.nstut.firstworks.content.workshop.HeatTemperature::validOverride);
@@ -138,10 +148,21 @@ public final class FirstworksConfig {
             .comment("Sample biome warmth as a bounded air cooling multiplier; terminal temperature remains 20 C.")
             .define("enableAmbientCooling", true);
     public static final ModConfigSpec.BooleanValue REQUIRE_HEAT_PROTECTION = BUILDER
-            .comment("Require offhand or worn heat protection when manually collecting hot station outputs or dropped items.")
+            .comment("Master switch for hot pickup protection and inventory burns.")
             .define("requireHeatProtection", true);
     public static final ModConfigSpec.IntValue HOT_HANDLING_THRESHOLD = BUILDER
             .defineInRange("hotHandlingThresholdCelsius", 500, 21, 5000);
+    public static final ModConfigSpec.IntValue MORTAR_TAP_MIN = BUILDER
+            .defineInRange("mortarTapMin", 1, 1, 20);
+    public static final ModConfigSpec.IntValue MORTAR_TAP_MAX = BUILDER
+            .defineInRange("mortarTapMax", 20, 1, 20);
+    public static final ModConfigSpec.BooleanValue REQUIRE_TONGS_FOR_PICKUP = BUILDER
+            .comment("Restrict bare hot pickup. Empty tongs can still capture hot workpieces when disabled.")
+            .define("requireTongsForPickup", true);
+    public static final ModConfigSpec.IntValue BURN_INTERVAL_TICKS = BUILDER
+            .defineInRange("burnIntervalTicks", 20, 10, 1200);
+    public static final ModConfigSpec.DoubleValue BURN_DAMAGE_MULTIPLIER = BUILDER
+            .defineInRange("burnDamageMultiplier", 1.0, 0.0, 10.0);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private FirstworksConfig() {}

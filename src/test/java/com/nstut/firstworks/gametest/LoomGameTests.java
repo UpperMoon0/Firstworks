@@ -176,8 +176,10 @@ public final class LoomGameTests {
                         && hit.getBlockPos().equals(loom.getBlockPos()),
                         "Loom frame is not targetable for collection: " + facing);
             }
-            loom.getBlockState().useWithoutItem(h.getLevel(), player, hit);
-            h.assertTrue(loom.getOutput().isEmpty() && loom.getFabricFraction() == 0.25F
+            var next = new ItemStack(Items.STRING, 4);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, next);
+            loom.getBlockState().useItemOn(next, h.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(next.getCount() == 4 && loom.getOutput().isEmpty() && loom.getFabricFraction() == 0.25F
                     && loom.getInput().getCount() == 4,
                     "Collecting finished cloth changed the next batch");
             h.succeed();

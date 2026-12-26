@@ -21,7 +21,10 @@ public final class Firstworks {
     static Supplier<Item> WATER_CLAY_BUCKET;
 
     public Firstworks(IEventBus bus) {
+        FirstworksSounds.register(bus);
         PortSettings.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
+        ToolTypes.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
+        Foundry.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         ConfiguredWoods.register(bus);
         DeferredRegister.Items items = DeferredRegister.createItems("firstworks");
         CLAY_BUCKET = items.registerItem("clay_bucket", props -> new ClayBucket(false, props));
@@ -33,13 +36,21 @@ public final class Firstworks {
         Supplier<Item> copper = items.registerItem("copper_knife", props -> PrimitiveTools.knife(props, PrimitiveTools.COPPER, -1.8F));
         Supplier<Item> flint = items.registerItem("flint_knife", props -> PrimitiveTools.knife(props, PrimitiveTools.FLINT, -1.8F));
         Supplier<Item> bone = items.registerItem("bone_knife", props -> PrimitiveTools.knife(props, PrimitiveTools.BONE, -2.0F));
+        items.registerItem("copper_tongs", props -> new Item(props.durability(192)));
+        for (ToolTypes.Tool tool : ToolTypes.all())
+            items.registerItem(tool.id, props -> tool.spindle() ? new HandSpindle(props, tool.durability, tool.scale)
+                    : new Item(props.durability(tool.durability)));
         items.registerItem("primitive_tongs", props -> new Item(props.durability(64)));
+        items.registerItem("copper_spindle", props -> new HandSpindle(props, true));
+        items.registerItem("copper_hammer", props -> new Item(props.durability(384)));
+        items.registerItem("copper_shears", props -> new net.minecraft.world.item.ShearsItem(props.durability(128).component(net.minecraft.core.component.DataComponents.TOOL, net.minecraft.world.item.ShearsItem.createToolProperties())));
         items.registerItem("stone_hammer", props -> new Item(props.durability(192)));
         items.registerItem("fire_starter", props -> new FlintAndSteelItem(props.durability(4)));
         items.registerSimpleItem("retted_fibre");
         items.registerSimpleItem("twine");
         items.registerItem("hand_spindle", props -> new HandSpindle(props));
         for (String id : Materials.IDS) {
+            if (id.equals("tuyere") || CastingBlock.isPart(id)) continue;
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
             }
@@ -47,8 +58,11 @@ public final class Firstworks {
             else items.registerSimpleItem(id);
         }
         DeferredRegister.Blocks blocks = DeferredRegister.createBlocks("firstworks");
+        for (String part : CastingBlock.PARTS)
+            items.registerSimpleBlockItem(part, blocks.registerBlock(part, props -> new CastingBlock(part, props)));
+        items.registerSimpleBlockItem("tuyere", blocks.registerBlock("tuyere", TuyereBlock::new));
         items.registerSimpleBlockItem("plaster_block", blocks.registerSimpleBlock("plaster_block",
-                () -> Block.Properties.ofFullCopy(Blocks.CALCITE)));
+                () -> Block.Properties.ofFullCopy(Blocks.CALCITE).sound(SoundBank.MASONRY)));
         blocks.register(bus);
         WorkshopBarrel.register(bus, items);
         bus.addListener(StationItems::register);

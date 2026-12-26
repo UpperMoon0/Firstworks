@@ -23,6 +23,8 @@ public final class FirstworksJei implements IModPlugin {
     private final List<Category> categories = new ArrayList<>();
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
+        casting = new CastCategory(registration.getJeiHelpers().getGuiHelper());
+        registration.addRecipeCategories(casting);
         categories.clear();
         for (String station : ProcessDisplay.categories()) {
             Category category = new Category(station, registration.getJeiHelpers().getGuiHelper());
@@ -117,6 +119,14 @@ public final class FirstworksJei implements IModPlugin {
     }
 
     @Override public void register(IModRegistry registration) {
+        for (String id : EQUIPMENT)
+            registration.addRecipeCatalyst(stack("firstworks:" + id, 1), casting.getUid());
+        List<CastRow> pours = new java.util.ArrayList<>();
+        for (Foundry.Page page : Foundry.pages(HeatData.RAW, HeatData.INGOT)) {
+            CastRow row = new CastRow(page);
+            if (row.available()) pours.add(row);
+        }
+        registration.addRecipes(pours, casting.getUid());
         ProcessDisplay.pages(PortSettings.active, (item, key, args) ->
                 registration.addIngredientInfo(stack(item, 1),
                         VanillaTypes.ITEM, args.length == 0 ? key : net.minecraft.client.resources.I18n.format(key, args)));
@@ -165,7 +175,8 @@ public final class FirstworksJei implements IModPlugin {
 
         @Override public void drawInfo(Minecraft game, int width, int height, int mouseX, int mouseY) {
             data.draw(TEXT, game.fontRenderer::getStringWidth,
-                    (line, left, top) -> game.fontRenderer.drawString(line, left, top, 0x404040));
+                    (line, left, top) -> game.fontRenderer.drawString(line, left, top, 0x404040),
+                    net.minecraft.client.gui.Gui::drawRect);
         }
 
         @Override public List<String> getTooltipStrings(int x, int y) {
@@ -224,6 +235,80 @@ public final class FirstworksJei implements IModPlugin {
                     layout.getItemStacks().set(0, ingredients.getInputs(VanillaTypes.ITEM).get(0).get(color));
                     layout.getItemStacks().set(2, ingredients.getOutputs(VanillaTypes.ITEM).get(0).get(color));
                 }
+            }
+        }
+    }
+
+    private static final String[] EQUIPMENT = {"crucible_furnace", "crucible", "bellows", "tuyere",
+            "pouring_spout", "casting_channel", "casting_mold"};
+    private CastCategory casting;
+
+    private static final class CastRow implements IRecipeWrapper {
+        final Foundry.Page page;
+        final ItemStack input, output;
+        final List<ItemStack> stations = new java.util.ArrayList<>();
+        CastRow(Foundry.Page page) {
+            this.page = page;
+            input = stack(page.input, page.count);
+            output = stack(page.output, 1);
+            for (String id : page.stations()) stations.add(stack("firstworks:" + id, 1));
+        }
+
+        boolean available() {
+            return (page.input == null || !input.isEmpty()) && (page.output == null || !output.isEmpty())
+                    && (page.fluid == null || BarrelFluids.resolve(page.fluid) != null);
+        }
+
+        String label() {
+            String key = "jei.firstworks.foundry." + page.action;
+            String arg = page.ticks > 0 ? java.math.BigDecimal.valueOf(page.ticks)
+                    .divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString()
+                    : PortSettings.active.heatTemperatureUnit.format(page.temperature);
+            return TEXT.translate(key, arg);
+        }
+        public void getIngredients(IIngredients ingredients) {
+            List<ItemStack> items = new ArrayList<>();
+            if (!input.isEmpty()) items.add(input);
+            items.addAll(stations);
+            ingredients.setInputs(VanillaTypes.ITEM, items);
+            if (!output.isEmpty()) ingredients.setOutput(VanillaTypes.ITEM, output);
+            if (page.fluid != null) {
+                net.minecraftforge.fluids.FluidStack liquid = new net.minecraftforge.fluids.FluidStack(
+                        BarrelFluids.resolve(page.fluid), page.amount);
+                if (page.fluidIn) ingredients.setInput(VanillaTypes.FLUID, liquid);
+                else ingredients.setOutput(VanillaTypes.FLUID, liquid);
+            }
+        }
+        @Override public void drawInfo(Minecraft game, int width, int height, int mouseX, int mouseY) {
+            game.fontRenderer.drawString("->", 82, 9, 0x404040);
+            game.fontRenderer.drawString(label(), 4, 52, 0x404040);
+            if (page.fluid != null) game.fontRenderer.drawString(page.amount + " mB", 94, 31, 0x404040);
+        }
+    }
+
+    private static final class CastCategory implements IRecipeCategory<CastRow> {
+        final IDrawable icon;
+        final IDrawable background;
+        CastCategory(IGuiHelper gui) {
+            icon = gui.createDrawableIngredient(stack("firstworks:crucible", 1));
+            background = gui.createBlankDrawable(168, 66);
+        }
+        @Override public IDrawable getIcon() { return icon; }
+        @Override public IDrawable getBackground() { return background; }
+        @Override public String getTitle() { return TEXT.translate("jei.firstworks.foundry"); }
+        @Override public String getUid() { return "firstworks:casting"; }
+        @Override public String getModName() { return "Firstworks"; }
+        @Override public void setRecipe(IRecipeLayout layout, CastRow row, IIngredients ingredients) {
+            int index = 0;
+            if (!row.input.isEmpty()) layout.getItemStacks().init(index++, true, 5, 4);
+            for (int j = 0; j < row.stations.size(); j++)
+                layout.getItemStacks().init(index++, true, 5 + 24 * j, 27);
+            if (!row.output.isEmpty()) layout.getItemStacks().init(index, false, 144, 4);
+            layout.getItemStacks().set(ingredients);
+            if (row.page.fluid != null) {
+                layout.getFluidStacks().init(0, row.page.fluidIn, row.page.fluidIn ? 38 : 112, 5, 16, 16,
+                        row.page.amount, false, null);
+                layout.getFluidStacks().set(ingredients);
             }
         }
     }

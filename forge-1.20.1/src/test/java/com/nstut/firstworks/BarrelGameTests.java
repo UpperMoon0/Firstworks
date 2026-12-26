@@ -64,11 +64,10 @@ public final class BarrelGameTests {
     public static void tools(GameTestHelper helper) {
         var recipes = helper.getLevel().getServer().getRecipeManager();
         for (String material : new String[]{"bone", "flint", "copper"}) {
-            int durability = material.equals("bone") ? 250 : material.equals("flint") ? 150 : 220;
+            int durability = material.equals("bone") ? 180 : material.equals("flint") ? 150 : 220;
             ItemStack repair = new ItemStack(material.equals("bone") ? Items.BONE :
                     material.equals("flint") ? Items.FLINT : Items.COPPER_INGOT);
             for (String tool : new String[]{"knife", "hoe", "axe", "sword", "pickaxe", "shovel"}) {
-                if (material.equals("copper") && !tool.equals("knife")) continue;
                 String name = material + "_" + tool;
                 var stack = new ItemStack(BuiltInRegistries.ITEM.get(id(name)));
                 helper.assertTrue(stack.getMaxDamage() == durability, name + " durability");
@@ -149,8 +148,10 @@ public final class BarrelGameTests {
                     ? "unfired_crucible" : "unfired_clay_brick";
             helper.assertTrue(station.slots.output.getItem() == BuiltInRegistries.ITEM.get(id(result)), name);
             helper.assertTrue(station.slots.output.getCount() == (name.equals("quern") ? 4 : 1), result);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ingredient, 3));
             helper.useBlock(pos, player);
-            helper.assertTrue(station.slots.input.isEmpty() && station.slots.output.isEmpty(), "collection " + name);
+            helper.assertTrue(station.slots.input.isEmpty() && station.slots.output.isEmpty()
+                    && player.getMainHandItem().getCount() == 3, "collect while holding more " + name);
         }
         helper.succeed();
     }
@@ -669,7 +670,7 @@ public final class BarrelGameTests {
             ItemStack tongs = new ItemStack(BuiltInRegistries.ITEM.get(id("primitive_tongs")));
             player.setItemInHand(InteractionHand.OFF_HAND, tongs);
             helper.useBlock(pos, player);
-            helper.assertTrue(kiln.slots.input.isEmpty() && kiln.slots.burn > 0 && tongs.getDamageValue() == 1,
+            helper.assertTrue(kiln.slots.input.isEmpty() && kiln.slots.burn > 0 && tongs.getDamageValue() == 0 && !HotItems.payload(tongs).isEmpty(),
                     "tongs or fuel lifetime");
             helper.succeed();
         });
@@ -682,9 +683,7 @@ public final class BarrelGameTests {
         var furnace = (HeatStationEntity) helper.getBlockEntity(pos);
         var player = helper.makeMockSurvivalPlayer();
         checkProtectedUse(helper, pos, null);
-        for (ItemStack stack : new ItemStack[]{new ItemStack(Items.RAW_COPPER, 3),
-                new ItemStack(BuiltInRegistries.ITEM.get(id("casting_mold"))),
-                new ItemStack(Items.COAL), new ItemStack(Items.FLINT_AND_STEEL)}) {
+        for (ItemStack stack : new ItemStack[]{new ItemStack(Items.COAL), new ItemStack(Items.FLINT_AND_STEEL)}) {
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
             int count = stack.getCount();
             for (int i = 0; i < count; i++) helper.useBlock(pos, player);
@@ -703,6 +702,21 @@ public final class BarrelGameTests {
             helper.assertTrue(data.getString("firstworksLine0").equals("jade.firstworks.bellows.disconnected"),
                     "Jade bellows direction");
         }
+        var pipe = BuiltInRegistries.BLOCK.get(id("tuyere"));
+        helper.assertTrue(pipe.asItem() == BuiltInRegistries.ITEM.get(id("tuyere")), "Missing Tuyère block item");
+        helper.setBlock(pos.south(), pipe);
+        helper.setBlock(pos.south().above(), pipe);
+        var remote = pos.south().above().east();
+        helper.setBlock(remote, bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.WEST));
+        helper.useBlock(remote, player);
+        helper.assertTrue(furnace.slots.boost == 900 && player.getFoodData().getFoodLevel() == food - 1,
+                "Bellows failed to route through vertical elbow");
+        helper.setBlock(pos.south(), net.minecraft.world.level.block.Blocks.AIR);
+        helper.assertTrue(TuyereBlock.outlets(helper.getLevel(), helper.absolutePos(pos.south().above())).isEmpty(),
+                "Removed pipe retained an outlet");
+        furnace.slots.boost = 0;
+        furnace.slots.lastBlow = Long.MIN_VALUE;
+        player.getFoodData().setFoodLevel(food);
         helper.setBlock(pos.south(), bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.NORTH));
         helper.useBlock(pos.south(), player);
         helper.useBlock(pos.south(), player);
@@ -717,24 +731,31 @@ public final class BarrelGameTests {
         }
         helper.assertTrue(((HeatStationEntity) helper.getBlockEntity(pos.south())).snapshot().step == 1,
                 "backwards or rejected stroke animated");
-        furnace.slots.temperature = 1084;
-        helper.runAfterDelay(60, () -> {
-            var view = furnace.snapshot();
-            helper.assertTrue(view.item.isEmpty() && view.parts(0, 0).length == 2, "early pour");
-        });
-        helper.runAfterDelay(180, () -> {
-            var parts = furnace.snapshot().parts(0, 0);
-            helper.assertTrue(parts.length == 3 && parts[2].emissive, "missing hot metal");
-        });
-        helper.runAfterDelay(241, () -> {
-            var view = furnace.snapshot();
-            var parts = view.parts(0, 0);
-            helper.assertTrue(view.item.isEmpty() && parts.length == 2 && !parts[1].emissive, "finished casting display");
-            helper.assertTrue(furnace.slots.input.isEmpty() && furnace.slots.mold.getCount() == 1
-                    && furnace.slots.output.getItem() == BuiltInRegistries.ITEM.get(id("cast_copper_billet")),
-                    "cast did not consume exactly three raw copper and preserve the mold");
-            helper.assertTrue(furnace.slots.heat(furnace.slots.output, helper.getLevel().getGameTime()) > 1085,
-                    "cold casting");
+        var vessel = pos.above();
+        var target = pos.east();
+        helper.setBlock(vessel, BuiltInRegistries.BLOCK.get(id("crucible")));
+        helper.setBlock(vessel.east(), BuiltInRegistries.BLOCK.get(id("pouring_spout")).defaultBlockState()
+                .setValue(CastingBlock.STAGE, 5));
+        helper.setBlock(target, BuiltInRegistries.BLOCK.get(id("casting_mold")));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RAW_COPPER, 3));
+        for (int i = 0; i < 3; i++) helper.useBlock(vessel, player);
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "Copper charge rejected");
+        furnace.slots.temperature = 800;
+        var state = helper.getBlockState(vessel);
+        for (int i = 0; i < 5; i++) ((CastingBlock) state.getBlock()).tick(helper.getBlockState(vessel),
+                helper.getLevel(), helper.absolutePos(vessel), helper.getLevel().getRandom());
+        CastingEntity crucible = (CastingEntity) helper.getBlockEntity(vessel);
+        helper.assertTrue(Foundry.BILLET.equals(crucible.contents.item), "Crude billet missing");
+        furnace.slots.temperature = 1100;
+        ((CastingBlock) state.getBlock()).tick(helper.getBlockState(vessel), helper.getLevel(),
+                helper.absolutePos(vessel), helper.getLevel().getRandom());
+        CastingEntity mold = (CastingEntity) helper.getBlockEntity(target);
+        helper.assertTrue(crucible.contents.amount == 0 && mold.contents.amount == 144
+                && Foundry.COPPER.equals(mold.contents.fluid), "Incorrect pour");
+        helper.runAfterDelay(81, () -> {
+            helper.useBlock(target, player);
+            helper.assertTrue(mold.contents.amount == 0 && player.getInventory().countItem(Items.COPPER_INGOT) == 1,
+                    "Ingot missing after cooling");
             helper.succeed();
         });
     }
@@ -1028,9 +1049,55 @@ public final class BarrelGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void handheldMortar(GameTestHelper helper) {
+        var player=helper.makeMockSurvivalPlayer();
+        var level=helper.getLevel();
+        var tool=BuiltInRegistries.ITEM.get(id("mortar_and_pestle"));
+        helper.assertTrue(tool instanceof HandheldMortar,"mortar item was not registered with handheld use");
+        var stack=new ItemStack(tool);
+        player.setItemInHand(InteractionHand.MAIN_HAND,stack);
+        player.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.BONE,2));
+        int duration=tool.getUseDuration(stack);
+        tool.use(level,player,InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.isUsingItem(),"mortar refused valid input");
+        tool.releaseUsing(stack,level,player,duration-2);
+        player.stopUsingItem();
+        helper.runAfterDelay(4,() -> {
+            tool.use(level,player,InteractionHand.MAIN_HAND);
+            tool.releaseUsing(stack,level,player,duration-2);
+            player.stopUsingItem();
+            helper.assertTrue(!stack.isDamaged(), "Mortar worn before completion");
+            helper.assertTrue(player.getOffhandItem().getCount()==2,"pounding consumed input before grinding");
+            tool.use(level,player,InteractionHand.MAIN_HAND);
+        });
+        for (int i=0;i<32;i++) {
+            int sample=i;
+            helper.runAfterDelay(5+i,() -> tool.onUseTick(level,player,stack,duration-7-sample));
+        }
+        helper.runAfterDelay(37,() -> {
+            helper.assertTrue(stack.getMaxDamage() == 128 && stack.getDamageValue() == 1, "Mortar must wear once");
+            var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+            player.setShiftKeyDown(true);
+            var hit = new net.minecraft.world.phys.BlockHitResult(pos.getCenter(), net.minecraft.core.Direction.UP, pos, false);
+            stack.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+            var drops = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level, pos, level.getBlockEntity(pos));
+            helper.assertTrue(drops.size() == 1 && drops.get(0).is(tool) && drops.get(0).getDamageValue() == 1,
+                    "Placed mortar lost wear " + drops);
+            helper.assertTrue(player.getOffhandItem().getCount()==1 && player.getInventory().countItem(Items.BONE_MEAL)==3 && !player.isUsingItem(),"handheld batch did not consume exactly one bone and produce three bone meal");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
     public static void spindle(GameTestHelper helper) {
+        checkSpindle(helper, "hand_spindle", 32);
+        checkSpindle(helper, "copper_spindle", 24);
+        helper.succeed();
+    }
+
+    private static void checkSpindle(GameTestHelper helper, String name, int ticks) {
         var player = helper.makeMockSurvivalPlayer();
-        var tool = BuiltInRegistries.ITEM.get(id("hand_spindle"));
+        var tool = BuiltInRegistries.ITEM.get(id(name));
         var fibre = BuiltInRegistries.ITEM.get(id("retted_fibre"));
         var twine = BuiltInRegistries.ITEM.get(id("twine"));
         var stack = new ItemStack(tool);
@@ -1039,12 +1106,11 @@ public final class BarrelGameTests {
         tool.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertTrue(player.isUsingItem(), "spindle refused valid input");
         int remaining = tool.getUseDuration(stack);
-        for (int i = 0; i < 32; i++) tool.onUseTick(helper.getLevel(), player, stack, remaining--);
+        for (int i = 0; i < ticks; i++) tool.onUseTick(helper.getLevel(), player, stack, remaining--);
         helper.assertTrue(player.getOffhandItem().getCount() == 2 && stack.getDamageValue() == 0, "spun early");
         tool.onUseTick(helper.getLevel(), player, stack, remaining);
         helper.assertTrue(player.getOffhandItem().isEmpty() && player.getInventory().countItem(twine) == 2
                 && stack.getDamageValue() == 1 && !player.isUsingItem(), "spinning cost or output mismatch");
-        helper.succeed();
     }
 
     @GameTest(template = "empty")
@@ -1078,6 +1144,24 @@ public final class BarrelGameTests {
         var player = helper.makeMockSurvivalPlayer();
         var level = helper.getLevel();
         var billet = BuiltInRegistries.ITEM.get(id("cast_copper_billet"));
+        var smith = helper.makeMockPlayer();
+        helper.assertTrue(smith.isCreative(), "Expected a Creative player");
+        smith.getAbilities().instabuild = true;
+        var copperTool = new ItemStack(BuiltInRegistries.ITEM.get(id("copper_tongs")));
+        smith.setItemInHand(InteractionHand.MAIN_HAND, copperTool);
+        var pair = new ItemStack(billet, 2);
+        HotItems.heat(pair, 900, level.getGameTime());
+        var pile = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, pair);
+        pile.setNoPickUpDelay();
+        pile.playerTouch(smith);
+        helper.assertTrue(!pile.isRemoved() && pile.getItem().getCount() == 1 && HotItems.payload(copperTool).is(billet),
+                "Creative tongs bypassed hot drop");
+        pile.playerTouch(smith);
+        helper.assertTrue(!pile.isRemoved() && smith.getInventory().countItem(billet) == 0,
+                "Full creative tongs swallowed another item");
+        HotItems.discharge(smith, copperTool, ItemStack.EMPTY);
+        helper.assertTrue(copperTool.getDamageValue() == 0, "Creative discharge wore tongs");
+
         var stack = new ItemStack(billet);
         HotItems.heat(stack, 500, level.getGameTime());
         var drop = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, stack);
@@ -1087,12 +1171,36 @@ public final class BarrelGameTests {
         var tongs = new ItemStack(BuiltInRegistries.ITEM.get(id("primitive_tongs")));
         player.setItemInHand(InteractionHand.OFF_HAND, tongs);
         drop.playerTouch(player);
-        helper.assertTrue(drop.isRemoved() && player.getInventory().countItem(billet) == 1, "protected pickup failed");
-        helper.assertTrue(tongs.getDamageValue() == 1, "wrong hot pickup wear");
+        helper.assertTrue(drop.isRemoved() && player.getInventory().countItem(billet) == 0 && HotItems.payload(tongs).is(billet), "protected pickup failed");
+        helper.assertTrue(tongs.getDamageValue() == 0, "capture prematurely wore tongs");
+        var another = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, HotItems.payload(tongs));
+        another.setNoPickUpDelay();
+        another.playerTouch(player);
+        helper.assertTrue(!another.isRemoved() && HotItems.payload(tongs).getCount() == 1, "full tongs captured a second workpiece");
         var cold = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(billet));
         cold.setNoPickUpDelay();
         cold.playerTouch(player);
-        helper.assertTrue(cold.isRemoved() && tongs.getDamageValue() == 1, "cold pickup wore tongs");
+        helper.assertTrue(cold.isRemoved() && tongs.getDamageValue() == 0, "cold pickup wore tongs");
+        var unloaded = HotItems.payload(tongs);
+        player.getInventory().add(unloaded);
+        HotItems.discharge(player, tongs, unloaded);
+        helper.assertTrue(tongs.getDamageValue() == 1 && HotItems.payload(tongs).isEmpty(), "successful discharge did not wear exactly once");
+        BlockPos wheelPos = new BlockPos(1, 1, 1);
+        helper.setBlock(wheelPos, BuiltInRegistries.BLOCK.get(id("pottery_wheel")));
+        var wheel = (ManualStationEntity) helper.getBlockEntity(wheelPos);
+        wheel.slots.output = new ItemStack(billet, 3);
+        HotItems.heat(wheel.slots.output, 900, level.getGameTime());
+        tongs.setDamageValue(tongs.getMaxDamage() - 1);
+        wheel.interact(player, ItemStack.EMPTY, "pottery_wheel", ManualInventory.Action.NONE, level.getGameTime());
+        helper.assertTrue(wheel.slots.output.getCount() == 2 && HotItems.payload(tongs).getCount() == 1,
+                "pottery collection did not preserve remaining hot output");
+        wheel.interact(player, new ItemStack(net.minecraft.world.item.Items.STICK), "pottery_wheel", ManualInventory.Action.NONE, level.getGameTime());
+        helper.assertTrue(wheel.slots.output.getCount() == 2 && HotItems.payload(tongs).getCount() == 1 && !tongs.isEmpty(),
+                "loaded last-use tongs were consumed or overfilled by pottery collection");
+        var merged = new ItemStack(billet, 4);
+        merged.getOrCreateTag().putString("FirstworksForge", "pack:recipe/subpath/2/flatten,draw");
+        helper.assertTrue(HotItems.workpieceCount(merged) == 2, "grip used entire merged forging stack instead of encoded batch");
+
         helper.succeed();
     }
 

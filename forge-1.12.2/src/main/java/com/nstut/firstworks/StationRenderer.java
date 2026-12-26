@@ -25,6 +25,7 @@ public final class StationRenderer extends TileEntitySpecialRenderer<VisibleStat
         ClientRegistry.bindTileEntitySpecialRenderer(ManualStationEntity.class, renderer);
         ClientRegistry.bindTileEntitySpecialRenderer(WeavingLoomEntity.class, renderer);
         ClientRegistry.bindTileEntitySpecialRenderer(WorkshopBarrelEntity.class, renderer);
+        ClientRegistry.bindTileEntitySpecialRenderer(CastingEntity.class, new CastingRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(HeatStationEntity.class, renderer);
     }
 

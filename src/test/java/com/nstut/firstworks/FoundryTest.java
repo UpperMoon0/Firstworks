@@ -1,0 +1,309 @@
+package com.nstut.firstworks;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static com.nstut.firstworks.Foundry.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class FoundryTest {
+    static final class Rig extends Foundry.World<Integer> {
+        final Map<Integer,Integer> parts = new HashMap<>(), values = new HashMap<>();
+        final Map<Integer,Tank> tanks = new HashMap<>();
+        double heat = 20;
+        boolean signal;
+        Rig() {
+            parts.put(0, CRUCIBLE);
+            parts.put(1, SPOUT);
+            values.put(1, 1);
+            parts.put(1001, CHANNEL);
+            parts.put(1002, MOLD);
+        }
+        Integer step(Integer p, int d) { return p + new int[]{-20, 1, 20, -1, 1000}[d]; }
+        int part(Integer p) { return parts.getOrDefault(p, BLOCKED); }
+        int value(Integer p) { return values.getOrDefault(p, 0); }
+        double temperature(Integer p) { return heat; }
+        boolean powered(Integer p) { return signal; }
+        boolean replace(Integer p, int v) { values.put(p, v); return true; }
+        void schedule(Integer p, int ticks) { assertTrue(ticks > 0); }
+        void sound(Integer p, boolean pour) {}
+        Tank tank(Integer p) { return tanks.computeIfAbsent(p, k -> new Tank()); }
+        void sync(Integer p) { tanks.put(p, Tank.read(tank(p).save())); }
+        boolean valid(String fluid, String item) { return true; }
+    }
+
+    @Test void connectedSpoutHasAClosedBackAndContinuousChannelFloor() throws Exception {
+        var models = Path.of("src/main/resources/assets/firstworks/models/block");
+        boolean[][][] solid = new boolean[16][16][16];
+        for (String model : new String[]{"foundry_pouring_spout", "foundry_spout_bridge"}) {
+            var json = com.google.gson.JsonParser.parseString(Files.readString(models.resolve(model + ".json")));
+            for (var element : json.getAsJsonObject().getAsJsonArray("elements")) {
+                var lo = element.getAsJsonObject().getAsJsonArray("from");
+                var hi = element.getAsJsonObject().getAsJsonArray("to");
+                for (int x = lo.get(0).getAsInt(); x < hi.get(0).getAsInt(); x++)
+                    for (int y = lo.get(1).getAsInt(); y < hi.get(1).getAsInt(); y++)
+                        for (int z = lo.get(2).getAsInt(); z < hi.get(2).getAsInt(); z++) {
+                            assertFalse(solid[x][y][z], "Overlapping ceramic elements");
+                            solid[x][y][z] = true;
+                        }
+            }
+        }
+        for (int x = 6; x < 10; x++) {
+            for (int y = 2; y < 7; y++) assertTrue(solid[x][y][8], "Hole under lip");
+            for (int z = 0; z < 8; z++) {
+                assertTrue(solid[x][1][z], "Missing trough floor");
+                int surface = z < 6 ? 4 : 9;
+                for (int y = 2; y < surface; y++) {
+                    assertFalse(solid[x][y][z], "Obstructed fluid path");
+                    assertTrue(solid[5][y][z] && solid[10][y][z], "Missing sidewall");
+                }
+            }
+        }
+    }
+
+    @Test void ironAndGoldHaveCompleteCastingRoutesAndViewerRows() {
+        var rows = Foundry.pages("minecraft:raw_copper", "minecraft:copper_ingot");
+        for (String metal : new String[]{"iron", "gold"}) {
+            Rig r = new Rig();
+            String ore = "minecraft:raw_" + metal;
+            String fluid = "firstworks:molten_" + metal;
+            r.values.put(0, 3);
+            r.tank(0).item = ore;
+            r.heat = SMELT;
+            for (int j = 0; j < 5; j++) r.tick(0);
+            assertEquals(oreBillet(ore), r.tank(0).item);
+            assertTrue(rows.stream().anyMatch(row -> ore.equals(row.input) && row.count == 1 && row.output.equals(oreBillet(ore))));
+            Recipe recipe = melting(r.tank(0).item);
+            assertTrue(recipe.temperature > 800 && recipe.temperature <= 1150);
+            r.heat = recipe.temperature;
+            r.tick(0);
+            assertEquals(fluid, r.tank(0).fluid);
+            assertTrue(r.tank(0).canRemelt(recipe, r.heat));
+            assertFalse(r.tank(0).canRemelt(casting(COPPER), 1150));
+            assertFalse(r.tank(0).canRemelt(recipe, 800));
+            r.signal = true;
+            r.tick(0);
+            assertEquals("minecraft:" + metal + "_ingot", r.tank(1002).item);
+            assertEquals(0, r.tank(0).amount);
+            assertEquals(4, rows.stream().filter(row -> fluid.equals(row.fluid)).count());
+            assertTrue(vanillaCooking(metal + "_ingot_from_smelting_raw_" + metal));
+            assertTrue(vanillaCooking(metal + "_ingot_from_blasting_deepslate_" + metal + "_ore"));
+            assertFalse(vanillaCooking(metal + "_ingot_from_nuggets"));
+        }
+    }
+
+    @Test void coldMetalAndBlockedPathsNeverWasteCopper() {
+        Rig r = new Rig();
+        r.values.put(0, SOLID + 1);
+        r.tank(0).item = BILLET;
+        r.heat = MELT;
+        r.tick(0);
+        assertEquals(288, r.tank(0).amount);
+        r.signal = true;
+        r.heat = FREEZE - 1;
+        r.tick(0);
+        assertTrue(r.tank(0).frozen);
+        r.heat = MELT - 1;
+        r.tick(0);
+        assertEquals(288, r.tank(0).amount);
+        r.heat = MELT;
+        r.tick(0);
+        r.tick(0);
+        assertEquals(144, r.tank(0).amount);
+        assertEquals(144, r.tank(1002).amount);
+        r.parts.put(1021, CHANNEL);
+        r.parts.put(1022, CHANNEL);
+        r.parts.put(2022, MOLD);
+        r.tick(0);
+        assertEquals(144, r.tank(2022).amount);
+        assertEquals(0, r.tank(0).amount);
+        r.tick(1001);
+        assertEquals(0, r.tank(1001).amount);
+    }
+
+    @Test void customWaterCastingUsesExactVolumeAndOwnGlow(@TempDir Path dir) throws Exception {
+        Path path = Files.createDirectories(dir.resolve("firstworks")).resolve("foundry.json");
+        Files.writeString(path, """
+                [{"fluid":"minecraft:water","amount":750,"coolingTicks":27,"result":"minecraft:ice"}]
+                """);
+        try {
+            Foundry.load(dir);
+            assertFalse(glowing("minecraft:water"));
+            assertTrue(glowing(COPPER));
+            Rig r = new Rig();
+            r.parts.put(1021, MOLD);
+            r.tank(0).fill("minecraft:water", 1750);
+            assertEquals(0, r.tank(0).accept(COPPER, 144));
+            r.values.put(0, LIQUID);
+            r.signal = true;
+            r.tick(0);
+            assertEquals(250, r.tank(0).amount);
+            assertEquals("minecraft:water", r.tank(1001).fluid);
+            assertEquals(750, r.tank(1002).amount);
+            assertEquals(750, r.tank(1021).amount);
+            assertEquals("minecraft:ice", r.tank(1021).item);
+            assertEquals("minecraft:ice", r.tank(1002).item);
+            r.tick(1002);
+            assertNotEquals(READY, r.value(1002));
+            r.tick(1002);
+            assertEquals(READY, r.value(1002));
+        } finally {
+            Files.delete(path);
+            Foundry.load(dir);
+        }
+    }
+
+    private Rig fork(int amount) {
+        Rig r = new Rig();
+        r.parts.put(1021, CHANNEL);
+        r.parts.put(1022, MOLD);
+        r.tank(0).fill(COPPER, amount);
+        r.values.put(0, r.tank(0).level());
+        r.signal = true;
+        r.heat = MELT;
+        return r;
+    }
+
+    @Test void onePourFillsBothBranchesAndKeepsTheRemainder() {
+        Rig r = fork(300);
+        r.tick(0);
+        assertEquals(12, r.tank(0).amount);
+        assertEquals(6, r.tank(1001).visibleLinks(CHANNEL, 31));
+        assertEquals(3, r.tank(1021).visibleLinks(CHANNEL, 31));
+        for (int mold : new int[]{1002, 1022}) {
+            assertEquals(144, r.tank(mold).amount);
+            assertEquals(8, r.tank(mold).visibleLinks(MOLD, 15));
+            assertEquals(1, r.value(mold));
+            assertTrue(r.tank(mold).remaining > 0);
+        }
+        r.tick(1001);
+        assertEquals(0, r.tank(1001).amount);
+        r.tick(0);
+        assertEquals(12, r.tank(0).amount);
+    }
+
+    @Test void aLoopCannotChargeTwiceForTheSameMold() {
+        Rig r = fork(432);
+        r.parts.put(1002, CHANNEL);
+        r.tick(0);
+        assertEquals(288, r.tank(0).amount);
+        assertEquals(144, r.tank(1022).amount);
+        assertEquals(0, r.tank(1021).amount);
+    }
+
+    @Test void shortPourUsesNearestThenSkipsOccupiedMold() {
+        Rig r = fork(200);
+        r.tick(0);
+        assertEquals(56, r.tank(0).amount);
+        assertEquals(2, r.tank(1001).visibleLinks(CHANNEL, 31));
+        assertEquals(144, r.tank(1002).amount);
+        assertEquals(0, r.tank(1022).amount);
+        r.tick(1001);
+        r.tank(0).fill(COPPER, 88);
+        r.tick(0);
+        assertEquals(4, r.tank(1001).visibleLinks(CHANNEL, 31));
+        assertEquals(144, r.tank(1022).amount);
+        assertEquals(0, r.tank(1001).visibleLinks(CHANNEL, 2));
+    }
+
+    @Test void dryOutletsSlopeToTheFloorWithoutStretchingOrCrossingTheBoundary() {
+        Tank tank = new Tank();
+        for (int part : new int[]{CHANNEL, MOLD}) for (int i = 0; i < 4; i++) {
+            int mask = 1 << i;
+            tank.flow = 0;
+            var vertices = new java.util.ArrayList<float[]>();
+            draw(part, 144, tank.renderLinks(part, mask), (x,y,z,u,v) -> vertices.add(new float[]{x,y,z,u,v}));
+            assertEquals(8, vertices.size());
+            float[] tip = vertices.get(0), top = vertices.get(1);
+            assertEquals(2.02, tip[1] * 16, .001);
+            assertEquals(4, top[1] * 16);
+            for (float coordinate : tip) assertTrue(coordinate > 0 && coordinate < 1);
+            assertEquals(Math.hypot(Math.hypot(tip[0]-top[0], tip[2]-top[2]), tip[1]-top[1]),
+                    Math.hypot(tip[3]-top[3], tip[4]-top[4]), .00001);
+            tank.flow = mask;
+            assertEquals(mask, tank.renderLinks(part, mask));
+            assertEquals(0, tank.renderLinks(part, 0));
+        }
+    }
+
+    @Test void forwardOutletTakesPriorityAndNeverSpillsThroughABlockedBranch() {
+        Rig r = new Rig();
+        // The lower mold sits under the spout, away from the front channel's drain.
+        r.parts.remove(1002);
+        r.parts.put(1001, MOLD);
+        r.parts.put(2, CHANNEL);
+        r.parts.put(3, MOLD);
+        r.values.put(0, SOLID + 2);
+        r.tank(0).item = BILLET;
+        r.heat = MELT;
+        r.signal = true;
+        r.tick(0);
+        assertEquals(144, r.tank(3).amount);
+        assertEquals(144, r.tank(2).amount);
+        r.tick(0);
+        assertEquals(288, r.tank(0).amount);
+        assertEquals(0, r.tank(1001).amount);
+        r.parts.remove(2);
+        r.tanks.remove(2);
+        r.values.remove(2);
+        r.tick(0);
+        assertEquals(144, r.tank(1001).amount);
+        r.parts.put(2, MOLD);
+        r.tick(0);
+        assertEquals(144, r.tank(2).amount);
+        assertEquals(0, r.tank(0).amount);
+    }
+
+    @Test void streamTextureUsesOneTilePerBlockWithoutLeavingTheAtlasSprite() {
+        for (int facing = 0; facing < 4; facing++) {
+            for (boolean connected : new boolean[]{true, false}) {
+                int links = (facing << 5) | (connected ? 1 << facing : 0);
+                var vertices = new java.util.ArrayList<float[]>();
+                draw(SPOUT, 144, links, (x, y, z, u, v) -> vertices.add(new float[]{x, y, z, u, v}));
+                int vertical = 0;
+                for (int i = 0; i < vertices.size(); i += 4) {
+                    for (int j = 0; j < 4; j++) {
+                        float[] a = vertices.get(i + j), b = vertices.get(i + (j + 1) % 4);
+                        assertTrue(a[3] >= 0 && a[3] <= 1 && a[4] >= 0 && a[4] <= 1);
+                        float length = Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]) + Math.abs(a[2]-b[2]);
+                        assertEquals(length, Math.abs(a[3]-b[3]) + Math.abs(a[4]-b[4]), .00001F);
+                    }
+                    if (vertices.get(i)[1] != vertices.get(i + 2)[1]) vertical++;
+                }
+                assertEquals(connected ? 4 : 8, vertical);
+            }
+        }
+    }
+
+    @Test void streamClearsTheFloorInAllFourOrientations() {
+        for (int facing = 0; facing < 4; facing++) {
+            int direction = facing << 5;
+            float[][] fall = geometry(SPOUT, 144, direction);
+            assertEquals(2, fall.length);
+            int axis = facing % 2 == 0 ? 2 : 0;
+            if (facing == 0 || facing == 3) assertTrue(fall[1][axis + 3] < 8);
+            else assertTrue(fall[1][axis] > 8);
+            assertEquals(-12F, fall[1][1]);
+            float[][] run = geometry(SPOUT, 144, direction | 1 << facing);
+            assertEquals(3, run.length);
+            assertEquals(4F, run[1][1]);
+            assertEquals(facing == 0 || facing == 3 ? 0F : 16F,
+                    run[2][axis + (facing == 0 || facing == 3 ? 0 : 3)]);
+        }
+    }
+
+    @Test void noUphillOrDisjointTransfer() {
+        Rig r = new Rig();
+        r.parts.remove(1002);
+        r.parts.put(2, MOLD);
+        r.parts.put(1021, CHANNEL);
+        r.parts.put(1022, CHANNEL);
+        r.parts.put(1002, CHANNEL);
+        assertTrue(route(1001, r::step, r::part).isEmpty());
+        assertEquals(6, geometry(CHANNEL, 144, 31).length);
+        assertEquals(1, geometry(CHANNEL, 144, 0).length);
+    }
+}

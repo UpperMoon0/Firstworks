@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
+import com.nstut.firstworks.RecipeSymbol;
+
 import com.nstut.firstworks.content.SpinningRecipe;
 import com.nstut.firstworks.registry.ModItems;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -35,7 +37,9 @@ public final class SpinningRecipeCategory implements IRecipeCategory<SpinningRec
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, SpinningRecipe recipe, IFocusGroup focuses) {
         builder.addSlot(RecipeIngredientRole.CATALYST, 4, 5)
-                .setStandardSlotBackground().addItemLike(ModItems.HAND_SPINDLE.get());
+                .setStandardSlotBackground().addItemStacks(ModItems.ITEMS.getEntries().stream()
+                        .filter(item -> item.get() instanceof com.nstut.firstworks.content.HandSpindleItem)
+                        .map(item -> item.get().getDefaultInstance()).toList());
         var inputs = Arrays.stream(recipe.ingredient().getItems())
                 .map(stack -> stack.copyWithCount(recipe.inputCount()))
                 .toList();
@@ -50,7 +54,11 @@ public final class SpinningRecipeCategory implements IRecipeCategory<SpinningRec
             double mouseX, double mouseY) {
         arrow.draw(graphics, 66, 5);
         Component time = Component.translatable("jei.firstworks.spinning_time",
-                String.format(java.util.Locale.ROOT, "%.1f", recipe.duration() / 20.0F));
-        graphics.drawString(Minecraft.getInstance().font, time, 4, 34, 0xFF606060, false);
+                WorkshopRecipeCategory.seconds(recipe.duration()));
+        int ticks = Math.max(1, Math.round(recipe.duration() * 0.75F));
+        Component copper = Component.translatable("jei.firstworks.spinning_copper_time",
+                WorkshopRecipeCategory.seconds(ticks));
+        RecipeMetric.draw(graphics, RecipeSymbol.TIME, time, getWidth(), 25);
+        RecipeMetric.draw(graphics, RecipeSymbol.TIME, copper, getWidth(), 36);
     }
 }

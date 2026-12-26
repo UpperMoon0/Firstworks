@@ -170,6 +170,22 @@
     },
     {
       "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_spindle"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_hammer"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_tongs"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_shears"
+    },
+    {
+      "type": "patchouli:crafting",
       "recipe": "firstworks:hand_spindle"
     },
     {
@@ -311,6 +327,50 @@
     {
       "type": "patchouli:smelting",
       "recipe": "firstworks:smelt_lime_from_large_shell"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:casting_channel"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:pouring_spout"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_axe"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_pickaxe"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_shovel"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_hoe"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_sword"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_helmet"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_chestplate"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_leggings"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_boots"
     }
   ]
 }

@@ -76,6 +76,7 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
         }
         Use result = transfer.get();
         if (result != Use.IGNORED) return result;
+        if (!sneak && count(output) > 0 && collect(false, give)) return Use.COLLECT;
         return insert(held, creative) ? Use.INSERT : Use.IGNORED;
     }
 
