@@ -74,13 +74,17 @@ class FoundryTest {
             assertFalse(glowing("minecraft:water"));
             assertTrue(glowing(COPPER));
             Rig r = new Rig();
-            r.tank(0).fill("minecraft:water", 1000);
+            r.parts.put(1021, MOLD);
+            r.tank(0).fill("minecraft:water", 1750);
             assertEquals(0, r.tank(0).accept(COPPER, 144));
             r.values.put(0, LIQUID);
             r.signal = true;
             r.tick(0);
             assertEquals(250, r.tank(0).amount);
             assertEquals("minecraft:water", r.tank(1001).fluid);
+            assertEquals(750, r.tank(1002).amount);
+            assertEquals(750, r.tank(1021).amount);
+            assertEquals("minecraft:ice", r.tank(1021).item);
             assertEquals("minecraft:ice", r.tank(1002).item);
             r.tick(1002);
             assertNotEquals(READY, r.value(1002));
@@ -92,22 +96,77 @@ class FoundryTest {
         }
     }
 
-    @Test void onlyTheSelectedBranchAndMoldInletFill() {
+    private Rig fork(int amount) {
         Rig r = new Rig();
-        r.parts.put(1021, MOLD);
-        r.values.put(0, SOLID + 1);
-        r.tank(0).item = BILLET;
+        r.parts.put(1021, CHANNEL);
+        r.parts.put(1022, MOLD);
+        r.tank(0).fill(COPPER, amount);
+        r.values.put(0, r.tank(0).level());
         r.signal = true;
         r.heat = MELT;
+        return r;
+    }
+
+    @Test void onePourFillsBothBranchesAndKeepsTheRemainder() {
+        Rig r = fork(300);
         r.tick(0);
-        assertEquals(2, r.tank(1001).visibleLinks(CHANNEL, 31));
-        assertEquals(8, r.tank(1002).visibleLinks(MOLD, 15));
-        assertEquals(0, r.tank(1021).amount);
+        assertEquals(12, r.tank(0).amount);
+        assertEquals(6, r.tank(1001).visibleLinks(CHANNEL, 31));
+        assertEquals(3, r.tank(1021).visibleLinks(CHANNEL, 31));
+        for (int mold : new int[]{1002, 1022}) {
+            assertEquals(144, r.tank(mold).amount);
+            assertEquals(8, r.tank(mold).visibleLinks(MOLD, 15));
+            assertEquals(1, r.value(mold));
+            assertTrue(r.tank(mold).remaining > 0);
+        }
         r.tick(1001);
+        assertEquals(0, r.tank(1001).amount);
+        r.tick(0);
+        assertEquals(12, r.tank(0).amount);
+    }
+
+    @Test void aLoopCannotChargeTwiceForTheSameMold() {
+        Rig r = fork(432);
+        r.parts.put(1002, CHANNEL);
+        r.tick(0);
+        assertEquals(288, r.tank(0).amount);
+        assertEquals(144, r.tank(1022).amount);
+        assertEquals(0, r.tank(1021).amount);
+    }
+
+    @Test void shortPourUsesNearestThenSkipsOccupiedMold() {
+        Rig r = fork(200);
+        r.tick(0);
+        assertEquals(56, r.tank(0).amount);
+        assertEquals(2, r.tank(1001).visibleLinks(CHANNEL, 31));
+        assertEquals(144, r.tank(1002).amount);
+        assertEquals(0, r.tank(1022).amount);
+        r.tick(1001);
+        r.tank(0).fill(COPPER, 88);
         r.tick(0);
         assertEquals(4, r.tank(1001).visibleLinks(CHANNEL, 31));
-        assertEquals(1, r.tank(1021).visibleLinks(MOLD, 15));
+        assertEquals(144, r.tank(1022).amount);
         assertEquals(0, r.tank(1001).visibleLinks(CHANNEL, 2));
+    }
+
+    @Test void dryOutletsSlopeToTheFloorWithoutStretchingOrCrossingTheBoundary() {
+        Tank tank = new Tank();
+        for (int part : new int[]{CHANNEL, MOLD}) for (int i = 0; i < 4; i++) {
+            int mask = 1 << i;
+            tank.flow = 0;
+            var vertices = new java.util.ArrayList<float[]>();
+            draw(part, 144, tank.renderLinks(part, mask), (x,y,z,u,v) -> vertices.add(new float[]{x,y,z,u,v}));
+            assertEquals(8, vertices.size());
+            float[] tip = vertices.get(0), top = vertices.get(1);
+            assertEquals(2.02, tip[1] * 16, .001);
+            assertEquals(4, top[1] * 16);
+            for (float coordinate : tip) assertTrue(coordinate > 0 && coordinate < 1);
+            assertEquals(Math.hypot(Math.hypot(tip[0]-top[0], tip[2]-top[2]), tip[1]-top[1]),
+                    Math.hypot(tip[3]-top[3], tip[4]-top[4]), .00001);
+            tank.flow = mask;
+            assertEquals(mask, tank.renderLinks(part, mask));
+            assertEquals(0, tank.renderLinks(part, 0));
+        }
     }
 
     @Test void forwardOutletTakesPriorityAndNeverSpillsThroughABlockedBranch() {

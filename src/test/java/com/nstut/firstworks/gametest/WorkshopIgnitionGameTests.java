@@ -116,6 +116,30 @@ public final class WorkshopIgnitionGameTests {
         h.useBlock(mold, player);
         h.assertTrue(player.getInventory().countItem(Items.COPPER_INGOT) == 1 && target.contents.amount == 0,
                 "Ingot must collect once");
+
+        // Reuse the empty mold and branch from the landing channel to a second mold.
+        h.setBlock(base.east().south(), ModBlocks.CASTING_CHANNEL.get());
+        h.setBlock(mold.south(), ModBlocks.CASTING_MOLD.get());
+        player.getInventory().selected = 1; // Keep the first ingot in slot zero.
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CAST_COPPER_BILLET.get(), 2));
+        h.useBlock(vessel, player);
+        h.useBlock(vessel, player);
+        process(h, vessel);
+        CastingEntity fork = h.getBlockEntity(base.east());
+        CastingEntity second = h.getBlockEntity(mold.south());
+        h.assertTrue(pot.contents.amount == 0 && target.contents.amount == 144 && second.contents.amount == 144,
+                "One pour must fill both empty molds");
+        h.assertTrue(fork.contents.flow == 6, "Landing channel must display east and south together");
+        for (int i = 0; i < 4; i++) {
+            process(h, mold);
+            process(h, mold.south());
+        }
+        h.useBlock(mold, player);
+        h.useBlock(mold.south(), player);
+        h.useBlock(mold, player);
+        h.useBlock(mold.south(), player);
+        h.assertTrue(player.getInventory().countItem(Items.COPPER_INGOT) == 3
+                && target.contents.amount == 0 && second.contents.amount == 0, "Both casts should be collectible once");
         h.succeed();
     }
 

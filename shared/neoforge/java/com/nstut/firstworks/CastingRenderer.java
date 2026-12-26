@@ -59,7 +59,7 @@ public final class CastingRenderer implements BlockEntityRenderer<CastingEntity,
         state.color = color >>> 24 == 0 ? color | 0xff000000 : color;
         state.kind = kind;
         state.amount = tank.amount;
-        state.links = tank.visibleLinks(kind, CastingBlock.links(block));
+        state.links = tank.renderLinks(kind, CastingBlock.links(block));
         state.glow = tank.glow && !tank.frozen;
     }
 

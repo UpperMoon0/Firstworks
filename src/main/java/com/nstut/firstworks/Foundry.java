@@ -10,6 +10,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
@@ -39,6 +40,14 @@ public final class Foundry {
 
     /** Shortest loaded path from below the spout. Sides 0..3 are horizontal, side 4 is down. */
     public static <P> List<P> route(P start, BiFunction<P, Integer, P> step, ToIntFunction<P> kind) {
+        List<List<P>> paths = routes(start, step, kind, 1);
+        return paths.isEmpty() ? Collections.emptyList() : paths.get(0);
+    }
+
+    // One bounded breadth-first search per pour. Each mold has one parent even on loops.
+    private static <P> List<List<P>> routes(P start, BiFunction<P, Integer, P> step,
+                                            ToIntFunction<P> kind, int limit) {
+        List<List<P>> paths = new ArrayList<>();
         Map<P, P> parent = new HashMap<>();
         ArrayDeque<P> queue = new ArrayDeque<>();
         queue.add(start);
@@ -51,7 +60,9 @@ public final class Foundry {
                 List<P> path = new ArrayList<>();
                 for (; p != null; p = parent.get(p)) path.add(p);
                 Collections.reverse(path);
-                return path;
+                paths.add(path);
+                if (paths.size() == limit) break;
+                continue;
             }
             if (part != CHANNEL || pipes++ >= 256) continue;
             for (int i = 0; i <= 4; i++) {
@@ -62,7 +73,7 @@ public final class Foundry {
                 }
             }
         }
-        return Collections.emptyList();
+        return paths;
     }
 
 
@@ -136,6 +147,13 @@ public final class Foundry {
         public int visibleLinks(int part, int connected) {
             return part == CHANNEL || part == MOLD ? connected & flow : connected;
         }
+        // The upper four bits describe open, dry outlets for the renderer only.
+        public int renderLinks(int part, int connected) {
+            int active = visibleLinks(part, connected);
+            if (part != CHANNEL && part != MOLD) return active;
+            return active | ((connected & ~active & 15) << 8);
+        }
+
         public boolean frozen, glow;
 
         public int accept(String id, int offered) {
@@ -205,6 +223,13 @@ public final class Foundry {
     public interface Vertex { void at(float x, float y, float z, float u, float v); }
 
     public static void draw(int part, int amount, int links, Vertex vertex) {
+        if (part == CHANNEL || part == MOLD) {
+            for (int side = 0; side < 4; side++) {
+                if ((links & (256 << side)) == 0) continue;
+                int edge = part == CHANNEL ? 6 : (side % 2 == 0 ? 4 : 3);
+                dryEdge(vertex, side, edge);
+            }
+        }
         for (float[] box : geometry(part, amount, links)) {
             float x = box[0] / 16, y = box[1] / 16, z = box[2] / 16;
             float a = box[3] / 16, b = box[4] / 16, c = box[5] / 16;
@@ -220,6 +245,28 @@ public final class Foundry {
                 vertex.at(a, b, c, a, c);
                 vertex.at(a, b, z, a, z);
             }
+        }
+    }
+
+    // Let the surface meet the trough floor at unused branches. The far edge
+    // is inset from the next block and the sloping face uses its true length for V.
+    private static void dryEdge(Vertex vertex, int side, int edge) {
+        float run = Math.min(4, edge - 1);
+        float drop = 1.98F;
+        float length = (float) Math.sqrt(run * run + drop * drop);
+        for (int corner = 0; corner < 4; corner++) {
+            boolean tip = corner == 0 || corner == 3;
+            float x = corner < 2 ? 6 : 10;
+            float z = edge - (tip ? run : 0);
+            float u = x, v = edge - (tip ? length : 0);
+            for (int i = 0; i < side; i++) {
+                float oldX = x, oldU = u;
+                x = 16 - z;
+                z = oldX;
+                u = 16 - v;
+                v = oldU;
+            }
+            vertex.at(x / 16, (tip ? 4 - drop : 4) / 16, z / 16, u / 16, v / 16);
         }
     }
 
@@ -263,7 +310,10 @@ public final class Foundry {
                 Tank stream = tank(p);
                 if (stream == null || stream.amount > 0 && !fluid.equals(stream.fluid)) return BLOCKED;
             }
-            if (type == MOLD && (value(p) != 0 || tank(p) == null || tank(p).amount > 0)) return BLOCKED;
+            if (type == MOLD) {
+                Tank mold = tank(p);
+                if (value(p) != 0 || mold == null || mold.amount > 0 || !mold.item.isEmpty()) return BLOCKED;
+            }
             return type;
         }
 
@@ -274,28 +324,42 @@ public final class Foundry {
             // A connected outlet owns the flow, even if its mold fills or its path is blocked.
             int receiver = part(front);
             P start = receiver == MOLD || receiver == CHANNEL ? front : step(tap, 4);
-            List<P> path = route(start, this::step, pos -> destination(pos, recipe.fluid));
-            if (path.isEmpty()) return false;
-            P mold = path.get(path.size() - 1);
-            Tank target = tank(mold);
-            if (target.accept(recipe.fluid, recipe.amount) != recipe.amount) return false;
-            // Commit both ends on the server thread before sending block notifications.
-            source.drain(recipe.amount);
-            target.fill(recipe.fluid, recipe.amount);
-            target.flow = direction(mold, path.size() == 1 ? tap : path.get(path.size() - 2));
-            target.item = recipe.result;
-            target.remaining = recipe.coolingTicks;
-            replace(vessel, source.level());
-            replace(mold, 1);
-            sync(vessel);
-            sync(mold);
-            schedule(mold, Math.min(20, target.remaining));
-            for (int j = 0; j < path.size() - 1; j++) {
-                P channel = path.get(j);
-                int inlet = direction(channel, j == 0 ? tap : path.get(j - 1));
-                int outlet = direction(channel, path.get(j + 1));
-                display(channel, recipe, 1, inlet | outlet);
+            List<List<P>> paths = routes(start, this::step, pos -> destination(pos, recipe.fluid),
+                    source.amount / recipe.amount);
+            if (paths.isEmpty()) return false;
+
+            Map<P, Integer> branches = new LinkedHashMap<>();
+            Map<P, Integer> molds = new LinkedHashMap<>();
+            for (List<P> path : paths) {
+                int last = path.size() - 1;
+                P mold = path.get(last);
+                if (tank(mold).accept(recipe.fluid, recipe.amount) != recipe.amount) return false;
+                molds.put(mold, direction(mold, last == 0 ? tap : path.get(last - 1)));
+                for (int j = 0; j < last; j++) {
+                    P channel = path.get(j);
+                    int inlet = direction(channel, j == 0 ? tap : path.get(j - 1));
+                    int outlet = direction(channel, path.get(j + 1));
+                    branches.merge(channel, inlet | outlet, (left, right) -> left | right);
+                }
             }
+
+            // Commit every tank before any block update can notify a neighbor.
+            source.drain(recipe.amount * molds.size());
+            molds.forEach((mold, inlet) -> {
+                Tank target = tank(mold);
+                target.fill(recipe.fluid, recipe.amount);
+                target.flow = inlet;
+                target.item = recipe.result;
+                target.remaining = recipe.coolingTicks;
+            });
+            replace(vessel, source.level());
+            sync(vessel);
+            for (P mold : molds.keySet()) {
+                replace(mold, 1);
+                sync(mold);
+                schedule(mold, Math.min(20, recipe.coolingTicks));
+            }
+            branches.forEach((channel, flow) -> display(channel, recipe, 1, flow));
             display(tap, recipe, value(tap) % 8 + 8, 0);
             sound(tap, true);
             return true;

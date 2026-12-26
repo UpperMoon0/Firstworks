@@ -56,7 +56,7 @@ Resin scars attach to horizontal faces of blocks in `firstworks:resin_trees`. A 
 3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. Reheat the ingot and forge eight Copper Fasteners.
 4. Spend two fasteners on **Bellows**. Point them at the Smelter directly or through fired **Tuyères**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
 5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
-6. Right-click the spout to open or close it. Redstone holds it open. A pour fills one available mold. Collect the finished ingot after four seconds. If copper solidifies below 1030°C, reheat it to 1085°C.
+6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Collect the ingots after four seconds. If copper solidifies below 1030°C, reheat it to 1085°C.
 
 The Firstworks copper knife and fasteners use vanilla copper ingots so packs can gate mature metallurgy later without replacing the primitive mechanics. Copper Knife repair also uses vanilla copper ingots.
 
