@@ -26,6 +26,9 @@ public final class WorkshopColors implements ItemTintSource {
     }
 
     @SubscribeEvent public static void fluids(RegisterFluidModelsEvent event) {
+        Material copper = new Material(Identifier.parse("firstworks:block/molten_copper"));
+        event.register(new FluidModel.Unbaked(copper, copper, null, FluidTintSources.constant(-1)),
+                Tannin.copper, Tannin.copperFlowing);
         event.register(new FluidModel.Unbaked(new Material(Identifier.parse("minecraft:block/water_still")),
                 new Material(Identifier.parse("minecraft:block/water_flow")),
                 new Material(Identifier.parse("minecraft:block/water_overlay")),

@@ -40,6 +40,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         event.registerBlockEntityRenderer(ManualStation.TYPE.get(), StationRenderer::new);
         event.registerBlockEntityRenderer(WeavingLoom.TYPE.get(), StationRenderer::new);
         event.registerBlockEntityRenderer(WorkshopBarrel.TYPE.get(), StationRenderer::new);
+        event.registerBlockEntityRenderer(CastingEntity.TYPE.get(), CastingRenderer::new);
         event.registerBlockEntityRenderer(HeatStation.TYPE.get(), StationRenderer::new);
     }
 
@@ -129,12 +130,12 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         retexture(part, source, source.sprite(), geometry != null && geometry.highlighted ? LoomView.GOLD : color, geometry);
     }
 
-    private static void retexture(ItemStackRenderState.LayerRenderState part, BakedQuad.MaterialInfo source,
+    static void retexture(ItemStackRenderState.LayerRenderState part, BakedQuad.MaterialInfo source,
                                   TextureAtlasSprite sprite, int color) {
         retexture(part, source, sprite, color, null);
     }
 
-    private static void retexture(ItemStackRenderState.LayerRenderState part, BakedQuad.MaterialInfo source,
+    static void retexture(ItemStackRenderState.LayerRenderState part, BakedQuad.MaterialInfo source,
                                   TextureAtlasSprite sprite, int color, StationView.Part geometry) {
         int tint = part.tintLayers().size();
         part.tintLayers().add(color);

@@ -1,5 +1,6 @@
 package com.nstut.firstworks.registry;
 
+import com.nstut.firstworks.CastingBlock;
 import com.nstut.firstworks.TuyereBlock;
 import com.nstut.firstworks.SoundBank;
 
@@ -55,6 +56,14 @@ public final class ModBlocks {
     public static final DeferredHolder<Block, MortarBlock> MORTAR_AND_PESTLE = BLOCKS.register(
             "mortar_and_pestle",
             () -> new MortarBlock(Block.Properties.ofFullCopy(Blocks.STONE).sound(SoundBank.MASONRY).noOcclusion()));
+    public static final DeferredHolder<Block, CastingBlock> CRUCIBLE = BLOCKS.register("crucible",
+            () -> new CastingBlock("crucible", Block.Properties.of()));
+    public static final DeferredHolder<Block, CastingBlock> CASTING_MOLD = BLOCKS.register("casting_mold",
+            () -> new CastingBlock("casting_mold", Block.Properties.of()));
+    public static final DeferredHolder<Block, CastingBlock> CASTING_CHANNEL = BLOCKS.register("casting_channel",
+            () -> new CastingBlock("casting_channel", Block.Properties.of()));
+    public static final DeferredHolder<Block, CastingBlock> POURING_SPOUT = BLOCKS.register("pouring_spout",
+            () -> new CastingBlock("pouring_spout", Block.Properties.of()));
     public static final DeferredHolder<Block, TuyereBlock> TUYERE =
             BLOCKS.register("tuyere", () -> new TuyereBlock(Block.Properties.of()));
 

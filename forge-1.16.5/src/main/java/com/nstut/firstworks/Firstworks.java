@@ -26,6 +26,7 @@ public final class Firstworks {
         FirstworksSounds.register(FMLJavaModLoadingContext.get().getModEventBus());
         PortSettings.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
         ToolTypes.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
+        Foundry.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, "firstworks");
         CLAY_BUCKET = items.register("clay_bucket", () -> new ClayBucket(false, CreativeGroup.properties()));
         WATER_CLAY_BUCKET = items.register("water_clay_bucket",
@@ -50,7 +51,7 @@ public final class Firstworks {
         items.register("twine", () -> new Item(CreativeGroup.properties()));
         items.register("hand_spindle", () -> new HandSpindle());
         for (String id : Materials.IDS) {
-            if (id.equals("tuyere")) continue;
+            if (id.equals("tuyere") || CastingBlock.isPart(id)) continue;
             if (!CopperSupply.active.registers(id)) continue;
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
@@ -62,6 +63,10 @@ public final class Firstworks {
         }
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
         CopperOre.register(blocks, items, FMLJavaModLoadingContext.get().getModEventBus());
+        for (String part : CastingBlock.PARTS) {
+            Supplier<Block> block = blocks.register(part, () -> new CastingBlock(part, Block.Properties.of(net.minecraft.block.material.Material.STONE)));
+            items.register(part, () -> new BlockItem(block.get(), CreativeGroup.properties()));
+        }
         Supplier<Block> tuyere = blocks.register("tuyere", () -> new TuyereBlock(Block.Properties.of(net.minecraft.block.material.Material.STONE)));
         items.register("tuyere", () -> new BlockItem(tuyere.get(), CreativeGroup.properties()));
         Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.STONE).sound(SoundBank.MASONRY).strength(.75F)));

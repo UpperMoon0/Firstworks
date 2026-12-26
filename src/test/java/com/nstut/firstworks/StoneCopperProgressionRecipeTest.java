@@ -50,11 +50,12 @@ public class StoneCopperProgressionRecipeTest {
     }
 
     @Test
-    public void primitiveCopperRequiresCastingAnnealingAndWorking() throws Exception {
-        String casting = resource("data/firstworks/recipe/furnace_cast_copper.json");
-        assertTrue(casting.contains("\"station\": \"crucible_furnace\""));
-        assertTrue(casting.contains("firstworks:casting_mold"));
-        assertTrue(casting.contains("minecraft:raw_copper"));
+    public void firstCopperWorksBeforeAirflow() throws Exception {
+        assertFalse(Files.exists(Path.of("src/main/resources/data/firstworks/recipe/furnace_cast_copper.json")));
+        String smelter = resource("data/firstworks/recipe/crucible_furnace.json");
+        assertTrue(smelter.contains("firstworks:refractory_brick"));
+        assertFalse(smelter.contains("firstworks:tuyere") || smelter.contains("copper_fasteners"));
+        assertTrue(Foundry.SMELT <= 800 && Foundry.MELT > 800 && Foundry.MELT <= 1150);
 
         String annealing = resource("data/firstworks/recipe/smelt_anneal_copper.json");
         assertTrue(annealing.contains("firstworks:cast_copper_billet"));
@@ -91,11 +92,11 @@ public class StoneCopperProgressionRecipeTest {
     }
 
     @Test
-    public void bellowsHasNoCopperBootstrapCycle() throws Exception {
+    public void bellowsRequiresFastenersAfterFirstCopper() throws Exception {
         String bellows = resource("data/firstworks/recipe/bellows.json");
         assertTrue(bellows.contains("firstworks:heavy_leather"));
         assertTrue(bellows.contains("firstworks:strong_bindings"));
-        assertFalse(bellows.contains("firstworks:copper_fasteners"));
+        assertTrue(bellows.contains("firstworks:copper_fasteners"));
     }
     @Test
     public void hammerHasAHandleAndMortarUnlocksCopperBeforeQuern() throws Exception {

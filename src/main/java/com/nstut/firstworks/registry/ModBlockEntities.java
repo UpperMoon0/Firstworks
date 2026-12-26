@@ -10,6 +10,7 @@ import com.nstut.firstworks.content.loom.LoomBlockEntity;
 import com.nstut.firstworks.content.loom.LoomBlock;
 import com.nstut.firstworks.content.mortar.MortarBlockEntity;
 import com.nstut.firstworks.content.quern.QuernBlockEntity;
+import com.nstut.firstworks.CastingEntity;
 import com.nstut.firstworks.content.workshop.WorkshopBlockEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
@@ -28,6 +29,9 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BasketBlockEntity>> BASKET = TYPES.register("basket", () -> BlockEntityType.Builder.of(BasketBlockEntity::new, ModBlocks.BASKET.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MortarBlockEntity>> MORTAR = TYPES.register("mortar_and_pestle", () -> BlockEntityType.Builder.of(MortarBlockEntity::new, ModBlocks.MORTAR_AND_PESTLE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<QuernBlockEntity>> QUERN = TYPES.register("quern", () -> BlockEntityType.Builder.of(QuernBlockEntity::new, ModBlocks.QUERN.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CastingEntity>> CASTING =
+            TYPES.register("casting", () -> BlockEntityType.Builder.of(CastingEntity::new, ModBlocks.CRUCIBLE.get(),
+                    ModBlocks.CASTING_MOLD.get(), ModBlocks.CASTING_CHANNEL.get(), ModBlocks.POURING_SPOUT.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WorkshopBlockEntity>> WORKSHOP = TYPES.register("workshop", () -> BlockEntityType.Builder.of(WorkshopBlockEntity::new, ModBlocks.KILN.get(), ModBlocks.POTTERY_WHEEL.get(), ModBlocks.STONE_ANVIL.get(), ModBlocks.CRUCIBLE_FURNACE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BellowsBlockEntity>> BELLOWS = TYPES.register("bellows", () -> BlockEntityType.Builder.of(BellowsBlockEntity::new, ModBlocks.BELLOWS.get()).build(null));
 

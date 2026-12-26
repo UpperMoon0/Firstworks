@@ -2,7 +2,7 @@
 
 Firstworks 0.0.19 supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. On NeoForge 1.21.1 install Patchouli 1.21.1-93 or later on both sides. The other builds work without Patchouli. Craft the Field Guide with a Book and Plant Fibre.
 
-Firstworks brings primitive, hands-on processing into the world through Barrels, hand tools, Looms, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Crucible Furnaces, Querns, and Charcoal Mounds. Load materials directly into each workstation and watch the work take shape without a machine screen or instant conversion.
+Firstworks brings primitive, hands-on processing into the world through Barrels, hand tools, Looms, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Smelters, Querns, and Charcoal Mounds. Load materials directly into each workstation and watch the work take shape without a machine screen or instant conversion.
 
 Its early-survival chains cover fibre and cloth, leatherworking, resin and tool bindings, masonry, refractory ceramics, primitive copperworking, lime/plaster construction, grain milling, and charcoal production. The systems are data-driven and deliberately reusable by modpacks.
 
@@ -55,13 +55,14 @@ Wet Mortar remains the primitive binder for structural brick construction.
 
 Craft **Primitive Tongs** from two sticks and one Twine before you start. Upgrade to **Copper Tongs** for 192 transfers, three times the life of primitive tongs. Both Copper Tongs and Copper Shears use one Copper Fastener each. Use empty tongs in either hand to collect a hot workpiece (500°C or hotter by default). Each pair carries one item, or an indivisible unfinished forging batch. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it. Hot items carried outside tongs cause temperature-dependent burns unless tagged worn protection applies.
 
-1. Load three Raw Copper into the **Crucible Furnace** with a reusable Casting Mold.
-2. Load coal or charcoal and ignite the fuel.
-3. Aim **Bellows** directly at the furnace or connect several Bellows and furnaces with fired **Tuyère** pipes. Each stroke supplies one lit furnace.
-4. Collect the Cast Copper Billet.
-5. Anneal the billet on a campfire and heat it in a lit Kiln until its tooltip says **Workable**.
-6. Work the annealed billet on a **Stone Anvil** with a hammer to produce a vanilla Copper Ingot. A Copper Hammer lasts 384 strikes, twice as many as a Stone Hammer.
-7. Reheat the ingot and forge eight Copper Fasteners. Surround one fastener with eight cobblestone to craft a furnace.
+1. Build a **Smelter** with seven refractory bricks. Place a fired **Crucible** on top. Load coal or charcoal into the base and light it.
+2. Add three Raw Copper or three matching copper ore blocks to the Crucible. After 12 seconds at 750°C or hotter, collect the Crude Copper Billet with tongs.
+3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. Reheat the ingot and forge eight Copper Fasteners.
+4. Spend two fasteners on **Bellows**. Point them at the Smelter directly or through fired **Tuyères**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
+5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side and put an **Ingot Mold** directly below the spout. For a longer run, start with a **Casting Channel** below the spout and extend it sideways or down to one or more molds.
+6. Right-click the spout to open or close it. Redstone holds it open. A pour fills one available mold. Collect the finished ingot after four seconds. If copper solidifies below 1030°C, reheat it to 1085°C.
+
+Surround one fastener with eight cobblestone to craft a furnace.
 
 Packs can disable `enablePrimitiveCopperProgression` to retain their furnace crafting and copper smelting recipes.
 
@@ -105,7 +106,7 @@ Firstworks can stand alone as a tactile early-game overhaul or serve as the prim
 
 Optional integrations make the systems readable without replacing their in-world character:
 
-- **Jade** shows live status for Barrels, Looms, Brick Molds, Mortar & Pestle, Querns, Charcoal Mounds/Piles, Pottery Wheels, Stone Anvils, Kilns, Crucible Furnaces, and Bellows airflow.
+- **Jade** shows live status for Barrels, Looms, Brick Molds, Mortar & Pestle, Querns, Charcoal Mounds/Piles, Pottery Wheels, Stone Anvils, Kilns, Smelters, and Bellows airflow.
 - **JEI** adds categories for Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, Workshop Processing, Kiln Heating, Cooling Treatment, and Charcoal Mound information. Workshop views include station catalysts, Bellows requirements, and pack-added Crucible fuels.
 - **KubeJS** supports custom recipes, wood registration, and start/completion lifecycle events, including cancellable workshop starts.
 

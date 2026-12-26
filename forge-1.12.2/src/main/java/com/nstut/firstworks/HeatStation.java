@@ -67,6 +67,7 @@ public final class HeatStation extends BlockContainer {
     @SubscribeEvent
     public static void register(RegistryEvent.Register<Block> event) {
         for (String id : NAMES) event.getRegistry().register(new HeatStation(id));
+        GameRegistry.registerTileEntity(CastingEntity.class, new ResourceLocation("firstworks", "casting"));
         GameRegistry.registerTileEntity(HeatStationEntity.class, new ResourceLocation("firstworks", "thermal_station"));
     }
 
@@ -88,6 +89,7 @@ public final class HeatStation extends BlockContainer {
 
     @Override public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
             EnumHand hand, EnumFacing face, float hitX, float hitY, float hitZ) {
+        if (station == HeatInventory.Station.CRUCIBLE_FURNACE && CastingBlock.placing(player.getHeldItemMainhand())) return false;
         if (!(world.getTileEntity(pos) instanceof HeatStationEntity)) return false;
         if (!world.isRemote) {
             if (hand != EnumHand.MAIN_HAND || player.isSpectator()) return true;
@@ -129,6 +131,7 @@ public final class HeatStation extends BlockContainer {
     }
 
     private AxisAlignedBB[] boxes(IBlockState state) {
+        if (station == HeatInventory.Station.CRUCIBLE_FURNACE) return new AxisAlignedBB[]{new AxisAlignedBB(.0625, 0, .0625, .9375, 1, .9375)};
         return PARTS[station == null ? 3 : station.ordinal()][turns(state)];
     }
 

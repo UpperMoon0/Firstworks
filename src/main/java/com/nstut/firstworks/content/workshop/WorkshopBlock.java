@@ -128,6 +128,8 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof WorkshopBlockEntity workshop) || stack.isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (this instanceof CrucibleFurnaceBlock && stack.is(com.nstut.firstworks.registry.ModItems.CRUCIBLE.get()))
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (TongsItem.isTongs(stack)) {
             var payload = TongsItem.held(stack);
             if (!level.isClientSide) {

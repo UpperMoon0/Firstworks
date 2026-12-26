@@ -38,6 +38,11 @@ final class Tannin {
                 .sound(SoundActions.BUCKET_FILL, SoundBank.FILL)
                 .sound(SoundActions.BUCKET_EMPTY, SoundBank.POUR)
                 .descriptionId("fluid.firstworks.tannin_solution")) {});
+        copperType = types.register("molten_copper", () -> new FluidType(FluidType.Properties.create()
+            .density(8000).viscosity(6000).temperature(1358).lightLevel(12)
+            .descriptionId("fluid.firstworks.molten_copper")));
+        copper = fluids.register("molten_copper", () -> new BaseFlowingFluid.Source(copperProperties()));
+        copperFlowing = fluids.register("flowing_molten_copper", () -> new BaseFlowingFluid.Flowing(copperProperties()));
         types.register(bus);
         source = fluids.register("tannin_solution", () -> new BaseFlowingFluid.Source(properties()));
         flowing = fluids.register("flowing_tannin_solution", () -> new BaseFlowingFluid.Flowing(properties()));
@@ -50,6 +55,14 @@ final class Tannin {
                 props -> new ClayBucket(source.get(), props.craftRemainder(Firstworks.CLAY_BUCKET.get())));
         fluids.register(bus);
         blocks.register(bus);
+    }
+
+    static java.util.function.Supplier<FluidType> copperType;
+    static java.util.function.Supplier<BaseFlowingFluid.Source> copper;
+    static java.util.function.Supplier<BaseFlowingFluid.Flowing> copperFlowing;
+
+    private static BaseFlowingFluid.Properties copperProperties() {
+        return new BaseFlowingFluid.Properties(copperType, copper, copperFlowing);
     }
 
     private static BaseFlowingFluid.Properties properties() {

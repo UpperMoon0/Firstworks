@@ -105,7 +105,7 @@ Edit `config/firstworks-client.toml` on each client.
 
 ### Tuyère networks
 
-The existing fired item `firstworks:tuyere` places a pipe under the same ID. Unfired pieces must still be fired first. Pipes connect on all six faces. The nozzle is the only Bellows connection. Only Crucible Furnaces receive air.
+The existing fired item `firstworks:tuyere` places a pipe under the same ID. Unfired pieces must still be fired first. Pipes connect on all six faces. The nozzle is the only Bellows connection. Only Smelters receive air.
 
 Routing checks loaded neighbors when a player pumps or requests a Bellows readout. It explores up to 256 pipes in breadth-first order from the nozzle. A stroke selects one eligible furnace with the lowest remaining boost, preferring shorter routes on ties. Loops cannot deliver twice. Cooldown, boost duration and food cost use the existing Bellows settings. Disconnecting a pipe prevents future delivery and leaves previously delivered air to decay normally.
 
@@ -377,13 +377,13 @@ Stone/Copper workshop stations use one shared recipe type with a station selecto
 | `catalyst_count` | Int `1–64` | `1` | Required catalyst count. Non-default values require a declared catalyst. |
 | `consume_catalyst` | Boolean | `false` | Whether the declared catalyst is consumed. `true` requires a catalyst. |
 | `result` | Item Stack | *(required)* | Output produced on completion. |
-| `work` | Int `1–72000` | `20` | Manual actions for manual stations or ticks for the Crucible Furnace. |
+| `work` | Int `1–72000` | `20` | Manual actions for manual stations or ticks for the Smelter. |
 | `priority` | Int | `0` | Explicit overlap priority. Highest value wins; ties then use larger `input_count`, catalyst-specific over catalyst-free, then recipe id. |
 | `required_temperature` | Int `0–5000` | `1085` | Crucible processing threshold in °C. |
 | `result_heat` | String | `station` | Use capped station heat on eligible crucible results or `none` to preserve the result stack’s own state. |
 | `forge` | Object | Omitted | Stone Anvil only. [Ordered actions](#stone-anvil-ordered-forging-and-workability) determine the work count when present. |
 
-Use `catalyst_count: 1` for the Crucible Furnace because only one catalyst fits. KubeJS supports `.requiredTemperature(value)`. Use `event.custom` for `result_heat` or `forge`, which the bundled builder schema omits.
+Use `catalyst_count: 1` for the Smelter because only one catalyst fits. KubeJS supports `.requiredTemperature(value)`. Use `event.custom` for `result_heat` or `forge`, which the bundled builder schema omits.
 
 ### 8. Cooling treatments (`firstworks:cooling_treatment`)
 
@@ -628,7 +628,7 @@ FirstworksEvents.workshopProcessingCompleted(event => {
 })
 ```
 
-For ticking Crucible Furnaces, a cancelled workshop start is latched until relevant workshop state changes or the furnace is restoked, avoiding an event every server tick. Manual stations may retry on the next explicit player work action.
+For ticking Smelters, a cancelled workshop start is latched until relevant workshop state changes or the furnace is restoked, avoiding an event every server tick. Manual stations may retry on the next explicit player work action.
 
 ---
 
@@ -657,7 +657,7 @@ For ticking Crucible Furnaces, a cancelled workshop start is latched until relev
   - **Processing**: Has no powered processing capability. Automated transfer does not advance work; only a player's empty-hand crank does.
 - **Workshop stations (`pottery_wheel`, `stone_anvil`, `kiln`, `crucible_furnace`)**:
   - All faces expose the same four-slot handler: slot 0 input, slot 1 catalyst, slot 2 fuel, slot 3 output.
-  - The Crucible Furnace catalyst slot holds exactly one item; its recipes must use `catalyst_count: 1`. Input and fuel remain stackable. Older saved catalyst stacks keep one installed item and return surplus as dropped items on the next server tick.
+  - The Smelter catalyst slot holds exactly one item; its recipes must use `catalyst_count: 1`. Input and fuel remain stackable. Older saved catalyst stacks keep one installed item and return surplus as dropped items on the next server tick.
   - Automation can insert valid items into slots 0–2 and extract output from slot 3. The Kiln and Stone Anvil also allow workpiece extraction from slot 0. Request the entire stack when it carries forge progress. A partial request returns nothing. Fuel and catalysts cannot be extracted through the handler.
   - Normal player right-click favors recipe input/catalyst roles. On heated stations, sneak-right-click any item with a native furnace burn value forces it into slot 2, so fuel remains reachable even when a pack recipe also uses that item as input or catalyst.
   - Adding recipe input or catalyst preserves active progress and running state when the selected recipe id remains unchanged; if the insertion changes the selected recipe, processing resets before the new recipe begins. Adding reserve fuel preserves progress. The fire consumes queued fuel when its current burn period ends, even during a batch.
@@ -727,11 +727,11 @@ Because all Firstworks routes match by common tag (`#c:flours/wheat`, `#c:doughs
   - **Quern**: Loaded batch, work progress bar, completed output alert.
   - **Charcoal Mound**: Active log count, seal countdown progress bar, carbonization progress bar, remaining time, and expected yield (resolving through the visible sealant shell).
   - **Charcoal Pile**: Stored charcoal count.
-  - **Workshop stations and Bellows** show station progress, Kiln heating, Crucible Furnace temperature and airflow where relevant.
+  - **Workshop stations and Bellows** show station progress, Kiln heating, Smelter temperature and airflow where relevant.
 - **JEI Categories**:
   - Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, **Workshop Processing**, Kiln Heating, Cooling Treatment, and dynamic Charcoal Mound Information guide.
-  - Both spindles are catalysts for Hand Spinning, the Quern is a catalyst for Quern Grinding, the Loom block family is discovered for Loom Weaving, and the Pottery Wheel, Stone Anvil, Crucible Furnace, and Bellows are catalysts for their Workshop Processing views.
-  - Crucible Furnace recipe views enumerate items with native furnace burn values, so pack-added fuels appear in JEI without code changes.
+  - Both spindles are catalysts for Hand Spinning, the Quern is a catalyst for Quern Grinding, the Loom block family is discovered for Loom Weaving, and the Pottery Wheel, Stone Anvil, Smelter, and Bellows are catalysts for their Workshop Processing views.
+  - Smelter recipe views enumerate items with native furnace burn values, so pack-added fuels appear in JEI without code changes.
 
 ---
 
@@ -857,11 +857,11 @@ The 0.0.15 changes cover Stone Anvil, Loom, and Mortar controls through contextu
 
 Patchouli 1.21.1-93 or newer is required on client and server. The `firstworks:field_guide` recipe combines a Book and Plant Fibre. Its output is `patchouli:guide_book` with the `patchouli:book` component set to `firstworks:field_guide`. Eight categories cover all features, controls, progression, recovery, settings, and bundled recipes. Crafting/smelting pages resolve live recipes; processing-reference text describes bundled defaults. The custom model uses a transparent 16×16 book texture. Resource-pack content remains replaceable. CurseForge release metadata also declares Patchouli as required.
 
-Kilns and Crucible Furnaces require player ignition: load fuel, then right-click with Flint and Steel, a four-use Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
+Kilns and Smelters require player ignition: load fuel, then right-click with Flint and Steel, a four-use Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
 
-Both stations burn fuel continuously using native Minecraft furnace durations, independently of recipes. Lit fires consume queued fuel when the timer expires; cold refills require ignition. Bellows affect the Crucible Furnace temperature ceiling only: 30 seconds at 1150°C followed by 15 seconds of decay to 800°C. Current heat is clamped to the falling ceiling. Copper casting requires 1085°C; progress pauses below it. Successful blows cost one food point with a one-second cooldown; creative mode is exempt.
+Both stations burn fuel continuously using native Minecraft furnace durations, independently of recipes. Lit fires consume queued fuel when the timer expires; cold refills require ignition. Bellows affect the Smelter temperature ceiling only: 30 seconds at 1150°C followed by 15 seconds of decay to 800°C. Current heat is clamped to the falling ceiling. Billets melt at 1085°C. Successful blows cost one food point with a one-second cooldown; creative mode is exempt.
 
-Live temperature displays round down to tenths of a degree Celsius before unit conversion. JEI shows cooling recipe entry and completion temperatures at their configured precision, so 900.09°C and 900.01°C remain distinct in every unit. A workable item shows a countdown only if its current cooling profile can take it below the forging minimum. For example, an 800°C copper ingot cooling at 6°C/s shows `Heat: 800°C - Workable ~50s` until it reaches 500°C. Inventory previews prefer an available recipe without a catalyst. Jade uses the loaded anvil's selected recipe, including its catalyst. Without a hot forging recipe, a hot Cast Copper Billet shows `Annealing required` and other hot items show `Hot`. A permanent restriction adds a separate `Reheating permanently blocked` warning even after the item cools.
+Live temperature displays round down to tenths of a degree Celsius before unit conversion. JEI shows cooling recipe entry and completion temperatures at their configured precision, so 900.09°C and 900.01°C remain distinct in every unit. A workable item shows a countdown only if its current cooling profile can take it below the forging minimum. For example, an 800°C copper ingot cooling at 6°C/s shows `Heat: 800°C - Workable ~50s` until it reaches 500°C. Inventory previews prefer an available recipe without a catalyst. Jade uses the loaded anvil's selected recipe, including its catalyst. Without a hot forging recipe, a hot Crude Copper Billet shows `Annealing required` and other hot items show `Hot`. A permanent restriction adds a separate `Reheating permanently blocked` warning even after the item cools.
 
 Temperature is stored in Celsius with a 20°C ambient baseline. Forge recipes set minimum_temperature; copper defaults to 500°C. heat_ticks controls cooling duration. Item maxima do not rescale already-hot items. Server config `defaultMaxHeatCelsius` supplies the default maximum (1000°C); `itemMaxHeatCelsius` accepts entries such as `minecraft:copper_ingot=1100` or `othermod:metal=1450`. Copper billets and ingots default to 1100°C, iron ingots to 1250°C, and gold ingots to 1000°C. These settings apply only to items that are heatable through a forge recipe or the heatable-item tag.
 
@@ -873,7 +873,7 @@ The default `itemMaxHeatCelsius` list contains `minecraft:copper_ingot=1100`, `f
 
 All gameplay temperatures use Celsius. Item HEAT components store absolute temperature, the cooling reference maximum, and world timestamp; legacy tick-only components remain readable. Workshop saves store TemperatureCelsius, BurnTicks, and bounded Bellows boost separately. Existing fires survive migration; old saves without temperature begin at ambient without losing recipe progress.
 
-Crucible workshop recipes support `required_temperature` (default 1085°C). Forge data supports `minimum_temperature` (default 500°C when heat is required); `heat_ticks: 0` retains cold forging. KubeJS exposes `.requiredTemperature(value)`; `event.custom` accepts full forge metadata. Item maxima use `defaultMaxHeatCelsius` and `itemMaxHeatCelsius`.
+Custom Smelter workshop recipes support `required_temperature` (default 1085°C). Forge data supports `minimum_temperature` (default 500°C when heat is required); `heat_ticks: 0` retains cold forging. KubeJS exposes `.requiredTemperature(value)`; `event.custom` accepts full forge metadata. Item maxima use `defaultMaxHeatCelsius` and `itemMaxHeatCelsius`.
 
 Server settings: `crucibleBaseTemperature=800`, `crucibleBoostTemperature=1150`, `crucibleHeatingRate=1` Celsius/tick, `stationCoolingRate=0.25` Celsius/tick, `bellowsHoldTicks=600`, `bellowsDecayTicks=300`, `bellowsCooldownTicks=20`, and `bellowsFoodCost=1`. Bellows boost cannot raise a configured ceiling below its base. Player blows refresh the bounded boost and charge hunger once; trusted scripting stoke calls refresh boost only and remain bounded. Furnace/item heating shares ThermalModel Celsius arithmetic. Block burn/boost timers run while the station ticks, like native furnaces; carried-item cooling follows world time. Client unit conversion never alters gameplay.
 
@@ -951,7 +951,7 @@ Register recipes under `data/<namespace>/recipe/<name>.json`, or use KubeJS `Ser
 
 To try this recipe in standalone Firstworks, heat a copper ingot to at least 900°C in a lit kiln. Allow some extra heat for the trip to the water. Drop the ingot into water while it is still at or above 900°C. Once the server selects the treatment, continuous immersion is optional. You can pick the ingot up with tongs and let it cool more slowly in air. The next server observation at or below 100°C applies the marker, even outside the water. Reheating before completion clears the pending selection. A kiln resolves an already completed cooldown before it can add heat.
 
-An optional `result` uses the normal ItemStack schema. The input stack must contain an integer number of recipe batches, and the complete output must fit one stack after inheriting input components and applying explicit result components. Firstworks checks the effective stack limit and Minecraft component validity at selection and completion. At completion the result must also fit its current station slot, including the one-item limit for loose kiln inputs and crucible catalysts. Manual collection, automated extraction and block drops check overdue treatments against the full batch and its original slot limit before applying air cooling. For example, a recipe that turns one Casting Mold into two ingots cannot expand a Crucible Furnace catalyst, even if the player retrieves it before the next station tick. The same recipe can produce both ingots in an output slot that fits them. Automation splits the resulting batch only after that check. The requested quantity does not change the limit. An invalid result leaves the input intact without applying markers or restrictions.
+An optional `result` uses the normal ItemStack schema. The input stack must contain an integer number of recipe batches, and the complete output must fit one stack after inheriting input components and applying explicit result components. Firstworks checks the effective stack limit and Minecraft component validity at selection and completion. At completion the result must also fit its current station slot, including the one-item limit for loose kiln inputs and crucible catalysts. Manual collection, automated extraction and block drops check overdue treatments against the full batch and its original slot limit before applying air cooling. For example, a recipe that turns one Casting Mold into two ingots cannot expand a Smelter catalyst, even if the player retrieves it before the next station tick. The same recipe can produce both ingots in an output slot that fits them. Automation splits the resulting batch only after that check. The requested quantity does not change the limit. An invalid result leaves the input intact without applying markers or restrictions.
 
 Material transformations reject partly forged workpieces by default. With `preserve_forge_progress=true`, the original and resulting stacks must each represent exactly one batch of the saved Stone Anvil recipe. Both must match its ingredient, input count and ordered actions. Changing the batch size or action sequence during a reload invalidates the transfer. A result cannot create forging progress. Unrelated input components survive transformation; explicit output components override them, while heat and supported forge progress remain authoritative. `excluded_marker` rejects an already marked item. `block_reheating=true` permanently forbids Firstworks heating; ordinary physical water cooling never adds this restriction.
 
@@ -969,7 +969,26 @@ The copper switch removes `minecraft:copper_ingot_from_smelting_*` and `minecraf
 
 1. Mine coal or make charcoal in a sealed mound. Craft a campfire with either fuel, sticks and logs. Use a Brick Mold and campfire for bricks, grind one brick into grog in the Mortar and Pestle, then mix grog with clay. Use the mold for refractory bricks and the Pottery Wheel for the crucible, tuyere and casting mold. Fire these parts on the campfire.
 2. Fire a clay bucket on the campfire. Mix sand and water in a sealed barrel for Kiln mortar. Lime is available for plaster at this stage. Brew bark and water for tannin. For an alternative to animal hides, seal eight rotten flesh with 1000 mB water for 6000 ticks (`firstworks:recover_raw_hide`). Soak, scrape and tan the resulting Raw Hide. Dry the tanned hide on the campfire, then treat leather with tannin for heavy leather for Bellows.
-3. Use the Crucible Furnace with Bellows to cast three raw copper with the reusable mold. Campfire annealing accepts only a cast billet. Heat it in a Kiln, forge an ingot on the Stone Anvil, then reheat and forge eight fasteners. The furnace unlocks faster firing. Raw ores have no campfire route.
+3. Place a Crucible on a lit Smelter and charge it with three matching copper ores or Raw Copper. Collect the billet, anneal it on a campfire, heat it in a Kiln and forge it into an ingot. Forge eight fasteners to unlock Bellows and the furnace.
+
+### Fluid casting
+
+The Smelter keeps the save and registry ID `firstworks:crucible_furnace`. Its existing slots remain available to custom `workshop_processing` recipes and for retrieving old items. The bundled combined recipe is gone. Set a separate fired Crucible above the base. The default three-piece charge needs 750°C for 240 processing ticks.
+
+Put a JSON array in `config/firstworks/foundry.json` and restart the game or server. Each entry defines one fluid and one mold result. Use registered IDs from the target version. The first example works with a water bucket. The second illustrates a modded material and needs those items and fluid installed.
+
+```json
+[
+  {"fluid":"minecraft:water","amount":1000,"result":"minecraft:ice","coolingTicks":100,"glow":false},
+  {"input":"example:tin_billet","fluid":"example:molten_tin","amount":144,"result":"example:tin_ingot","temperature":232,"freeze":220,"coolingTicks":60,"glow":true}
+]
+```
+
+- `amount` is the mB per item melted and per result cast, from 1 to 4000. The Crucible holds 4000 mB of one fluid or up to four matching solids. A full standard bucket transfers 1000 mB. Only plain fluid IDs are stored. Containers with variant data are unsupported.
+- Omit `input` for a bucket-only fluid. `temperature` sets the melting and reheating threshold in °C. `freeze` prevents pouring below the given temperature. Both default to 0. `coolingTicks` accepts 1–72000 and defaults to 80.
+- `glow` defaults to false. It renders the fluid at full brightness without lighting nearby blocks. Solidified material loses the glow. Surfaces use the fluid's texture and tint, including local water color.
+- Defining `firstworks:molten_copper` replaces the default recipe. Its input is `firstworks:cast_copper_billet`, with 144 mB per ingot, 1085°C melting, 1030°C freezing and glow enabled. Each melting input must be unique.
+- The spout checks up to 256 loaded channels for the nearest available mold. Only horizontal and downward paths carry fluid. A blocked path leaves the fluid in the Crucible. The stream is a visual effect after the transfer. A mold retains its pending result while cooling. Picking up a vessel or mold keeps its contents.
 
 ### Carbonate inputs
 

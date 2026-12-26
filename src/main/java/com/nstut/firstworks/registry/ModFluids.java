@@ -56,6 +56,23 @@ public final class ModFluids {
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> FLOWING_TANNIN_SOLUTION = FLUIDS.register(
             "flowing_tannin_solution", () -> new BaseFlowingFluid.Flowing(properties()));
 
+    static final java.util.function.Supplier<FluidType> copperType = FLUID_TYPES.register("molten_copper", () -> new FluidType(FluidType.Properties.create()
+            .density(8000).viscosity(6000).temperature(1358).lightLevel(12)
+            .descriptionId("fluid.firstworks.molten_copper")) {
+                @Override public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
+                    consumer.accept(new IClientFluidTypeExtensions() {
+                        @Override public ResourceLocation getStillTexture() { return ResourceLocation.parse("firstworks:block/molten_copper"); }
+                        @Override public ResourceLocation getFlowingTexture() { return getStillTexture(); }
+                    });
+                }
+            });
+    static final java.util.function.Supplier<BaseFlowingFluid.Source> copper = FLUIDS.register("molten_copper", () -> new BaseFlowingFluid.Source(copperProperties()));
+    static final java.util.function.Supplier<BaseFlowingFluid.Flowing> copperFlowing = FLUIDS.register("flowing_molten_copper", () -> new BaseFlowingFluid.Flowing(copperProperties()));
+
+    private static BaseFlowingFluid.Properties copperProperties() {
+        return new BaseFlowingFluid.Properties(copperType, copper, copperFlowing);
+    }
+
     private static BaseFlowingFluid.Properties properties() {
         return new BaseFlowingFluid.Properties(TANNIN_SOLUTION_TYPE, TANNIN_SOLUTION, FLOWING_TANNIN_SOLUTION)
                 .bucket(ModItems.TANNIN_SOLUTION_BUCKET)

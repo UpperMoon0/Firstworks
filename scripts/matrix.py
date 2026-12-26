@@ -75,6 +75,17 @@ def check_jar(path, target, release, version):
                 jar.getinfo(f"{assets}/models/item/{tool}_spin_{frame}.json")
         jar.getinfo("com/nstut/firstworks/TuyereBlock.class")
         jar.getinfo("com/nstut/firstworks/Airflow.class")
+        for name in ("CastingRenderer", "CastingBlock", "CastingEntity", "Foundry"):
+            jar.getinfo(f"com/nstut/firstworks/{name}.class")
+        if any(path.endswith("/furnace_cast_copper.json") for path in jar.namelist()):
+            raise ValueError(f"Combined furnace recipe still present in {target}")
+        for part in ("casting_mold", "crucible", "casting_channel", "pouring_spout"):
+            state = json.loads(jar.read(f"{assets}/blockstates/{part}.json"))
+            for entry in state["multipart"]:
+                model = entry["apply"]["model"].split(":")[-1].split("/")[-1]
+                jar.getinfo(f"{assets}/models/block/{model}.json")
+        for tile in ("molten_copper", "work_copper", "crucible_ceramic", "smelter_brick"):
+            jar.getinfo(f"{assets}/textures/block/{tile}.png")
         pipe = json.loads(jar.read(f"{assets}/blockstates/tuyere.json"))["multipart"]
         sides = {side for part in pipe for side, value in part.get("when", {}).items() if value == "true"}
         if sides != {"north", "east", "south", "west", "up", "down"}:
@@ -196,7 +207,7 @@ def check_jar(path, target, release, version):
             for folder in ("processing", "cooking"):
                 base = f"{assets}/{folder}"
                 index = json.loads(jar.read(f"{base}/index.json"))
-                if len(index) != (27 if folder == "cooking" else 29) or len(set(index)) != len(index):
+                if len(index) != (27 if folder == "cooking" else 28) or len(set(index)) != len(index):
                     raise ValueError(f"Invalid Firstworks {folder} index")
                 for name in index:
                     json.loads(jar.read(f"{base}/{name}.json"))

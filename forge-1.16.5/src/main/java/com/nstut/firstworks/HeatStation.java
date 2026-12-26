@@ -68,6 +68,10 @@ final class HeatStation extends ContainerBlock {
             variants.add(block);
             items.register(name, () -> new BlockItem(block.get(), CreativeGroup.properties()));
         }
+        CastingEntity.TYPE = types.register("casting", () -> {
+            Block[] valid = ForgeRegistries.BLOCKS.getValues().stream().filter(CastingBlock.class::isInstance).toArray(Block[]::new);
+            return TileEntityType.Builder.of(CastingEntity::new, valid).build(null);
+        });
         TYPE = types.register("thermal_station", () -> {
             Block[] valid = variants.stream().map(Supplier::get).toArray(Block[]::new);
             return TileEntityType.Builder.of(HeatStationEntity::new, valid).build(null);
@@ -94,6 +98,7 @@ final class HeatStation extends ContainerBlock {
 
     @Override public ActionResultType use(BlockState state, World level, BlockPos pos, PlayerEntity player,
             Hand hand, BlockRayTraceResult hit) {
+        if (station == HeatInventory.Station.CRUCIBLE_FURNACE && CastingBlock.placing(player.getMainHandItem())) return ActionResultType.PASS;
         if (!(level.getBlockEntity(pos) instanceof HeatStationEntity)) return ActionResultType.PASS;
         if (!level.isClientSide()) {
             if (hand != Hand.MAIN_HAND || player.isSpectator()) return ActionResultType.SUCCESS;
@@ -204,6 +209,7 @@ final class HeatStation extends ContainerBlock {
     }
 
     @Override public VoxelShape getShape(BlockState state, IBlockReader level, BlockPos pos, ISelectionContext context) {
+        if (station == HeatInventory.Station.CRUCIBLE_FURNACE) return Block.box(1, 0, 1, 15, 16, 15);
         return PARTS[station == null ? 3 : station.ordinal()][turns(state)];
     }
 }

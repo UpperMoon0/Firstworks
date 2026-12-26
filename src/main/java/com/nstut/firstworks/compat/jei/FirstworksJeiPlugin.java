@@ -79,6 +79,11 @@ public final class FirstworksJeiPlugin implements IModPlugin {
             if (entry.get() instanceof com.nstut.firstworks.content.workshop.TongsItem)
                 registration.addIngredientInfo(entry.get(), Component.translatable("jei.firstworks.primitive_tongs.use"));
         }
+        for (var part : java.util.List.of(ModItems.CRUCIBLE_FURNACE.get(), ModItems.CRUCIBLE.get(),
+                ModItems.CAST_COPPER_BILLET.get(), ModItems.BELLOWS.get(), ModItems.TUYERE.get(),
+                ModItems.CASTING_MOLD.get(), ModItems.POURING_SPOUT.get(), ModItems.CASTING_CHANNEL.get())) {
+            registration.addIngredientInfo(part, Component.translatable("jei.firstworks.foundry"));
+        }
         registration.addIngredientInfo(ModItems.RAW_OCHRE.get(),
                 Component.translatable("jei.firstworks.raw_ochre.obtain"));
         registration.addIngredientInfo(ModItems.TREE_BARK.get(),

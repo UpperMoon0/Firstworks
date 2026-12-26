@@ -29,6 +29,8 @@ final class Tannin {
 
     static void register(IEventBus bus, DeferredRegister<Item> items) {
         DeferredRegister<Fluid> fluids = DeferredRegister.create(ForgeRegistries.FLUIDS, "firstworks");
+        copper = fluids.register("molten_copper", () -> new ForgeFlowingFluid.Source(copperProperties()));
+        copperFlowing = fluids.register("flowing_molten_copper", () -> new ForgeFlowingFluid.Flowing(copperProperties()));
         source = fluids.register("tannin_solution", () -> new ForgeFlowingFluid.Source(properties()));
         flowing = fluids.register("flowing_tannin_solution", () -> new ForgeFlowingFluid.Flowing(properties()));
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
@@ -39,6 +41,15 @@ final class Tannin {
                 () -> new ClayBucket(source, CreativeGroup.properties().craftRemainder(Firstworks.CLAY_BUCKET.get())));
         fluids.register(bus);
         blocks.register(bus);
+    }
+
+    static java.util.function.Supplier<ForgeFlowingFluid.Source> copper;
+    static java.util.function.Supplier<ForgeFlowingFluid.Flowing> copperFlowing;
+
+    private static ForgeFlowingFluid.Properties copperProperties() {
+        return new ForgeFlowingFluid.Properties(copper, copperFlowing, FluidAttributes.builder(
+                new ResourceLocation("firstworks", "block/molten_copper"), new ResourceLocation("firstworks", "block/molten_copper"))
+                .density(8000).viscosity(6000).temperature(1358).luminosity(12));
     }
 
     private static ForgeFlowingFluid.Properties properties() {

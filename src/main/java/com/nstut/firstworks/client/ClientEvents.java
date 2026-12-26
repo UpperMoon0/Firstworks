@@ -82,6 +82,7 @@ public final class ClientEvents {
         event.registerBlockEntityRenderer(ModBlockEntities.BRICK_MOLD.get(), BrickMoldBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.MORTAR.get(), MortarBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.QUERN.get(), QuernBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.CASTING.get(), com.nstut.firstworks.CastingRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.WORKSHOP.get(), WorkshopBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BELLOWS.get(), BellowsBlockEntityRenderer::new);
     }

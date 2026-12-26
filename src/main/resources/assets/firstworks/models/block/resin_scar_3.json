@@ -1,6 +1,6 @@
 {
   "parent": "firstworks:block/resin_scar",
-  "textures": {"resin": "minecraft:block/honey_block"},
+  "textures": {"resin": "minecraft:block/honey_block_side"},
   "elements": [
     {
       "from": [4, 3, 0], "to": [12, 13, 0.75],

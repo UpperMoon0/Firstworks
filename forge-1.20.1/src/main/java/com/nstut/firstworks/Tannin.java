@@ -49,6 +49,18 @@ final class Tannin {
                 });
             }
         });
+        copperType = types.register("molten_copper", () -> new FluidType(FluidType.Properties.create()
+            .density(8000).viscosity(6000).temperature(1358).lightLevel(12)
+            .descriptionId("fluid.firstworks.molten_copper")) {
+                @Override public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
+                    consumer.accept(new IClientFluidTypeExtensions() {
+                        @Override public ResourceLocation getStillTexture() { return new ResourceLocation("firstworks", "block/molten_copper"); }
+                        @Override public ResourceLocation getFlowingTexture() { return getStillTexture(); }
+                    });
+                }
+            });
+        copper = fluids.register("molten_copper", () -> new ForgeFlowingFluid.Source(copperProperties()));
+        copperFlowing = fluids.register("flowing_molten_copper", () -> new ForgeFlowingFluid.Flowing(copperProperties()));
         types.register(bus);
         source = fluids.register("tannin_solution", () -> new ForgeFlowingFluid.Source(properties()));
         flowing = fluids.register("flowing_tannin_solution", () -> new ForgeFlowingFluid.Flowing(properties()));
@@ -60,6 +72,14 @@ final class Tannin {
                 () -> new ClayBucket(source.get(), new Item.Properties().craftRemainder(Firstworks.CLAY_BUCKET.get())));
         fluids.register(bus);
         blocks.register(bus);
+    }
+
+    static java.util.function.Supplier<FluidType> copperType;
+    static java.util.function.Supplier<ForgeFlowingFluid.Source> copper;
+    static java.util.function.Supplier<ForgeFlowingFluid.Flowing> copperFlowing;
+
+    private static ForgeFlowingFluid.Properties copperProperties() {
+        return new ForgeFlowingFluid.Properties(copperType, copper, copperFlowing);
     }
 
     private static ForgeFlowingFluid.Properties properties() {

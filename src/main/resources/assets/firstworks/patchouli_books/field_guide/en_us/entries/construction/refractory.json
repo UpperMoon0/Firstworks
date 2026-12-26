@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Furnace Construction",
-      "text": "Refractory Bricks, a fired Crucible, and a fired Tuyere build the Crucible Furnace. A fired Casting Mold is loaded separately as a reusable catalyst. Prepare all parts before attempting raw-copper casting."
+      "text": "Build a Smelter from seven refractory bricks. Set the fired Crucible on top. Save Tuyères for air and Ingot Molds for casting."
     },
     {
       "type": "patchouli:crafting",

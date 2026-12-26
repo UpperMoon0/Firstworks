@@ -152,6 +152,9 @@ public class ProcessDisplayTest {
         });
         assertEquals(new HashSet<>(Arrays.asList("firstworks:primitive_tongs", "firstworks:copper_tongs", "firstworks:raw_ochre",
                 "firstworks:tree_bark", "firstworks:plant_fibre", "firstworks:raw_fleece", "firstworks:kiln",
+                "firstworks:crucible_furnace", "firstworks:crucible", "firstworks:cast_copper_billet",
+                "firstworks:bellows", "firstworks:tuyere", "firstworks:casting_mold",
+                "firstworks:casting_channel", "firstworks:pouring_spout",
                 "minecraft:charcoal", "firstworks:charcoal_pile")), pages);
     }
 
@@ -257,8 +260,10 @@ public class ProcessDisplayTest {
                 }
             }
         }
-        assertEquals(29, count);
-        assertEquals(new HashSet<>(Arrays.asList(ProcessDisplay.STATIONS)), stations);
+        assertEquals(28, count);
+        Set<String> bundled = new HashSet<>(Arrays.asList(ProcessDisplay.STATIONS));
+        assertTrue(bundled.remove("crucible_furnace")); // remains available to custom workshop recipes
+        assertEquals(bundled, stations);
         assertEquals(11, ProcessDisplay.catalysts("barrel").length);
         assertEquals(11, ProcessDisplay.catalysts("loom").length);
     }

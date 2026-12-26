@@ -9,6 +9,10 @@
     "firstworks:stone_anvil",
     "firstworks:tuyere",
     "firstworks:crucible_furnace",
-    "firstworks:plaster_block"
+    "firstworks:plaster_block",
+    "firstworks:crucible",
+    "firstworks:casting_mold",
+    "firstworks:casting_channel",
+    "firstworks:pouring_spout"
   ]
 }

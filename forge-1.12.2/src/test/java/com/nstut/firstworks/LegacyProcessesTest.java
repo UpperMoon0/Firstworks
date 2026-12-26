@@ -13,7 +13,7 @@ public class LegacyProcessesTest {
     @Test public void usesIndexedRecipesAndVersionSpecificItems() {
         LegacyProcesses recipes = new LegacyProcesses(null);
         assertEquals(1200, recipes.barrel("firstworks:plant_fibre").ticks);
-        assertEquals(3, recipes.select("crucible_furnace", "firstworks:raw_copper", 3).required);
+        assertNull(recipes.select("crucible_furnace", "firstworks:raw_copper", 3));
         assertNull(recipes.select("crucible_furnace", "minecraft:raw_copper", 3));
         assertEquals(4, recipes.select("loom", "minecraft:string", 4).work);
         assertEquals(32, recipes.select("hand_spindle", "firstworks:retted_fibre", 2).work);

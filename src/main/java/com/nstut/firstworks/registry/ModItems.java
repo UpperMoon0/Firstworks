@@ -103,11 +103,11 @@ public final class ModItems {
     public static final DeferredHolder<Item, Item> UNFIRED_REFRACTORY_BRICK = simple("unfired_refractory_brick");
     public static final DeferredHolder<Item, Item> REFRACTORY_BRICK = simple("refractory_brick");
     public static final DeferredHolder<Item, Item> UNFIRED_CRUCIBLE = simple("unfired_crucible");
-    public static final DeferredHolder<Item, Item> CRUCIBLE = simple("crucible");
+    public static final DeferredHolder<Item, Item> CRUCIBLE = blockItem("crucible", ModBlocks.CRUCIBLE);
     public static final DeferredHolder<Item, Item> UNFIRED_TUYERE = simple("unfired_tuyere");
     public static final DeferredHolder<Item, Item> TUYERE = blockItem("tuyere", ModBlocks.TUYERE);
     public static final DeferredHolder<Item, Item> UNFIRED_CASTING_MOLD = simple("unfired_casting_mold");
-    public static final DeferredHolder<Item, Item> CASTING_MOLD = simple("casting_mold");
+    public static final DeferredHolder<Item, Item> CASTING_MOLD = blockItem("casting_mold", ModBlocks.CASTING_MOLD);
     public static final DeferredHolder<Item, Item> HEAVY_LEATHER = simple("heavy_leather");
     public static final DeferredHolder<Item, Item> STONE_HAMMER = ITEMS.register(
             "stone_hammer", () -> new Item(new Item.Properties().durability(192).stacksTo(1)));
@@ -116,6 +116,8 @@ public final class ModItems {
     public static final DeferredHolder<Item, Item> KILN = blockItem("kiln", ModBlocks.KILN);
     public static final DeferredHolder<Item, Item> STONE_ANVIL = blockItem("stone_anvil", ModBlocks.STONE_ANVIL);
     public static final DeferredHolder<Item, Item> BELLOWS = blockItem("bellows", ModBlocks.BELLOWS);
+    public static final DeferredHolder<Item, Item> CASTING_CHANNEL = blockItem("casting_channel", ModBlocks.CASTING_CHANNEL);
+    public static final DeferredHolder<Item, Item> POURING_SPOUT = blockItem("pouring_spout", ModBlocks.POURING_SPOUT);
     public static final DeferredHolder<Item, Item> CRUCIBLE_FURNACE =
             blockItem("crucible_furnace", ModBlocks.CRUCIBLE_FURNACE);
 
@@ -202,6 +204,7 @@ public final class ModItems {
 
     public static void register(IEventBus bus) {
         com.nstut.firstworks.ToolTypes.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
+        com.nstut.firstworks.Foundry.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         for (var tool : com.nstut.firstworks.ToolTypes.all()) {
             ITEMS.register(tool.id, () -> {
                 var properties = new Item.Properties().durability(tool.durability);

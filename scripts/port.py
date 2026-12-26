@@ -14,11 +14,11 @@ copper_fasteners charcoal_powder raw_ochre ground_ochre flour dough resin
 hafting_compound grog refractory_clay unfired_refractory_brick refractory_brick
 heavy_leather cast_copper_billet annealed_copper_billet crushed_eggshells lime plaster
 """.split()
-CERAMICS = ("unfired_crucible", "crucible", "unfired_tuyere", "tuyere", "unfired_casting_mold", "casting_mold")
+CERAMICS = ("casting_channel", "pouring_spout", "unfired_crucible", "crucible", "unfired_tuyere", "tuyere", "unfired_casting_mold", "casting_mold")
 BUCKETS = ("clay_bucket", "water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket")
 STATIONS = ("brick_mold", "pottery_wheel", "mortar_and_pestle", "quern")
 THERMAL = ("kiln", "crucible_furnace", "stone_anvil", "bellows")
-EXTRA_CRAFTS = (*STATIONS, *THERMAL, "basket", "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
+EXTRA_CRAFTS = ("casting_channel", "pouring_spout", *STATIONS, *THERMAL, "basket", "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
                 "dough_from_water_bucket", "dough_from_clay_water")
 TIERED = tuple(f"{material}_{tool}" for material in ("bone", "flint")
                for tool in ("axe", "hoe", "pickaxe", "shovel", "sword", "knife"))
@@ -315,7 +315,7 @@ def generate_simple_blocks(target, out, names, lang):
     (assets / texture).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ASSETS / texture, assets / texture)
     if not legacy and not target.endswith("1.16.5"):
-        available = set(STATIONS) | set(THERMAL) | {"plaster_block", "basket", "standing_torch", "tuyere"}
+        available = set(STATIONS) | set(THERMAL) | {"plaster_block", "basket", "standing_torch", "tuyere", "crucible", "casting_mold", "casting_channel", "pouring_spout"}
         for wood in woods_for(target):
             for base in ("barrel", "loom"):
                 available.add(base if wood == "oak" else wood + "_" + base)
@@ -559,9 +559,6 @@ def generate_stations(target, out, names, lang):
                 if modern:
                     model.pop("overrides", None)
                 model["textures"]["particle"] = model["textures"]["stone"] if legacy else "#stone"
-            if station == "crucible_furnace" and target.endswith("1.16.5") and kind == "block":
-                model["textures"].update(brick="minecraft:block/bricks", particle="minecraft:block/bricks",
-                                         copper="minecraft:block/orange_terracotta")
             if legacy:
                 for key, value in model.get("textures", {}).items():
                     if value.startswith("minecraft:block/"):
@@ -923,7 +920,7 @@ def generate_copper(assets, resources, names, legacy):
 
 def generate_heat(target, out):
     package = Path("com/nstut/firstworks")
-    for source in ("Handwork.java", "ToolTypes.java", "WorkHud.java", "Airflow.java"):
+    for source in ("Handwork.java", "ToolTypes.java", "WorkHud.java", "Airflow.java", "Foundry.java"):
         common = package / source
         write(out / "java" / common, (RESOURCES.parent / "java" / common).read_text(encoding="utf8"))
     bank = package / "SoundBank.java"
@@ -935,13 +932,11 @@ def generate_heat(target, out):
     model = package / "content/workshop/ThermalModel.java"
     write(out / "java" / model, (RESOURCES.parent / "java" / model).read_text(encoding="utf8"))
     recipes = RESOURCES / "data/firstworks/recipe"
-    cast = read(recipes / "furnace_cast_copper.json")
+    # Only the shared standalone test inventory uses the old combined furnace defaults.
+    cast = {"input_count": 3, "work": 240, "required_temperature": 1085}
     ingot = read(recipes / "anvil_work_copper.json")
     parts = read(recipes / "copper_fasteners.json")
-    if (cast["catalyst"] != {"item": "firstworks:casting_mold"} or cast["consume_catalyst"]
-            or cast["catalyst_count"] != 1 or cast["result"] != {"id": "firstworks:cast_copper_billet"}
-            or cast["ingredient"] != {"item": "minecraft:raw_copper"}
-            or ingot["ingredient"] != {"item": "firstworks:annealed_copper_billet"}
+    if (ingot["ingredient"] != {"item": "firstworks:annealed_copper_billet"}
             or ingot["result"] != {"id": "minecraft:copper_ingot"} or parts["ingredient"] != {"item": "minecraft:copper_ingot"}
             or parts["result"]["id"] != "firstworks:copper_fasteners"
             or any(r["forge"]["minimum_temperature"] != 500 or r["forge"]["heat_ticks"] != 3600
@@ -1047,7 +1042,7 @@ final class Materials {{
                 data.pop("overrides", None)
         elif item in CERAMICS:
             data = read(ASSETS / model)
-            if legacy and item not in ("tuyere", "unfired_tuyere"):
+            if legacy and item in ("unfired_crucible", "unfired_casting_mold"):
                 tiles = {"clay": "clay", "terracotta": "hardened_clay", "gray_terracotta": "hardened_clay_stained_gray",
                          "black_terracotta": "hardened_clay_stained_black", "brown_terracotta": "hardened_clay_stained_brown"}
                 data["textures"] = {key: "minecraft:blocks/" + tiles[value.split("/")[1]]
@@ -1132,6 +1127,22 @@ final class Materials {{
         generate_copper(assets, resources, names, legacy)
     generate_animals(target, out, resources, legacy, modern)
     generate_tuyere(assets, resources, names, lang, legacy, modern)
+    names["fluid.firstworks.molten_copper"] = lang["fluid.firstworks.molten_copper"]
+    for tile in ("crucible_ceramic", "work_copper", "molten_copper", "smelter_brick"):
+        path = f"textures/block/{tile}.png"
+        shutil.copyfile(ASSETS / path, assets / path)
+    for model in (ASSETS / "models/block").glob("foundry_*.json"):
+        emit(assets / "models/block" / model.name, read(model))
+    for part in ("crucible", "casting_mold", "casting_channel", "pouring_spout"):
+        names[("tile." if legacy else "block.") + "firstworks." + part] = lang["block.firstworks." + part]
+        state = read(ASSETS / f"blockstates/{part}.json")
+        if legacy:
+            for entry in state["multipart"]:
+                entry["apply"]["model"] = entry["apply"]["model"].replace(":block/", ":")
+        else:
+            loot = read(RESOURCES / f"data/firstworks/loot_table/blocks/{part}.json")
+            emit(resources / "data/firstworks" / ("loot_table" if modern else "loot_tables") / f"blocks/{part}.json", loot)
+        emit(assets / f"blockstates/{part}.json", state)
     generate_mounds(target, assets, resources, names, lang, legacy, modern)
     generate_boards(target, assets, recipes, names)
     generate_barrels(target, out, names, lang, recipes)

@@ -1,0 +1,74 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "stage": "0"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_pouring_spout"
+      }
+    },
+    {
+      "when": {
+        "stage": "1"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_pouring_spout",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "2"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_pouring_spout",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "3"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_pouring_spout",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "stage": "4|8|12"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_open"
+      }
+    },
+    {
+      "when": {
+        "stage": "5|9|13"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_open",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "stage": "6|10|14"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_open",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "stage": "7|11|15"
+      },
+      "apply": {
+        "model": "firstworks:block/foundry_open",
+        "y": 270
+      }
+    }
+  ]
+}

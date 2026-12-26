@@ -1,32 +1,35 @@
 {
-  "name": "Crucible Furnace",
+  "name": "Smelter",
   "category": "firstworks:workstations",
   "icon": "firstworks:crucible_furnace",
   "sortnum": 14,
   "pages": [
     {
       "type": "patchouli:text",
-      "title": "Load the Charge",
-      "text": "Load three Raw Copper, one reusable fired Casting Mold, and furnace fuel. The mold slot holds only one item; copper and fuel can stack. Ignite explicitly. Fuel burns continuously using its Minecraft furnace duration, including between recipes. The unassisted ceiling is 800°C: too cool for copper casting."
+      "title": "First Copper",
+      "text": "Fuel and light the Smelter. Place a fired Crucible on top and add three Raw Copper or three matching copper ore blocks. At 750°C a billet forms. Use tongs, anneal the billet, then heat and forge it for your first ingot."
     },
     {
       "type": "patchouli:text",
-      "title": "Cast with Air",
-      "text": "Bellows raise the ceiling to 1150°C, but heat rises gradually. Copper casting requires 1085°C and 240 ticks at or above that temperature. Below the requirement, progress pauses without being erased. Completing a recipe does not extinguish the fire."
+      "title": "Melting",
+      "text": "Make fasteners from your first ingot. Craft Bellows and point them into the lit Smelter directly or via Tuyères. Use Bellows to reach 1085°C. Melt up to four matching billets in an empty Crucible."
     },
     {
       "type": "patchouli:text",
-      "title": "Air Loss",
-      "text": "A blow holds the boosted ceiling for 30 seconds, then it falls over 15 seconds toward 800°C. Current temperature drops with that ceiling. Blow again to maintain casting heat; boosts refresh rather than stack. Jade shows current/max temperature and the recipe requirement."
-    },
-    {
-      "type": "patchouli:text",
-      "title": "Loading Roles",
-      "text": "Use an empty main hand to collect output or sneak to retrieve materials. For hot items, equip offhand Primitive Tongs or wear heat protection. Normal insertion favours input and catalyst. Sneak-use a valid fuel to force the fuel role when a pack also uses that item as a recipe ingredient."
+      "title": "Pouring",
+      "text": "Use a Pouring Spout on the side of the Crucible. Put an Ingot Mold below the spout, or start a path of Casting Channels there. Route sideways or down to a mold. Open the spout by hand or with redstone. Collect the ingot after four seconds."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "firstworks:crucible_furnace"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:casting_channel"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:pouring_spout"
     }
   ]
 }

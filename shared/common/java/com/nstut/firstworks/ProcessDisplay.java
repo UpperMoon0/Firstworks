@@ -66,6 +66,9 @@ final class ProcessDisplay {
         info.page("firstworks:tree_bark", "jei.firstworks.tree_bark.obtain");
         info.page("firstworks:plant_fibre", "jei.firstworks.plant_fibre.obtain");
         info.page("firstworks:raw_fleece", "jei.firstworks.raw_fleece.use");
+        for (String part : new String[]{"crucible_furnace", "crucible", "cast_copper_billet", "bellows",
+                "tuyere", "casting_mold", "casting_channel", "pouring_spout"})
+            info.page("firstworks:" + part, "jei.firstworks.foundry");
         info.page("firstworks:kiln", "jei.firstworks.kiln.description");
         int seconds = settings.charcoalCarbonizeDuration / 20;
         String duration = seconds < 60 ? seconds + " seconds" : seconds % 60 == 0

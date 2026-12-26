@@ -39,6 +39,7 @@ public final class Firstworks {
     public void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent event) {
         PortSettings.load(event.getModConfigurationDirectory().toPath());
         ToolTypes.load(event.getModConfigurationDirectory().toPath());
+        Foundry.load(event.getModConfigurationDirectory().toPath());
         AnimalProfiles profiles = new AnimalProfiles();
         java.io.File directory = new java.io.File(event.getModConfigurationDirectory(), AnimalProfiles.PATH);
         java.io.File[] files = directory.listFiles(file -> file.isFile() && file.getName().endsWith(".json"));
@@ -106,6 +107,10 @@ public final class Firstworks {
     private static final Item COPPER = PrimitiveTools.knife(PrimitiveTools.COPPER, -1.8F);
     static final Smoker SMOKER = new Smoker();
     static final Campfire CAMPFIRE = new Campfire();
+    static final CastingBlock CRUCIBLE = new CastingBlock("crucible");
+    static final CastingBlock CASTING_MOLD = new CastingBlock("casting_mold");
+    static final CastingBlock CASTING_CHANNEL = new CastingBlock("casting_channel");
+    static final CastingBlock POURING_SPOUT = new CastingBlock("pouring_spout");
     static final TuyereBlock TUYERE = new TuyereBlock();
     static final CharcoalPile PILE = new CharcoalPile();
     private static final StandingTorch TORCH = new StandingTorch();
@@ -126,6 +131,10 @@ public final class Firstworks {
             event.getRegistry().register(COPPER_ORE);
         event.getRegistry().register(SCAR);
         event.getRegistry().register(TORCH);
+        event.getRegistry().register(CRUCIBLE);
+        event.getRegistry().register(CASTING_MOLD);
+        event.getRegistry().register(CASTING_CHANNEL);
+        event.getRegistry().register(POURING_SPOUT);
         event.getRegistry().register(TUYERE);
         event.getRegistry().register(PILE);
         event.getRegistry().register(SMOKER);
@@ -149,6 +158,10 @@ public final class Firstworks {
             if (!CopperSupply.active.registers(id)) continue;
             Item item;
             switch (id) {
+                case "crucible": item = new ItemBlock(CRUCIBLE); break;
+                case "casting_mold": item = new ItemBlock(CASTING_MOLD); break;
+                case "casting_channel": item = new ItemBlock(CASTING_CHANNEL); break;
+                case "pouring_spout": item = new ItemBlock(POURING_SPOUT); break;
                 case "tuyere": item = new ItemBlock(TUYERE); break;
                 case "tree_bark": item = new BarkItem(); break;
                 case "raw_fleece":

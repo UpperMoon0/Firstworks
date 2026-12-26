@@ -28,6 +28,7 @@ public final class StationRenderer implements BlockEntityRenderer<VisibleStation
         event.registerBlockEntityRenderer(ManualStation.TYPE.get(), context -> new StationRenderer());
         event.registerBlockEntityRenderer(WeavingLoom.TYPE.get(), context -> new StationRenderer());
         event.registerBlockEntityRenderer(WorkshopBarrel.TYPE.get(), context -> new StationRenderer());
+        event.registerBlockEntityRenderer(CastingEntity.TYPE.get(), context -> new CastingRenderer());
         event.registerBlockEntityRenderer(HeatStation.TYPE.get(), context -> new StationRenderer());
     }
 

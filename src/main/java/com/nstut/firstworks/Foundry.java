@@ -1,0 +1,325 @@
+package com.nstut.firstworks;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiFunction;
+import java.util.function.ToIntFunction;
+
+/** The source and mold own the fluid. Channel and spout contents are visual only. */
+public final class Foundry {
+    public static final int CRUCIBLE = 0, MOLD = 1, CHANNEL = 2, SPOUT = 3;
+    public static final int VOLUME = 144, SMELT = 750, MELT = 1085, FREEZE = 1030;
+    public static final int SOLID = 8, LIQUID = 12, READY = 5;
+    public static final int BLOCKED = -1;
+    private Foundry() {}
+
+    // Crucible metadata 0..2 incomplete, 3..7 smelting, 8..11 solid, 12..15 liquid.
+    public static int units(int state) { return state < SOLID ? Math.min(3, state) : 1 + (state - SOLID) % 4; }
+    public static int add(int state, boolean raw) {
+        if (raw) return state < 3 ? state + 1 : state;
+        if (state == 0) return SOLID;
+        if (state >= SOLID && state < LIQUID - 1) return state + 1;
+        return state;
+    }
+
+    public static int remove(int state) {
+        if (units(state) <= 1) return 0;
+        return state < SOLID ? units(state) - 1 : state - 1;
+    }
+
+    /** Shortest loaded path from below the spout. Sides 0..3 are horizontal, side 4 is down. */
+    public static <P> List<P> route(P start, BiFunction<P, Integer, P> step, ToIntFunction<P> kind) {
+        Map<P, P> parent = new HashMap<>();
+        ArrayDeque<P> queue = new ArrayDeque<>();
+        queue.add(start);
+        parent.put(start, null);
+        int pipes = 0;
+        while (!queue.isEmpty()) {
+            P p = queue.remove();
+            int part = kind.applyAsInt(p);
+            if (part == MOLD) {
+                List<P> path = new ArrayList<>();
+                for (; p != null; p = parent.get(p)) path.add(p);
+                Collections.reverse(path);
+                return path;
+            }
+            if (part != CHANNEL || pipes++ >= 256) continue;
+            for (int i = 0; i <= 4; i++) {
+                P next = step.apply(p, i);
+                if (!parent.containsKey(next)) {
+                    parent.put(next, p);
+                    queue.add(next);
+                }
+            }
+        }
+        return Collections.emptyList();
+    }
+
+
+    public static final String COPPER = "firstworks:molten_copper";
+    public static final String BILLET = "firstworks:cast_copper_billet";
+    public static final int CAPACITY = 4000;
+    private static final Gson JSON = new Gson();
+
+    public static final class Recipe {
+        public String fluid, input, result;
+        public int amount, temperature, freeze, coolingTicks;
+        public boolean glow;
+        Recipe(String fluid, String input, String result, int amount, int temperature, int freeze, int coolingTicks, boolean glow) {
+            this.fluid = fluid;
+            this.input = input;
+            this.result = result;
+            this.amount = amount;
+            this.temperature = temperature;
+            this.freeze = freeze;
+            this.coolingTicks = coolingTicks;
+            this.glow = glow;
+        }
+    }
+
+    private static final Map<String, Recipe> fluids = new HashMap<>(), inputs = new HashMap<>();
+    static { defaults(); }
+    private static void defaults() {
+        fluids.clear();
+        inputs.clear();
+        define(new Recipe(COPPER, BILLET, "minecraft:copper_ingot", VOLUME, MELT, FREEZE, 80, true));
+    }
+    private static void define(Recipe r) {
+        if (r.fluid == null || !r.fluid.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")
+                || r.result == null || !r.result.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")
+                || r.input != null && !r.input.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")
+                || r.amount < 1 || r.amount > CAPACITY || r.temperature < 0 || r.freeze < 0 || r.freeze > r.temperature
+                || r.coolingTicks < 1 || r.coolingTicks > 72000)
+            throw new IllegalArgumentException("Invalid casting recipe for " + r.fluid);
+        Recipe old = fluids.put(r.fluid, r);
+        if (old != null && old.input != null) inputs.remove(old.input);
+        if (r.input != null && inputs.put(r.input, r) != null)
+            throw new IllegalArgumentException("Duplicate melting input " + r.input);
+    }
+
+    public static void load(Path config) {
+        Path path = config.resolve("firstworks/foundry.json");
+        defaults();
+        if (Files.notExists(path)) return;
+        try (java.io.Reader file = Files.newBufferedReader(path)) {
+            for (JsonElement e : new JsonParser().parse(file).getAsJsonArray()) {
+                JsonObject j = e.getAsJsonObject();
+                Recipe recipe = JSON.fromJson(j, Recipe.class);
+                if (!j.has("coolingTicks")) recipe.coolingTicks = 80;
+                define(recipe);
+            }
+        } catch (Exception ex) { throw new IllegalArgumentException("Invalid " + path, ex); }
+    }
+    public static Recipe melting(String item) { return inputs.get(item); }
+    public static Recipe casting(String fluid) { return fluids.get(fluid); }
+    public static boolean glowing(String fluid) {
+        Recipe r = casting(fluid);
+        return r != null && r.glow;
+    }
+
+    public static final class Tank {
+        public String fluid = "", item = "";
+        public int amount, remaining;
+        public boolean frozen, glow;
+
+        public int accept(String id, int offered) {
+            if (id.isEmpty() || offered <= 0 || !item.isEmpty() || amount > 0 && !fluid.equals(id)) return 0;
+            return Math.min(CAPACITY - amount, offered);
+        }
+        public void fill(String id, int count) {
+            if (count <= 0 || accept(id, count) != count) throw new IllegalArgumentException("Invalid fill");
+            fluid = id;
+            glow = glowing(id);
+            amount += count;
+        }
+        public void drain(int count) {
+            if (count <= 0 || count > amount) throw new IllegalArgumentException("Invalid drain");
+            amount -= count;
+            if (amount == 0) { fluid = ""; frozen = glow = false; }
+        }
+        public int level() { return amount == 0 ? 0 : LIQUID + Math.min(3, (amount - 1) / VOLUME); }
+        public String save() { return JSON.toJson(this); }
+        public static Tank read(String value) {
+            if (value.isEmpty()) return new Tank();
+            Tank t = JSON.fromJson(value, Tank.class);
+            if (t == null || t.fluid == null || t.item == null || t.amount < 0 || t.amount > CAPACITY
+                    || (t.amount == 0) != t.fluid.isEmpty()) throw new IllegalArgumentException("Invalid foundry tank");
+            return t;
+        }
+    }
+
+    /** Fluid volumes in sixteenths of a block. Never render a stream through a closed wall. */
+    public static float[][] geometry(int part, int amount, int links) {
+        if (part == CRUCIBLE) return new float[][] {{3, 2, 3, 13, 3 + Math.min(9, amount / 64F), 13}};
+        if (part == MOLD) return new float[][] {{3, 2, 4, 13, 4, 12}};
+        if (part == SPOUT) return new float[][] {{7, -12, 7, 9, 5, 9}};
+        List<float[]> boxes = new ArrayList<>();
+        boxes.add(new float[] {6, 2, 6, 10, 4, 10});
+        if ((links & 1) != 0) boxes.add(new float[] {6, 2, 0, 10, 4, 6});
+        if ((links & 2) != 0) boxes.add(new float[] {10, 2, 6, 16, 4, 10});
+        if ((links & 4) != 0) boxes.add(new float[] {6, 2, 10, 10, 4, 16});
+        if ((links & 8) != 0) boxes.add(new float[] {0, 2, 6, 6, 4, 10});
+        if ((links & 16) != 0) boxes.add(new float[] {7, -12, 7, 9, 2, 9});
+        return boxes.toArray(new float[boxes.size()][]);
+    }
+
+    public interface Vertex { void at(float x, float y, float z, float u, float v); }
+
+    public static void draw(int part, int amount, int links, Vertex vertex) {
+        for (float[] box : geometry(part, amount, links)) {
+            float x = box[0] / 16, y = box[1] / 16, z = box[2] / 16;
+            float a = box[3] / 16, b = box[4] / 16, c = box[5] / 16;
+            if (y < 0) {
+                side(vertex, x, z, a, z, y, b);
+                side(vertex, a, z, a, c, y, b);
+                side(vertex, a, c, x, c, y, b);
+                side(vertex, x, c, x, z, y, b);
+            } else {
+                vertex.at(x, b, z, x, z);
+                vertex.at(x, b, c, x, c);
+                vertex.at(a, b, c, a, c);
+                vertex.at(a, b, z, a, z);
+            }
+        }
+    }
+
+    private static void side(Vertex vertex, float x, float z, float a, float c, float y, float b) {
+        vertex.at(x, b, z, 0, 0);
+        vertex.at(a, b, c, 1, 0);
+        vertex.at(a, y, c, 1, 1);
+        vertex.at(x, y, z, 0, 1);
+    }
+
+    public abstract static class World<P> {
+        abstract P step(P p, int direction);
+        abstract int part(P p);
+        abstract int value(P p);
+        abstract double temperature(P vessel);
+        abstract boolean powered(P p);
+        abstract boolean replace(P p, int value);
+        abstract void schedule(P p, int ticks);
+        abstract void sound(P p, boolean pour);
+        abstract Tank tank(P p);
+        abstract void sync(P p);
+        abstract boolean valid(String fluid, String item);
+
+        private int destination(P p) {
+            int type = part(p);
+            if (type == MOLD && (value(p) != 0 || tank(p) == null || tank(p).amount > 0)) return BLOCKED;
+            return type;
+        }
+
+        private boolean pour(P vessel, Tank source, P tap) {
+            Recipe recipe = casting(source.fluid);
+            if (recipe == null || source.amount < recipe.amount || !valid(source.fluid, recipe.result)) return false;
+            List<P> path = route(step(tap, 4), this::step, this::destination);
+            if (path.isEmpty()) return false;
+            P mold = path.get(path.size() - 1);
+            Tank target = tank(mold);
+            if (target.accept(recipe.fluid, recipe.amount) != recipe.amount) return false;
+            // Commit both ends on the server thread before sending block notifications.
+            source.drain(recipe.amount);
+            target.fill(recipe.fluid, recipe.amount);
+            target.item = recipe.result;
+            target.remaining = recipe.coolingTicks;
+            replace(vessel, source.level());
+            replace(mold, 1);
+            sync(vessel);
+            sync(mold);
+            schedule(mold, Math.min(20, target.remaining));
+            for (int j = 0; j < path.size() - 1; j++) {
+                P channel = path.get(j);
+                display(channel, recipe, 1);
+            }
+            display(tap, recipe, value(tap) % 8 + 8);
+            sound(tap, true);
+            return true;
+        }
+
+        private void display(P p, Recipe r, int stage) {
+            Tank visual = tank(p);
+            if (visual != null) {
+                visual.fluid = r.fluid;
+                visual.amount = r.amount;
+                visual.glow = r.glow;
+                replace(p, stage);
+                sync(p);
+                schedule(p, 12);
+            }
+        }
+
+        public void tick(P p) {
+            int state = value(p);
+            Tank t = tank(p);
+            if (t == null) return;
+            switch (part(p)) {
+                case CHANNEL:
+                case SPOUT:
+                    if (t.amount > 0) {
+                        t.drain(t.amount);
+                        replace(p, part(p) == CHANNEL ? 0 : state % 8);
+                        sync(p);
+                    }
+                    break;
+                case MOLD:
+                    if (state > 0 && state < READY) {
+                        t.remaining = Math.max(0, t.remaining - 20);
+                        if (t.remaining > 0) schedule(p, Math.min(20, t.remaining));
+                        else {
+                            replace(p, READY);
+                            sound(p, false);
+                        }
+                        sync(p);
+                    }
+                    break;
+                case CRUCIBLE:
+                    if (state < 3 && t.amount == 0) return;
+                    double celsius = temperature(p);
+                    if (state >= 3 && state < SOLID && celsius >= SMELT) {
+                        state++;
+                        if (state == SOLID) {
+                            t.item = BILLET;
+                            sound(p, false);
+                        }
+                        replace(p, state);
+                        sync(p);
+                    } else if (state >= SOLID && state < LIQUID) {
+                        Recipe r = melting(t.item);
+                        if (r != null && celsius >= r.temperature && units(state) * r.amount <= CAPACITY
+                                && valid(r.fluid, r.result)) {
+                            t.item = "";
+                            t.fill(r.fluid, units(state) * r.amount);
+                            replace(p, t.level());
+                            sync(p);
+                            sound(p, true);
+                        }
+                    }
+                    t = tank(p);
+                    if (t != null && t.amount > 0) {
+                        Recipe r = casting(t.fluid);
+                        boolean frozen = r != null && celsius < (t.frozen ? r.temperature : r.freeze);
+                        if (t.frozen != frozen) { t.frozen = frozen; sync(p); t = tank(p); }
+                        if (!frozen && t != null) for (int i = 0; i < 4; i++) {
+                            P tap = step(p, i);
+                            if (part(tap) != SPOUT) continue;
+                            int mode = value(tap);
+                            if (mode % 4 == i && (mode % 8 >= 4 || powered(tap)) && pour(p, t, tap)) break;
+                        }
+                    }
+                    if (value(p) >= 3) schedule(p, state >= SOLID ? 20 : 48);
+                    break;
+                default: break;
+            }
+        }
+    }
+}

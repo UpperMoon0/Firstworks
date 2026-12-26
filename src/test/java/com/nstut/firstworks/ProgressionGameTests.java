@@ -63,8 +63,8 @@ public final class ProgressionGameTests {
                 "campfire_casting_mold", "campfire_tuyere", "crucible_furnace", "kiln", "stone_anvil", "stone_hammer",
                 "hand_spindle", "ret_plant_fibre", "spin_twine", "primitive_tongs", "recover_raw_hide",
                 "soak_raw_hide", "scraped_hide", "brew_tannin_solution", "tan_scraped_hide",
-                "campfire_leather_from_tannin_soaked_hide", "heavy_leather", "bellows", "furnace_cast_copper",
-                "campfire_anneal_copper", "anvil_work_copper", "copper_fasteners")) {
+                "campfire_leather_from_tannin_soaked_hide", "heavy_leather",
+                "campfire_anneal_copper", "anvil_work_copper", "copper_fasteners", "bellows", "casting_channel", "pouring_spout")) {
             var id = path.contains(":") ? ResourceLocation.parse(path) : Firstworks.id(path);
             var recipe = manager.byKey(id).orElseThrow(() -> new AssertionError("Missing " + id)).value();
             var needs = new ArrayList<>(recipe.getIngredients());
@@ -89,6 +89,9 @@ public final class ProgressionGameTests {
             if (result.is(ModItems.FLINT_KNIFE.get())) available.add(ModItems.TREE_BARK.get());
             if (result.is(ModItems.FLINT_PICKAXE.get())) available.addAll(List.of(Items.COBBLESTONE, Items.COAL,
                     Items.SAND, Items.CLAY_BALL, Items.RAW_COPPER));
+            if (available.containsAll(List.of(ModItems.CRUCIBLE.get(), ModItems.CRUCIBLE_FURNACE.get(),
+                    Items.RAW_COPPER, Items.COAL)) && Foundry.SMELT <= 800)
+                available.add(ModItems.CAST_COPPER_BILLET.get());
             if (result.is(ModItems.CLAY_BUCKET.get())) fluids.add("minecraft:water");
         }
         h.assertTrue(available.contains(ModItems.COPPER_FASTENERS.get()), "No fasteners");

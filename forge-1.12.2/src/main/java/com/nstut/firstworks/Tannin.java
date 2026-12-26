@@ -27,6 +27,9 @@ public final class Tannin {
     static Item clay;
 
     @SubscribeEvent public static void registerBlocks(RegistryEvent.Register<Block> event) {
+        ResourceLocation copper = new ResourceLocation("firstworks", "block/molten_copper");
+        FluidRegistry.registerFluid(new Fluid("molten_copper", copper, copper)
+                .setDensity(8000).setViscosity(6000).setTemperature(1358).setLuminosity(12));
         Fluid fluid = new Fluid("tannin_solution", new ResourceLocation("blocks/water_still"),
                 new ResourceLocation("blocks/water_flow"), 0xFF6B3F22);
         if (!FluidRegistry.registerFluid(fluid)) fluid = FluidRegistry.getFluid("tannin_solution");

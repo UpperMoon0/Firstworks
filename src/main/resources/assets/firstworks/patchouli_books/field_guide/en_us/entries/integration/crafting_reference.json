@@ -327,6 +327,14 @@
     {
       "type": "patchouli:smelting",
       "recipe": "firstworks:smelt_lime_from_large_shell"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:casting_channel"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:pouring_spout"
     }
   ]
 }

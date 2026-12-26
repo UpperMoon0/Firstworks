@@ -684,9 +684,7 @@ public final class BarrelGameTests {
         var furnace = (HeatStationEntity) helper.getBlockEntity(pos);
         var player = helper.makeMockSurvivalPlayer();
         checkProtectedUse(helper, pos, null);
-        for (ItemStack stack : new ItemStack[]{new ItemStack(Items.RAW_COPPER, 3),
-                new ItemStack(BuiltInRegistries.ITEM.get(id("casting_mold"))),
-                new ItemStack(Items.COAL), new ItemStack(Items.FLINT_AND_STEEL)}) {
+        for (ItemStack stack : new ItemStack[]{new ItemStack(Items.COAL), new ItemStack(Items.FLINT_AND_STEEL)}) {
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
             int count = stack.getCount();
             for (int i = 0; i < count; i++) helper.useBlock(pos, player);
@@ -734,24 +732,31 @@ public final class BarrelGameTests {
         }
         helper.assertTrue(((HeatStationEntity) helper.getBlockEntity(pos.south())).snapshot().step == 1,
                 "backwards or rejected stroke animated");
-        furnace.slots.temperature = 1084;
-        helper.runAfterDelay(60, () -> {
-            var view = furnace.snapshot();
-            helper.assertTrue(view.item.isEmpty() && view.parts(0, 0).length == 2, "early pour");
-        });
-        helper.runAfterDelay(180, () -> {
-            var parts = furnace.snapshot().parts(0, 0);
-            helper.assertTrue(parts.length == 3 && parts[2].emissive, "missing hot metal");
-        });
-        helper.runAfterDelay(241, () -> {
-            var view = furnace.snapshot();
-            var parts = view.parts(0, 0);
-            helper.assertTrue(view.item.isEmpty() && parts.length == 2 && !parts[1].emissive, "finished casting display");
-            helper.assertTrue(furnace.slots.input.isEmpty() && furnace.slots.mold.getCount() == 1
-                    && furnace.slots.output.getItem() == BuiltInRegistries.ITEM.get(id("cast_copper_billet")),
-                    "cast did not consume exactly three raw copper and preserve the mold");
-            helper.assertTrue(furnace.slots.heat(furnace.slots.output, helper.getLevel().getGameTime()) > 1085,
-                    "cold casting");
+        var vessel = pos.above();
+        var target = pos.east();
+        helper.setBlock(vessel, BuiltInRegistries.BLOCK.get(id("crucible")));
+        helper.setBlock(vessel.east(), BuiltInRegistries.BLOCK.get(id("pouring_spout")).defaultBlockState()
+                .setValue(CastingBlock.STAGE, 5));
+        helper.setBlock(target, BuiltInRegistries.BLOCK.get(id("casting_mold")));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RAW_COPPER, 3));
+        for (int i = 0; i < 3; i++) helper.useBlock(vessel, player);
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "Copper charge rejected");
+        furnace.slots.temperature = 800;
+        var state = helper.getBlockState(vessel);
+        for (int i = 0; i < 5; i++) ((CastingBlock) state.getBlock()).tick(helper.getBlockState(vessel),
+                helper.getLevel(), helper.absolutePos(vessel), helper.getLevel().getRandom());
+        CastingEntity crucible = (CastingEntity) helper.getBlockEntity(vessel);
+        helper.assertTrue(Foundry.BILLET.equals(crucible.contents.item), "Crude billet missing");
+        furnace.slots.temperature = 1100;
+        ((CastingBlock) state.getBlock()).tick(helper.getBlockState(vessel), helper.getLevel(),
+                helper.absolutePos(vessel), helper.getLevel().getRandom());
+        CastingEntity mold = (CastingEntity) helper.getBlockEntity(target);
+        helper.assertTrue(crucible.contents.amount == 0 && mold.contents.amount == 144
+                && Foundry.COPPER.equals(mold.contents.fluid), "Incorrect pour");
+        helper.runAfterDelay(81, () -> {
+            helper.useBlock(target, player);
+            helper.assertTrue(mold.contents.amount == 0 && player.getInventory().countItem(Items.COPPER_INGOT) == 1,
+                    "Ingot missing after cooling");
             helper.succeed();
         });
     }

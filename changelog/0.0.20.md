@@ -1,6 +1,9 @@
 ## 0.0.20
 
-- Place fired Tuyères as air pipes. Branch a line between several Bellows and Crucible Furnaces, including vertical runs. Each stroke helps one lit furnace with the lowest air reserve.
+- Place a Crucible on a lit Smelter to make your first copper billet without Bellows. Existing Crucible Furnaces become Smelters.
+- Craft Bellows with two Copper Fasteners. Melt billets and pour directly into Ingot Molds or through branching Casting Channels. Control the spout by hand or with redstone.
+- Pack makers can add fluid casting recipes with custom melting and cooling settings. Fluids use their own texture and tint with optional glow.
+- Place fired Tuyères as air pipes. Branch a line between several Bellows and Smelters, including vertical runs. Each stroke helps one lit furnace with the lowest air reserve.
 - Equipped tongs now pick up hot drops and workshop items in Creative mode without losing durability.
 - Hear distinct sounds for grinding, spinning, forging, barrel use and other workshop actions. Charcoal Piles now have their own texture and crunch underfoot.
 - See ingredients, output, controls and work progress above the hotbar. The work HUD respects remapped Use controls and can be disabled.

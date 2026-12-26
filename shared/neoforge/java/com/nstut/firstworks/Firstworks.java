@@ -24,6 +24,7 @@ public final class Firstworks {
         FirstworksSounds.register(bus);
         PortSettings.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         ToolTypes.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
+        Foundry.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         ConfiguredWoods.register(bus);
         DeferredRegister.Items items = DeferredRegister.createItems("firstworks");
         CLAY_BUCKET = items.registerItem("clay_bucket", props -> new ClayBucket(false, props));
@@ -49,7 +50,7 @@ public final class Firstworks {
         items.registerSimpleItem("twine");
         items.registerItem("hand_spindle", props -> new HandSpindle(props));
         for (String id : Materials.IDS) {
-            if (id.equals("tuyere")) continue;
+            if (id.equals("tuyere") || CastingBlock.isPart(id)) continue;
             if (id.equals("plant_fibre") || id.equals("retted_fibre") || id.equals("twine")) {
                 continue;
             }
@@ -57,6 +58,8 @@ public final class Firstworks {
             else items.registerSimpleItem(id);
         }
         DeferredRegister.Blocks blocks = DeferredRegister.createBlocks("firstworks");
+        for (String part : CastingBlock.PARTS)
+            items.registerSimpleBlockItem(part, blocks.registerBlock(part, props -> new CastingBlock(part, props)));
         items.registerSimpleBlockItem("tuyere", blocks.registerBlock("tuyere", TuyereBlock::new));
         items.registerSimpleBlockItem("plaster_block", blocks.registerSimpleBlock("plaster_block",
                 () -> Block.Properties.ofFullCopy(Blocks.CALCITE).sound(SoundBank.MASONRY)));
