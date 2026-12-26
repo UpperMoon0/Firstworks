@@ -24,6 +24,7 @@ public final class Firstworks {
 
     public Firstworks() {
         PortSettings.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
+        ToolTypes.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, "firstworks");
         CLAY_BUCKET = items.register("clay_bucket", () -> new ClayBucket(false, new Item.Properties()));
         WATER_CLAY_BUCKET = items.register("water_clay_bucket",
@@ -34,6 +35,10 @@ public final class Firstworks {
         Supplier<Item> flint = items.register("flint_knife", () -> PrimitiveTier.FLINT.knife(-1.8F));
         Supplier<Item> bone = items.register("bone_knife", () -> PrimitiveTier.BONE.knife(-2.0F));
         Supplier<Item> copper = items.register("copper_knife", () -> PrimitiveTier.COPPER.knife(-1.8F));
+        items.register("copper_tongs", () -> new Item(new Item.Properties().durability(192)));
+        for (ToolTypes.Tool tool : ToolTypes.all())
+            items.register(tool.id, () -> tool.spindle() ? new HandSpindle(tool.durability, tool.scale)
+                    : new Item(new Item.Properties().durability(tool.durability)));
         items.register("primitive_tongs", () -> new Item(new Item.Properties().durability(64)));
         items.register("copper_spindle", () -> new HandSpindle(true));
         items.register("copper_hammer", () -> new Item(new Item.Properties().durability(384)));

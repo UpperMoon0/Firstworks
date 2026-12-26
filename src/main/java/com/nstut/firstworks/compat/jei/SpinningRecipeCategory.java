@@ -35,7 +35,9 @@ public final class SpinningRecipeCategory implements IRecipeCategory<SpinningRec
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, SpinningRecipe recipe, IFocusGroup focuses) {
         builder.addSlot(RecipeIngredientRole.CATALYST, 4, 5)
-                .setStandardSlotBackground().addItemLike(ModItems.HAND_SPINDLE.get()).addItemLike(ModItems.COPPER_SPINDLE.get());
+                .setStandardSlotBackground().addItemStacks(ModItems.ITEMS.getEntries().stream()
+                        .filter(item -> item.get() instanceof com.nstut.firstworks.content.HandSpindleItem)
+                        .map(item -> item.get().getDefaultInstance()).toList());
         var inputs = Arrays.stream(recipe.ingredient().getItems())
                 .map(stack -> stack.copyWithCount(recipe.inputCount()))
                 .toList();

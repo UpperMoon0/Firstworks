@@ -53,7 +53,7 @@ Wet Mortar remains the primitive binder for structural brick construction.
 
 ## Primitive copperworking
 
-Craft **Primitive Tongs** from two sticks and one Twine before you start. Use empty tongs in either hand to collect a hot workpiece (500°C or hotter by default). Each pair carries one item, or an indivisible unfinished forging batch. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it. Hot items carried outside tongs cause temperature-dependent burns unless tagged worn protection applies.
+Craft **Primitive Tongs** from two sticks and one Twine before you start. Upgrade to **Copper Tongs** for 192 transfers, three times the life of primitive tongs. Both Copper Tongs and Copper Shears use one Copper Fastener each. Use empty tongs in either hand to collect a hot workpiece (500°C or hotter by default). Each pair carries one item, or an indivisible unfinished forging batch. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it. Hot items carried outside tongs cause temperature-dependent burns unless tagged worn protection applies.
 
 1. Load three Raw Copper into the **Crucible Furnace** with a reusable Casting Mold.
 2. Load coal or charcoal and ignite the fuel.
@@ -82,7 +82,7 @@ The Quern accepts all five standard Mortar & Pestle ingredients. It also mills w
 | 1 brick | 1 Grog | 2 Grog | 8 |
 | 4 Raw Ochre | 8 Ground Ochre in four batches | 8 Ground Ochre in one batch | 12 |
 
-The handheld mortar previews the result above the hotbar. Follow the action prompt and progress bar to finish each stage. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
+The work HUD shows the ingredient, result and Use control above the hotbar. Follow the bar for held work and the segments for individual actions. It appears for spindles, handheld and placed mortars, brick molds, querns, pottery wheels and stone anvils. Set `workHud=false` in the client configuration to hide it. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
 
 - Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). By default, craft each Ground Ochre into one vanilla Red Dye for normal coloring. Packs may override these recipes.
 

@@ -70,7 +70,7 @@ public final class GameplayEvents {
     public static void allowAnvilHammerControls(PlayerInteractEvent.RightClickBlock event) {
         if (event.isCanceled() || !event.getUseBlock().isDefault()) return;
         if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof com.nstut.firstworks.content.workshop.StoneAnvilBlock
-                && event.getItemStack().is(ModTags.HAMMERS)) {
+                && ModTags.hammer(event.getItemStack())) {
             event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
         }
     }

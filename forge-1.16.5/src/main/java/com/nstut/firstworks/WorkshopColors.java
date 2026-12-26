@@ -11,7 +11,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class WorkshopColors {
     @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            for (String id : new String[]{"hand_spindle", "copper_spindle", "mortar_and_pestle"})
+            for (String id : ToolTypes.animated())
                 net.minecraft.item.ItemModelsProperties.register(
                 WorkshopItems.INSTANCE.create("firstworks:" + id).getItem(),
                 new net.minecraft.util.ResourceLocation("firstworks", "spinning"),

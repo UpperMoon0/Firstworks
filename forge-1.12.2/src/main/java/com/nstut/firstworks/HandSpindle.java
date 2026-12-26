@@ -11,15 +11,18 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.world.World;
 
 final class HandSpindle extends Item implements SpindleWork<World, EntityPlayer, ItemStack> {
-    private final boolean copper;
-    @Override public float durationScale() { return copper ? 0.75F : 1F; }
+    private final float scale;
+    @Override public float durationScale() { return scale; }
 
     HandSpindle() { this(false); }
     HandSpindle(boolean copper) {
+        this(copper ? 256 : 128, copper ? .75F : 1F);
+    }
+    HandSpindle(int durability, float scale) {
         setMaxStackSize(1);
         // 1.12.2 breaks a stack when damage exceeds the maximum.
-        setMaxDamage(copper ? 255 : 127);
-        this.copper = copper;
+        setMaxDamage(durability - 1);
+        this.scale = scale;
     }
 
     @Override
@@ -61,7 +64,7 @@ final class HandSpindle extends Item implements SpindleWork<World, EntityPlayer,
         return recipe == null || output(recipe).isEmpty() ? null : recipe;
     }
 
-    private ItemStack output(ManualRecipe recipe) {
+    ItemStack output(ManualRecipe recipe) {
         if ("minecraft:bone_meal".equals(recipe.result))
             return StackPatch.apply(new ItemStack(net.minecraft.init.Items.DYE, recipe.yieldCount, 15), recipe.components);
         ItemStack output = WorkshopItems.INSTANCE.create(recipe.result);
@@ -91,6 +94,7 @@ final class HandSpindle extends Item implements SpindleWork<World, EntityPlayer,
     }
 
     @Override public void feedback(World level, EntityPlayer player, boolean finished) {
+        if (finished) WorkDisplay.finish(player);
         if (finished) {
             level.playSound(null, player.posX, player.posY, player.posZ,
                     net.minecraft.init.SoundEvents.ENTITY_ITEM_PICKUP, net.minecraft.util.SoundCategory.PLAYERS, .75F, 1.1F);

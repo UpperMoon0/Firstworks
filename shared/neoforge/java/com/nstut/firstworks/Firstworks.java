@@ -22,6 +22,7 @@ public final class Firstworks {
 
     public Firstworks(IEventBus bus) {
         PortSettings.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
+        ToolTypes.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         ConfiguredWoods.register(bus);
         DeferredRegister.Items items = DeferredRegister.createItems("firstworks");
         CLAY_BUCKET = items.registerItem("clay_bucket", props -> new ClayBucket(false, props));
@@ -33,6 +34,10 @@ public final class Firstworks {
         Supplier<Item> copper = items.registerItem("copper_knife", props -> PrimitiveTools.knife(props, PrimitiveTools.COPPER, -1.8F));
         Supplier<Item> flint = items.registerItem("flint_knife", props -> PrimitiveTools.knife(props, PrimitiveTools.FLINT, -1.8F));
         Supplier<Item> bone = items.registerItem("bone_knife", props -> PrimitiveTools.knife(props, PrimitiveTools.BONE, -2.0F));
+        items.registerItem("copper_tongs", props -> new Item(props.durability(192)));
+        for (ToolTypes.Tool tool : ToolTypes.all())
+            items.registerItem(tool.id, props -> tool.spindle() ? new HandSpindle(props, tool.durability, tool.scale)
+                    : new Item(props.durability(tool.durability)));
         items.registerItem("primitive_tongs", props -> new Item(props.durability(64)));
         items.registerItem("copper_spindle", props -> new HandSpindle(props, true));
         items.registerItem("copper_hammer", props -> new Item(props.durability(384)));

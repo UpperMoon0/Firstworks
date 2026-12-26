@@ -41,7 +41,8 @@
     },
     {
       "type": "patchouli:crafting",
-      "recipe": "firstworks:primitive_tongs"
+      "recipe": "firstworks:primitive_tongs",
+      "recipe2": "firstworks:copper_tongs"
     },
     {
       "type": "patchouli:text",

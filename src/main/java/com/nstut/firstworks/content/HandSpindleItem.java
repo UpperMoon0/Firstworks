@@ -112,10 +112,21 @@ public class HandSpindleItem extends Item {
 
         ItemStack spindle = player.getMainHandItem();
         player.awardStat(Stats.ITEM_USED.get(spindle.getItem()));
+        com.nstut.firstworks.WorkDisplay.finish(player);
         OptionalIntegrations.fireSpindleSpinningCompleted(level, player, holder.id(), recipe, consumed, result);
         if (!player.hasInfiniteMaterials()) {
             spindle.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
         }
+    }
+
+    public com.nstut.firstworks.WorkHud<ItemStack> view(Player player) {
+        var input = player.getOffhandItem();
+        var holder = findRecipe(player.level(), input).orElse(null);
+        if (holder == null || input.getCount() < holder.value().inputCount()) return null;
+        var recipe = holder.value();
+        return new com.nstut.firstworks.WorkHud<>(input.copyWithCount(recipe.inputCount()), recipe.result().copy(),
+                "spin", player.getUseItem() == player.getMainHandItem() ? player.getTicksUsingItem() : 0,
+                Math.round(recipe.duration() * durationScale));
     }
 
     private static Optional<RecipeHolder<SpinningRecipe>> findRecipe(Level level, ItemStack input) {

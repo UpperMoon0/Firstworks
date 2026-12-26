@@ -38,6 +38,7 @@ public final class Firstworks {
     @Mod.EventHandler
     public void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent event) {
         PortSettings.load(event.getModConfigurationDirectory().toPath());
+        ToolTypes.load(event.getModConfigurationDirectory().toPath());
         AnimalProfiles profiles = new AnimalProfiles();
         java.io.File directory = new java.io.File(event.getModConfigurationDirectory(), AnimalProfiles.PATH);
         java.io.File[] files = directory.listFiles(file -> file.isFile() && file.getName().endsWith(".json"));
@@ -161,6 +162,10 @@ public final class Firstworks {
         registerTool(event, "fire_starter", new ItemFlintAndSteel().setMaxDamage(3));
         registerTool(event, "bone_knife", BONE);
         registerTool(event, "flint_knife", FLINT);
+        registerTool(event, "copper_tongs", new Item().setMaxStackSize(1).setMaxDamage(191));
+        for (ToolTypes.Tool tool : ToolTypes.all())
+            registerTool(event, tool.id, tool.spindle() ? new HandSpindle(tool.durability, tool.scale)
+                    : new Item().setMaxStackSize(1).setMaxDamage(tool.durability - 1));
         registerTool(event, "primitive_tongs", new Item().setMaxStackSize(1).setMaxDamage(63));
         registerTool(event, "copper_spindle", new HandSpindle(true));
         registerTool(event, "copper_hammer", new Item().setMaxStackSize(1).setMaxDamage(383));
@@ -212,11 +217,12 @@ public final class Firstworks {
             for (ResourceLocation id : ScriptWood.blocks.keySet())
                 ModelLoader.setCustomModelResourceLocation(ForgeRegistries.ITEMS.getValue(id), 0,
                         new ModelResourceLocation(id, "inventory"));
-            for (String id : new String[]{"hand_spindle", "copper_spindle", "mortar_and_pestle"})
+            for (String id : ToolTypes.animated())
                 ForgeRegistries.ITEMS.getValue(new ResourceLocation("firstworks", id)).addPropertyOverride(new net.minecraft.util.ResourceLocation("firstworks", "spinning"),
                     (stack, world, user) -> user != null && user.isHandActive() && user.getActiveItemStack() == stack
                             ? SpindleFrame.property(user.getItemInUseMaxCount()) : 0F);
             StationRenderer.register(SPINDLE);
+            for (ToolTypes.Tool tool : ToolTypes.all()) registerModels(new String[]{tool.id});
             registerModels(BarrelData.BLOCKS);
             registerModels(ManualData.BLOCKS);
             registerModels(LoomData.BLOCKS);

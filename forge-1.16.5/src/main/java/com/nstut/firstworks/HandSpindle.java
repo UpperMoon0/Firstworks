@@ -10,13 +10,16 @@ import net.minecraft.util.Hand;
 import net.minecraft.world.World;
 
 final class HandSpindle extends Item implements SpindleWork<World, PlayerEntity, ItemStack> {
-    private final boolean copper;
-    @Override public float durationScale() { return copper ? 0.75F : 1F; }
+    private final float scale;
+    @Override public float durationScale() { return scale; }
 
     HandSpindle() { this(false); }
     HandSpindle(boolean copper) {
-        super(CreativeGroup.properties().durability(copper ? 256 : 128));
-        this.copper = copper;
+        this(copper ? 256 : 128, copper ? .75F : 1F);
+    }
+    HandSpindle(int durability, float scale) {
+        super(CreativeGroup.properties().durability(durability));
+        this.scale = scale;
     }
 
     @Override
@@ -77,6 +80,7 @@ final class HandSpindle extends Item implements SpindleWork<World, PlayerEntity,
     }
 
     @Override public void feedback(World level, PlayerEntity player, boolean finished) {
+        if (finished) WorkDisplay.finish(player);
         if (finished) {
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     net.minecraft.util.SoundEvents.UI_LOOM_TAKE_RESULT, net.minecraft.util.SoundCategory.PLAYERS, .75F, 1.1F);

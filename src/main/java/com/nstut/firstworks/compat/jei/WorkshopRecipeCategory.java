@@ -68,7 +68,12 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
         switch (station) {
             case WorkshopRecipe.STONE_ANVIL -> builder.addSlot(RecipeIngredientRole.CATALYST, 35, 31)
                     .setStandardSlotBackground()
-                    .addItemStacks(Arrays.stream(Ingredient.of(ModTags.HAMMERS).getItems()).toList());
+                    .addItemStacks(java.util.stream.Stream.concat(
+                            Arrays.stream(Ingredient.of(ModTags.HAMMERS).getItems()),
+                            com.nstut.firstworks.ToolTypes.all().stream().filter(t -> t.kind.equals("hammer"))
+                                    .map(t -> net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                                            com.nstut.firstworks.Firstworks.id(t.id)).getDefaultInstance())
+                                    .filter(stack -> !stack.is(ModTags.HAMMERS))).toList());
             case WorkshopRecipe.CRUCIBLE_FURNACE -> {
                 builder.addSlot(RecipeIngredientRole.INPUT, 35, 45).setStandardSlotBackground()
                         .setSlotName("fuel")

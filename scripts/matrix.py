@@ -46,7 +46,7 @@ def check_jar(path, target, release, version):
         assets = "assets/firstworks"
         for name in [*CERAMICS, *BUCKETS, *MATERIALS, *TOOLS, "copper_knife", "hand_spindle"]:
             json.loads(jar.read(f"{assets}/models/item/{name}.json"))
-            if name not in (*CERAMICS, "hand_spindle", "copper_spindle", "copper_hammer", "copper_shears"):
+            if name not in (*CERAMICS, "hand_spindle", "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs"):
                 sprite = "primitive_tongs_wood" if name == "primitive_tongs" else name
                 if name == "tree_bark":
                     sprite = "tree_bark_mask"

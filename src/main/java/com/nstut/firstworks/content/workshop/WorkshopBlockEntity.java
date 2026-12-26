@@ -359,7 +359,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     public int getBurnTicks() { return burnTicks; }
 
     private static boolean hasHammer(Player player) {
-        return player.getMainHandItem().is(ModTags.HAMMERS) || player.getOffhandItem().is(ModTags.HAMMERS);
+        return ModTags.hammer(player.getMainHandItem()) || ModTags.hammer(player.getOffhandItem());
     }
 
     public boolean forge(Player player, String action) {

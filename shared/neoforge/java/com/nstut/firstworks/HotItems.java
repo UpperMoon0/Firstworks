@@ -137,7 +137,9 @@ final class HotItems {
     }
 
     static boolean tongs(ItemStack stack) {
-        return !stack.isEmpty() && "firstworks:primitive_tongs".equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        if (stack.isEmpty()) return false;
+        String id = WorkshopItems.INSTANCE.id(stack);
+        return "firstworks:primitive_tongs".equals(id) || "firstworks:copper_tongs".equals(id) || ToolTypes.matches(id, "tongs");
     }
 
     static ItemStack payload(ItemStack tongs) {
@@ -314,6 +316,7 @@ final class HotItems {
     }
 
     public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        WorkDisplay.tick(event.getEntity());
         boolean burn = event.getEntity().tickCount % PortSettings.active.burnIntervalTicks == 0;
         if (burn || event.getEntity().tickCount % 20 == 0) observe(event.getEntity(), false);
         if (burn) burnInventory(event.getEntity());

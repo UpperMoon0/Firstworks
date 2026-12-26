@@ -17,7 +17,7 @@ import java.util.List;
 public final class TongsItem extends Item {
     private static final java.util.Map<Player, Long> FULL_HINTS = new java.util.WeakHashMap<>();
     public TongsItem(Properties properties) { super(properties); }
-    public static boolean isTongs(ItemStack stack) { return stack.is(ModItems.PRIMITIVE_TONGS.get()); }
+    public static boolean isTongs(ItemStack stack) { return stack.getItem() instanceof TongsItem; }
     public static ItemStack held(ItemStack tongs) {
         return isTongs(tongs) ? tongs.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyOne() : ItemStack.EMPTY;
     }

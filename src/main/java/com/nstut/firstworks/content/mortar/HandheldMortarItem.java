@@ -83,9 +83,7 @@ public final class HandheldMortarItem extends BlockItem {
         if (input.isEmpty()) {
             message = Component.translatable("hint.firstworks.handheld_mortar.empty");
         } else if (match.isPresent()) {
-            var recipe = match.get().value();
-            message = Component.translatable("hint.firstworks.handheld_mortar.preview",
-                    recipe.inputCount(), input.getHoverName(), recipe.result().getCount(), recipe.result().getHoverName());
+            return; // The HUD already displays the result and the next action.
         } else {
             int needed = level.getRecipeManager().getAllRecipesFor(ModRecipes.MORTAR_GRINDING_TYPE.get()).stream()
                     .map(RecipeHolder::value).filter(r -> r.ingredient().test(input))
@@ -128,7 +126,6 @@ public final class HandheldMortarItem extends BlockItem {
             }
             batch.tapTicks = Handwork.tapTicks(player, FirstworksConfig.MORTAR_TAP_TICKS.get(),
                     FirstworksConfig.MORTAR_TAP_MIN.get(), FirstworksConfig.MORTAR_TAP_MAX.get());
-            hint(player, batch);
         }
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(tool);
@@ -195,12 +192,10 @@ public final class HandheldMortarItem extends BlockItem {
                 player.getX(), player.getY(), player.getZ(), SoundEvents.STONE_HIT,
                 SoundSource.PLAYERS, 0.6F, action.equals("crush") ? 0.9F : 1.3F);
         if (++batch.progress < batch.current().work()) {
-            if (action.equals("crush") || batch.progress % 5 == 0) hint(player, batch);
             return false;
         }
         batch.progress = 0;
         if (++batch.stage < recipe.stages().size()) {
-            hint(player, batch);
             return true;
         }
         batches.remove(player);
@@ -210,19 +205,24 @@ public final class HandheldMortarItem extends BlockItem {
         player.getInventory().placeItemBackInInventory(result.copy());
         player.awardStat(Stats.ITEM_USED.get(this));
         if (!player.hasInfiniteMaterials()) batch.tool.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        com.nstut.firstworks.WorkDisplay.finish(player);
         OptionalIntegrations.fireHandheldMortarCompleted(batch.level, player, batch.recipe.id(), recipe, consumed, result);
         batch.level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_PICKUP,
                 SoundSource.PLAYERS, 0.7F, 1.15F);
         return true;
     }
 
-    private static void hint(Player player, Batch batch) {
-        String action = batch.current().action().equals("crush") ? "tap" : "hold";
-        player.displayClientMessage(Component.translatable("hint.firstworks.handheld_mortar." + action)
-                .append(" ").append(Component.translatable("hint.firstworks.handheld_mortar.progress",
-                        batch.stage + 1, batch.recipe.value().stages().size(), batch.progress, batch.current().work(),
-                        Handwork.bar(batch.progress, batch.current().work()), batch.recipe.value().result().getCount(),
-                        batch.recipe.value().result().getHoverName())), true);
+    public com.nstut.firstworks.WorkHud<ItemStack> view(Player player) {
+        var input = player.getOffhandItem();
+        var batch = getBatch(player);
+        if (batch != null && batch.cancelled) return null;
+        var holder = batch != null ? batch.recipe : find(player.level(), input).orElse(null);
+        if (holder == null) return null;
+        var recipe = holder.value();
+        int index = batch == null ? 0 : batch.stage;
+        var stage = recipe.stages().get(index);
+        return new com.nstut.firstworks.WorkHud<>(input.copyWithCount(recipe.inputCount()), recipe.result().copy(),
+                stage.action(), batch == null ? 0 : batch.progress, stage.work(), index, recipe.stages().size());
     }
 
     @Override public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {

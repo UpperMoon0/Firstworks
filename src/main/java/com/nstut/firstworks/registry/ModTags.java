@@ -15,6 +15,10 @@ public final class ModTags {
     public static final TagKey<Item> RESIN_TAPPING_TOOLS = TagKey.create(Registries.ITEM, Firstworks.id("resin_tapping_tools"));
     public static final TagKey<Item> HEAT_PROTECTION = TagKey.create(Registries.ITEM, Firstworks.id("heat_protection"));
     public static final TagKey<Item> HEATABLE_ITEMS = TagKey.create(Registries.ITEM, Firstworks.id("heatable_items"));
+    public static boolean hammer(net.minecraft.world.item.ItemStack stack) {
+        return stack.is(HAMMERS) || com.nstut.firstworks.ToolTypes.matches(
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), "hammer");
+    }
     public static final TagKey<Item> HAMMERS = TagKey.create(Registries.ITEM, Firstworks.id("hammers"));
     public static final TagKey<Item> REFRACTORY_MATERIALS = TagKey.create(Registries.ITEM, Firstworks.id("refractory_materials"));
     public static final TagKey<Item> PRIMITIVE_COPPER = TagKey.create(Registries.ITEM, Firstworks.id("primitive_copper"));

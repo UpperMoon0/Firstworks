@@ -22,7 +22,7 @@ EXTRA_CRAFTS = (*STATIONS, *THERMAL, "basket", "plaster_block", "plaster_from_bl
                 "dough_from_water_bucket", "dough_from_clay_water")
 TIERED = tuple(f"{material}_{tool}" for material in ("bone", "flint")
                for tool in ("axe", "hoe", "pickaxe", "shovel", "sword", "knife"))
-TOOLS = ("stone_hammer", "copper_hammer", "copper_spindle", "copper_shears", "resin_tap", "fire_starter", "primitive_tongs", *TIERED)
+TOOLS = ("stone_hammer", "copper_hammer", "copper_spindle", "copper_shears", "copper_tongs", "resin_tap", "fire_starter", "primitive_tongs", *TIERED)
 RECIPES = (*TOOLS, "standing_torch", "crude_cordage", "hafting_compound", "refractory_clay", "rope", "hand_spindle")
 
 
@@ -900,8 +900,9 @@ def generate_copper(assets, resources, names, legacy):
 
 def generate_heat(target, out):
     package = Path("com/nstut/firstworks")
-    common = package / "Handwork.java"
-    write(out / "java" / common, (RESOURCES.parent / "java" / common).read_text(encoding="utf8"))
+    for source in ("Handwork.java", "ToolTypes.java", "WorkHud.java"):
+        common = package / source
+        write(out / "java" / common, (RESOURCES.parent / "java" / common).read_text(encoding="utf8"))
     model = package / "content/workshop/ThermalModel.java"
     write(out / "java" / model, (RESOURCES.parent / "java" / model).read_text(encoding="utf8"))
     recipes = RESOURCES / "data/firstworks/recipe"
@@ -1011,7 +1012,7 @@ final class Materials {{
         key = f"item.firstworks.{item}"
         names[key] = lang[key]
         model = f"models/item/{item}.json"
-        if item in ("hand_spindle", "copper_spindle", "copper_hammer", "copper_shears"):
+        if item in ("hand_spindle", "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs"):
             data = read(ASSETS / model)
             if modern:
                 data.pop("overrides", None)
@@ -1110,14 +1111,14 @@ final class Materials {{
     generate_stations(target, out, names, lang)
     generate_looms(target, out, names, lang, recipes)
     generate_simple_blocks(target, out, names, lang)
-    names.update({k: v for k, v in lang.items() if k.startswith(("heat.firstworks.", "tooltip.firstworks.", "message.firstworks.", "hint.firstworks.", "action.firstworks.")) or k == "jade.firstworks.workshop.empty"})
+    names.update({k: v for k, v in lang.items() if k.startswith(("heat.firstworks.", "tooltip.firstworks.", "message.firstworks.", "hint.firstworks.", "hud.firstworks.", "action.firstworks.")) or k == "jade.firstworks.workshop.empty"})
     for key, text in lang.items():
         if key.startswith("jei.firstworks."):
             # Legacy JEI reads escaped line breaks in single-line .lang entries.
             names[key] = text.replace("\n", "\\n") if legacy else text
     names["jade.firstworks.workshop.progress"] = lang["jade.firstworks.workshop.progress"]
     if legacy:
-        write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith(('container.', 'itemGroup.', 'item.firstworks.tree_bark_named', 'color.firstworks.', 'tooltip.', 'message.', 'heat.', 'jade.', 'jei.', 'hint.', 'action.')) else '.name'}={v}\n" for k, v in names.items()))
+        write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith(('container.', 'itemGroup.', 'item.firstworks.tree_bark_named', 'color.firstworks.', 'tooltip.', 'message.', 'heat.', 'jade.', 'jei.', 'hint.', 'hud.', 'action.')) else '.name'}={v}\n" for k, v in names.items()))
     else:
         names.update({k: v for k, v in lang.items() if k.startswith(("jade.firstworks.", "config.jade.plugin_firstworks."))})
         names["config.jade.plugin_firstworks.station_progress"] = "Station progress"

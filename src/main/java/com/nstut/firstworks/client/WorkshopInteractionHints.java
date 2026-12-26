@@ -15,8 +15,8 @@ import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 public final class WorkshopInteractionHints {
     @SubscribeEvent public static void highlight(RenderHighlightEvent.Block event) {
         var mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || !(mc.player.getMainHandItem().is(ModTags.HAMMERS)
-                || mc.player.getOffhandItem().is(ModTags.HAMMERS))) return;
+        if (mc.player == null || mc.level == null || !(ModTags.hammer(mc.player.getMainHandItem())
+                || ModTags.hammer(mc.player.getOffhandItem()))) return;
         var hit = event.getTarget();
         var state = mc.level.getBlockState(hit.getBlockPos());
         if (!(state.getBlock() instanceof StoneAnvilBlock)) return;

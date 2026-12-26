@@ -8,6 +8,7 @@ The full jar requires NeoForge 21.1.238+ and Patchouli 1.21.1-93+ on both sides.
 
 ## Table of Contents
 1. [Configuration](#1-configuration)
+   - [Custom tool types](#custom-tool-types)
 2. [Public Tags Reference](#2-public-tags-reference)
 3. [Animal Material Profiles](#3-animal-material-profiles)
 4. [Datapack Recipe Types & JSON Schemas](#4-datapack-recipe-types--json-schemas)
@@ -73,6 +74,7 @@ Starting in **0.0.11**, Firstworks registers all gameplay options as a **`SERVER
 | `requireTongsForPickup` | Boolean | `true` | `true / false` | Disable to permit bare pickup while retaining burns. Equipped empty tongs still collect hot workpieces. |
 | `burnDamageMultiplier` | Double | `1.0` | `0–10` | Scale temperature-based damage after the base cap of 8 health points. Zero disables inventory burns. |
 | `burnIntervalTicks` | Integer | `20` | `10–1200` | Server ticks between burn checks. Exposure uses the hottest unprotected workpiece. |
+| `workHud` | Boolean | `true` | `true / false` | Show icons, work progress, stage and mapped Use control. Client only. |
 | `mortarTapPreference` | Integer | `0` | `0–20` | Client preference in ticks. Zero follows the server default. |
 | `mortarTapMin` / `mortarTapMax` | Integer | `1` / `20` | `1–20` | Server bounds for tap timing. Set both equal to enforce a fixed duration. |
 | `mortarTapTicks` | Integer | `6` | `1–20` | Maximum server-held Use ticks counted as a handheld mortar tap; longer input grinds. Sampled at gesture start. |
@@ -101,6 +103,26 @@ Edit `config/firstworks-client.toml` on each client.
 
 ---
 
+### Custom tool types
+
+All six builds read `config/firstworks/tools.json` at startup. Install the same file on the server and all clients, then restart. Keep IDs stable once a world uses the items. Model, language and recipe changes use the normal resource or data reload workflow.
+
+```json
+[
+  {"id":"ash_spindle","kind":"spindle","durability":240,"duration_scale":0.8},
+  {"id":"slate_hammer","kind":"hammer","durability":360},
+  {"id":"smith_tongs","kind":"tongs","durability":256}
+]
+```
+
+- Use unique, unused paths starting with a lowercase letter, followed by lowercase letters, digits or underscores, up to 63 characters. Firstworks adds its namespace, so the first example is `firstworks:ash_spindle`. Durability is an integer from 2 through 32767.
+- Spindles share spinning recipes and hooks. Only spindles accept `duration_scale` (0.1 through 100, default 1). The game rounds to the nearest tick with a minimum of one. At 0.8, a 32-tick recipe takes 26 ticks.
+- Registered hammers work directly on the Stone Anvil. For an existing external hammer on modern builds, use the `firstworks:hammers` item tag. Add registered hammers to that tag as well if another mod checks tag membership.
+- Tongs use the same single-workpiece storage, heat, transfer, tooltips and durability rules as Primitive Tongs. A carried item renders at the standard jaw position. Use the bundled tongs model as a reference for alignment.
+- Provide crafting or acquisition recipes separately. This leaves progression under pack control. Test with `/give @p firstworks:ash_spindle`.
+
+See the [sample files](examples/custom-tools/README.md) for a sprite hammer, animated spindle, modeled tongs and 26.x client definitions. The work HUD switch is in `firstworks-client.toml` on 1.21.1 and `config/firstworks.properties` on the other builds.
+
 ## 2. Public Tags Reference
 
 Firstworks exposes data-driven tags for extensible pack integration. Below are the exact shipped default contents for each tag:
@@ -124,7 +146,7 @@ Firstworks exposes data-driven tags for extensible pack integration. Below are t
 | `#firstworks:barrels` | All barrel item variants | Item classification for barrel workstations. |
 | `#firstworks:looms` | All loom item variants | Item classification for loom workstations. |
 | `#firstworks:wooden_looms` | The eleven bundled loom items | Separate item tag with the same shipped members as `#firstworks:looms`. |
-| `#firstworks:heat_protection` | `firstworks:primitive_tongs` | Offhand protection or tagged armor for [hot handling](#cooling-and-hot-handling-0017). |
+| `#firstworks:heat_protection` | `firstworks:primitive_tongs`, `firstworks:copper_tongs` | Offhand protection or tagged armor for [hot handling](#cooling-and-hot-handling-0017). |
 | `#firstworks:heatable_items` | Both copper billets and `minecraft:copper_ingot` | Additional items eligible for heating. |
 | `#firstworks:lime_sources/mineral` | `minecraft:calcite` | Mineral lime source. |
 | `#firstworks:lime_sources/large_shell` | `minecraft:nautilus_shell` | Large shell lime source. |
@@ -878,7 +900,7 @@ Jade reports input/output fluid names and individual amounts alongside shared ca
 
 Crucible results eligible for hot forging or `#firstworks:heatable_items` receive actual station temperature, capped by the item maximum. `result_heat` defaults to `"station"`; `"none"` preserves the recipe result's original state. `required_temperature` remains a processing threshold. No new annealing or alloy conversion is bundled.
 
-The default handling cutoff is 500?C. Survival players can collect one hot workpiece into empty Primitive Tongs held in either hand, including an indivisible forged batch. The tongs retain its item data, forging progress and cooling history. Right-click a compatible station with loaded tongs to insert the workpiece; sneak-right-click in the air to unload into inventory if space permits. A successfully discharged workpiece spends one durability. By default, a hot workpiece outside tongs burns its carrier once per second, with damage increasing at higher temperatures. Tagged heat-protective armor remains an explicit packmaker exemption. Creative players are exempt from protection and damage.
+The default handling cutoff is 500?C. Survival players can collect one hot workpiece into empty Primitive Tongs or Copper Tongs held in either hand, including an indivisible forged batch. The tongs retain its item data, forging progress and cooling history. Right-click a compatible station with loaded tongs to insert the workpiece; sneak-right-click in the air to unload into inventory if space permits. A successfully discharged workpiece spends one durability. By default, a hot workpiece outside tongs burns its carrier once per second, with damage increasing at higher temperatures. Tagged heat-protective armor remains an explicit packmaker exemption. Creative players are exempt from protection and damage.
 
 The default air profile reaches 20°C. Firstworks samples biome temperature for active hot stacks every 20 ticks during ordinary air cooling. It also samples on pickup, on arrival in a new dimension and when switching to air. Colder biomes accelerate air cooling, warmer biomes slow it, bounded to 0.5–2×. `CoolingSystem.setAmbientProvider` accepts a server-side adapter returning a bounded multiplier; Cold Sweat is not bundled. Dormant storage retains the last sampled profile and cools against world game time. No inventory discovery or chunk loading is performed. Player travel checkpoints departure temperature and adopts the destination air profile on arrival, before the next inventory tick.
 

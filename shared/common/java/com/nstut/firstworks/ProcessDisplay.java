@@ -59,6 +59,9 @@ final class ProcessDisplay {
 
     static void pages(PortSettings settings, Info info) {
         info.page("firstworks:primitive_tongs", "jei.firstworks.primitive_tongs.use");
+        info.page("firstworks:copper_tongs", "jei.firstworks.primitive_tongs.use");
+        for (ToolTypes.Tool tool : ToolTypes.all()) if (tool.kind.equals("tongs"))
+            info.page("firstworks:" + tool.id, "jei.firstworks.primitive_tongs.use");
         info.page("firstworks:raw_ochre", "jei.firstworks.raw_ochre.obtain");
         info.page("firstworks:tree_bark", "jei.firstworks.tree_bark.obtain");
         info.page("firstworks:plant_fibre", "jei.firstworks.plant_fibre.obtain");
@@ -315,7 +318,11 @@ final class ProcessDisplay {
 
     static String[] catalysts(String station) {
         if (station.equals(COOLING) || station.equals(KILN)) return new String[]{icon(station)};
-        if (station.equals("hand_spindle")) return new String[]{"hand_spindle", "copper_spindle"};
+        if (station.equals("hand_spindle")) {
+            java.util.List<String> ids = ToolTypes.animated();
+            ids.remove("mortar_and_pestle");
+            return ids.toArray(new String[0]);
+        }
         if (station.equals("barrel")) return BarrelData.BLOCKS;
         if (station.equals("loom")) return LoomData.BLOCKS;
         return new String[]{station};

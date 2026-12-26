@@ -150,7 +150,7 @@ public class ProcessDisplayTest {
                 assertArrayEquals(new Object[]{5, 24, 25, "2m 5s", 83, 14}, args);
             } else assertEquals(0, args.length);
         });
-        assertEquals(new HashSet<>(Arrays.asList("firstworks:primitive_tongs", "firstworks:raw_ochre",
+        assertEquals(new HashSet<>(Arrays.asList("firstworks:primitive_tongs", "firstworks:copper_tongs", "firstworks:raw_ochre",
                 "firstworks:tree_bark", "firstworks:plant_fibre", "firstworks:raw_fleece", "firstworks:kiln",
                 "minecraft:charcoal", "firstworks:charcoal_pile")), pages);
     }

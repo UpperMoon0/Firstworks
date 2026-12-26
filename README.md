@@ -8,6 +8,8 @@ The mod has no hard dependency on Create or other tech mods. Its recipes, tags, 
 
 ---
 
+Pack makers can [register custom spindles, hammers and tongs](docs/PACKMAKERS.md#custom-tool-types) with 2D sprites or 3D models on all six builds.
+
 ## Installing Firstworks
 
 For Minecraft **1.21.1**, use Java **21**, NeoForge **21.1.238 or later for 1.21.1** and **Patchouli 1.21.1-93 or later** on both client and server. Put the matching Firstworks and Patchouli jars in each instance’s `mods` folder. Jade, JEI and KubeJS are optional. Craft the Field Guide with a Book and Plant Fibre.
@@ -59,7 +61,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Bellows Airflow**: Bellows temporarily raise the Crucible Furnace ceiling from 800°C to 1150°C. Copper casting requires 1085°C. Successful blows cost half a hunger icon and refresh a bounded boost.
 - **Annealing**: Anneal cast billets on a campfire. Heat the annealed billet in a lit Kiln and forge an ingot. Reheat the ingot before forging eight Copper Fasteners. Surround one fastener with eight stone crafting materials to unlock the vanilla furnace.
 - **Stone Anvil**: Manually work annealed billets with a hammer into vanilla Copper Ingots. A Stone Hammer lasts 192 strikes and a Copper Hammer lasts 384.
-- **Copper Shears** work like iron shears and last 128 uses. Craft them with two diagonal Copper Ingots.
+- **Copper Shears** work like iron shears and last 128 uses. Craft them with two diagonal Copper Ingots and one Copper Fastener.
 - **Downstream Copper**: Copper Ingots feed Copper Fasteners and the Copper Knife.
 - **Pack Control** — By default, `enablePrimitiveCopperProgression` replaces the winning `minecraft:furnace` recipe with the fastener recipe and removes the six vanilla copper smelting and blasting IDs. Switch it off to retain pack recipes at those IDs. Disable `enableMasonryProgression` to retain vanilla brick recipes instead of requiring mortar-bound brick blocks. Molds, firing and wet mortar stay available either way. Reload datapacks or restart after changing either setting. Existing furnaces keep working. [Recipe IDs and migration](docs/PACKMAKERS.md#primitive-progression-and-integration)
 
@@ -83,7 +85,7 @@ The Quern accepts all five standard Mortar & Pestle ingredients. It also mills w
 | 1 brick | 1 Grog | 2 Grog | 8 |
 | 4 Raw Ochre | 8 Ground Ochre in four batches | 8 Ground Ochre in one batch | 12 |
 
-The handheld mortar previews the result above the hotbar. Follow the action prompt and progress bar to finish each stage. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
+The work HUD shows the ingredient, result and Use control above the hotbar. Follow the bar for held work and the segments for individual actions. It appears for spindles, handheld and placed mortars, brick molds, querns, pottery wheels and stone anvils. Set `workHud=false` in the client configuration to hide it. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
 
 - Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). By default, craft each Ground Ochre into one vanilla Red Dye for normal coloring. Packs may override these recipes.
 
@@ -125,7 +127,7 @@ Both stations burn fuel continuously using native Minecraft furnace durations, i
 
 A workable item shows the time until it cools below the forging minimum if its cooling profile can reach that point. Cast billets can show `Annealing required`. A permanent reheating restriction remains visible even when cold. Temperature is stored in Celsius with a 20°C ambient baseline. Forge recipes set minimum_temperature; copper defaults to 500°C. heat_ticks controls cooling duration. Item maxima do not rescale already-hot items. Server config `defaultMaxHeatCelsius` supplies the default maximum (1000°C); `itemMaxHeatCelsius` accepts entries such as `minecraft:copper_ingot=1100` or `othermod:metal=1450`. Copper billets and ingots default to 1100°C, iron ingots to 1250°C, and gold ingots to 1000°C. These settings apply only to items that are heatable through a forge recipe or the heatable-item tag.
 
-Crucible castings leave at the furnace's actual temperature and cool while waiting. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Held workpieces cool in air. By default, use empty Primitive Tongs in either hand to collect a hazardous workpiece at 500°C or hotter from a station or the ground. Each pair holds one item; an indivisible unfinished forging batch stays together to preserve its progress. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it if your inventory has space. Tongs have 64 durability and wear on successful unloading or insertion. Hot inventory items carried outside tongs cause burns that increase with temperature; tagged worn heat protection is a packmaker-configurable exemption. See the [Packmaker Guide](docs/PACKMAKERS.md#cooling-and-hot-handling-0017) for cooling settings and datapack or KubeJS treatments.
+Crucible castings leave at the furnace's actual temperature and cool while waiting. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Held workpieces cool in air. By default, use empty Primitive Tongs or Copper Tongs in either hand to collect a hazardous workpiece at 500°C or hotter from a station or the ground. Each pair holds one item; an indivisible unfinished forging batch stays together to preserve its progress. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it if your inventory has space. Primitive Tongs last 64 transfers and Copper Tongs last 192. Both wear on successful unloading or insertion. To craft Copper Tongs, put Copper Ingots in the top corners, a Copper Fastener in the center and sticks in the bottom corners. Hot inventory items carried outside tongs cause burns that increase with temperature; tagged worn heat protection is a packmaker-configurable exemption. See the [Packmaker Guide](docs/PACKMAKERS.md#cooling-and-hot-handling-0017) for cooling settings and datapack or KubeJS treatments.
 
 Client config `heatTemperatureUnit` in `firstworks-client.toml` accepts `CELSIUS` (default), `FAHRENHEIT`, or `KELVIN`. Conversion happens automatically, including the cold baseline; it never changes item heat or forge readiness.
 

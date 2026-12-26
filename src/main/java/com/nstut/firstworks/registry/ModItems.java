@@ -67,6 +67,7 @@ public final class ModItems {
             "copper_shears", () -> new net.minecraft.world.item.ShearsItem(new Item.Properties().durability(128).component(net.minecraft.core.component.DataComponents.TOOL, net.minecraft.world.item.ShearsItem.createToolProperties())));
     public static final DeferredHolder<Item, Item> HAND_SPINDLE = ITEMS.register(
             "hand_spindle", () -> new HandSpindleItem(new Item.Properties().durability(128)));
+    public static final DeferredHolder<Item, Item> COPPER_TONGS = ITEMS.register("copper_tongs", () -> new com.nstut.firstworks.content.workshop.TongsItem(new Item.Properties().durability(192)));
     public static final DeferredHolder<Item, Item> PRIMITIVE_TONGS = ITEMS.register("primitive_tongs", () -> new com.nstut.firstworks.content.workshop.TongsItem(new Item.Properties().durability(64)));
     public static final DeferredHolder<Item, Item> TWINE = simple("twine");
     public static final DeferredHolder<Item, Item> ROPE = simple("rope");
@@ -200,6 +201,17 @@ public final class ModItems {
     }
 
     public static void register(IEventBus bus) {
+        com.nstut.firstworks.ToolTypes.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
+        for (var tool : com.nstut.firstworks.ToolTypes.all()) {
+            ITEMS.register(tool.id, () -> {
+                var properties = new Item.Properties().durability(tool.durability);
+                return switch (tool.kind) {
+                    case "spindle" -> new HandSpindleItem(properties, tool.scale);
+                    case "tongs" -> new com.nstut.firstworks.content.workshop.TongsItem(properties);
+                    default -> new Item(properties);
+                };
+            });
+        }
         ITEMS.register(bus);
     }
 

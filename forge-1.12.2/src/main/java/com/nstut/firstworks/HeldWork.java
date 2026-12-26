@@ -27,6 +27,7 @@ public final class HeldWork implements IMessage {
     }
 
     static void register() {
+        WorkPacket.register();
         CHANNEL.registerMessage(Handler.class, HeldWork.class, 0, Side.SERVER);
     }
 

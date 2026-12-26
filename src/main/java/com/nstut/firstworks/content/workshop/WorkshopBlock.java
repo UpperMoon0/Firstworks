@@ -153,7 +153,7 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
             if (!level.isClientSide) workshop.takeOutput(player);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (station.equals(WorkshopRecipe.STONE_ANVIL) && stack.is(ModTags.HAMMERS)) {
+        if (station.equals(WorkshopRecipe.STONE_ANVIL) && ModTags.hammer(stack)) {
             if (!level.isClientSide && workshop.forge(player, StoneAnvilBlock.actionAt(state, pos, hit))) {
                 if (!player.hasInfiniteMaterials()) {
                     stack.hurtAndBreak(1, player, slotFor(hand));
@@ -220,7 +220,7 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
                 && WorkshopIgnition.isIgniter(player.getOffhandItem())) return InteractionResult.PASS;
         // Let vanilla try the offhand rather than consuming an empty main-hand interaction.
         if (station.equals(WorkshopRecipe.STONE_ANVIL) && workshop.getOutput().isEmpty()
-                && player.getOffhandItem().is(ModTags.HAMMERS)) return InteractionResult.PASS;
+                && ModTags.hammer(player.getOffhandItem())) return InteractionResult.PASS;
         if (!level.isClientSide) {
             if (workshop.takeOutput(player)) {
                 return InteractionResult.SUCCESS;

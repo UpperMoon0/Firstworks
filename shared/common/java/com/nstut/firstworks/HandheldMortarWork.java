@@ -38,7 +38,7 @@ abstract class HandheldMortarWork<L, P, S> {
         boolean crush() { return stages[stage] > 0; }
     }
 
-    private Batch<L,S> active(P player) {
+    Batch<L,S> active(P player) {
         Batch<L,S> batch = sessions.get(player);
         if (batch != null && (!eligible(player) || level(player) != batch.level || main(player) != batch.tool
                 || off(player) != batch.input || count(batch.input) != count(batch.snapshot)
@@ -63,9 +63,7 @@ abstract class HandheldMortarWork<L, P, S> {
 
     private void preview(P player, S input, ManualRecipe match) {
         if (count(input) == 0) hint(player, "hint.firstworks.handheld_mortar.empty");
-        else if (match != null) hint(player, "hint.firstworks.handheld_mortar.preview",
-                match.required, inputName(input), match.yieldCount, resultName(match));
-        else {
+        else if (match == null) {
             ManualRecipe larger = recipe(level(player), snapshot(input, 64));
             if (larger == null) hint(player, "hint.firstworks.handheld_mortar.invalid");
             else hint(player, "hint.firstworks.handheld_mortar.short", larger.required);
@@ -85,7 +83,6 @@ abstract class HandheldMortarWork<L, P, S> {
         if (batch.cancelled) { hint(player,"hint.firstworks.cancelled"); return false; }
         PortSettings settings = PortSettings.active;
         batch.tapTicks = Handwork.tapTicks(player, settings.mortarTapTicks, settings.mortarTapMin, settings.mortarTapMax);
-        progress(player,batch);
         return true;
     }
 
@@ -109,13 +106,6 @@ abstract class HandheldMortarWork<L, P, S> {
             work(player,batch,true);
     }
 
-    private void progress(P player, Batch<L,S> batch) {
-        hint(player, batch.crush() ? "hint.firstworks.handheld_mortar.tap" : "hint.firstworks.handheld_mortar.hold",
-                batch.stage+1, batch.stages.length, batch.progress, Math.abs(batch.stages[batch.stage]),
-                Handwork.bar(batch.progress, Math.abs(batch.stages[batch.stage])), batch.recipe.yieldCount,
-                resultName(batch.recipe));
-    }
-
     private boolean work(P player, Batch<L,S> batch, boolean crush) {
         if (batch.cancelled || batch.crush() != crush) return false;
         long now=time(batch.level);
@@ -132,11 +122,10 @@ abstract class HandheldMortarWork<L, P, S> {
         batch.lastWork=now;
         if (crush || now%8==0) cue(player,crush,false);
         if (++batch.progress < Math.abs(batch.stages[batch.stage])) {
-            if (crush || batch.progress%5==0) progress(player,batch);
             return false;
         }
         batch.progress=0;
-        if (++batch.stage < batch.stages.length) { progress(player,batch); return true; }
+        if (++batch.stage < batch.stages.length) return true;
         sessions.remove(player);
         S consumed=snapshot(batch.input,batch.recipe.required);
         transfer(player,batch.input,batch.recipe);

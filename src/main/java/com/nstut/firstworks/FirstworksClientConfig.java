@@ -16,6 +16,9 @@ public final class FirstworksClientConfig {
     public static final ModConfigSpec.IntValue MORTAR_TAP_PREFERENCE = BUILDER
             .comment("Preferred tap duration in ticks. Zero uses the server default. Server limits apply.")
             .defineInRange("mortarTapPreference", 0, 0, 20);
+    public static final ModConfigSpec.BooleanValue WORK_HUD = BUILDER
+            .comment("Show ingredients, controls and progress above the hotbar.")
+            .define("workHud", true);
     public static final ModConfigSpec SPEC = BUILDER.build();
     private FirstworksClientConfig() {}
 }

@@ -30,6 +30,17 @@ public class StoneCopperProgressionRecipeTest {
     }
 
     @Test
+    public void bothHingedToolsRequireOneFastener() throws Exception {
+        for (String tool : new String[]{"copper_tongs", "copper_shears"}) {
+            var recipe = com.google.gson.JsonParser.parseString(resource("data/firstworks/recipe/" + tool + ".json")).getAsJsonObject();
+            var keys = recipe.getAsJsonObject("key");
+            assertTrue(keys.getAsJsonObject("F").get("item").getAsString().equals("firstworks:copper_fasteners"));
+            org.junit.jupiter.api.Assertions.assertEquals(1, recipe.getAsJsonArray("pattern").toString()
+                    .chars().filter(c -> c == 'F').count());
+        }
+    }
+
+    @Test
     public void genericCopperBloatIsNotShipped() {
         for (String id : new String[]{
                 "copper_pickaxe", "copper_axe", "copper_shovel", "copper_hoe", "copper_sword", "copper_bucket"}) {

@@ -66,7 +66,8 @@ public final class ClientEvents {
             return minecraft.isSameThread() ? minecraft.level : null;
         });
         event.enqueueWork(() -> {
-            for (var item : java.util.List.of(ModItems.HAND_SPINDLE, ModItems.COPPER_SPINDLE, ModItems.MORTAR_AND_PESTLE)) {
+            for (var item : ModItems.ITEMS.getEntries()) {
+                if (!(item.get() instanceof com.nstut.firstworks.content.HandSpindleItem) && item.get() != ModItems.MORTAR_AND_PESTLE.get()) continue;
                 ItemProperties.register(item.get(), Firstworks.id("spinning"),
                         (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack
                                 ? ((entity.getTicksUsingItem() + 7) % 8 + 1) / 8F : 0F);

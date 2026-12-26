@@ -76,6 +76,11 @@ public final class HandheldMortarGameTests {
         var hammer = new ItemStack(ModItems.COPPER_HAMMER.get());
         check(h, hammer.getMaxDamage() == 384 && hammer.is(net.minecraft.tags.TagKey.create(
                 net.minecraft.core.registries.Registries.ITEM, Firstworks.id("hammers"))), "Copper hammer tier");
+        var tongs = new ItemStack(ModItems.COPPER_TONGS.get());
+        check(h, tongs.getMaxDamage() == 192 && com.nstut.firstworks.content.workshop.TongsItem.isTongs(tongs),
+                "Copper tongs registration");
+        com.nstut.firstworks.content.workshop.TongsItem.store(tongs, new ItemStack(Items.COPPER_INGOT));
+        check(h, com.nstut.firstworks.content.workshop.TongsItem.held(tongs).is(Items.COPPER_INGOT), "Tongs lost payload");
         var shears = new ItemStack(ModItems.COPPER_SHEARS.get());
         check(h, shears.is(net.neoforged.neoforge.common.Tags.Items.TOOLS_SHEAR)
                 && shears.getItem() instanceof net.minecraft.world.item.ShearsItem
@@ -88,6 +93,9 @@ public final class HandheldMortarGameTests {
     public static void tapHoldPauseAndComplete(GameTestHelper h) {
         var p = player(h, new ItemStack(Items.AMETHYST_SHARD, 2));
         start(p);
+        var view = mortar(p).view(p);
+        check(h, view != null && view.action.equals("crush") && view.output.is(Items.DIAMOND)
+                && view.stage == 0 && view.stages == 2, "Wrong initial HUD stage");
         tick(p, 8);
         release(p, 8);
         check(h, p.getPersistentData().getInt("starts") == 0, "Long hold counted as crush");
@@ -101,6 +109,9 @@ public final class HandheldMortarGameTests {
         });
         h.runAtTickTime(4, () -> { start(p); tick(p, 7); release(p, 7); });
         h.runAtTickTime(10, () -> {
+            var paused = mortar(p).view(p);
+            check(h, paused != null && paused.action.equals("grind") && paused.stage == 1 && paused.progress == 1,
+                    "HUD must show the paused server stage");
             check(h, p.getMainHandItem().getDamageValue() == 0, "Paused grind charged durability");
             check(h, p.getOffhandItem().getCount() == 2, "Paused grind advanced without use");
             start(p); tick(p, 7);

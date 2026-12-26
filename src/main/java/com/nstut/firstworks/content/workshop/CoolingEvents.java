@@ -75,6 +75,7 @@ public final class CoolingEvents {
     @SubscribeEvent public static void playerTick(PlayerTickEvent.Post e) {
         var p=e.getEntity();
         if (p.level().isClientSide) return;
+        com.nstut.firstworks.WorkDisplay.tick(p);
         boolean burn = p.tickCount % FirstworksConfig.BURN_INTERVAL_TICKS.get() == 0
                 && FirstworksConfig.BURN_DAMAGE_MULTIPLIER.get() > 0;
         if (burn || p.tickCount % 20 == 0) observeInventory(p, burn);

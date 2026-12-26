@@ -178,6 +178,10 @@
     },
     {
       "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_tongs"
+    },
+    {
+      "type": "patchouli:crafting",
       "recipe": "firstworks:copper_shears"
     },
     {

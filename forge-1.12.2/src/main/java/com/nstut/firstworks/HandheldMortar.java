@@ -40,7 +40,7 @@ final class HandheldMortar extends ItemBlock {
         if (!level.isRemote && entity instanceof EntityPlayer) work.observe((EntityPlayer) entity, stack);
     }
 
-    private ItemStack output(ManualRecipe recipe) { if ("minecraft:bone_meal".equals(recipe.result)) return StackPatch.apply(new ItemStack(net.minecraft.init.Items.DYE,recipe.yieldCount,15),recipe.components);
+    ItemStack output(ManualRecipe recipe) { if ("minecraft:bone_meal".equals(recipe.result)) return StackPatch.apply(new ItemStack(net.minecraft.init.Items.DYE,recipe.yieldCount,15),recipe.components);
         ItemStack result=WorkshopItems.INSTANCE.create(recipe.result);
         result.setCount(recipe.yieldCount);
         return StackPatch.apply(result,recipe.components); }
@@ -67,14 +67,13 @@ final class HandheldMortar extends ItemBlock {
         @Override void transfer(EntityPlayer player, ItemStack input, ManualRecipe recipe) {
             if (!player.isCreative()) input.shrink(recipe.required);
             player.inventory.placeItemBackInInventory(player.world, output(recipe));
+            WorkDisplay.finish(player);
             if (!player.isCreative()) main(player).damageItem(1, player);
         }
         @Override long time(World level) { return level.getTotalWorldTime(); }
         @Override void cue(EntityPlayer player, boolean crush, boolean finished) { player.world.playSound(null, player.posX,player.posY,player.posZ, finished ? net.minecraft.init.SoundEvents.ENTITY_ITEM_PICKUP : net.minecraft.init.SoundEvents.BLOCK_STONE_HIT, net.minecraft.util.SoundCategory.PLAYERS,.6F,finished ? 1.15F : crush ? .9F : 1.3F); }
         @Override void hint(EntityPlayer player, String key, Object... args) {
-            boolean progress = args.length > 0 && (key.endsWith(".tap") || key.endsWith(".hold"));
-            net.minecraft.util.text.ITextComponent message = new net.minecraft.util.text.TextComponentTranslation(key, progress ? new Object[0] : args);
-            if (progress) message.appendText(" ").appendSibling(new net.minecraft.util.text.TextComponentTranslation("hint.firstworks.handheld_mortar.progress",args));
+            net.minecraft.util.text.ITextComponent message = new net.minecraft.util.text.TextComponentTranslation(key, args);
             player.sendStatusMessage(message,true); }
     };
 }

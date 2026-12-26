@@ -46,6 +46,7 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
     }
 
     static boolean tagged(ItemStack stack, String tag) {
+        if (tag.equals("hammers") && !stack.isEmpty() && ToolTypes.matches(INSTANCE.id(stack), "hammer")) return true;
         if (stack.isEmpty()) return false;
         String name = INSTANCE.id(stack);
         String ore;

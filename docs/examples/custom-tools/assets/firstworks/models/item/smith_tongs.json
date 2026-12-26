@@ -1,0 +1,6 @@
+{
+  "parent": "firstworks:item/copper_tongs",
+  "textures": {
+    "binding": "firstworks:block/handwork_wood"
+  }
+}

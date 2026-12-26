@@ -41,7 +41,7 @@ final class HandheldMortar extends BlockItem {
         if (!level.isClientSide() && entity instanceof Player) work.observe((Player) entity, stack);
     }
 
-    private ItemStack output(ManualRecipe recipe) { return ProcessRecipe.result(recipe); }
+    ItemStack output(ManualRecipe recipe) { return ProcessRecipe.result(recipe); }
 
     final HandheldMortarWork<Level,Player,ItemStack> work = new HandheldMortarWork<Level,Player,ItemStack>() {
         @Override Level level(Player player) { return player.level(); }
@@ -64,14 +64,13 @@ final class HandheldMortar extends BlockItem {
         @Override void transfer(Player player, ItemStack input, ManualRecipe recipe) {
             if (!player.isCreative()) input.shrink(recipe.required);
             player.getInventory().placeItemBackInInventory(output(recipe));
+            WorkDisplay.finish(player);
             if (!player.isCreative()) main(player).hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
         }
         @Override long time(Level level) { return level.getGameTime(); }
         @Override void cue(Player player, boolean crush, boolean finished) { player.level().playSound(null, player.getX(),player.getY(),player.getZ(), finished ? net.minecraft.sounds.SoundEvents.ITEM_PICKUP : net.minecraft.sounds.SoundEvents.STONE_HIT, net.minecraft.sounds.SoundSource.PLAYERS,.6F,finished ? 1.15F : crush ? .9F : 1.3F); }
         @Override void hint(Player player, String key, Object... args) {
-            boolean progress = args.length > 0 && (key.endsWith(".tap") || key.endsWith(".hold"));
-            net.minecraft.network.chat.MutableComponent message = net.minecraft.network.chat.Component.translatable(key, progress ? new Object[0] : args);
-            if (progress) message.append(" ").append(net.minecraft.network.chat.Component.translatable("hint.firstworks.handheld_mortar.progress",args));
+            net.minecraft.network.chat.MutableComponent message = net.minecraft.network.chat.Component.translatable(key, args);
             player.displayClientMessage(message,true); }
     };
 }

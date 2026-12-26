@@ -75,8 +75,10 @@ public final class FirstworksJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        registration.addIngredientInfo(ModItems.PRIMITIVE_TONGS.get(),
-                Component.translatable("jei.firstworks.primitive_tongs.use"));
+        for (var entry : ModItems.ITEMS.getEntries()) {
+            if (entry.get() instanceof com.nstut.firstworks.content.workshop.TongsItem)
+                registration.addIngredientInfo(entry.get(), Component.translatable("jei.firstworks.primitive_tongs.use"));
+        }
         registration.addIngredientInfo(ModItems.RAW_OCHRE.get(),
                 Component.translatable("jei.firstworks.raw_ochre.obtain"));
         registration.addIngredientInfo(ModItems.TREE_BARK.get(),
@@ -147,6 +149,9 @@ public final class FirstworksJeiPlugin implements IModPlugin {
         BuiltInRegistries.BLOCK.stream()
                 .filter(LoomBlock.class::isInstance)
                 .forEach(loom -> registration.addRecipeCatalyst(loom, LOOM_WEAVING));
+        for (var tool : com.nstut.firstworks.ToolTypes.all()) if (tool.spindle())
+            registration.addRecipeCatalyst(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    com.nstut.firstworks.Firstworks.id(tool.id)), SPINDLE_SPINNING);
         registration.addRecipeCatalyst(ModItems.COPPER_SPINDLE.get(), SPINDLE_SPINNING);
         registration.addRecipeCatalyst(ModItems.HAND_SPINDLE.get(), SPINDLE_SPINNING);
         registration.addRecipeCatalyst(ModBlocks.BRICK_MOLD.get(), BRICK_MOLDING);

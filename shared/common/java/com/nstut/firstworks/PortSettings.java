@@ -12,6 +12,7 @@ final class PortSettings {
     static volatile PortSettings active = new PortSettings(new Properties());
 
     final HeatReadout.Unit heatTemperatureUnit;
+    final boolean workHud;
     final boolean loomInputAssistance;
     final boolean replaceAnimalLeatherDrops;
     final boolean addAnimalBoneDrops;
@@ -77,6 +78,7 @@ final class PortSettings {
 
     PortSettings(Properties p) {
         heatTemperatureUnit = HeatReadout.Unit.valueOf(p.getProperty("heatTemperatureUnit", "CELSIUS").trim());
+        workHud = flag(p, "workHud", true);
         loomInputAssistance = flag(p, "loomInputAssistance", false);
         replaceAnimalLeatherDrops = flag(p, "replaceAnimalLeatherDrops", true);
         addAnimalBoneDrops = flag(p, "addAnimalBoneDrops", true);

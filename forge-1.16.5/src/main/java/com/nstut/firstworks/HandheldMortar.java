@@ -41,7 +41,7 @@ final class HandheldMortar extends BlockItem {
         if (!level.isClientSide() && entity instanceof PlayerEntity) work.observe((PlayerEntity) entity, stack);
     }
 
-    private ItemStack output(ManualRecipe recipe) { return ProcessRecipe.result(recipe); }
+    ItemStack output(ManualRecipe recipe) { return ProcessRecipe.result(recipe); }
 
     final HandheldMortarWork<World,PlayerEntity,ItemStack> work = new HandheldMortarWork<World,PlayerEntity,ItemStack>() {
         @Override World level(PlayerEntity player) { return player.level; }
@@ -64,14 +64,13 @@ final class HandheldMortar extends BlockItem {
         @Override void transfer(PlayerEntity player, ItemStack input, ManualRecipe recipe) {
             if (!player.isCreative()) input.shrink(recipe.required);
             player.inventory.placeItemBackInInventory(player.level,output(recipe));
+            WorkDisplay.finish(player);
             if (!player.isCreative()) main(player).hurtAndBreak(1, player, p -> p.broadcastBreakEvent(Hand.MAIN_HAND));
         }
         @Override long time(World level) { return level.getGameTime(); }
         @Override void cue(PlayerEntity player, boolean crush, boolean finished) { player.level.playSound(null, player.getX(),player.getY(),player.getZ(), finished ? net.minecraft.util.SoundEvents.ITEM_PICKUP : net.minecraft.util.SoundEvents.STONE_HIT, net.minecraft.util.SoundCategory.PLAYERS,.6F,finished ? 1.15F : crush ? .9F : 1.3F); }
         @Override void hint(PlayerEntity player, String key, Object... args) {
-            boolean progress = args.length > 0 && (key.endsWith(".tap") || key.endsWith(".hold"));
-            net.minecraft.util.text.IFormattableTextComponent message = new net.minecraft.util.text.TranslationTextComponent(key, progress ? new Object[0] : args);
-            if (progress) message.append(" ").append(new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.handheld_mortar.progress",args));
+            net.minecraft.util.text.IFormattableTextComponent message = new net.minecraft.util.text.TranslationTextComponent(key, args);
             player.displayClientMessage(message,true); }
     };
 }

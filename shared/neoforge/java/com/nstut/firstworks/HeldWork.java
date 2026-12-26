@@ -23,6 +23,7 @@ record HeldWork(BlockPos pos, boolean held, boolean assisted, int preference) im
     @Override public Type<HeldWork> type() { return TYPE; }
 
     static void register(RegisterPayloadHandlersEvent event) {
+        WorkPacket.register(event);
         event.registrar("3").playToServer(TYPE, CODEC, (sample, context) -> sample.apply(context.player()));
     }
 

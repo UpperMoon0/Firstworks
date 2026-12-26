@@ -131,7 +131,9 @@ final class HotItems {
     }
 
     static boolean tongs(ItemStack stack) {
-        return !stack.isEmpty() && "firstworks:primitive_tongs".equals(ForgeRegistries.ITEMS.getKey(stack.getItem()).toString());
+        if (stack.isEmpty()) return false;
+        String id = WorkshopItems.INSTANCE.id(stack);
+        return "firstworks:primitive_tongs".equals(id) || "firstworks:copper_tongs".equals(id) || ToolTypes.matches(id, "tongs");
     }
 
     static ItemStack payload(ItemStack tongs) {
@@ -310,6 +312,7 @@ final class HotItems {
 
     public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        WorkDisplay.tick(event.player);
         boolean burn = event.player.tickCount % PortSettings.active.burnIntervalTicks == 0;
         if (burn || event.player.tickCount % 20 == 0) observe(event.player, false);
         if (burn) burnInventory(event.player);

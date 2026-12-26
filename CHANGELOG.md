@@ -1,5 +1,8 @@
 ## 0.0.20
 
+- See ingredients, output, controls and work progress above the hotbar. The work HUD respects remapped Use controls and can be disabled.
+- Craft Copper Tongs for 192 transfers. Both Copper Tongs and Copper Shears require one Copper Fastener. Pale ash handles help distinguish wood from copper.
+- Pack makers can register spindles, hammers and tongs in config/firstworks/tools.json and provide 2D sprites or 3D models.
 - Spin fibre on a Hand Spindle or Copper Spindle. Both show yarn only while spinning. Copper takes 24 ticks instead of 32 for Twine and lasts 256 batches.
 - Work billets with a Copper Hammer that lasts twice as long as stone. Copper Shears give you an earlier pair of shears with 128 uses.
 - Watch the pestle move as you work. A Mortar and Pestle lasts 128 handheld batches. Pausing costs nothing, and placing and picking up the mortar keeps its wear.

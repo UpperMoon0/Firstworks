@@ -29,6 +29,7 @@ final class HeldWork {
     }
 
     static void register() {
+        WorkPacket.register();
         MoundInfo.register();
         CHANNEL.registerMessage(0, HeldWork.class,
                 (sample, buf) -> { buf.writeBlockPos(sample.pos); buf.writeBoolean(sample.held); buf.writeBoolean(sample.assisted); buf.writeByte(sample.preference); },
