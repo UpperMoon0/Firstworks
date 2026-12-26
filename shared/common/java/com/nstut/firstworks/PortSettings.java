@@ -39,6 +39,7 @@ final class PortSettings {
     final int mortarTapPreference;
     final int mortarTapTicks;
     final int quernManualWorkPerCrank;
+    final boolean enableMetalCastingProgression;
     final int crucibleBaseTemperature;
     final int crucibleBoostTemperature;
     final double crucibleHeatingRate;
@@ -48,7 +49,7 @@ final class PortSettings {
     final int bellowsDecayTicks;
     final int bellowsCooldownTicks;
     final int bellowsFoodCost;
-    private static final String MAXIMA = "minecraft:copper_ingot=1100,firstworks:cast_copper_billet=1100,"
+    private static final String MAXIMA = "firstworks:cast_iron_billet=1250,firstworks:cast_gold_billet=1100,minecraft:copper_ingot=1100,firstworks:cast_copper_billet=1100,"
             + "firstworks:annealed_copper_billet=1100,minecraft:iron_ingot=1250,minecraft:gold_ingot=1000";
     private final java.util.Map<String, Integer> itemMaxima = new java.util.HashMap<>();
     private final int defaultMaximum;
@@ -105,6 +106,7 @@ final class PortSettings {
         mortarTapPreference = integer(p, "mortarTapPreference", 0, 0, 20);
         mortarTapTicks = integer(p, "mortarTapTicks", 6, 1, 20);
         quernManualWorkPerCrank = integer(p, "quernManualWorkPerCrank", 5, 1, 100);
+        enableMetalCastingProgression = flag(p, "enableMetalCastingProgression", true);
         crucibleBaseTemperature = integer(p, "crucibleBaseTemperature", 800, 21, 5000);
         crucibleBoostTemperature = Math.max(crucibleBaseTemperature, integer(p, "crucibleBoostTemperature", 1150, 21, 5000));
         crucibleHeatingRate = decimal(p, "crucibleHeatingRate", 1, 0.01, 100);
@@ -143,6 +145,7 @@ final class PortSettings {
     boolean changeVanilla(String name) {
         if (name.equals("leather")) return replaceAnimalLeatherDrops;
         if (name.equals("bread") || name.equals("cookie") || name.equals("cake")) return enableGrainProgression;
+        if (Foundry.vanillaCooking(name)) return enableMetalCastingProgression;
         if (name.equals("furnace") || name.startsWith("copper_ingot_from_")) return enablePrimitiveCopperProgression;
         if (name.startsWith("brick")) return enableMasonryProgression;
         if (name.endsWith("_bed") || name.equals("white_wool_from_string") || name.equals("string_to_wool"))

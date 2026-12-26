@@ -62,6 +62,12 @@ Craft **Primitive Tongs** from two sticks and one Twine before you start. Upgrad
 5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
 6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Collect the ingots after four seconds. If copper solidifies below 1030°C, reheat it to 1085°C.
 
+**Iron and gold** follow the same route. One raw metal or ore makes one billet at 750°C. Use the Bellows to melt it, then pour 144 mB per ingot. Gold melts at 1064°C and cools in four seconds. Iron melts at 1125°C and cools in five. These are gameplay temperatures. Direct furnace and blast furnace recipes for these ores are disabled by default. Look up the ore, billet, fluid or ingot in JEI under **Smelting and casting**.
+
+**Moving molten metal** requires an iron bucket. Close the spout and add matching billets while the metal is hot. Seven billets make 1008 mB. Filling a bucket takes 1000 mB and leaves 8 mB in the Crucible. Use the filled bucket on another Crucible to empty it. A clay bucket breaks on contact with molten metal.
+
+**Copper equipment** fills the gap between bone or flint and iron. On versions without vanilla copper equipment, craft a copper sword, pickaxe, axe, shovel, hoe and four armor pieces. The tools last 220 uses and mine the same blocks as stone tools. Versions with vanilla copper equipment keep their native set.
+
 Surround one fastener with eight cobblestone to craft a furnace.
 
 Packs can disable `enablePrimitiveCopperProgression` to retain their furnace crafting and copper smelting recipes.

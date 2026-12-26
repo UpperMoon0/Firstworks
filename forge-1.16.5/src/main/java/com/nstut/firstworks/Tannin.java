@@ -21,6 +21,7 @@ final class Tannin {
     static Supplier<ForgeFlowingFluid.Flowing> flowing;
     private static Supplier<FlowingFluidBlock> block;
     static Supplier<Item> bucket;
+    static Supplier<Item> copperBucket, ironBucket, goldBucket;
     static Supplier<Item> clay;
 
     static boolean isBucket(ItemStack stack) {
@@ -31,10 +32,17 @@ final class Tannin {
         DeferredRegister<Fluid> fluids = DeferredRegister.create(ForgeRegistries.FLUIDS, "firstworks");
         copper = fluids.register("molten_copper", () -> new ForgeFlowingFluid.Source(copperProperties()));
         copperFlowing = fluids.register("flowing_molten_copper", () -> new ForgeFlowingFluid.Flowing(copperProperties()));
+        iron = fluids.register("molten_iron", () -> new ForgeFlowingFluid.Source(ironProperties()));
+        ironFlowing = fluids.register("flowing_molten_iron", () -> new ForgeFlowingFluid.Flowing(ironProperties()));
+        gold = fluids.register("molten_gold", () -> new ForgeFlowingFluid.Source(goldProperties()));
+        goldFlowing = fluids.register("flowing_molten_gold", () -> new ForgeFlowingFluid.Flowing(goldProperties()));
         source = fluids.register("tannin_solution", () -> new ForgeFlowingFluid.Source(properties()));
         flowing = fluids.register("flowing_tannin_solution", () -> new ForgeFlowingFluid.Flowing(properties()));
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");
         block = blocks.register("tannin_solution", () -> new FlowingFluidBlock(source, Block.Properties.copy(Blocks.WATER)));
+        copperBucket = items.register("molten_copper_bucket", () -> new Item(CreativeGroup.properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+        ironBucket = items.register("molten_iron_bucket", () -> new Item(CreativeGroup.properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+        goldBucket = items.register("molten_gold_bucket", () -> new Item(CreativeGroup.properties().stacksTo(1).craftRemainder(Items.BUCKET)));
         bucket = items.register("tannin_solution_bucket",
                 () -> new BucketItem(source, CreativeGroup.properties().stacksTo(1).craftRemainder(Items.BUCKET)));
         clay = items.register("tannin_clay_bucket",
@@ -49,7 +57,25 @@ final class Tannin {
     private static ForgeFlowingFluid.Properties copperProperties() {
         return new ForgeFlowingFluid.Properties(copper, copperFlowing, FluidAttributes.builder(
                 new ResourceLocation("firstworks", "block/molten_copper"), new ResourceLocation("firstworks", "block/molten_copper"))
-                .density(8000).viscosity(6000).temperature(1358).luminosity(12));
+                .density(8000).viscosity(6000).temperature(1358).luminosity(12)).bucket(copperBucket);
+    }
+
+    static java.util.function.Supplier<ForgeFlowingFluid.Source> iron;
+    static java.util.function.Supplier<ForgeFlowingFluid.Flowing> ironFlowing;
+
+    private static ForgeFlowingFluid.Properties ironProperties() {
+        return new ForgeFlowingFluid.Properties(iron, ironFlowing, FluidAttributes.builder(
+                new ResourceLocation("firstworks", "block/molten_iron"), new ResourceLocation("firstworks", "block/molten_iron"))
+                .density(7870).viscosity(6000).temperature(1398).luminosity(12)).bucket(ironBucket);
+    }
+
+    static java.util.function.Supplier<ForgeFlowingFluid.Source> gold;
+    static java.util.function.Supplier<ForgeFlowingFluid.Flowing> goldFlowing;
+
+    private static ForgeFlowingFluid.Properties goldProperties() {
+        return new ForgeFlowingFluid.Properties(gold, goldFlowing, FluidAttributes.builder(
+                new ResourceLocation("firstworks", "block/molten_gold"), new ResourceLocation("firstworks", "block/molten_gold"))
+                .density(19300).viscosity(6000).temperature(1337).luminosity(12)).bucket(goldBucket);
     }
 
     private static ForgeFlowingFluid.Properties properties() {

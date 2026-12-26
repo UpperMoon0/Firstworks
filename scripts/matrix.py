@@ -7,7 +7,7 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
-from port import STATIONS, THERMAL, CERAMICS, BUCKETS, EXTRA_CRAFTS, MATERIALS, RECIPES, TOOLS, TIERED, native_copper, woods_for
+from port import COPPER_GEAR, STATIONS, THERMAL, CERAMICS, BUCKETS, EXTRA_CRAFTS, MATERIALS, RECIPES, TOOLS, TIERED, native_copper, woods_for
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "neoforge-1.21.1"
@@ -28,6 +28,15 @@ def check_jar(path, target, release, version):
     old = mc == "1.12.2"
     modern = mc.startswith("26.")
     with ZipFile(path) as jar:
+        for gear in COPPER_GEAR:
+            for asset in (f"models/item/{gear}.json", f"textures/item/{gear}.png"):
+                if (f"assets/firstworks/{asset}" in jar.namelist()) == modern:
+                    raise ValueError(f"{target}: copper backport mismatch for {asset}")
+            if modern and f"data/firstworks/recipe/{gear}.json" in jar.namelist():
+                raise ValueError(f"{target}: duplicate vanilla {gear}")
+        if not modern:
+            for layer in (1, 2):
+                jar.getinfo(f"assets/firstworks/textures/models/armor/copper_layer_{layer}.png")
         entry = jar.read("com/nstut/firstworks/Firstworks.class")
         if int.from_bytes(entry[6:8], "big") != release + 44:
             raise ValueError(f"Wrong Java release in {path}")
@@ -90,7 +99,7 @@ def check_jar(path, target, release, version):
                 raise ValueError(f"Expected custom refractory model for {part} on {target}")
             for texture in model["textures"].values():
                 jar.getinfo(f"{assets}/textures/{texture.split(':')[1]}.png")
-        for tile in ("molten_copper", "work_copper", "crucible_ceramic", "smelter_brick"):
+        for tile in ("molten_iron", "molten_gold", "molten_copper", "work_copper", "crucible_ceramic", "smelter_brick"):
             jar.getinfo(f"{assets}/textures/block/{tile}.png")
         pipe = json.loads(jar.read(f"{assets}/blockstates/tuyere.json"))["multipart"]
         sides = {side for part in pipe for side, value in part.get("when", {}).items() if value == "true"}
@@ -282,6 +291,8 @@ def missing_resources(path, target):
             root = ROOT / "src/main/resources" / source
             for file in sorted(root.rglob("*.json")):
                 name = file.relative_to(root).as_posix()
+                if target.startswith("neoforge-26.") and source == "data/firstworks/recipe" and file.stem in COPPER_GEAR:
+                    continue  # Native gear. check_jar rejects duplicate backports on these versions.
                 if source == "data/firstworks/recipe" and file.stem in processes:
                     continue
                 if f"{destination}/{name}" not in names:

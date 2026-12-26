@@ -30,6 +30,12 @@ public final class Tannin {
         ResourceLocation copper = new ResourceLocation("firstworks", "block/molten_copper");
         FluidRegistry.registerFluid(new Fluid("molten_copper", copper, copper)
                 .setDensity(8000).setViscosity(6000).setTemperature(1358).setLuminosity(12));
+        ResourceLocation iron = new ResourceLocation("firstworks", "block/molten_iron");
+        FluidRegistry.registerFluid(new Fluid("molten_iron", iron, iron)
+                .setDensity(7870).setViscosity(6000).setTemperature(1398).setLuminosity(12));
+        ResourceLocation gold = new ResourceLocation("firstworks", "block/molten_gold");
+        FluidRegistry.registerFluid(new Fluid("molten_gold", gold, gold)
+                .setDensity(19300).setViscosity(6000).setTemperature(1337).setLuminosity(12));
         Fluid fluid = new Fluid("tannin_solution", new ResourceLocation("blocks/water_still"),
                 new ResourceLocation("blocks/water_flow"), 0xFF6B3F22);
         if (!FluidRegistry.registerFluid(fluid)) fluid = FluidRegistry.getFluid("tannin_solution");
@@ -40,6 +46,12 @@ public final class Tannin {
     }
 
     @SubscribeEvent public static void registerItems(RegistryEvent.Register<Item> event) {
+        event.getRegistry().register(new Item().setMaxStackSize(1).setContainerItem(Items.BUCKET)
+                .setTranslationKey("firstworks.molten_copper_bucket").setRegistryName("firstworks", "molten_copper_bucket"));
+        event.getRegistry().register(new Item().setMaxStackSize(1).setContainerItem(Items.BUCKET)
+                .setTranslationKey("firstworks.molten_iron_bucket").setRegistryName("firstworks", "molten_iron_bucket"));
+        event.getRegistry().register(new Item().setMaxStackSize(1).setContainerItem(Items.BUCKET)
+                .setTranslationKey("firstworks.molten_gold_bucket").setRegistryName("firstworks", "molten_gold_bucket"));
         bucket = new ItemBucket(block).setContainerItem(Items.BUCKET).setTranslationKey("firstworks.tannin_solution_bucket")
                 .setRegistryName("firstworks", "tannin_solution_bucket");
         clay = new ClayBucket(block).setContainerItem(Firstworks.CLAY_BUCKET).setTranslationKey("firstworks.tannin_clay_bucket")

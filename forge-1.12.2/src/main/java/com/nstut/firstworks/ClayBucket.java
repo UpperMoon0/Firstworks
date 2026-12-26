@@ -26,6 +26,14 @@ final class ClayBucket extends ItemBucket {
     @Override public ActionResult<ItemStack> onItemRightClick(World level, EntityPlayer player, EnumHand hand) {
         if (!filled) {
             RayTraceResult hit = rayTrace(level, player, true);
+            if (hit != null && hit.typeOfHit == RayTraceResult.Type.BLOCK
+                    && level.getBlockState(hit.getBlockPos()).getMaterial() == net.minecraft.block.material.Material.LAVA) {
+                if (!level.isRemote) {
+                    if (!player.isCreative()) player.getHeldItem(hand).shrink(1);
+                    com.nstut.firstworks.CastingBlock.hint(player, "shattered");
+                }
+                return new ActionResult<>(EnumActionResult.SUCCESS, player.getHeldItem(hand));
+            }
             if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK
                     || (level.getBlockState(hit.getBlockPos()).getBlock() != Blocks.WATER
                     && level.getBlockState(hit.getBlockPos()).getBlock() != Tannin.block)) {

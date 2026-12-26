@@ -54,6 +54,32 @@ public final class WorkshopIgnitionGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void moltenBucketsAndCastingProgression(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 2);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        h.setBlock(pos, ModBlocks.CRUCIBLE.get());
+        CastingEntity vessel = h.getBlockEntity(pos);
+        for (String metal : new String[]{"iron", "gold", "copper"}) {
+            String fluid = "firstworks:molten_" + metal;
+            ItemStack filled = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    Firstworks.id("molten_" + metal + "_bucket")));
+            h.assertTrue(!filled.isEmpty() && filled.getMaxStackSize() == 1, "Missing metal bucket");
+            player.setItemInHand(InteractionHand.MAIN_HAND, filled);
+            h.useBlock(pos, player);
+            h.assertTrue(vessel.contents.amount == 1000 && fluid.equals(vessel.contents.fluid), "Wrong fluid or volume");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CLAY_BUCKET.get()));
+            h.useBlock(pos, player);
+            h.assertTrue(player.getMainHandItem().isEmpty() && vessel.contents.amount == 1000, "Clay should shatter without draining");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
+            h.useBlock(pos, player);
+            h.assertTrue(vessel.contents.amount == 0 && player.getInventory().countItem(
+                    net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Firstworks.id("molten_" + metal + "_bucket"))) == 1,
+                    "Metal bucket did not round trip");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void waterSurvivesPickupAndRejectsMixing(GameTestHelper h) {
         var pos = new BlockPos(2, 2, 2);
         var player = h.makeMockPlayer(GameType.SURVIVAL);
@@ -140,6 +166,22 @@ public final class WorkshopIgnitionGameTests {
         h.useBlock(mold.south(), player);
         h.assertTrue(player.getInventory().countItem(Items.COPPER_INGOT) == 3
                 && target.contents.amount == 0 && second.contents.amount == 0, "Both casts should be collectible once");
+
+        h.useBlock(vessel.east(), player); // Close the tap before accumulating a bucket.
+        player.getInventory().selected = 2;
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RAW_IRON));
+        h.useBlock(vessel, player);
+        for (int i = 0; i < 6; i++) process(h, vessel);
+        h.assertTrue(Foundry.IRON.equals(pot.contents.fluid) && pot.contents.amount == 144,
+                "One raw iron should smelt and melt under forced air");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CAST_IRON_BILLET.get(), 6));
+        for (int i = 0; i < 6; i++) h.useBlock(vessel, player);
+        h.assertTrue(player.getMainHandItem().isEmpty() && pot.contents.amount == 1008,
+                "Hot crucible must accept matching billets beyond the four-solid limit");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
+        h.useBlock(vessel, player);
+        h.assertTrue(pot.contents.amount == 8 && Foundry.IRON.equals(pot.contents.fluid),
+                "Filling a bucket must preserve the remaining 8 mB");
         h.succeed();
     }
 
@@ -155,7 +197,7 @@ public final class WorkshopIgnitionGameTests {
         int cost = com.nstut.firstworks.FirstworksConfig.BELLOWS_FOOD_COST.get();
         var center = new BlockPos(3, 1, 3);
         var pipe = ModBlocks.TUYERE.get();
-        h.assertTrue(pipe.asItem() == ModItems.TUYERE.get(), "Fired Tuyère must place the pipe");
+        h.assertTrue(pipe.asItem() == ModItems.TUYERE.get(), "Fired TuyÃ¨re must place the pipe");
         var facing = com.nstut.firstworks.content.BellowsBlock.FACING;
         var bellows = ModBlocks.BELLOWS.get().defaultBlockState();
         h.setBlock(center.west(), bellows.setValue(facing, Direction.EAST));

@@ -13,6 +13,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.FlintAndSteelItem;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.ShovelItem;
@@ -122,6 +123,14 @@ public final class ModItems {
             blockItem("crucible_furnace", ModBlocks.CRUCIBLE_FURNACE);
 
     // Primitive copper and copper workshop upgrades.
+    public static final DeferredHolder<Item, Item> CAST_IRON_BILLET = simple("cast_iron_billet");
+    public static final DeferredHolder<Item, Item> CAST_GOLD_BILLET = simple("cast_gold_billet");
+    public static final DeferredHolder<Item, Item> MOLTEN_COPPER_BUCKET = ITEMS.register("molten_copper_bucket",
+            () -> new Item(new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+    public static final DeferredHolder<Item, Item> MOLTEN_IRON_BUCKET = ITEMS.register("molten_iron_bucket",
+            () -> new Item(new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+    public static final DeferredHolder<Item, Item> MOLTEN_GOLD_BUCKET = ITEMS.register("molten_gold_bucket",
+            () -> new Item(new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
     public static final DeferredHolder<Item, Item> CAST_COPPER_BILLET = simple("cast_copper_billet");
     public static final DeferredHolder<Item, Item> ANNEALED_COPPER_BILLET = simple("annealed_copper_billet");
     public static final DeferredHolder<Item, Item> CRUSHED_EGGSHELLS = simple("crushed_eggshells");
@@ -131,17 +140,22 @@ public final class ModItems {
 
     // Tool tiers.
     public static final DeferredHolder<Item, Item> BONE_PICKAXE = pickaxe("bone_pickaxe", ModToolTiers.BONE, 1.0F, -2.8F);
-    public static final DeferredHolder<Item, Item> BONE_AXE = axe("bone_axe", ModToolTiers.BONE, 7.0F, -3.2F);
+    public static final DeferredHolder<Item, Item> BONE_AXE = axe("bone_axe", ModToolTiers.BONE, 6.0F, -3.2F);
     public static final DeferredHolder<Item, Item> BONE_SHOVEL = shovel("bone_shovel", ModToolTiers.BONE, 1.5F, -3.0F);
     public static final DeferredHolder<Item, Item> BONE_HOE = hoe("bone_hoe", ModToolTiers.BONE, -1.0F, -2.0F);
     public static final DeferredHolder<Item, Item> BONE_SWORD = sword("bone_sword", ModToolTiers.BONE, 3, -2.4F);
     public static final DeferredHolder<Item, Item> BONE_KNIFE = knife("bone_knife", ModToolTiers.BONE, 1, -2.0F);
 
     public static final DeferredHolder<Item, Item> FLINT_PICKAXE = pickaxe("flint_pickaxe", ModToolTiers.FLINT, 1.0F, -2.8F);
-    public static final DeferredHolder<Item, Item> FLINT_AXE = axe("flint_axe", ModToolTiers.FLINT, 7.0F, -3.2F);
+    public static final DeferredHolder<Item, Item> FLINT_AXE = axe("flint_axe", ModToolTiers.FLINT, 6.0F, -3.2F);
     public static final DeferredHolder<Item, Item> FLINT_SHOVEL = shovel("flint_shovel", ModToolTiers.FLINT, 1.5F, -3.0F);
     public static final DeferredHolder<Item, Item> FLINT_HOE = hoe("flint_hoe", ModToolTiers.FLINT, -1.0F, -2.0F);
     public static final DeferredHolder<Item, Item> FLINT_SWORD = sword("flint_sword", ModToolTiers.FLINT, 3, -2.4F);
+    public static final DeferredHolder<Item, Item> COPPER_PICKAXE = pickaxe("copper_pickaxe", ModToolTiers.COPPER, 1.0F, -2.8F);
+    public static final DeferredHolder<Item, Item> COPPER_AXE = axe("copper_axe", ModToolTiers.COPPER, 6.0F, -3.2F);
+    public static final DeferredHolder<Item, Item> COPPER_SHOVEL = shovel("copper_shovel", ModToolTiers.COPPER, 1.5F, -3.0F);
+    public static final DeferredHolder<Item, Item> COPPER_HOE = hoe("copper_hoe", ModToolTiers.COPPER, -1.0F, -2.0F);
+    public static final DeferredHolder<Item, Item> COPPER_SWORD = sword("copper_sword", ModToolTiers.COPPER, 3, -2.4F);
     public static final DeferredHolder<Item, Item> FLINT_KNIFE = knife("flint_knife", ModToolTiers.FLINT, 1, -1.8F);
 
     public static final DeferredHolder<Item, Item> COPPER_KNIFE = knife("copper_knife", ModToolTiers.COPPER, 1, -1.8F);
@@ -202,7 +216,24 @@ public final class ModItems {
         return ITEMS.register(name, () -> new KnifeItem(tier, damage, speed));
     }
 
+    private static final DeferredRegister<net.minecraft.world.item.ArmorMaterial> ARMOR =
+            DeferredRegister.create(net.minecraft.core.registries.Registries.ARMOR_MATERIAL, "firstworks");
+    private static final DeferredHolder<net.minecraft.world.item.ArmorMaterial, net.minecraft.world.item.ArmorMaterial> COPPER_ARMOR =
+            ARMOR.register("copper", () -> new net.minecraft.world.item.ArmorMaterial(
+                    java.util.Map.of(ArmorItem.Type.HELMET, 2, ArmorItem.Type.CHESTPLATE, 5,
+                            ArmorItem.Type.LEGGINGS, 4, ArmorItem.Type.BOOTS, 1), 9,
+                    net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_IRON,
+                    () -> net.minecraft.world.item.crafting.Ingredient.of(Items.COPPER_INGOT),
+                    java.util.List.of(new net.minecraft.world.item.ArmorMaterial.Layer(
+                            net.minecraft.resources.ResourceLocation.parse("firstworks:copper"))), 0, 0));
+
     public static void register(IEventBus bus) {
+        ARMOR.register(bus);
+        for (ArmorItem.Type type : new ArmorItem.Type[]{ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE,
+                ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS}) {
+            ITEMS.register("copper_" + type.getName(), () -> new ArmorItem(COPPER_ARMOR, type,
+                    new Item.Properties().durability(type.getDurability(11))));
+        }
         com.nstut.firstworks.ToolTypes.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         com.nstut.firstworks.Foundry.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         for (var tool : com.nstut.firstworks.ToolTypes.all()) {

@@ -254,16 +254,19 @@ class PortTest(unittest.TestCase):
             path = "assets/firstworks/recipes" if target == "forge-1.12.2" else (
                 "data/firstworks/recipe" if modern else "data/firstworks/recipes")
             recipes = {p.stem: port.read(p) for p in (root / path).glob("*.json")}
+            gear = () if modern else port.COPPER_GEAR
+            for name in port.COPPER_GEAR:
+                self.assertEqual(name in recipes, not modern, (target, name))
             metal = ("copper_knife",)
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
             cooking = 0 if target == "forge-1.12.2" else 27
-            self.assertEqual(len(recipes), (81 if target == "forge-1.12.2" else 79) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking, target)
-            for name in (*tools, *metal, "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs", "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
+            self.assertEqual(len(recipes), (81 if target == "forge-1.12.2" else 79) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
+            for name in (*tools, *gear, *metal, "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs", "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "basket", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
                 variants = [("", "firstworks:rope")]
-                if name in ("copper_knife", "copper_spindle", "copper_hammer"):
+                if name in (*gear[:5], "copper_knife", "copper_spindle", "copper_hammer"):
                     variants.append(("_from_hafting_compound", "firstworks:hafting_compound"))
                 elif name in (*tools, "fire_starter", "bone_knife", "flint_knife", "hand_spindle"):
                     variants.append(("_from_crude_cordage", "firstworks:crude_cordage"))

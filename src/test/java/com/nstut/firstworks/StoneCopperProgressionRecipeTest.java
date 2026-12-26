@@ -41,12 +41,14 @@ public class StoneCopperProgressionRecipeTest {
     }
 
     @Test
-    public void genericCopperBloatIsNotShipped() {
-        for (String id : new String[]{
-                "copper_pickaxe", "copper_axe", "copper_shovel", "copper_hoe", "copper_sword", "copper_bucket"}) {
-            assertFalse(Files.exists(Path.of("src/main/resources/data/firstworks/recipe", id + ".json")),
-                    "Redundant copper recipe should not be shipped: " + id);
+    public void backportedCopperEquipmentUsesCopperAndHasMatchingModels() throws Exception {
+        for (String part : new String[]{"pickaxe", "axe", "shovel", "hoe", "sword", "helmet", "chestplate", "leggings", "boots"}) {
+            String id = "copper_" + part;
+            String spec = resource("data/firstworks/recipe/" + id + ".json");
+            assertTrue(spec.contains("minecraft:copper_ingot") && spec.contains("firstworks:" + id));
+            assertTrue(resource("assets/firstworks/models/item/" + id + ".json").contains("firstworks:item/" + id));
         }
+        assertFalse(Files.exists(Path.of("src/main/resources/data/firstworks/recipe/copper_bucket.json")));
     }
 
     @Test

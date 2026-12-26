@@ -12,14 +12,16 @@ tree_bark raw_fleece clean_wool raw_hide soaked_hide scraped_hide tannin_soaked_
 unfired_clay_bucket unfired_clay_brick mortar retted_fibre twine rope cloth
 copper_fasteners charcoal_powder raw_ochre ground_ochre flour dough resin
 hafting_compound grog refractory_clay unfired_refractory_brick refractory_brick
-heavy_leather cast_copper_billet annealed_copper_billet crushed_eggshells lime plaster
+heavy_leather cast_iron_billet cast_gold_billet cast_copper_billet annealed_copper_billet crushed_eggshells lime plaster
 """.split()
 CERAMICS = ("casting_channel", "pouring_spout", "unfired_crucible", "crucible", "unfired_tuyere", "tuyere", "unfired_casting_mold", "casting_mold")
-BUCKETS = ("clay_bucket", "water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket")
+BUCKETS = ("molten_copper_bucket", "molten_iron_bucket", "molten_gold_bucket", "clay_bucket", "water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket")
 STATIONS = ("brick_mold", "pottery_wheel", "mortar_and_pestle", "quern")
 THERMAL = ("kiln", "crucible_furnace", "stone_anvil", "bellows")
 EXTRA_CRAFTS = ("casting_channel", "pouring_spout", *STATIONS, *THERMAL, "basket", "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
                 "dough_from_water_bucket", "dough_from_clay_water")
+COPPER_GEAR = tuple("copper_" + part for part in (
+    "pickaxe", "axe", "shovel", "hoe", "sword", "helmet", "chestplate", "leggings", "boots"))
 TIERED = tuple(f"{material}_{tool}" for material in ("bone", "flint")
                for tool in ("axe", "hoe", "pickaxe", "shovel", "sword", "knife"))
 TOOLS = ("stone_hammer", "copper_hammer", "copper_spindle", "copper_shears", "copper_tongs", "resin_tap", "fire_starter", "primitive_tongs", *TIERED)
@@ -47,7 +49,10 @@ def tool_tags(resources, target, modern):
     tags = "tags/item" if modern else "tags/items"
     for name in ("axes", "hoes", "pickaxes", "shovels", "swords"):
         source = RESOURCES / f"data/minecraft/tags/item/{name}.json"
-        emit(resources / "data/minecraft" / tags / source.name, read(source))
+        spec = read(source)
+        if modern:
+            spec["values"] = [item for item in spec["values"] if not item.startswith("firstworks:copper_")]
+        emit(resources / "data/minecraft" / tags / source.name, spec)
     if modern:
         for name, item in (("bone", "bone"), ("flint", "flint"), ("copper", "copper_ingot")):
             emit(resources / f"data/firstworks/tags/item/repair_{name}.json",
@@ -783,6 +788,14 @@ def generate_progression(target, out, resources, modern):
     remove = ["brick_block", "string_to_wool"] if legacy else ["brick", "brick_from_blasting", "bricks", "white_wool_from_string"]
     colors = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black"
     remove.extend(color + "_bed" for color in colors.split())
+    if not legacy:
+        for metal in ("iron", "gold"):
+            ores = [metal + "_ore", "raw_" + metal, "deepslate_" + metal + "_ore"]
+            if metal == "gold":
+                ores.append("nether_gold_ore")
+            remove.extend(f"{metal}_ingot_from_{method}_{ore}" for method in ("smelting", "blasting") for ore in ores)
+            if target == "forge-1.16.5":
+                remove.extend([metal + "_ingot", metal + "_ingot_from_blasting"])
     if native_copper(target):
         remove.extend(f"copper_ingot_from_{method}_{ore}" for method in ("blasting", "smelting")
                       for ore in ("raw_copper", "copper_ore", "deepslate_copper_ore"))
@@ -1016,7 +1029,13 @@ def generate(target, out):
     if legacy:
         emit(assets / "processing/index.json", index)
     generate_progression(target, out, resources, modern)
-    tool_ids = ", ".join(map(json.dumps, (*TOOLS, *BUCKETS)))
+    gear = () if modern else COPPER_GEAR
+    if gear:
+        for layer in (1, 2):
+            path = f"textures/models/armor/copper_layer_{layer}.png"
+            (assets / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ASSETS / path, assets / path)
+    tool_ids = ", ".join(map(json.dumps, (*TOOLS, *BUCKETS, *gear)))
     extra = () if native_copper(target) else ("raw_copper", "copper_ingot")
     ids = ",\n        ".join(map(json.dumps, (*MATERIALS, *CERAMICS, *extra, *board_ids(target))))
     write(out / "java/com/nstut/firstworks/Materials.java", f"""package com.nstut.firstworks;
@@ -1032,7 +1051,7 @@ final class Materials {{
 }}
 """)
     (assets / "textures/item").mkdir(parents=True, exist_ok=True)
-    for item in [*MATERIALS, *CERAMICS, *BUCKETS, *TOOLS, "copper_knife", "hand_spindle"]:
+    for item in [*MATERIALS, *CERAMICS, *BUCKETS, *TOOLS, *gear, "copper_knife", "hand_spindle"]:
         key = f"item.firstworks.{item}"
         names[key] = lang[key]
         model = f"models/item/{item}.json"
@@ -1122,8 +1141,10 @@ final class Materials {{
         generate_copper(assets, resources, names, legacy)
     generate_animals(target, out, resources, legacy, modern)
     generate_tuyere(assets, resources, names, lang, legacy, modern)
-    names["fluid.firstworks.molten_copper"] = lang["fluid.firstworks.molten_copper"]
-    for tile in ("crucible_ceramic", "work_copper", "molten_copper", "smelter_brick"):
+    for metal in ("iron", "gold", "copper"):
+        key = "fluid.firstworks.molten_" + metal
+        names[key] = lang[key]
+    for tile in ("crucible_ceramic", "work_copper", "molten_copper", "molten_iron", "molten_gold", "smelter_brick"):
         path = f"textures/block/{tile}.png"
         shutil.copyfile(ASSETS / path, assets / path)
     for model in (ASSETS / "models/block").glob("foundry_*.json"):
@@ -1165,7 +1186,7 @@ final class Materials {{
                           for k, v in names.items() if k.startswith("config.jade.")})
         emit(assets / "lang/en_us.json", names)
 
-    for name in (*RECIPES, *EXTRA_CRAFTS, "copper_knife"):
+    for name in (*RECIPES, *EXTRA_CRAFTS, *gear, "copper_knife"):
         source = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
         shaped = source["type"] == "minecraft:crafting_shaped"
         if not shaped and source["type"] != "minecraft:crafting_shapeless":
@@ -1174,7 +1195,7 @@ final class Materials {{
             "dough_from_water_bucket": ("c:flours/wheat", ("firstworks:flour",)),
             "dough_from_clay_water": ("c:flours/wheat", ("firstworks:flour",)),
             **{tool: ("firstworks:strong_bindings", ("firstworks:rope", "firstworks:hafting_compound"))
-               for tool in ("copper_knife", "stone_hammer", "copper_spindle", "copper_hammer", "bellows")},
+               for tool in (*gear[:5], "copper_knife", "stone_hammer", "copper_spindle", "copper_hammer", "bellows")},
             **{tool: ("firstworks:primitive_bindings", ("firstworks:rope", "firstworks:crude_cordage"))
                for tool in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)},
         }.get(name, (None, (None,)))

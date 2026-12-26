@@ -33,6 +33,8 @@ public final class Firstworks {
                 () -> new ClayBucket(true, CreativeGroup.properties().craftRemainder(CLAY_BUCKET.get())));
         Supplier<Item> plant = items.register("plant_fibre", () -> new Item(CreativeGroup.properties()));
         PrimitiveTier.BONE.register(items, "bone");
+        PrimitiveTier.COPPER.register(items, "copper");
+        CopperArmor.register(items);
         PrimitiveTier.FLINT.register(items, "flint");
         Supplier<Item> copper = items.register("copper_knife", () -> PrimitiveTier.COPPER.knife(-1.8F));
         Supplier<Item> flint = items.register("flint_knife", () -> PrimitiveTier.FLINT.knife(-1.8F));

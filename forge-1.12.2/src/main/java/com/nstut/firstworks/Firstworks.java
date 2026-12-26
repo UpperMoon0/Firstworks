@@ -75,6 +75,7 @@ public final class Firstworks {
                 throw new IllegalStateException("Copper requires a standalone item ID, not metadata variants of " + id);
             return true;
         });
+        COPPER_ARMOR.setRepairItem(new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(copper.ingot))));
         PrimitiveTools.COPPER.setRepairItem(new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(copper.ingot))));
         if (copper.generateOre)
             net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new CopperOre.Generator(), 0);
@@ -104,6 +105,9 @@ public final class Firstworks {
     private static final Item SPINDLE = new HandSpindle();
 
     static final ResinScar SCAR = new ResinScar();
+    private static final net.minecraft.item.ItemArmor.ArmorMaterial COPPER_ARMOR =
+            net.minecraftforge.common.util.EnumHelper.addArmorMaterial("FIRSTWORKS_COPPER", "firstworks:copper", 11,
+                    new int[]{1,4,5,2}, 9, net.minecraft.init.SoundEvents.ITEM_ARMOR_EQUIP_IRON, 0);
     private static final Item COPPER = PrimitiveTools.knife(PrimitiveTools.COPPER, -1.8F);
     static final Smoker SMOKER = new Smoker();
     static final Campfire CAMPFIRE = new Campfire();
@@ -178,6 +182,12 @@ public final class Firstworks {
             WoodCompatibility.registerMaterial(id, item);
         }
         PrimitiveTools.register((id, item) -> registerTool(event, id, item), "bone", PrimitiveTools.BONE);
+        PrimitiveTools.register((id, item) -> registerTool(event, id, item), "copper", PrimitiveTools.COPPER);
+        for (net.minecraft.inventory.EntityEquipmentSlot slot : net.minecraft.inventory.EntityEquipmentSlot.values()) {
+            if (slot.getSlotType() == net.minecraft.inventory.EntityEquipmentSlot.Type.ARMOR)
+                registerTool(event, "copper_" + new String[]{"boots","leggings","chestplate","helmet"}[slot.getIndex()],
+                        new net.minecraft.item.ItemArmor(COPPER_ARMOR, 0, slot));
+        }
         PrimitiveTools.register((id, item) -> registerTool(event, id, item), "flint", PrimitiveTools.FLINT);
         registerTool(event, "clay_bucket", CLAY_BUCKET);
         registerTool(event, "water_clay_bucket", WATER_CLAY_BUCKET);

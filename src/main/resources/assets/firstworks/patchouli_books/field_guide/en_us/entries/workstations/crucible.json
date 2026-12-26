@@ -7,12 +7,22 @@
     {
       "type": "patchouli:text",
       "title": "First Copper",
-      "text": "Fuel and light the Smelter. Place a fired Crucible on top and add three Raw Copper or three matching copper ore blocks. At 750°C a billet forms. Use tongs, anneal the billet, then heat and forge it for your first ingot."
+      "text": "Fuel and light the Smelter. Place a fired Crucible on top and add three Raw Copper or three matching copper ore blocks. At 750Â°C a billet forms. Use tongs, anneal the billet, then heat and forge it for your first ingot."
     },
     {
       "type": "patchouli:text",
       "title": "Melting",
-      "text": "Make fasteners from your first ingot. Craft Bellows and point them into the lit Smelter directly or via Tuyères. Use Bellows to reach 1085°C. Melt up to four matching billets in an empty Crucible."
+      "text": "Make fasteners from your first ingot. Craft Bellows and point them into the lit Smelter directly or via TuyÃ¨res. Use Bellows to reach 1085Â°C. Melt up to four matching billets in an empty Crucible."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Iron and Gold",
+      "text": "Heat one raw iron, raw gold or matching ore block to 750°C for one billet. Use Bellows to melt gold at 1064°C or iron at 1125°C. Pour through a spout into an Ingot Mold. Each cast takes 144 mB."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Moving Metal",
+      "text": "Feed matching billets into hot liquid to build up a larger batch. A metal bucket moves 1000 mB between crucibles. Clay shatters on hot metal or lava. A pour fills as many molds as possible, nearest first."
     },
     {
       "type": "patchouli:text",

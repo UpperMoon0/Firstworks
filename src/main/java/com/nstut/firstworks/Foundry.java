@@ -79,8 +79,92 @@ public final class Foundry {
 
     public static final String COPPER = "firstworks:molten_copper";
     public static final String BILLET = "firstworks:cast_copper_billet";
+    public static final String IRON = "firstworks:molten_iron", GOLD = "firstworks:molten_gold";
+
+    public static String oreBillet(String id) {
+        if (id.equals("minecraft:raw_iron") || id.equals("minecraft:iron_ore") || id.equals("minecraft:deepslate_iron_ore"))
+            return "firstworks:cast_iron_billet";
+        if (id.equals("minecraft:raw_gold") || id.equals("minecraft:gold_ore") || id.equals("minecraft:deepslate_gold_ore")
+                || id.equals("minecraft:nether_gold_ore")) return "firstworks:cast_gold_billet";
+        return "";
+    }
+
+    private static final java.util.regex.Pattern VANILLA_COOKING = java.util.regex.Pattern.compile(
+                "(iron_ingot_from_(smelting|blasting)_(raw_iron|iron_ore|deepslate_iron_ore)"
+                + "|gold_ingot_from_(smelting|blasting)_(raw_gold|gold_ore|deepslate_gold_ore|nether_gold_ore)"
+                + "|(iron|gold)_ingot(_from_blasting)?)");
+
+    public static boolean vanillaCooking(String path) {
+        return VANILLA_COOKING.matcher(path).matches();
+    }
+
+    public static boolean hotFluid(String fluid) {
+        Recipe r = casting(fluid);
+        return metal(fluid) || "minecraft:lava".equals(fluid) || r != null && r.temperature > 100;
+    }
+
+    public static int solidLimit(String item) {
+        Recipe r = melting(item);
+        return r == null ? MELT - 1 : r.temperature - 1;
+    }
+
+    public static boolean metal(String fluid) {
+        return COPPER.equals(fluid) || IRON.equals(fluid) || GOLD.equals(fluid);
+    }
+
+    public static java.util.Collection<Recipe> recipes() {
+        return Collections.unmodifiableCollection(fluids.values());
+    }
+
     public static final int CAPACITY = 4000;
     private static final Gson JSON = new Gson();
+
+    /** Viewer rows are derived from the same charge, melt and casting rules used by World. */
+    public static final class Page {
+        public final String action, input, output, fluid;
+        public final int count, amount, temperature, ticks;
+        public final boolean fluidIn;
+        private Page(String action, String input, int count, String output, String fluid, int amount,
+                     boolean fluidIn, int temperature, int ticks) {
+            this.action = action;
+            this.input = input;
+            this.count = count;
+            this.output = output;
+            this.fluid = fluid;
+            this.amount = amount;
+            this.fluidIn = fluidIn;
+            this.temperature = temperature;
+            this.ticks = ticks;
+        }
+
+        public String[] stations() {
+            if (action.equals("smelt")) return new String[]{"crucible_furnace", "crucible"};
+            if (action.equals("melt")) return new String[]{"crucible_furnace", "crucible", "bellows"};
+            if (action.equals("cast")) return new String[]{"crucible", "pouring_spout", "casting_mold"};
+            return new String[]{"crucible"};
+        }
+    }
+
+    public static List<Page> pages(String rawCopper, String copperIngot) {
+        List<Page> pages = new ArrayList<>();
+        for (String ore : new String[]{rawCopper, "minecraft:copper_ore", "minecraft:deepslate_copper_ore",
+                "firstworks:copper_ore", "minecraft:raw_iron", "minecraft:iron_ore", "minecraft:deepslate_iron_ore",
+                "minecraft:raw_gold", "minecraft:gold_ore", "minecraft:deepslate_gold_ore", "minecraft:nether_gold_ore"}) {
+            String billet = oreBillet(ore);
+            pages.add(new Page("smelt", ore, billet.isEmpty() ? 3 : 1, billet.isEmpty() ? BILLET : billet,
+                    null, 0, false, SMELT, 0));
+        }
+        for (Recipe r : recipes()) {
+            if (r.input != null) pages.add(new Page("melt", r.input, 1, null, r.fluid, r.amount, false, r.temperature, 0));
+            String output = "minecraft:copper_ingot".equals(r.result) ? copperIngot : r.result;
+            pages.add(new Page("cast", null, 0, output, r.fluid, r.amount, true, 0, r.coolingTicks));
+            if (metal(r.fluid)) {
+                pages.add(new Page("fill", "minecraft:bucket", 1, r.fluid + "_bucket", r.fluid, 1000, true, 0, 0));
+                pages.add(new Page("empty", r.fluid + "_bucket", 1, "minecraft:bucket", r.fluid, 1000, false, 0, 0));
+            }
+        }
+        return pages;
+    }
 
     public static final class Recipe {
         public String fluid, input, result;
@@ -98,11 +182,14 @@ public final class Foundry {
         }
     }
 
-    private static final Map<String, Recipe> fluids = new HashMap<>(), inputs = new HashMap<>();
+    private static final Map<String, Recipe> fluids = new LinkedHashMap<>(), inputs = new HashMap<>();
     static { defaults(); }
     private static void defaults() {
         fluids.clear();
         inputs.clear();
+        // Gameplay thresholds fit the existing 800 / 1150 degree smelter.
+        define(new Recipe(IRON, "firstworks:cast_iron_billet", "minecraft:iron_ingot", VOLUME, 1125, 1070, 100, true));
+        define(new Recipe(GOLD, "firstworks:cast_gold_billet", "minecraft:gold_ingot", VOLUME, 1064, 1010, 80, true));
         define(new Recipe(COPPER, BILLET, "minecraft:copper_ingot", VOLUME, MELT, FREEZE, 80, true));
     }
     private static void define(Recipe r) {
@@ -155,6 +242,11 @@ public final class Foundry {
         }
 
         public boolean frozen, glow;
+
+        public boolean canRemelt(Recipe recipe, double heat) {
+            return recipe != null && amount > 0 && !frozen && heat >= recipe.temperature
+                    && accept(recipe.fluid, recipe.amount) == recipe.amount;
+        }
 
         public int accept(String id, int offered) {
             if (id.isEmpty() || offered <= 0 || !item.isEmpty() || amount > 0 && !fluid.equals(id)) return 0;
@@ -408,7 +500,8 @@ public final class Foundry {
                     if (state >= 3 && state < SOLID && celsius >= SMELT) {
                         state++;
                         if (state == SOLID) {
-                            t.item = BILLET;
+                            String metal = oreBillet(t.item);
+                            t.item = metal.isEmpty() ? BILLET : metal;
                             sound(p, false);
                         }
                         replace(p, state);

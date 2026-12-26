@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CC",
+    "CS",
+    "BS"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "B": {
+      "tag": "firstworks:strong_bindings"
+    }
+  },
+  "result": {
+    "id": "firstworks:copper_axe"
+  }
+}

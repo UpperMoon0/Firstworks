@@ -64,6 +64,37 @@ class FoundryTest {
         }
     }
 
+    @Test void ironAndGoldHaveCompleteCastingRoutesAndViewerRows() {
+        var rows = Foundry.pages("minecraft:raw_copper", "minecraft:copper_ingot");
+        for (String metal : new String[]{"iron", "gold"}) {
+            Rig r = new Rig();
+            String ore = "minecraft:raw_" + metal;
+            String fluid = "firstworks:molten_" + metal;
+            r.values.put(0, 3);
+            r.tank(0).item = ore;
+            r.heat = SMELT;
+            for (int j = 0; j < 5; j++) r.tick(0);
+            assertEquals(oreBillet(ore), r.tank(0).item);
+            assertTrue(rows.stream().anyMatch(row -> ore.equals(row.input) && row.count == 1 && row.output.equals(oreBillet(ore))));
+            Recipe recipe = melting(r.tank(0).item);
+            assertTrue(recipe.temperature > 800 && recipe.temperature <= 1150);
+            r.heat = recipe.temperature;
+            r.tick(0);
+            assertEquals(fluid, r.tank(0).fluid);
+            assertTrue(r.tank(0).canRemelt(recipe, r.heat));
+            assertFalse(r.tank(0).canRemelt(casting(COPPER), 1150));
+            assertFalse(r.tank(0).canRemelt(recipe, 800));
+            r.signal = true;
+            r.tick(0);
+            assertEquals("minecraft:" + metal + "_ingot", r.tank(1002).item);
+            assertEquals(0, r.tank(0).amount);
+            assertEquals(4, rows.stream().filter(row -> fluid.equals(row.fluid)).count());
+            assertTrue(vanillaCooking(metal + "_ingot_from_smelting_raw_" + metal));
+            assertTrue(vanillaCooking(metal + "_ingot_from_blasting_deepslate_" + metal + "_ore"));
+            assertFalse(vanillaCooking(metal + "_ingot_from_nuggets"));
+        }
+    }
+
     @Test void coldMetalAndBlockedPathsNeverWasteCopper() {
         Rig r = new Rig();
         r.values.put(0, SOLID + 1);

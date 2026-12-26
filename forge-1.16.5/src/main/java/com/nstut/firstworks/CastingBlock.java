@@ -217,6 +217,10 @@ public final class CastingBlock extends net.minecraft.block.ContainerBlock {
     }
 
     private static String bucketFluid(ItemStack held) {
+        if (held.isEmpty()) return "";
+        String id = WorkshopItems.INSTANCE.id(held);
+        if (id.endsWith("_bucket") && Foundry.metal(id.substring(0, id.length() - 7)))
+            return id.substring(0, id.length() - 7);
         if (!(held.getItem() instanceof net.minecraft.item.BucketItem) || held.getItem() == net.minecraft.item.Items.BUCKET) return "";
         net.minecraftforge.fluids.FluidStack stack = net.minecraftforge.fluids.FluidUtil.getFluidContained(held).orElse(null);
         return stack != null && stack.getAmount() == 1000 && !stack.hasTag() && stack.getFluid().getBucket() == held.getItem()
@@ -224,13 +228,13 @@ public final class CastingBlock extends net.minecraft.block.ContainerBlock {
     }
 
     private static void take(Access access, BlockPos pos, Tank tank, int state) {
-        int next = Foundry.remove(state);
+        int next = Foundry.oreBillet(tank.item).isEmpty() ? Foundry.remove(state) : 0;
         if (next == 0) tank.item = "";
         access.replace(pos, next);
         access.sync(pos);
     }
 
-    private static void hint(PlayerEntity player, String key, Object... args) {
+    public static void hint(PlayerEntity player, String key, Object... args) {
         HeatStationEntity.feedback(player, new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.foundry." + key, args));
     }
 
@@ -258,6 +262,11 @@ public final class CastingBlock extends net.minecraft.block.ContainerBlock {
             return;
         }
         ItemStack held = player.getItemInHand(hand);
+        if (held.getItem() == Firstworks.CLAY_BUCKET.get() && tank.amount > 0 && !tank.frozen && Foundry.hotFluid(tank.fluid)) {
+            if (!player.isCreative()) held.shrink(1);
+            hint(player, "shattered");
+            return;
+        }
         String bucketId = bucketFluid(held);
         if (!bucketId.isEmpty()) {
             if ((n == 0 || n >= LIQUID) && tank.accept(bucketId, 1000) == 1000) {
@@ -274,7 +283,7 @@ public final class CastingBlock extends net.minecraft.block.ContainerBlock {
             return;
         }
         if (held.getItem() == net.minecraft.item.Items.BUCKET && tank.amount >= 1000 && !tank.frozen && validFluid(tank.fluid)) {
-            ItemStack filled = new ItemStack(BarrelFluids.resolve(tank.fluid).getBucket());
+            ItemStack filled = Foundry.metal(tank.fluid) ? item(tank.fluid + "_bucket") : new ItemStack(BarrelFluids.resolve(tank.fluid).getBucket());
             if (!filled.isEmpty() && bucketFluid(filled).equals(tank.fluid)) {
                 tank.drain(1000);
                 access.replace(pos, tank.level());
@@ -287,19 +296,26 @@ public final class CastingBlock extends net.minecraft.block.ContainerBlock {
         boolean tong = HotItems.tongs(held);
         ItemStack input = tong ? HotItems.payload(held) : held;
         String id = input.isEmpty() ? "" : WorkshopItems.INSTANCE.id(input);
-        boolean raw = id.equals(HeatData.RAW) || id.equals("minecraft:copper_ore")
+        boolean singleOre = !Foundry.oreBillet(id).isEmpty();
+        boolean raw = singleOre || id.equals(HeatData.RAW) || id.equals("minecraft:copper_ore")
                 || id.equals("minecraft:deepslate_copper_ore") || id.equals("firstworks:copper_ore");
         double degrees = access.temperature(pos);
         Recipe melt = Foundry.melting(id);
         if (raw || melt != null) {
-            if (n != 0 && !tank.item.equals(id)) { hint(player, "occupied"); return; }
-            if (melt != null && (!access.valid(melt.fluid, melt.result) || (units(n) + 1) * melt.amount > CAPACITY)) {
+            boolean remelt = n >= LIQUID && tank.canRemelt(melt, degrees);
+            if (n != 0 && !remelt && !tank.item.equals(id)) { hint(player, "occupied"); return; }
+            if (melt != null && (!access.valid(melt.fluid, melt.result)
+                    || !remelt && (units(n) + 1) * melt.amount > CAPACITY)) {
                 hint(player, "occupied");
                 return;
             }
-            int next = Foundry.add(n, raw);
-            if (next != n && access.replace(pos, next)) {
-                tank.item = id;
+            int next = singleOre && n == 0 ? 3 : Foundry.add(n, raw);
+            if (remelt || next != n && access.replace(pos, next)) {
+                if (remelt) {
+                    tank.fill(melt.fluid, melt.amount);
+                    next = tank.level();
+                    access.replace(pos, next);
+                } else tank.item = id;
                 access.sync(pos);
                 if (tong) {
                     input.shrink(1);
@@ -313,7 +329,7 @@ public final class CastingBlock extends net.minecraft.block.ContainerBlock {
             ItemStack result = item(tank.item);
             if (result.isEmpty()) return;
             if (n >= SOLID) {
-                HotItems.heat(result, Math.max(20, Math.min(1084, degrees)), level.getGameTime(), 1100, 3600);
+                HotItems.heat(result, Math.max(20, Math.min(Foundry.solidLimit(tank.item), degrees)), level.getGameTime(), 1100, 3600);
                 if (!HotItems.equipped(player).isEmpty() && HotItems.hotForTongs(player, result)) {
                     if (HotItems.capture(player, result) == 1) take(access, pos, tank, n);
                     return;
@@ -327,6 +343,7 @@ public final class CastingBlock extends net.minecraft.block.ContainerBlock {
         }
         if (n >= LIQUID) hint(player, tank.frozen ? "frozen" : "liquid", tank.amount, tank.fluid, (int) degrees);
         else if (n >= SOLID) hint(player, "billet", units(n), (int) degrees);
+        else if (!Foundry.oreBillet(tank.item).isEmpty()) hint(player, "ore", (int) degrees);
         else hint(player, "charge", units(n), (int) degrees);
     }
 

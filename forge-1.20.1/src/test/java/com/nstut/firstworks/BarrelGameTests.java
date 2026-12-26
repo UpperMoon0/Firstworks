@@ -64,11 +64,10 @@ public final class BarrelGameTests {
     public static void tools(GameTestHelper helper) {
         var recipes = helper.getLevel().getServer().getRecipeManager();
         for (String material : new String[]{"bone", "flint", "copper"}) {
-            int durability = material.equals("bone") ? 250 : material.equals("flint") ? 150 : 220;
+            int durability = material.equals("bone") ? 180 : material.equals("flint") ? 150 : 220;
             ItemStack repair = new ItemStack(material.equals("bone") ? Items.BONE :
                     material.equals("flint") ? Items.FLINT : Items.COPPER_INGOT);
             for (String tool : new String[]{"knife", "hoe", "axe", "sword", "pickaxe", "shovel"}) {
-                if (material.equals("copper") && !tool.equals("knife")) continue;
                 String name = material + "_" + tool;
                 var stack = new ItemStack(BuiltInRegistries.ITEM.get(id(name)));
                 helper.assertTrue(stack.getMaxDamage() == durability, name + " durability");

@@ -70,7 +70,41 @@ public final class ModFluids {
     static final java.util.function.Supplier<BaseFlowingFluid.Flowing> copperFlowing = FLUIDS.register("flowing_molten_copper", () -> new BaseFlowingFluid.Flowing(copperProperties()));
 
     private static BaseFlowingFluid.Properties copperProperties() {
-        return new BaseFlowingFluid.Properties(copperType, copper, copperFlowing);
+        return new BaseFlowingFluid.Properties(copperType, copper, copperFlowing).bucket(ModItems.MOLTEN_COPPER_BUCKET);
+    }
+
+    static final java.util.function.Supplier<FluidType> ironType = FLUID_TYPES.register("molten_iron", () -> new FluidType(FluidType.Properties.create()
+            .density(7870).viscosity(6000).temperature(1398).lightLevel(12)
+            .descriptionId("fluid.firstworks.molten_iron")) {
+                @Override public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
+                    consumer.accept(new IClientFluidTypeExtensions() {
+                        @Override public ResourceLocation getStillTexture() { return ResourceLocation.parse("firstworks:block/molten_iron"); }
+                        @Override public ResourceLocation getFlowingTexture() { return getStillTexture(); }
+                    });
+                }
+            });
+    static final java.util.function.Supplier<BaseFlowingFluid.Source> iron = FLUIDS.register("molten_iron", () -> new BaseFlowingFluid.Source(ironProperties()));
+    static final java.util.function.Supplier<BaseFlowingFluid.Flowing> ironFlowing = FLUIDS.register("flowing_molten_iron", () -> new BaseFlowingFluid.Flowing(ironProperties()));
+
+    private static BaseFlowingFluid.Properties ironProperties() {
+        return new BaseFlowingFluid.Properties(ironType, iron, ironFlowing).bucket(ModItems.MOLTEN_IRON_BUCKET);
+    }
+
+    static final java.util.function.Supplier<FluidType> goldType = FLUID_TYPES.register("molten_gold", () -> new FluidType(FluidType.Properties.create()
+            .density(19300).viscosity(6000).temperature(1337).lightLevel(12)
+            .descriptionId("fluid.firstworks.molten_gold")) {
+                @Override public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
+                    consumer.accept(new IClientFluidTypeExtensions() {
+                        @Override public ResourceLocation getStillTexture() { return ResourceLocation.parse("firstworks:block/molten_gold"); }
+                        @Override public ResourceLocation getFlowingTexture() { return getStillTexture(); }
+                    });
+                }
+            });
+    static final java.util.function.Supplier<BaseFlowingFluid.Source> gold = FLUIDS.register("molten_gold", () -> new BaseFlowingFluid.Source(goldProperties()));
+    static final java.util.function.Supplier<BaseFlowingFluid.Flowing> goldFlowing = FLUIDS.register("flowing_molten_gold", () -> new BaseFlowingFluid.Flowing(goldProperties()));
+
+    private static BaseFlowingFluid.Properties goldProperties() {
+        return new BaseFlowingFluid.Properties(goldType, gold, goldFlowing).bucket(ModItems.MOLTEN_GOLD_BUCKET);
     }
 
     private static BaseFlowingFluid.Properties properties() {

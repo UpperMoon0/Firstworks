@@ -53,7 +53,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
 
     int capacity(S stack) {
         ManualRecipe recipe = recipe("stone_anvil", id(stack));
-        return recipe == null ? ("firstworks:cast_copper_billet".equals(id(stack)) ? 3600 : 0) : recipe.heatTicks;
+        return recipe == null ? (Foundry.melting(id(stack)) != null ? 3600 : 0) : recipe.heatTicks;
     }
 
     ManualRecipe recipe(String station, String item) {

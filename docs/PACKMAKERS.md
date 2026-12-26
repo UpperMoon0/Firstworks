@@ -869,7 +869,7 @@ Client config `heatTemperatureUnit` in `firstworks-client.toml` accepts `CELSIUS
 
 ### Unified temperature configuration
 
-The default `itemMaxHeatCelsius` list contains `minecraft:copper_ingot=1100`, `firstworks:cast_copper_billet=1100`, `firstworks:annealed_copper_billet=1100`, `minecraft:iron_ingot=1250` and `minecraft:gold_ingot=1000`. A maximum alone does not make an item heatable.
+The default `itemMaxHeatCelsius` list contains `minecraft:copper_ingot=1100`, `firstworks:cast_copper_billet=1100`, `firstworks:annealed_copper_billet=1100`, `firstworks:cast_iron_billet=1250`, `firstworks:cast_gold_billet=1100`, `minecraft:iron_ingot=1250` and `minecraft:gold_ingot=1000`. A maximum alone does not make an item heatable.
 
 All gameplay temperatures use Celsius. Item HEAT components store absolute temperature, the cooling reference maximum, and world timestamp; legacy tick-only components remain readable. Workshop saves store TemperatureCelsius, BurnTicks, and bounded Bellows boost separately. Existing fires survive migration; old saves without temperature begin at ambient without losing recipe progress.
 
@@ -973,7 +973,15 @@ The copper switch removes `minecraft:copper_ingot_from_smelting_*` and `minecraf
 
 ### Fluid casting
 
-The Smelter keeps the save and registry ID `firstworks:crucible_furnace`. Its existing slots remain available to custom `workshop_processing` recipes and for retrieving old items. The bundled combined recipe is gone. Set a separate fired Crucible above the base. The default three-piece charge needs 750°C for 240 processing ticks.
+The Smelter keeps the save and registry ID `firstworks:crucible_furnace`. Its existing slots remain available to custom `workshop_processing` recipes and for retrieving old items. The bundled combined recipe is gone. Set a separate fired Crucible above the base. At 750°C, three pieces of copper or one piece of iron or gold produce a billet in 240 processing ticks. Set `enableMetalCastingProgression=false` to retain the vanilla iron and gold ore smelting and blasting recipes. This switch is independent of `enablePrimitiveCopperProgression`. Both default to true.
+
+JEI builds **Smelting and casting** from the active foundry definitions. Keep client and server configurations identical. Built-in fluids use 144 mB per billet and per ingot. They have dedicated metal buckets for transferring 1000 mB between Crucibles. A hot Crucible can melt additional matching billets directly into its liquid. Clay buckets break without draining molten metal. The defaults below use gameplay temperatures chosen for the Smelter's 1150°C limit.
+
+| Fluid in the firstworks namespace | Melt | Freeze | Mold cooling |
+| --- | ---: | ---: | ---: |
+| `molten_copper` | 1085°C | 1030°C | 80 ticks |
+| `molten_iron` | 1125°C | 1070°C | 100 ticks |
+| `molten_gold` | 1064°C | 1010°C | 80 ticks |
 
 Put a JSON array in `config/firstworks/foundry.json` and restart the game or server. Each entry defines one fluid and one mold result. Use registered IDs from the target version. The first example works with a water bucket. The second illustrates a modded material and needs those items and fluid installed.
 
@@ -987,8 +995,8 @@ Put a JSON array in `config/firstworks/foundry.json` and restart the game or ser
 - `amount` is the mB per item melted and per result cast, from 1 to 4000. The Crucible holds 4000 mB of one fluid or up to four matching solids. A full standard bucket transfers 1000 mB. Only plain fluid IDs are stored. Containers with variant data are unsupported.
 - Omit `input` for a bucket-only fluid. `temperature` sets the melting and reheating threshold in °C. `freeze` prevents pouring below the given temperature. Both default to 0. `coolingTicks` accepts 1–72000 and defaults to 80.
 - `glow` defaults to false. It renders the fluid at full brightness without lighting nearby blocks. Solidified material loses the glow. Surfaces use the fluid's texture and tint, including local water color.
-- Defining `firstworks:molten_copper` replaces the default recipe. Its input is `firstworks:cast_copper_billet`, with 144 mB per ingot, 1085°C melting, 1030°C freezing and glow enabled. Each melting input must be unique.
-- A spout feeds the channel or mold facing its open lip. If there is no front connection, it pours into the block beneath it. Molds accept side inlets and terminate a route. A full front mold stops the pour even when a lower mold is empty. The spout checks up to 256 loaded channels for the nearest available mold. Only horizontal and downward paths carry fluid. A blocked path leaves the fluid in the Crucible. The stream is a visual effect after the transfer. A mold retains its pending result while cooling. Picking up a vessel or mold keeps its contents.
+- Defining any built-in fluid ID replaces its default recipe. For example, consider `firstworks:molten_copper`. Its input is `firstworks:cast_copper_billet`, with 144 mB per ingot, 1085°C melting, 1030°C freezing and glow enabled. Each melting input must be unique.
+- A spout feeds the channel or mold facing its open lip. If there is no front connection, it pours into the block beneath it. Molds accept side inlets and terminate a route. A full front mold stops the pour even when a lower mold is empty. The spout checks up to 256 loaded channels and fills ready molds nearest first, stopping when less than one casting remains. Only horizontal and downward paths carry fluid. A blocked path leaves the fluid in the Crucible. The stream is a visual effect after the transfer. A mold retains its pending result while cooling. Picking up a vessel or mold keeps its contents.
 
 ### Carbonate inputs
 
