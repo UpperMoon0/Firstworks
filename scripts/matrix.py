@@ -99,8 +99,12 @@ def check_jar(path, target, release, version):
                 raise ValueError(f"Expected custom refractory model for {part} on {target}")
             for texture in model["textures"].values():
                 jar.getinfo(f"{assets}/textures/{texture.split(':')[1]}.png")
-        for tile in ("molten_iron", "molten_gold", "molten_copper", "work_copper", "crucible_ceramic", "smelter_brick"):
+        for tile in ("molten_iron", "molten_gold", "molten_copper", "work_copper", "crucible_ceramic", "smelter_brick", "refractory_face"):
             jar.getinfo(f"{assets}/textures/block/{tile}.png")
+        for part in ("arm", "casting_channel", "drain", "floor", "inventory", "open", "pouring_spout", "spout_bridge", "wall"):
+            textures = json.loads(jar.read(f"{assets}/models/block/foundry_{part}.json"))["textures"]
+            if any(textures.get(key) != "firstworks:block/refractory_face" for key in ("particle", "clay")):
+                raise ValueError(f"{target}: inconsistent refractory brick on {part}")
         pipe = json.loads(jar.read(f"{assets}/blockstates/tuyere.json"))["multipart"]
         sides = {side for part in pipe for side, value in part.get("when", {}).items() if value == "true"}
         if sides != {"north", "east", "south", "west", "up", "down"}:

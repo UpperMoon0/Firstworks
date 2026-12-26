@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/block",
-  "textures": {"clay": "firstworks:block/crucible_ceramic", "fluid": "firstworks:block/molten_copper", "particle": "firstworks:block/crucible_ceramic"},
+  "textures": {"clay": "firstworks:block/refractory_face", "fluid": "firstworks:block/molten_copper", "particle": "firstworks:block/refractory_face"},
   "elements": [
     {"from": [4, 0, 0], "to": [12, 2, 4], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "east": {"texture": "#clay"}, "west": {"texture": "#clay"}}},
     {"from": [4, 2, 0], "to": [6, 6, 4], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "east": {"texture": "#clay"}, "west": {"texture": "#clay"}}},

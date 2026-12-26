@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/block",
-  "textures": {"particle": "firstworks:block/crucible_ceramic", "clay": "firstworks:block/crucible_ceramic", "band": "firstworks:block/tuyere_band", "copper": "firstworks:block/work_copper"},
+  "textures": {"particle": "firstworks:block/refractory_face", "clay": "firstworks:block/refractory_face", "band": "firstworks:block/tuyere_band", "copper": "firstworks:block/work_copper"},
   "elements": [
     {"from": [4, 0, 4], "to": [12, 2, 12], "faces": {"down": {"texture": "#clay"}, "up": {"texture": "#clay"}, "north": {"texture": "#clay"}, "south": {"texture": "#clay"}, "east": {"texture": "#clay"}, "west": {"texture": "#clay"}}}
   ]
