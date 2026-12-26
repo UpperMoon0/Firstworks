@@ -59,6 +59,12 @@ public final class ModItems {
             () -> new ClayBucketItem(ModFluids.TANNIN_SOLUTION.get(),
                     new Item.Properties().craftRemainder(CLAY_BUCKET.get()).stacksTo(1)));
     public static final DeferredHolder<Item, Item> RETTED_FIBRE = simple("retted_fibre");
+    public static final DeferredHolder<Item, Item> COPPER_SPINDLE = ITEMS.register(
+            "copper_spindle", () -> new HandSpindleItem(new Item.Properties().durability(256), 0.75F));
+    public static final DeferredHolder<Item, Item> COPPER_HAMMER = ITEMS.register(
+            "copper_hammer", () -> new Item(new Item.Properties().durability(384)));
+    public static final DeferredHolder<Item, Item> COPPER_SHEARS = ITEMS.register(
+            "copper_shears", () -> new net.minecraft.world.item.ShearsItem(new Item.Properties().durability(128).component(net.minecraft.core.component.DataComponents.TOOL, net.minecraft.world.item.ShearsItem.createToolProperties())));
     public static final DeferredHolder<Item, Item> HAND_SPINDLE = ITEMS.register(
             "hand_spindle", () -> new HandSpindleItem(new Item.Properties().durability(128)));
     public static final DeferredHolder<Item, Item> PRIMITIVE_TONGS = ITEMS.register("primitive_tongs", () -> new com.nstut.firstworks.content.workshop.TongsItem(new Item.Properties().durability(64)));

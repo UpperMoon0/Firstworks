@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "Tool Families",
-      "text": "Flint and bone families include knives, axes, pickaxes, shovels, hoes, and swords. Bindings hold the tool head to its handle. Copper Knives and Stone Hammers require strong bindings. Copper Knives repair with Copper Ingots. See the recipes for each tool rather than assuming vanilla layouts."
+      "text": "Flint and bone families include knives, axes, pickaxes, shovels, hoes, and swords. Bindings hold the tool head to its handle. Both hammers, Copper Knives and Copper Spindles require strong bindings. Copper Hammers last 384 strikes, twice as many as stone. Copper Shears last 128 uses. Repair Copper Knives with Copper Ingots."
     },
     {
       "type": "patchouli:crafting",

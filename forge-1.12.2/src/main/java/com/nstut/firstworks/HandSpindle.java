@@ -11,10 +11,15 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.world.World;
 
 final class HandSpindle extends Item implements SpindleWork<World, EntityPlayer, ItemStack> {
-    HandSpindle() {
+    private final boolean copper;
+    @Override public float durationScale() { return copper ? 0.75F : 1F; }
+
+    HandSpindle() { this(false); }
+    HandSpindle(boolean copper) {
         setMaxStackSize(1);
         // 1.12.2 breaks a stack when damage exceeds the maximum.
-        setMaxDamage(127);
+        setMaxDamage(copper ? 255 : 127);
+        this.copper = copper;
     }
 
     @Override
@@ -37,7 +42,7 @@ final class HandSpindle extends Item implements SpindleWork<World, EntityPlayer,
 
     @Override
     public EnumAction getItemUseAction(ItemStack stack) {
-        return EnumAction.BOW;
+        return EnumAction.NONE;
     }
 
     @Override

@@ -35,7 +35,7 @@ public final class SpinningRecipeCategory implements IRecipeCategory<SpinningRec
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, SpinningRecipe recipe, IFocusGroup focuses) {
         builder.addSlot(RecipeIngredientRole.CATALYST, 4, 5)
-                .setStandardSlotBackground().addItemLike(ModItems.HAND_SPINDLE.get());
+                .setStandardSlotBackground().addItemLike(ModItems.HAND_SPINDLE.get()).addItemLike(ModItems.COPPER_SPINDLE.get());
         var inputs = Arrays.stream(recipe.ingredient().getItems())
                 .map(stack -> stack.copyWithCount(recipe.inputCount()))
                 .toList();
@@ -51,6 +51,10 @@ public final class SpinningRecipeCategory implements IRecipeCategory<SpinningRec
         arrow.draw(graphics, 66, 5);
         Component time = Component.translatable("jei.firstworks.spinning_time",
                 String.format(java.util.Locale.ROOT, "%.1f", recipe.duration() / 20.0F));
-        graphics.drawString(Minecraft.getInstance().font, time, 4, 34, 0xFF606060, false);
+        int ticks = Math.max(1, Math.round(recipe.duration() * 0.75F));
+        Component copper = Component.translatable("jei.firstworks.spinning_copper_time",
+                String.format(java.util.Locale.ROOT, "%.1f", ticks / 20.0F));
+        graphics.drawString(Minecraft.getInstance().font, time, 4, 25, 0xFF606060, false);
+        graphics.drawString(Minecraft.getInstance().font, copper, 4, 36, 0xFF606060, false);
     }
 }

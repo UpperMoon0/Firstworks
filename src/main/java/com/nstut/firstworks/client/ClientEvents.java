@@ -65,19 +65,13 @@ public final class ClientEvents {
             var minecraft = net.minecraft.client.Minecraft.getInstance();
             return minecraft.isSameThread() ? minecraft.level : null;
         });
-        event.enqueueWork(() ->
-            ItemProperties.register(ModItems.HAND_SPINDLE.get(), Firstworks.id("spinning"),
-                    (stack, level, entity, seed) -> {
-                        if (entity == null || !entity.isUsingItem()
-                                || !entity.getUseItem().is(ModItems.HAND_SPINDLE.get())) return 0.0F;
-                        return switch ((entity.getTicksUsingItem() / 2) % 4) {
-                            case 1 -> 0.34F;
-                            case 2 -> 0.67F;
-                            case 3 -> 1.0F;
-                            default -> 0.0F;
-                        };
-                    })
-        );
+        event.enqueueWork(() -> {
+            for (var item : java.util.List.of(ModItems.HAND_SPINDLE, ModItems.COPPER_SPINDLE, ModItems.MORTAR_AND_PESTLE)) {
+                ItemProperties.register(item.get(), Firstworks.id("spinning"),
+                        (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack
+                                ? ((entity.getTicksUsingItem() + 7) % 8 + 1) / 8F : 0F);
+            }
+        });
     }
 
     @SubscribeEvent

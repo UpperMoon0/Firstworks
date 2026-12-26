@@ -1,5 +1,8 @@
 ## 0.0.20
 
+- Spin fibre on a Hand Spindle or Copper Spindle. Both show yarn only while spinning. Copper takes 24 ticks instead of 32 for Twine and lasts 256 batches.
+- Work billets with a Copper Hammer that lasts twice as long as stone. Copper Shears give you an earlier pair of shears with 128 uses.
+- Watch the pestle move as you work. A Mortar and Pestle lasts 128 handheld batches. Pausing costs nothing, and placing and picking up the mortar keeps its wear.
 - Keep clay in hand to load, press and collect bricks. Right-click other workstations with the next ingredient to collect finished items first. Hot items still require protection.
 - Use the Mortar and Pestle by hand for small batches: tap to pound and hold to grind, using the same processing recipes. Preview the result and follow each stage above the hotbar. Choose a tap duration within the server's limits.
 - Mill every standard mortar ingredient at the Quern. Four eggs give two Crushed Eggshells, a bone gives four Bone Meal, and one charcoal gives three Charcoal Powder.

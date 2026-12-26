@@ -162,6 +162,9 @@ public final class Firstworks {
         registerTool(event, "bone_knife", BONE);
         registerTool(event, "flint_knife", FLINT);
         registerTool(event, "primitive_tongs", new Item().setMaxStackSize(1).setMaxDamage(63));
+        registerTool(event, "copper_spindle", new HandSpindle(true));
+        registerTool(event, "copper_hammer", new Item().setMaxStackSize(1).setMaxDamage(383));
+        registerTool(event, "copper_shears", new net.minecraft.item.ItemShears().setMaxDamage(127));
         registerTool(event, "stone_hammer", new Item().setMaxStackSize(1).setMaxDamage(191));
         event.getRegistry().register(SPINDLE.setTranslationKey("firstworks.hand_spindle")
                 .setRegistryName("firstworks", "hand_spindle"));
@@ -209,7 +212,8 @@ public final class Firstworks {
             for (ResourceLocation id : ScriptWood.blocks.keySet())
                 ModelLoader.setCustomModelResourceLocation(ForgeRegistries.ITEMS.getValue(id), 0,
                         new ModelResourceLocation(id, "inventory"));
-            SPINDLE.addPropertyOverride(new net.minecraft.util.ResourceLocation("firstworks", "spinning"),
+            for (String id : new String[]{"hand_spindle", "copper_spindle", "mortar_and_pestle"})
+                ForgeRegistries.ITEMS.getValue(new ResourceLocation("firstworks", id)).addPropertyOverride(new net.minecraft.util.ResourceLocation("firstworks", "spinning"),
                     (stack, world, user) -> user != null && user.isHandActive() && user.getActiveItemStack() == stack
                             ? SpindleFrame.property(user.getItemInUseMaxCount()) : 0F);
             StationRenderer.register(SPINDLE);

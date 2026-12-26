@@ -34,7 +34,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Redstone Control**: Rising redstone pulses toggle the lid open and closed.
 
 ### 🧵 Textile Crafting & Hand Weaving
-- **Hand Spindle**: Hold Use with the spindle in your main hand and two Retted Fibre in your offhand. The default recipe produces two Twine after 32 ticks. A fresh spindle has 128 uses.
+- **Hand Spindle**: Hold Use with the spindle in your main hand and two Retted Fibre in your offhand. The default recipe produces two Twine after 32 ticks. A Hand Spindle lasts 128 batches. The **Copper Spindle** lasts 256 batches and spins the same fibre in 24 ticks. Yarn appears only while spinning.
 - **Looms**: Load a stack of Twine or String in one action, hold Use on the shuttle, and guide it back and forth. Basic Cloth needs four completed crossings. An optional client assistance setting removes repeated aim movement.
 - **Automation**: Loom item insertion/extraction remains supported. Weaving requires held shuttle input; a fixed generic click does not weave automatically.
 - **Sheep & Fleece**: Sheep drop color-aware Raw Fleece. Wash fleece in water-filled Barrels to make Clean Wool for textile beds.
@@ -58,7 +58,8 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Crucible Furnace**: Cast raw copper into billets using a reusable casting mold and native furnace fuel with continuous burn time.
 - **Bellows Airflow**: Bellows temporarily raise the Crucible Furnace ceiling from 800°C to 1150°C. Copper casting requires 1085°C. Successful blows cost half a hunger icon and refresh a bounded boost.
 - **Annealing**: Anneal cast billets on a campfire. Heat the annealed billet in a lit Kiln and forge an ingot. Reheat the ingot before forging eight Copper Fasteners. Surround one fastener with eight stone crafting materials to unlock the vanilla furnace.
-- **Stone Anvil**: Manually work annealed billets with a hammer into vanilla Copper Ingots.
+- **Stone Anvil**: Manually work annealed billets with a hammer into vanilla Copper Ingots. A Stone Hammer lasts 192 strikes and a Copper Hammer lasts 384.
+- **Copper Shears** work like iron shears and last 128 uses. Craft them with two diagonal Copper Ingots.
 - **Downstream Copper**: Copper Ingots feed Copper Fasteners and the Copper Knife.
 - **Pack Control** — By default, `enablePrimitiveCopperProgression` replaces the winning `minecraft:furnace` recipe with the fastener recipe and removes the six vanilla copper smelting and blasting IDs. Switch it off to retain pack recipes at those IDs. Disable `enableMasonryProgression` to retain vanilla brick recipes instead of requiring mortar-bound brick blocks. Molds, firing and wet mortar stay available either way. Reload datapacks or restart after changing either setting. Existing furnaces keep working. [Recipe IDs and migration](docs/PACKMAKERS.md#primitive-progression-and-integration)
 
@@ -70,7 +71,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Flour & Dough**: Mill wheat into Flour (`#c:flours/wheat`), knead it into Wheat Dough (`#c:doughs/wheat`), then bake or craft it into early foods.
 
 ### 🥣 Mortar & Pestle
-- Hold the Mortar and Pestle in your main hand and the ingredient batch in your offhand. Tap use to pound and hold use to grind, following the recipe stages. Sneak-use places the legacy station for an in-world workflow; existing placed mortars and their contents remain usable.
+- Hold the Mortar and Pestle in your main hand and the ingredient batch in your offhand. Tap use to pound and hold use to grind, following the recipe stages. A mortar lasts 128 completed handheld batches. Sneak-use places the station. Picking it back up preserves its wear.
 
 The Quern accepts all five standard Mortar & Pestle ingredients. It also mills wheat into flour. Turn the crank by hand after loading the batch.
 

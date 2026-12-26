@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemUseAnimation;
 
 /** Native adapter for the shared handheld mortar session. Sneaking still places the old block. */
 final class HandheldMortar extends BlockItem {
-    HandheldMortar(Block block, Properties properties) { super(block, properties.useBlockDescriptionPrefix().stacksTo(1)); }
+    HandheldMortar(Block block, Properties properties) { super(block, properties.useBlockDescriptionPrefix().durability(128)); }
     @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack=player.getItemInHand(hand);
         if (hand != InteractionHand.MAIN_HAND || player.isShiftKeyDown() || player.isSpectator()) return InteractionResult.PASS;
@@ -28,7 +28,7 @@ final class HandheldMortar extends BlockItem {
         return super.useOn(context);
     }
     @Override public int getUseDuration(ItemStack stack, LivingEntity entity) { return HandheldMortarWork.USE_TICKS; }
-    @Override public ItemUseAnimation getUseAnimation(ItemStack stack) { return ItemUseAnimation.BOW; }
+    @Override public ItemUseAnimation getUseAnimation(ItemStack stack) { return ItemUseAnimation.NONE; }
     @Override public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
         if (!level.isClientSide() && entity instanceof Player && work.tick((Player) entity,stack,remaining)) entity.stopUsingItem();
     }
@@ -63,6 +63,7 @@ final class HandheldMortar extends BlockItem {
         @Override void transfer(Player player, ItemStack input, ManualRecipe recipe) {
             if (!player.hasInfiniteMaterials()) input.shrink(recipe.required);
             player.getInventory().placeItemBackInInventory(output(recipe));
+            if (!player.hasInfiniteMaterials()) main(player).hurtAndBreak(1, player, InteractionHand.MAIN_HAND);
         }
         @Override long time(Level level) { return level.getGameTime(); }
         @Override void cue(Player player, boolean crush, boolean finished) { player.level().playSound(null, player.getX(),player.getY(),player.getZ(), finished ? net.minecraft.sounds.SoundEvents.ITEM_PICKUP : net.minecraft.sounds.SoundEvents.STONE_HIT, net.minecraft.sounds.SoundSource.PLAYERS,.6F,finished ? 1.15F : crush ? .9F : 1.3F); }

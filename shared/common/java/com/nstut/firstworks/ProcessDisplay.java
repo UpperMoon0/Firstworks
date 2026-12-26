@@ -315,6 +315,7 @@ final class ProcessDisplay {
 
     static String[] catalysts(String station) {
         if (station.equals(COOLING) || station.equals(KILN)) return new String[]{icon(station)};
+        if (station.equals("hand_spindle")) return new String[]{"hand_spindle", "copper_spindle"};
         if (station.equals("barrel")) return BarrelData.BLOCKS;
         if (station.equals("loom")) return LoomData.BLOCKS;
         return new String[]{station};
@@ -365,11 +366,14 @@ final class ProcessDisplay {
         if (recipe.actions != null) {
             detail = recipe.heatTicks == 0 ? "Cold forging" : recipe.minimum + " \u00b0C minimum";
             instruction = String.join(" > ", recipe.actions);
+        } else if (station.equals("hand_spindle")) {
+            detail = "Hand: " + recipe.work + " ticks";
+            instruction = "Copper: " + Math.max(1, Math.round(recipe.work * 0.75F)) + " ticks";
         } else if (station.equals("mortar_and_pestle")) {
             detail = "Crush x" + recipe.crushes;
             instruction = "Grind x" + recipe.work;
         } else {
-            detail = recipe.work + (station.equals("hand_spindle") || station.equals("crucible_furnace")
+            detail = recipe.work + (station.equals("crucible_furnace")
                     ? " ticks" : station.equals("loom") ? " strokes" : " work");
             instruction = recipe.minimum > 0 ? recipe.minimum + " \u00b0C minimum" : "";
         }

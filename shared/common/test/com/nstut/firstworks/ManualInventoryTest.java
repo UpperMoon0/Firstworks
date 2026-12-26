@@ -98,9 +98,9 @@ public class ManualInventoryTest {
         assertSame(material, wheel.drop(material, "brick_mold"));
     }
 
-    @Test public void spindleUsesTwoTicksPerFrame() {
-        float[] frames = {0, .34F, .67F, 1F};
-        for (int tick = 0; tick < 24; tick++) assertEquals(frames[tick / 2 % 4], SpindleFrame.property(tick), 0F);
+    @Test public void spindleCyclesEightActiveFramesWithoutIdle() {
+        float[] frames = {1F, .125F, .25F, .375F, .5F, .625F, .75F, .875F};
+        for (int tick = 0; tick < 24; tick++) assertEquals(frames[tick % 8], SpindleFrame.property(tick), 0F);
     }
 
     static final class Stack {

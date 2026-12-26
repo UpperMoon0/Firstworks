@@ -16,7 +16,7 @@ import net.minecraft.world.World;
 
 /** Native adapter for the shared handheld mortar session. Sneaking still places the old block. */
 final class HandheldMortar extends ItemBlock {
-    HandheldMortar(Block block) { super(block); setMaxStackSize(1); }
+    HandheldMortar(Block block) { super(block); setMaxStackSize(1); setMaxDamage(127); }
     @Override public ActionResult<ItemStack> onItemRightClick(World level, EntityPlayer player, EnumHand hand) {
         ItemStack stack=player.getHeldItem(hand);
         if (hand != EnumHand.MAIN_HAND || player.isSneaking() || player.isSpectator()) return new ActionResult<>(EnumActionResult.PASS,stack);
@@ -29,7 +29,7 @@ final class HandheldMortar extends ItemBlock {
         return super.onItemUse(player,level,pos,hand,facing,x,y,z);
     }
     @Override public int getMaxItemUseDuration(ItemStack stack) { return HandheldMortarWork.USE_TICKS; }
-    @Override public EnumAction getItemUseAction(ItemStack stack) { return EnumAction.BOW; }
+    @Override public EnumAction getItemUseAction(ItemStack stack) { return EnumAction.NONE; }
     @Override public void onUsingTick(ItemStack stack, EntityLivingBase entity, int remaining) {
         if (!entity.world.isRemote && entity instanceof EntityPlayer && work.tick((EntityPlayer) entity,stack,remaining)) entity.resetActiveHand();
     }
@@ -67,6 +67,7 @@ final class HandheldMortar extends ItemBlock {
         @Override void transfer(EntityPlayer player, ItemStack input, ManualRecipe recipe) {
             if (!player.isCreative()) input.shrink(recipe.required);
             player.inventory.placeItemBackInInventory(player.world, output(recipe));
+            if (!player.isCreative()) main(player).damageItem(1, player);
         }
         @Override long time(World level) { return level.getTotalWorldTime(); }
         @Override void cue(EntityPlayer player, boolean crush, boolean finished) { player.world.playSound(null, player.posX,player.posY,player.posZ, finished ? net.minecraft.init.SoundEvents.ENTITY_ITEM_PICKUP : net.minecraft.init.SoundEvents.BLOCK_STONE_HIT, net.minecraft.util.SoundCategory.PLAYERS,.6F,finished ? 1.15F : crush ? .9F : 1.3F); }

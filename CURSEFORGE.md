@@ -22,7 +22,7 @@ Barrels anchor tanning, fibre retting, mortar mixing, tannin brewing, and other 
 
 ## Fibre, weaving, hides, and stronger tools
 
-Gather Plant Fibre, twist Crude Cordage, ret better fibres, and spin Twine with the Hand Spindle. Wooden Looms turn Twine or String into Cloth through visible manual shuttle work. Sheep provide color-aware Raw Fleece that can be washed into Clean Wool for textile progression.
+Gather Plant Fibre, twist Crude Cordage, ret better fibres, and spin Twine with the Hand Spindle. The Copper Spindle takes 24 ticks per batch and lasts twice as long. Copper Shears let you shear sheep before reaching iron and last 128 uses. Wooden Looms turn Twine or String into Cloth through visible manual shuttle work. Sheep provide color-aware Raw Fleece that can be washed into Clean Wool for textile progression.
 
 Animals provide Raw Hide. Seal eight Rotten Flesh with 1000 mB of water in a Barrel for five minutes to recover one Raw Hide. Soak, scrape, tan and dry hides from either source to make Leather. Heavy Leather extends that chain into tougher workshop components such as Bellows.
 
@@ -60,14 +60,14 @@ Craft **Primitive Tongs** from two sticks and one Twine before you start. Use em
 3. Work adjacent **Bellows** to provide the airflow required for processing.
 4. Collect the Cast Copper Billet.
 5. Anneal the billet on a campfire and heat it in a lit Kiln until its tooltip says **Workable**.
-6. Work the annealed billet on a **Stone Anvil** with a hammer to produce a vanilla Copper Ingot.
+6. Work the annealed billet on a **Stone Anvil** with a hammer to produce a vanilla Copper Ingot. A Copper Hammer lasts 384 strikes, twice as many as a Stone Hammer.
 7. Reheat the ingot and forge eight Copper Fasteners. Surround one fastener with eight cobblestone to craft a furnace.
 
 Packs can disable `enablePrimitiveCopperProgression` to retain their furnace crafting and copper smelting recipes.
 
 ## Mortar, Quern, grain, and construction materials
 
-The handheld Mortar & Pestle handles small precision grinding jobs: hold the ingredients in your offhand, tap use to pound and hold use to grind. Sneak-use places the legacy station; old placed mortars remain usable. The hand-operated Quern handles bulk milling: load a batch, turn the runner stone manually, and retrieve the finished product. Item insertion and extraction can be automated, but processing work remains intentionally manual.
+The handheld Mortar & Pestle handles small precision grinding jobs: hold the ingredients in your offhand, tap use to pound and hold use to grind. One mortar lasts 128 handheld batches. Sneak-use places it as a workstation. Breaking it returns the mortar with its wear intact. The hand-operated Quern handles bulk milling: load a batch, turn the runner stone manually, and retrieve the finished product. Item insertion and extraction can be automated, but processing work remains intentionally manual.
 
 Mill wheat into Flour (`#c:flours/wheat`), knead Wheat Dough (`#c:doughs/wheat`), and use it for early food progression. Quern recipes support explicit overlap priority for pack-defined ingredients.
 

@@ -85,6 +85,15 @@ final class ManualStation extends BaseEntityBlock {
         return InteractionResult.SUCCESS;
     }
 
+    @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state,
+            net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (stack.getItem() instanceof HandheldMortar && level.getBlockEntity(pos) != null) {
+            level.getBlockEntity(pos).getPersistentData().putInt("FirstworksWear", stack.getDamageValue());
+            level.getBlockEntity(pos).setChanged();
+        }
+    }
+
     @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
         if (next.getBlock() == this) return;
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ManualStationEntity) {

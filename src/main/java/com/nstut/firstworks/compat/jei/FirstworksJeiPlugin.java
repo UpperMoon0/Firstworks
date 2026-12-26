@@ -147,6 +147,7 @@ public final class FirstworksJeiPlugin implements IModPlugin {
         BuiltInRegistries.BLOCK.stream()
                 .filter(LoomBlock.class::isInstance)
                 .forEach(loom -> registration.addRecipeCatalyst(loom, LOOM_WEAVING));
+        registration.addRecipeCatalyst(ModItems.COPPER_SPINDLE.get(), SPINDLE_SPINNING);
         registration.addRecipeCatalyst(ModItems.HAND_SPINDLE.get(), SPINDLE_SPINNING);
         registration.addRecipeCatalyst(ModBlocks.BRICK_MOLD.get(), BRICK_MOLDING);
         registration.addRecipeCatalyst(ModBlocks.MORTAR_AND_PESTLE.get(), MORTAR_GRINDING);

@@ -75,6 +75,36 @@ public final class ManualStation extends BlockContainer {
         return true;
     }
 
+    @Override public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
+            net.minecraft.entity.EntityLivingBase placer, net.minecraft.item.ItemStack stack) {
+        super.onBlockPlacedBy(world, pos, state, placer, stack);
+        TileEntity tile = world.getTileEntity(pos);
+        if (stack.getItem() instanceof HandheldMortar && tile != null) {
+            tile.getTileData().setInteger("FirstworksWear", stack.getItemDamage());
+            tile.markDirty();
+        }
+    }
+
+    @Override public boolean removedByPlayer(IBlockState state, World world, BlockPos pos, EntityPlayer player, boolean harvest) {
+        return harvest && name().equals("mortar_and_pestle") || super.removedByPlayer(state, world, pos, player, harvest);
+    }
+
+    @Override public void harvestBlock(World world, EntityPlayer player, BlockPos pos, IBlockState state,
+            TileEntity tile, net.minecraft.item.ItemStack tool) {
+        super.harvestBlock(world, player, pos, state, tile, tool);
+        if (name().equals("mortar_and_pestle")) world.setBlockToAir(pos);
+    }
+
+    @Override public void getDrops(net.minecraft.util.NonNullList<net.minecraft.item.ItemStack> drops,
+            net.minecraft.world.IBlockAccess world, BlockPos pos, IBlockState state, int fortune) {
+        super.getDrops(drops, world, pos, state, fortune);
+        TileEntity tile = world.getTileEntity(pos);
+        if (tile != null && name().equals("mortar_and_pestle")) {
+            for (net.minecraft.item.ItemStack drop : drops) if (drop.getItem() instanceof HandheldMortar)
+                drop.setItemDamage(tile.getTileData().getInteger("FirstworksWear"));
+        }
+    }
+
     @Override public void breakBlock(World world, BlockPos pos, IBlockState state) {
         if (!world.isRemote && world.getTileEntity(pos) instanceof ManualStationEntity) {
             ManualStationEntity station = (ManualStationEntity) world.getTileEntity(pos);

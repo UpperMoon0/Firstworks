@@ -16,7 +16,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
 import org.joml.Matrix4f;
 
 public final class MortarBlockEntityRenderer implements BlockEntityRenderer<MortarBlockEntity> {
@@ -53,7 +52,7 @@ public final class MortarBlockEntityRenderer implements BlockEntityRenderer<Mort
         float phase = mortar.getGrindingProgress(partialTick);
         float stroke = mortar.isGrinding() ? (float) Math.sin(phase * 0.72F) : 0.0F;
         TextureAtlasSprite stone = Minecraft.getInstance().getBlockRenderer()
-                .getBlockModel(Blocks.STONE.defaultBlockState()).getParticleIcon();
+                .getBlockModel(mortar.getBlockState()).getParticleIcon();
 
         poseStack.pushPose();
         float radius = mortar.isGrinding() ? 0.055F : 0;
@@ -62,10 +61,11 @@ public final class MortarBlockEntityRenderer implements BlockEntityRenderer<Mort
                 0.5F + Math.sin(phase * 0.35F) * radius);
         poseStack.mulPose(Axis.YP.rotationDegrees(facingRotation));
         poseStack.mulPose(Axis.ZP.rotationDegrees(mortar.getCrushPulse(partialTick) > 0 ? 0 : 27.0F + stroke * 6.0F));
-        renderCuboid(poseStack, buffers.getBuffer(Sheets.solidBlockSheet()), stone,
-                -0.09375F, -0.3125F, -0.09375F,
-                 0.09375F,  0.3125F,  0.09375F,
-                packedLight, packedOverlay);
+        var vertices = buffers.getBuffer(Sheets.solidBlockSheet());
+        renderCuboid(poseStack, vertices, stone, -.085F, -.34F, -.085F, .085F, -.17F, .085F, packedLight, packedOverlay);
+        renderCuboid(poseStack, vertices, stone, -.07F, -.17F, -.07F, .07F, -.11F, .07F, packedLight, packedOverlay);
+        renderCuboid(poseStack, vertices, stone, -.056F, -.11F, -.056F, .056F, .265F, .056F, packedLight, packedOverlay);
+        renderCuboid(poseStack, vertices, stone, -.069F, .265F, -.069F, .069F, .33F, .069F, packedLight, packedOverlay);
         poseStack.popPose();
     }
 

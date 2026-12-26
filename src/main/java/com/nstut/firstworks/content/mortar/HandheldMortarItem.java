@@ -64,7 +64,7 @@ public final class HandheldMortarItem extends BlockItem {
     }
 
     public HandheldMortarItem(Block block, Properties properties) {
-        super(block, properties.stacksTo(1));
+        super(block, properties.durability(128));
     }
 
     private static Optional<RecipeHolder<MortarGrindingRecipe>> find(Level level, ItemStack input) {
@@ -144,7 +144,7 @@ public final class HandheldMortarItem extends BlockItem {
     }
 
     @Override public int getUseDuration(ItemStack stack, LivingEntity entity) { return USE_DURATION; }
-    @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.BRUSH; }
+    @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.NONE; }
 
     @Override public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remainingUseDuration) {
         if (!(level instanceof ServerLevel) || !(entity instanceof Player player)) return;
@@ -209,6 +209,7 @@ public final class HandheldMortarItem extends BlockItem {
         ItemStack result = recipe.result().copy();
         player.getInventory().placeItemBackInInventory(result.copy());
         player.awardStat(Stats.ITEM_USED.get(this));
+        if (!player.hasInfiniteMaterials()) batch.tool.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
         OptionalIntegrations.fireHandheldMortarCompleted(batch.level, player, batch.recipe.id(), recipe, consumed, result);
         batch.level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_PICKUP,
                 SoundSource.PLAYERS, 0.7F, 1.15F);

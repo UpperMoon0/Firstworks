@@ -22,7 +22,7 @@ EXTRA_CRAFTS = (*STATIONS, *THERMAL, "basket", "plaster_block", "plaster_from_bl
                 "dough_from_water_bucket", "dough_from_clay_water")
 TIERED = tuple(f"{material}_{tool}" for material in ("bone", "flint")
                for tool in ("axe", "hoe", "pickaxe", "shovel", "sword", "knife"))
-TOOLS = ("stone_hammer", "resin_tap", "fire_starter", "primitive_tongs", *TIERED)
+TOOLS = ("stone_hammer", "copper_hammer", "copper_spindle", "copper_shears", "resin_tap", "fire_starter", "primitive_tongs", *TIERED)
 RECIPES = (*TOOLS, "standing_torch", "crude_cordage", "hafting_compound", "refractory_clay", "rope", "hand_spindle")
 
 
@@ -468,6 +468,20 @@ final class AnvilZones {
     return models
 
 
+def use_cycle(item):
+    # All three durations are multiples of eight. UseCycle counts down.
+    def model(suffix=""):
+        return {"type": "minecraft:model", "model": f"firstworks:item/{item}{suffix}"}
+    cycle = {"type": "minecraft:range_dispatch", "property": "minecraft:use_cycle",
+            "period": 8, "fallback": model(), "entries": [
+                {"threshold": n, "model": model(f"_spin_{8 - n}")} for n in range(1, 8)]}
+    if item != "mortar_and_pestle":
+        cycle["fallback"] = model("_spin_8")
+        return {"type": "minecraft:condition", "property": "minecraft:using_item",
+                "on_false": model(), "on_true": cycle}
+    return cycle
+
+
 def generate_stations(target, out, names, lang):
     legacy = target.endswith("1.12.2")
     modern = "neoforge-26." in target
@@ -477,6 +491,16 @@ def generate_stations(target, out, names, lang):
     textures.update(bricks="brick", mud_bricks="brick", terracotta="hardened_clay", blackstone="coal_block",
                     copper_block="hardened_clay_stained_orange", gray_concrete_powder="concrete_powder_gray",
                     brown_wool="wool_colored_brown", brown_terracotta="hardened_clay_stained_brown")
+    for material in ("wood", "stone", "copper", "thread"):
+        path = f"textures/block/handwork_{material}.png"
+        (assets / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ASSETS / path, assets / path)
+    for item in ("hand_spindle", "copper_spindle", "mortar_and_pestle"):
+        for path in (ASSETS / "models/item").glob(f"{item}_*.json"):
+            emit(assets / "models/item" / path.name, read(path))
+    if not legacy:
+        tag = "c/tags/item/tools/shear" if modern else "forge/tags/items/tools/shears"
+        emit(out / f"resources/data/{tag}.json", read(RESOURCES / "data/c/tags/item/tools/shear.json"))
     partials = loom_parts(legacy)
     partials.update(anvil_hints(out, assets))
     partials["forge_billet"] = {
@@ -497,10 +521,6 @@ def generate_stations(target, out, names, lang):
                      "elements": [{"from": [3.05, 8, 3.05], "to": [12.95, 8, 12.95],
                                    "faces": {"up": {"texture": "#particle", "uv": [0, 0, 16, 16],
                                                     "tintindex": 1 if legacy else 0}}}]}
-        elif part == "pestle":
-            model = {"parent": "minecraft:block/block", "textures": {"particle": "minecraft:block/stone",
-                     "stone": "minecraft:block/stone"}, "elements": [{"from": [6.5, 3, 6.5], "to": [9.5, 13, 9.5],
-                     "faces": {side: {"texture": "#stone"} for side in ("down", "up", "north", "south", "east", "west")}}]}
         else:
             model = read(ASSETS / f"models/block/{part}.json")
         if legacy:
@@ -536,6 +556,8 @@ def generate_stations(target, out, names, lang):
         for kind in ("item", "block"):
             model = read(ASSETS / f"models/{kind}/{station}.json")
             if station == "mortar_and_pestle" and kind == "item":
+                if modern:
+                    model.pop("overrides", None)
                 model["textures"]["particle"] = model["textures"]["stone"] if legacy else "#stone"
             if station == "crucible_furnace" and target.endswith("1.16.5") and kind == "block":
                 model["textures"].update(brick="minecraft:block/bricks", particle="minecraft:block/bricks",
@@ -548,9 +570,14 @@ def generate_stations(target, out, names, lang):
             emit(assets / f"models/{kind}/{station}.json", model)
         if modern:
             emit(assets / f"items/{station}.json", {
-                "model": {"type": "minecraft:model", "model": f"firstworks:item/{station}"}})
+                "model": use_cycle(station) if station == "mortar_and_pestle" else
+                {"type": "minecraft:model", "model": f"firstworks:item/{station}"}})
         if not legacy:
             loot = read(RESOURCES / f"data/firstworks/loot_table/blocks/{station}.json")
+            if not modern and station == "mortar_and_pestle":
+                loot["pools"][0]["entries"][0]["functions"] = [{
+                    "function": "minecraft:copy_nbt", "source": "block_entity",
+                    "ops": [{"source": "ForgeData.FirstworksWear", "target": "Damage", "op": "replace"}]}]
             loot.pop("random_sequence", None)
             emit(out / "resources/data/firstworks" / ("loot_table" if modern else "loot_tables")
                  / f"blocks/{station}.json", loot)
@@ -984,18 +1011,10 @@ final class Materials {{
         key = f"item.firstworks.{item}"
         names[key] = lang[key]
         model = f"models/item/{item}.json"
-        if item == "hand_spindle":
-            data = read(ASSETS / "models/item/hand_spindle_base.json")
-            if legacy:
-                data["textures"] = {
-                    "wood": "minecraft:blocks/log_oak", "stone": "minecraft:blocks/cobblestone",
-                    "thread": "minecraft:blocks/wool_colored_white", "particle": "minecraft:blocks/log_oak"
-                }
-            emit(assets / "models/item/hand_spindle_base.json", data)
-            for frame in range(1, 4):
-                path = f"models/item/hand_spindle_spin_{frame}.json"
-                emit(assets / path, read(ASSETS / path))
-            data = {"parent": "firstworks:item/hand_spindle_base"} if modern else read(ASSETS / model)
+        if item in ("hand_spindle", "copper_spindle", "copper_hammer", "copper_shears"):
+            data = read(ASSETS / model)
+            if modern:
+                data.pop("overrides", None)
         elif item in CERAMICS:
             data = read(ASSETS / model)
             if legacy:
@@ -1033,13 +1052,8 @@ final class Materials {{
         emit(assets / model, data)
         if modern:
             client_model = {"type": "minecraft:model", "model": f"firstworks:item/{item}"}
-            if item == "hand_spindle":
-                # UseCycle counts down from 10,000,001. Remainders 1 and 0 select the idle model.
-                client_model = {"type": "minecraft:range_dispatch", "property": "minecraft:use_cycle",
-                                "period": 8, "fallback": client_model, "entries": [
-                                    {"threshold": 8 - 2 * frame, "model": {"type": "minecraft:model",
-                                     "model": f"firstworks:item/hand_spindle_spin_{frame}"}}
-                                    for frame in (3, 2, 1)]}
+            if item in ("hand_spindle", "copper_spindle"):
+                client_model = use_cycle(item)
             elif item == "tree_bark":
                 client_model["tints"] = [{"type": "firstworks:bark", "pixel": i} for i in range(256)]
             elif item in ("raw_fleece", "clean_wool"):
@@ -1123,7 +1137,7 @@ final class Materials {{
             "dough_from_water_bucket": ("c:flours/wheat", ("firstworks:flour",)),
             "dough_from_clay_water": ("c:flours/wheat", ("firstworks:flour",)),
             **{tool: ("firstworks:strong_bindings", ("firstworks:rope", "firstworks:hafting_compound"))
-               for tool in ("copper_knife", "stone_hammer", "bellows")},
+               for tool in ("copper_knife", "stone_hammer", "copper_spindle", "copper_hammer", "bellows")},
             **{tool: ("firstworks:primitive_bindings", ("firstworks:rope", "firstworks:crude_cordage"))
                for tool in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)},
         }.get(name, (None, (None,)))

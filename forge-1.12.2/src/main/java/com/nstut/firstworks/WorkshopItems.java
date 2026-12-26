@@ -51,7 +51,7 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
         String ore;
         switch (tag) {
             case "hammers":
-                if (name.equals("firstworks:stone_hammer")) return true;
+                if (name.equals("firstworks:stone_hammer") || name.equals("firstworks:copper_hammer")) return true;
                 ore = "firstworksHammer";
                 break;
             case "charcoal_igniters":

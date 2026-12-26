@@ -34,6 +34,9 @@ public final class Firstworks {
         Supplier<Item> flint = items.registerItem("flint_knife", props -> PrimitiveTools.knife(props, PrimitiveTools.FLINT, -1.8F));
         Supplier<Item> bone = items.registerItem("bone_knife", props -> PrimitiveTools.knife(props, PrimitiveTools.BONE, -2.0F));
         items.registerItem("primitive_tongs", props -> new Item(props.durability(64)));
+        items.registerItem("copper_spindle", props -> new HandSpindle(props, true));
+        items.registerItem("copper_hammer", props -> new Item(props.durability(384)));
+        items.registerItem("copper_shears", props -> new net.minecraft.world.item.ShearsItem(props.durability(128).component(net.minecraft.core.component.DataComponents.TOOL, net.minecraft.world.item.ShearsItem.createToolProperties())));
         items.registerItem("stone_hammer", props -> new Item(props.durability(192)));
         items.registerItem("fire_starter", props -> new FlintAndSteelItem(props.durability(4)));
         items.registerSimpleItem("retted_fibre");

@@ -1132,6 +1132,7 @@ public final class BarrelGameTests {
             tool.use(level,player,InteractionHand.MAIN_HAND);
             tool.releaseUsing(stack,level,player,duration-2);
             player.stopUsingItem();
+            helper.assertTrue(!stack.isDamaged(), "Mortar worn before completion");
             helper.assertTrue(player.getOffhandItem().getCount()==2,"pounding consumed input before grinding");
             tool.use(level,player,InteractionHand.MAIN_HAND);
         });
@@ -1140,14 +1141,29 @@ public final class BarrelGameTests {
             helper.runAfterDelay(5+i,() -> tool.onUseTick(level,player,stack,duration-7-sample));
         }
         helper.runAfterDelay(37,() -> {
+            helper.assertTrue(stack.getMaxDamage() == 128 && stack.getDamageValue() == 1, "Mortar must wear once");
+            var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+            player.setShiftKeyDown(true);
+            var hit = new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(
+                    pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5), net.minecraft.core.Direction.UP, pos, false);
+            stack.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+            var drops = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level, pos, level.getBlockEntity(pos));
+            helper.assertTrue(drops.size() == 1 && drops.get(0).is(tool) && drops.get(0).getDamageValue() == 1,
+                    "Placed mortar lost wear " + drops);
             helper.assertTrue(player.getOffhandItem().getCount()==1 && player.getInventory().countItem(Items.BONE_MEAL)==3 && !player.isUsingItem(),"handheld batch did not consume exactly one bone and produce three bone meal");
             helper.succeed();
         });
     }
 
     private static void spindle(GameTestHelper helper) {
+        checkSpindle(helper, "hand_spindle", 32);
+        checkSpindle(helper, "copper_spindle", 24);
+        helper.succeed();
+    }
+
+    private static void checkSpindle(GameTestHelper helper, String name, int ticks) {
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
-        var tool = BuiltInRegistries.ITEM.getValue(id("hand_spindle"));
+        var tool = BuiltInRegistries.ITEM.getValue(id(name));
         var fibre = BuiltInRegistries.ITEM.getValue(id("retted_fibre"));
         var twine = BuiltInRegistries.ITEM.getValue(id("twine"));
         var stack = new ItemStack(tool);
@@ -1156,12 +1172,11 @@ public final class BarrelGameTests {
         tool.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertTrue(player.isUsingItem(), "spindle refused valid input");
         int remaining = tool.getUseDuration(stack, player);
-        for (int i = 0; i < 32; i++) tool.onUseTick(helper.getLevel(), player, stack, remaining--);
+        for (int i = 0; i < ticks; i++) tool.onUseTick(helper.getLevel(), player, stack, remaining--);
         helper.assertTrue(player.getOffhandItem().getCount() == 2 && stack.getDamageValue() == 0, "spun early");
         tool.onUseTick(helper.getLevel(), player, stack, remaining);
         helper.assertTrue(player.getOffhandItem().isEmpty() && player.getInventory().countItem(twine) == 2
                 && stack.getDamageValue() == 1 && !player.isUsingItem(), "spinning cost or output mismatch");
-        helper.succeed();
     }
 
     private static void carried(GameTestHelper helper) {

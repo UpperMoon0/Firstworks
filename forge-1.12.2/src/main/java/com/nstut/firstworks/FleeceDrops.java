@@ -3,7 +3,6 @@ package com.nstut.firstworks;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -23,7 +22,7 @@ public final class FleeceDrops {
         ItemStack held = event.getItemStack();
         if (held.isEmpty() || !sheep.isEntityAlive() || sheep.isChild() || sheep.getSheared()) return;
         boolean knife = WorkshopItems.INSTANCE.knife(held);
-        if (!knife && !(held.getItem() == Items.SHEARS)) return;
+        if (!knife && !(held.getItem() instanceof net.minecraft.item.ItemShears)) return;
         event.setCancellationResult(EnumActionResult.SUCCESS);
         event.setCanceled(true);
         if (event.getWorld().isRemote) return;

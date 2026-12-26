@@ -113,7 +113,7 @@ Firstworks exposes data-driven tags for extensible pack integration. Below are t
 | `#firstworks:primitive_bindings` | `firstworks:crude_cordage`, `firstworks:rope` | Items accepted as bindings for wooden, stone, bone, and flint tools. |
 | `#firstworks:strong_bindings` | `firstworks:rope`, `firstworks:hafting_compound` | Strong binding role used by higher-tier tools and Stone/Copper workshop recipes. |
 | `#firstworks:resin_tapping_tools` | `firstworks:resin_tap` | Additional tools accepted for renewable resin tapping; primitive knives are accepted separately. |
-| `#firstworks:hammers` | `firstworks:stone_hammer` | Hammer-role tools that advance Stone Anvil work. |
+| `#firstworks:hammers` | `firstworks:stone_hammer`, `firstworks:copper_hammer` | Hammer-role tools that advance Stone Anvil work. |
 | `#firstworks:refractory_materials` | `firstworks:grog`, `firstworks:refractory_clay`, `firstworks:refractory_brick` | Shared refractory-material classification for workshop extension. |
 | `#firstworks:primitive_copper` | `firstworks:cast_copper_billet`, `firstworks:annealed_copper_billet`, `minecraft:copper_ingot`, `firstworks:copper_fasteners`, `firstworks:copper_knife` | Firstworks primitive-copper chain and products that precede mature metallurgy. |
 | `#firstworks:workstation_igniters` | `firstworks:fire_starter`, `minecraft:flint_and_steel`, `minecraft:fire_charge` | Ignition fallback for items without NeoForge `FIRESTARTER_LIGHT`. Damageable items cost one durability; other items cost one item on successful ignition. |
@@ -241,7 +241,7 @@ Processes items and/or fluids over time in a sealed or open barrel.
 Use thread on the loom to load up to one stack in a single action. Empty-hand held Use grabs the visible shuttle; guide your aim horizontally to carry the weft across. The grip survives gaps in the frame and delayed samples; another player can take over a stale grip at the actual shuttle. Each crossing takes at least eight held server samples, followed by six packing ticks; only packing completion credits the row and swaps the shuttle side. Ordinary clicks cannot advance weaving. Release pauses a partial crossing; saves preserve its position and any pending packing. Sneak-use returns thread and resets work. Item insertion is rejected during an active batch. The client option `loomInputAssistance` in `firstworks-client.toml` replaces aim movement with held input at the same maximum speed and with the same outputs. Finished output waits in the loom; release the shuttle and right-click the frame, even with thread in hand, to collect it without resetting the current batch. Item transfer remains automatable; mechanical input still requires a player. Starting/completed KubeJS events remain available, and the starting event fires once per batch. `event.loom.getShed()` and `event.loom.isShuttleRight()` expose the mechanism state. The old instantaneous `weave` and manual `changeShed` scripting methods have been removed; recipes retain their existing pattern/pass format.
 
 ### 3. Hand Spinning (`firstworks:spinning`)
-Held in main hand with Hand Spindle and input in offhand.
+Hold a Hand Spindle or Copper Spindle in your main hand with input in your offhand. Both use the same recipes and hooks. Copper rounds 75% of the configured duration to the nearest tick, with a one-tick minimum. Durability is 128 batches for wood and 256 for copper.
 The bundled `firstworks:spin_twine` uses two Retted Fibre for two Twine in 32 ticks. To change its duration to 40 ticks, override `data/firstworks/recipe/spin_twine.json` in a higher-priority datapack. A different namespace would add a competing recipe.
 ```json
 {
@@ -266,7 +266,7 @@ The bundled `firstworks:spin_twine` uses two Retted Fibre for two Twine in 32 ti
 ```
 
 ### 5. Mortar Grinding (`firstworks:mortar_grinding`)
-Handheld processing: main-hand mortar, offhand input; tap Use to crush and hold Use to grind. The same recipe stages are used by legacy placed mortars (sneak-use to place). No ingredients are consumed until the handheld batch completes.
+Handheld processing: main-hand mortar, offhand input; tap Use to crush and hold Use to grind. The same recipe stages are used by legacy placed mortars (sneak-use to place). Completion consumes ingredients and one of 128 durability points in survival. Placed operation does not charge handheld durability.
 `data/example/recipe/grind_ochre.json`:
 ```json
 {
@@ -695,7 +695,7 @@ Because all Firstworks routes match by common tag (`#c:flours/wheat`, `#c:doughs
   - **Workshop stations and Bellows** show station progress, Kiln heating, Crucible Furnace temperature and airflow where relevant.
 - **JEI Categories**:
   - Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, **Workshop Processing**, Kiln Heating, Cooling Treatment, and dynamic Charcoal Mound Information guide.
-  - The base Hand Spindle is a catalyst for Hand Spinning, the Quern is a catalyst for Quern Grinding, the Loom block family is discovered for Loom Weaving, and the Pottery Wheel, Stone Anvil, Crucible Furnace, and Bellows are catalysts for their Workshop Processing views.
+  - Both spindles are catalysts for Hand Spinning, the Quern is a catalyst for Quern Grinding, the Loom block family is discovered for Loom Weaving, and the Pottery Wheel, Stone Anvil, Crucible Furnace, and Bellows are catalysts for their Workshop Processing views.
   - Crucible Furnace recipe views enumerate items with native furnace burn values, so pack-added fuels appear in JEI without code changes.
 
 ---

@@ -10,8 +10,13 @@ import net.minecraft.util.Hand;
 import net.minecraft.world.World;
 
 final class HandSpindle extends Item implements SpindleWork<World, PlayerEntity, ItemStack> {
-    HandSpindle() {
-        super(CreativeGroup.properties().durability(128));
+    private final boolean copper;
+    @Override public float durationScale() { return copper ? 0.75F : 1F; }
+
+    HandSpindle() { this(false); }
+    HandSpindle(boolean copper) {
+        super(CreativeGroup.properties().durability(copper ? 256 : 128));
+        this.copper = copper;
     }
 
     @Override
@@ -34,7 +39,7 @@ final class HandSpindle extends Item implements SpindleWork<World, PlayerEntity,
 
     @Override
     public UseAction getUseAnimation(ItemStack stack) {
-        return UseAction.BOW;
+        return UseAction.NONE;
     }
 
     @Override

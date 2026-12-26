@@ -18,6 +18,12 @@ public class StoneCopperProgressionRecipeTest {
         String fasteners = resource("data/firstworks/recipe/copper_fasteners.json");
         assertTrue(fasteners.contains("minecraft:copper_ingot"));
 
+        for (String tool : new String[]{"copper_spindle", "copper_hammer", "copper_shears"}) {
+            String recipe = resource("data/firstworks/recipe/" + tool + ".json");
+            assertTrue(recipe.contains("minecraft:copper_ingot") && recipe.contains("firstworks:" + tool));
+            if (!tool.equals("copper_shears")) assertTrue(recipe.contains("firstworks:strong_bindings"));
+        }
+
         String knife = resource("data/firstworks/recipe/copper_knife.json");
         assertTrue(knife.contains("minecraft:copper_ingot"));
         assertTrue(knife.contains("firstworks:strong_bindings"));
@@ -26,8 +32,7 @@ public class StoneCopperProgressionRecipeTest {
     @Test
     public void genericCopperBloatIsNotShipped() {
         for (String id : new String[]{
-                "copper_pickaxe", "copper_axe", "copper_shovel", "copper_hoe", "copper_sword", "copper_bucket",
-                "copper_shears"}) {
+                "copper_pickaxe", "copper_axe", "copper_shovel", "copper_hoe", "copper_sword", "copper_bucket"}) {
             assertFalse(Files.exists(Path.of("src/main/resources/data/firstworks/recipe", id + ".json")),
                     "Redundant copper recipe should not be shipped: " + id);
         }

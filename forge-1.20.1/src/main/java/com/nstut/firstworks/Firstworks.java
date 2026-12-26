@@ -35,6 +35,9 @@ public final class Firstworks {
         Supplier<Item> bone = items.register("bone_knife", () -> PrimitiveTier.BONE.knife(-2.0F));
         Supplier<Item> copper = items.register("copper_knife", () -> PrimitiveTier.COPPER.knife(-1.8F));
         items.register("primitive_tongs", () -> new Item(new Item.Properties().durability(64)));
+        items.register("copper_spindle", () -> new HandSpindle(true));
+        items.register("copper_hammer", () -> new Item(new Item.Properties().durability(384)));
+        items.register("copper_shears", () -> new net.minecraft.world.item.ShearsItem(new Item.Properties().durability(128)));
         items.register("stone_hammer", () -> new Item(new Item.Properties().durability(192)));
         items.register("fire_starter", () -> new FlintAndSteelItem(new Item.Properties().durability(4)));
         items.register("retted_fibre", () -> new Item(new Item.Properties()));

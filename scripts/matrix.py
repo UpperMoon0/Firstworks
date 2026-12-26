@@ -46,7 +46,7 @@ def check_jar(path, target, release, version):
         assets = "assets/firstworks"
         for name in [*CERAMICS, *BUCKETS, *MATERIALS, *TOOLS, "copper_knife", "hand_spindle"]:
             json.loads(jar.read(f"{assets}/models/item/{name}.json"))
-            if name not in (*CERAMICS, "hand_spindle"):
+            if name not in (*CERAMICS, "hand_spindle", "copper_spindle", "copper_hammer", "copper_shears"):
                 sprite = "primitive_tongs_wood" if name == "primitive_tongs" else name
                 if name == "tree_bark":
                     sprite = "tree_bark_mask"
@@ -56,14 +56,23 @@ def check_jar(path, target, release, version):
             if modern:
                 item = json.loads(jar.read(f"{assets}/items/{name}.json"))
                 model = item["model"]
-                if name == "hand_spindle":
+                if name in ("hand_spindle", "copper_spindle"):
+                    idle = model["on_false"]
+                    model = model["on_true"]
                     if (model["property"] != "minecraft:use_cycle" or model["period"] != 8
                             or [(entry["threshold"], entry["model"]["model"]) for entry in model["entries"]]
-                            != [(8 - 2 * n, f"firstworks:item/hand_spindle_spin_{n}") for n in (3, 2, 1)]):
+                            != [(8 - n, f"firstworks:item/{name}_spin_{n}") for n in range(7, 0, -1)]):
                         raise ValueError("Unexpected spindle cycle")
-                    model = model["fallback"]
+                    model = idle
                 if model["model"] != f"firstworks:item/{name}":
                     raise ValueError(name)
+        for material in ("wood", "stone", "thread", "copper"):
+            jar.getinfo(f"{assets}/textures/block/handwork_{material}.png")
+        for tool in ("hand_spindle", "copper_spindle", "mortar_and_pestle"):
+            if tool != "mortar_and_pestle":
+                jar.getinfo(f"{assets}/models/item/{tool}_base.json")
+            for frame in range(1, 9):
+                jar.getinfo(f"{assets}/models/item/{tool}_spin_{frame}.json")
         if target == BASE:
             jar.getinfo("data/firstworks/recipe/spin_twine.json")
             jar.getinfo("com/nstut/firstworks/content/mortar/HandheldMortarItem.class")
@@ -89,8 +98,6 @@ def check_jar(path, target, release, version):
             jar.getinfo("com/nstut/firstworks/JadePlugin.class")
             if not modern:
                 jar.getinfo("com/nstut/firstworks/MoundInfo.class")
-        for suffix in ("base", "spin_1", "spin_2", "spin_3"):
-            jar.getinfo(f"{assets}/models/item/hand_spindle_{suffix}.json")
         for sprite in ("tree_bark_shade", "bark_surface"):
             jar.getinfo(f"{assets}/textures/item/{sprite}.png")
         parts = ["forge_billet", "quern_runner", "pottery_wheel_head", "pestle", "kiln_embers", "bellows_top", "bellows_bag",
@@ -152,7 +159,7 @@ def check_jar(path, target, release, version):
             for folder in ("processing", "cooking"):
                 base = f"{assets}/{folder}"
                 index = json.loads(jar.read(f"{base}/index.json"))
-                if len(index) != (27 if folder == "cooking" else 26) or len(set(index)) != len(index):
+                if len(index) != (27 if folder == "cooking" else 29) or len(set(index)) != len(index):
                     raise ValueError(f"Invalid Firstworks {folder} index")
                 for name in index:
                     json.loads(jar.read(f"{base}/{name}.json"))
@@ -164,13 +171,13 @@ def check_jar(path, target, release, version):
             jar.getinfo(f"{directory}/fire_clay_bucket_from_smelting.json")
         copper = ("copper_knife", "copper_knife_from_hafting_compound")
         secondary = [name + "_from_crude_cordage" for name in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)]
-        extra = (*secondary, copper[1], "stone_hammer_from_hafting_compound") if old else ()
+        extra = (*secondary, copper[1], "stone_hammer_from_hafting_compound", "copper_hammer_from_hafting_compound", "copper_spindle_from_hafting_compound") if old else ()
         for name in (*RECIPES, *extra, copper[0], "basket"):
             recipe = json.loads(jar.read(f"{directory}/{name}.json"))
             output = recipe["result"]["id" if modern else "item"]
             if output != "firstworks:" + name.split("_from_")[0]:
                 raise ValueError(output)
-            if name in copper and not native_copper(target):
+            if name.startswith("copper_") and not native_copper(target):
                 if recipe["key"]["C"] != {"type": "firstworks:copper_ingot"}:
                     raise ValueError(f"{target} {name} bypasses the configured copper ingot")
                 if old and "copper_ingot" not in json.loads(jar.read(f"{directory}/_factories.json")).get("ingredients", {}):
@@ -188,7 +195,7 @@ def check_jar(path, target, release, version):
                     "#minecraft:stone_crafting_materials" if modern else {"tag": "minecraft:stone_crafting_materials"}
                 ):
                     continue
-                if name in copper and not native_copper(target) and ingredient == {"type": "firstworks:copper_ingot"}:
+                if name.startswith("copper_") and not native_copper(target) and ingredient == {"type": "firstworks:copper_ingot"}:
                     continue
                 if not old and any(ingredient == ("#" + tag if modern else {"tag": tag})
                                    for tag in ("firstworks:primitive_bindings", "firstworks:strong_bindings")):

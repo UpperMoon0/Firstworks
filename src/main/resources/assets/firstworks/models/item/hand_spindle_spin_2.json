@@ -1,9 +1,4 @@
 {
   "parent": "firstworks:item/hand_spindle_base",
-  "display": {
-    "thirdperson_righthand": { "rotation": [0, 90, 25], "translation": [0, 2, 1], "scale": [0.7, 0.7, 0.7] },
-    "thirdperson_lefthand": { "rotation": [0, -90, -25], "translation": [0, 2, 1], "scale": [0.7, 0.7, 0.7] },
-    "firstperson_righthand": { "rotation": [0, 90, 25], "translation": [1.2, 2.2, 0], "scale": [0.75, 0.75, 0.75] },
-    "firstperson_lefthand": { "rotation": [0, -90, -25], "translation": [1.2, 2.2, 0], "scale": [0.75, 0.75, 0.75] }
-  }
+  "display": {"gui": {"rotation": [17, 28, -24], "translation": [0, 0, 0], "scale": [0.96, 0.96, 0.96]}, "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.46, 0.46, 0.46]}, "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.88, 0.88, 0.88]}, "firstperson_lefthand": {"rotation": [16, 122, 0], "translation": [1, 1.62, 0], "scale": [0.72, 0.72, 0.72]}, "firstperson_righthand": {"rotation": [16, 122, 0], "translation": [1, 1.62, 0], "scale": [0.72, 0.72, 0.72]}, "thirdperson_lefthand": {"rotation": [8, 122, 0], "translation": [0, 2.32, 0], "scale": [0.64, 0.64, 0.64]}, "thirdperson_righthand": {"rotation": [8, 122, 0], "translation": [0, 2.32, 0], "scale": [0.64, 0.64, 0.64]}}
 }

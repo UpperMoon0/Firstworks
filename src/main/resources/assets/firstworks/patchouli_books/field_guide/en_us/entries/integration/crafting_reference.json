@@ -170,6 +170,18 @@
     },
     {
       "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_spindle"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_hammer"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_shears"
+    },
+    {
+      "type": "patchouli:crafting",
       "recipe": "firstworks:hand_spindle"
     },
     {
