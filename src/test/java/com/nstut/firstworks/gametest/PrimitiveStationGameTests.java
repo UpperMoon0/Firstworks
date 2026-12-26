@@ -41,6 +41,45 @@ public final class PrimitiveStationGameTests {
         for (int i = 0; i < 6000; i++) BarrelBlockEntity.tick(h.getLevel(), barrel.getBlockPos(), sealed, barrel);
         h.assertTrue(barrel.getOutput().is(ModItems.RAW_HIDE.get()) && barrel.getOutput().getCount() == 1
                 && barrel.getIngredient().isEmpty() && barrel.getTotalFluidAmount() == 0, "Hide batch mismatch");
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var next = new ItemStack(Items.ROTTEN_FLESH, 8);
+        player.setItemInHand(InteractionHand.MAIN_HAND, next);
+        var at = barrel.getBlockPos();
+        var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false);
+        for (int i = 0; i < 2; i++)
+            barrel.getBlockState().useItemOn(next, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(next.getCount() == 8 && barrel.getIngredient().isEmpty() && barrel.getOutput().isEmpty()
+                && player.getInventory().countItem(ModItems.RAW_HIDE.get()) == 1, "Open and collect before reloading");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void repeatedMoldingNeverChargesClayForCollection(GameTestHelper h) {
+        var pos = new BlockPos(3, 1, 3);
+        h.setBlock(pos, ModBlocks.BRICK_MOLD.get());
+        BrickMoldBlockEntity mold = h.getBlockEntity(pos);
+        var at = mold.getBlockPos();
+        var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false);
+        for (var hand : InteractionHand.values()) {
+            for (boolean refractory : new boolean[]{false, true}) {
+                var player = h.makeMockPlayer(GameType.SURVIVAL);
+                var clay = new ItemStack(refractory ? ModItems.REFRACTORY_CLAY.get() : Items.CLAY_BALL, 3);
+                var brick = refractory ? ModItems.UNFIRED_REFRACTORY_BRICK.get() : ModItems.UNFIRED_CLAY_BRICK.get();
+                player.setItemInHand(hand, clay);
+                for (int batch = 1; batch <= 2; batch++) {
+                    for (int click = 1; click <= 4; click++) {
+                        var result = mold.getBlockState().useItemOn(clay, h.getLevel(), player, hand, hit);
+                        h.assertTrue(result.consumesAction(), "Mold let the click reach the held item");
+                        h.assertTrue(clay.getCount() == 3 - batch, "Only loading may consume clay");
+                        h.assertTrue(mold.getInput().getCount() == (click <= 2 ? 1 : 0)
+                                && mold.getOutput().getCount() == (click == 3 ? 1 : 0)
+                                && mold.getPressProgress() == (click == 4 ? 0 : click - 1), "Wrong mold step " + click);
+                        h.assertTrue(player.getInventory().countItem(brick) == (click == 4 ? batch : batch - 1),
+                                "Lost or duplicated a finished brick");
+                    }
+                }
+            }
+        }
         h.succeed();
     }
 

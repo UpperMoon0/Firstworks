@@ -247,6 +247,11 @@ public class BarrelBlock extends BaseEntityBlock {
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
+        // Explicit container transfers above keep priority over item collection.
+        if (!player.isShiftKeyDown() && !barrel.getOutput().isEmpty()) {
+            if (!level.isClientSide) barrel.takeOutput(player);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (barrel.canInsert(stack)) {
             if (!level.isClientSide && barrel.insertIngredient(stack, player.getAbilities().instabuild)) {
                 level.playSound(null, pos, SoundEvents.COMPOSTER_FILL_SUCCESS, SoundSource.BLOCKS, 0.8F, 1.0F);

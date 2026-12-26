@@ -42,6 +42,10 @@ public final class QuernBlock extends BaseEntityBlock {
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof QuernBlockEntity quern) || stack.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!quern.getOutput().isEmpty()) {
+            useWithoutItem(state, level, pos, player, hit);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!quern.canInsert(stack)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!level.isClientSide) quern.insert(stack, player.getAbilities().instabuild);
         return ItemInteractionResult.sidedSuccess(level.isClientSide);

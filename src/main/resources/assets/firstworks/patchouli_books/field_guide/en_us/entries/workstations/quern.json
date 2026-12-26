@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Load and Crank",
-      "text": "Use ingredients on the quern, then empty-hand right-click to turn the crank. Default work per crank is five. Empty-hand use collects ready output first. Sneak-empty-hand use retrieves unfinished input."
+      "text": "Use ingredients on the quern, then empty-hand right-click to turn the crank. Default work per crank is five. Right-click to collect ready output, even while holding more ingredients. Sneak-empty-hand use retrieves unfinished input."
     },
     {
       "type": "patchouli:text",

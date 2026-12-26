@@ -97,8 +97,13 @@ public class BrickMoldBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof BrickMoldBlockEntity mold)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        // A click completes exactly one step, including collection with the next batch in hand.
+        if (!mold.getOutput().isEmpty()) {
+            useWithoutItem(state, level, pos, player, hitResult);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if ((!stack.isEmpty() || !player.isShiftKeyDown())
-                && !mold.getInput().isEmpty() && mold.getOutput().isEmpty()
+                && !mold.getInput().isEmpty()
                 && mold.getMatchingRecipe().filter(r -> mold.getInput().getCount() >= r.value().inputCount()).isPresent()) {
             press(level, pos, mold);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);

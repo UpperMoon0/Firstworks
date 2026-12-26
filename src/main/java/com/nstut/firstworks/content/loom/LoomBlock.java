@@ -97,6 +97,10 @@ public class LoomBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof LoomBlockEntity loom) || stack.isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (!player.isShiftKeyDown() && !loom.getOutput().isEmpty()) {
+            useWithoutItem(state, level, pos, player, hitResult);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!loom.canInsert(stack)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (!level.isClientSide && loom.insert(stack, player.getAbilities().instabuild)) {
             level.playSound(null, pos, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.65F, 1.15F);

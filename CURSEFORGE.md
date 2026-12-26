@@ -38,7 +38,7 @@ Public resin-tree and tapping-tool tags let modpacks add third-party trees or to
 
 ## Pottery, refractory ceramics, and masonry
 
-The Wooden Brick Mold shapes early masonry pieces by hand. The Pottery Wheel provides a broader data-driven workshop for shaping refractory components directly in-world.
+Keep clay in hand at the Wooden Brick Mold. Right-click to load, press twice, then collect the unfired brick. Repeat without changing slots. The Pottery Wheel provides a broader data-driven workshop for shaping refractory components directly in-world.
 
 The pottery chain includes:
 

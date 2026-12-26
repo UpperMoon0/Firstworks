@@ -1,5 +1,6 @@
 ## 0.0.20
 
+- Keep clay in hand to load, press and collect bricks. Right-click other workstations with the next ingredient to collect finished items first. Hot items still require protection.
 - Use the Mortar and Pestle by hand for small batches: tap to pound and hold to grind, using the same processing recipes. Preview the result and follow each stage above the hotbar. Choose a tap duration within the server's limits.
 - Mill every standard mortar ingredient at the Quern. Four eggs give two Crushed Eggshells, a bone gives four Bone Meal, and one charcoal gives three Charcoal Powder.
 - See the workpiece between the tong jaws as it cools. The tooltip warns about burns and the action bar explains failed transfers. Packs can tune pickup restrictions, burn damage and the time between burns independently.

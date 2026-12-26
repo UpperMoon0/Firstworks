@@ -175,7 +175,8 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         long now = world.getTotalWorldTime();
         boolean anvil = station == HeatInventory.Station.STONE_ANVIL;
         boolean hammer = anvil && (WorkshopItems.tagged(held, "hammers") || WorkshopItems.tagged(off, "hammers"));
-        if (hammer && (WorkshopItems.tagged(held, "hammers") || slots.useOffhandHammer(held))) {
+        if (hammer && (slots.output.isEmpty() || player.isSneaking())
+                && (WorkshopItems.tagged(held, "hammers") || slots.useOffhandHammer(held))) {
             if (!slots.strike(action, now)) {
                 if (slots.cancelled) inventoryChanged();
                 guide(player, action, true, now);

@@ -148,6 +148,11 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
             if (!level.isClientSide && workshop.ignite()) WorkshopIgnition.consume(stack, player, hand);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        // Keep the normal heat, inventory capacity and tongs checks on every pickup.
+        if (!player.isShiftKeyDown() && !workshop.getOutput().isEmpty()) {
+            if (!level.isClientSide) workshop.takeOutput(player);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (station.equals(WorkshopRecipe.STONE_ANVIL) && stack.is(ModTags.HAMMERS)) {
             if (!level.isClientSide && workshop.forge(player, StoneAnvilBlock.actionAt(state, pos, hit))) {
                 if (!player.hasInfiniteMaterials()) {

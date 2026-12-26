@@ -396,10 +396,11 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
 
     enum Use { INSERTED, IGNITE_MAIN, IGNITE_OFF, COLLECT, PASS }
 
-    // Vanilla tries an item's insertion before the block's default collection action.
-    // A rejected main-hand item still yields to an offhand igniter before collection.
+    // Main-hand ignition and explicit sneak-loading retain priority. Empty-hand
+    // fallback still lets an offhand igniter take precedence over collection.
     Use use(Station station, S held, boolean creative, boolean sneak, boolean mainIgniter, boolean offIgniter) {
         if (station != Station.STONE_ANVIL && mainIgniter) return Use.IGNITE_MAIN;
+        if (!sneak && count(held) > 0 && count(output) > 0) return Use.COLLECT;
         if (insert(station, held, creative, sneak)) return Use.INSERTED;
         if (station != Station.STONE_ANVIL && offIgniter) return Use.IGNITE_OFF;
         return canCollect(station, sneak) && count(next()) > 0 ? Use.COLLECT : Use.PASS;

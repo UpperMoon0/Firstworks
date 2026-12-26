@@ -205,8 +205,10 @@ public final class BarrelGameTests {
                     ? "unfired_crucible" : "unfired_clay_brick";
             helper.assertTrue(station.slots.output.getItem() == BuiltInRegistries.ITEM.getValue(id(result)), name);
             helper.assertTrue(station.slots.output.getCount() == (name.equals("quern") ? 4 : 1), result);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ingredient, 3));
             helper.useBlock(pos, player);
-            helper.assertTrue(station.slots.input.isEmpty() && station.slots.output.isEmpty(), "collection " + name);
+            helper.assertTrue(station.slots.input.isEmpty() && station.slots.output.isEmpty()
+                    && player.getMainHandItem().getCount() == 3, "collect while holding more " + name);
         }
         helper.succeed();
     }

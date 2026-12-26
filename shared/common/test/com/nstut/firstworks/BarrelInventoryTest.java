@@ -151,6 +151,20 @@ public class BarrelInventoryTest {
         assertTrue(returned.isEmpty());
     }
 
+    @Test public void ordinaryUseCollectsBeforeLoadingMoreFibre() {
+        Stack fibre = slots.create("firstworks:plant_fibre", 3);
+        slots.output = slots.create("firstworks:retted_fibre", 4);
+        assertEquals(BarrelInventory.Use.COLLECT, slots.use(fibre, false, false, false, false, false,
+                returned::add, () -> BarrelInventory.Use.IGNORED));
+        assertEquals(3, fibre.size);
+        assertEquals(0, slots.input.size);
+        assertEquals(4, returned.get(0).size);
+        assertEquals(BarrelInventory.Use.INSERT, slots.use(fibre, false, false, false, false, false,
+                returned::add, () -> BarrelInventory.Use.IGNORED));
+        assertEquals(2, fibre.size);
+        assertEquals(1, returned.size());
+    }
+
     @Test public void sneakInsertsDualPurposeItemAndOrdinaryUseHonorsRejection() {
         Stack fibre = slots.create("firstworks:plant_fibre", 3);
         assertEquals(BarrelInventory.Use.OPEN, slots.use(fibre, true, true, false, false, false,

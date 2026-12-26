@@ -379,6 +379,17 @@ public class HeatInventoryTest {
         assertEquals(1, slots.input.count);
     }
 
+    @Test public void finishedOutputPrecedesLoadingMoreFuel() {
+        slots.output = new Stack("example:finished", 1);
+        Stack coal = new Stack("coal", 2);
+        assertEquals(HeatInventory.Use.COLLECT, slots.use(KILN, coal, false, false, false, false));
+        assertEquals(2, coal.count);
+        assertEquals(HeatInventory.Use.IGNITE_MAIN, slots.use(KILN, coal, false, false, true, false));
+        assertEquals(HeatInventory.Use.INSERTED, slots.use(KILN, coal, false, true, false, false));
+        assertEquals(1, coal.count);
+        assertEquals("example:finished", slots.take().item);
+    }
+
     @Test public void rejectedMainHandAllowsIgnitionOrDefaultCollection() {
         Stack unrelated = new Stack("example:unrelated", 2);
         slots.input = new Stack(HeatData.INGOT, 1);

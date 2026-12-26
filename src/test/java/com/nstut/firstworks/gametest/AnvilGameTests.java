@@ -85,7 +85,15 @@ public final class AnvilGameTests {
             anvil.getBlockState().useItemOn(player.getOffhandItem(), h.getLevel(), player, InteractionHand.OFF_HAND, hit);
             check(h, player.getOffhandItem().getDamageValue() == 1, "Offhand hammer strike did not consume one durability");
             check(h, anvil.getOutput().is(Items.DIAMOND) && anvil.getInput().isEmpty() && anvil.getForgeHeat() == 0, "Wrong completion state");
-            check(h, anvil.takeOutput(player), "Output not retrievable");
+            ItemHeat.setTemperature(anvil.getOutput(), h.getLevel(), 900, 3600);
+            anvil.getBlockState().useItemOn(player.getOffhandItem(), h.getLevel(), player, InteractionHand.OFF_HAND, hit);
+            check(h, anvil.getOutput().is(Items.DIAMOND) && player.getOffhandItem().getDamageValue() == 1,
+                    "Hammer pickup bypassed heat protection or struck again");
+            var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, tongs);
+            anvil.getBlockState().useItemOn(player.getOffhandItem(), h.getLevel(), player, InteractionHand.OFF_HAND, hit);
+            check(h, anvil.getOutput().isEmpty() && player.getOffhandItem().getDamageValue() == 1
+                    && TongsItem.held(tongs).is(Items.DIAMOND), "Hammer click should collect into equipped tongs");
             h.succeed();
         });
     }

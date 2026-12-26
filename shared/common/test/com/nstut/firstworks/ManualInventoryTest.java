@@ -387,8 +387,13 @@ public class ManualInventoryTest {
         for (int n = 0; n < 3; n++) assertTrue(use("brick_mold", clay, ManualInventory.Action.NONE, n));
         assertEquals(7, clay.size);
         assertEquals("firstworks:unfired_clay_brick", slots.output.item);
-        assertFalse(use("brick_mold", clay, ManualInventory.Action.NONE, 4));
-        assertTrue(use("brick_mold", empty, ManualInventory.Action.NONE, 5));
+        assertTrue(use("brick_mold", clay, ManualInventory.Action.NONE, 4));
+        assertEquals(7, clay.size);
+        assertEquals(0, slots.input.size);
+        assertEquals(0, slots.output.size);
+        assertEquals(1, returned.size());
+        assertEquals("firstworks:unfired_clay_brick", returned.get(0).item);
+        assertFalse(use("brick_mold", empty, ManualInventory.Action.NONE, 5));
         override = new ManualRecipe("brick_mold", clay.item, 2, "example:brick", 1, 0, 1);
         assertFalse(new ManualRecipe("brick_mold", clay.item, 3, "example:other", 1, 0, 1).preferredTo(override));
         assertTrue(use("brick_mold", clay, ManualInventory.Action.NONE, 6));

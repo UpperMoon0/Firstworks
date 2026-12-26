@@ -53,7 +53,7 @@ public final class WeavingLoomEntity extends VisibleStation implements net.minec
 
     boolean transfer(PlayerEntity player, ItemStack held) {
         Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(level, stack);
-        if (!held.isEmpty()) {
+        if (!held.isEmpty() && (slots.output.isEmpty() || player.isShiftKeyDown())) {
             if (slots.insert(held, player.isCreative())) inventoryChanged();
             return true;
         }

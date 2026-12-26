@@ -55,6 +55,14 @@ public final class WorkshopSelectionGameTests {
         check(helper, wheel.work(player), "Pottery Wheel refused catalyst-specific recipe work");
         check(helper, wheel.getOutput().is(Items.DIAMOND),
                 "Pottery Wheel completed the wrong equal-batch workshop recipe");
+        var next = new ItemStack(Items.AMETHYST_SHARD, 2);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, next);
+        var at = wheel.getBlockPos();
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at),
+                net.minecraft.core.Direction.UP, at, false);
+        wheel.getBlockState().useItemOn(next, helper.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        check(helper, wheel.getOutput().isEmpty() && next.getCount() == 2
+                && player.getInventory().countItem(Items.DIAMOND) == 1, "Wheel loaded before collection");
 
         helper.succeed();
     }

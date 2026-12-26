@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "Shape by Hand",
-      "text": "Empty-hand use works the wheel or collects ready output. Sneak-empty-hand use retrieves stored material. The default Tuyere needs one Refractory Clay and six work; Casting Mold needs two and eight; Crucible needs three and eight."
+      "text": "Work the wheel with an empty hand. Right-click to collect finished pieces, even while holding clay. Sneak-empty-hand use retrieves stored material. The default Tuyere needs one Refractory Clay and six work; Casting Mold needs two and eight; Crucible needs three and eight."
     },
     {
       "type": "patchouli:text",

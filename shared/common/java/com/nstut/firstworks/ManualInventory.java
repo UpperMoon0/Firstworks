@@ -153,7 +153,6 @@ abstract class ManualInventory<S> extends ProcessingSlots<S> {
                                   java.util.function.ToIntFunction<S> collect) {
         boolean bare = count(held) == 0;
         if (count(output) > 0 || (bare && sneak && (count(input) > 0 || count(catalyst) > 0))) {
-            if (!bare && !station.equals("pottery_wheel") && !station.equals("quern")) return false;
             boolean resultTaken = count(output) > 0;
             boolean catalystTaken = !resultTaken && count(catalyst) > 0;
             S source = resultTaken ? output : catalystTaken ? catalyst : input;

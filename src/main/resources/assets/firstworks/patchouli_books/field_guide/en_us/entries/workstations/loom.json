@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Pause and Collect",
-      "text": "Releasing halfway saves the crossing; grab the shuttle again to resume. Release Use and empty-hand right-click the frame to collect finished Cloth. Further batches can be woven while output waits. Sneak-empty-hand use retrieves unused thread and resets current work."
+      "text": "Releasing halfway saves the crossing; grab the shuttle again to resume. Release Use and right-click the frame to collect finished Cloth, even with more thread in hand. Further batches can be woven while output waits. Sneak-empty-hand use retrieves unused thread and resets current work."
     },
     {
       "type": "patchouli:text",
