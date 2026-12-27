@@ -182,6 +182,7 @@ final class HotItems {
 
     static boolean protects(ItemStack stack) {
         if (stack.isEmpty()) return false;
+        if (tongs(stack)) return true;
         return stack.is(TagKey.create(Registries.ITEM, Identifier.parse("firstworks:heat_protection")));
     }
 

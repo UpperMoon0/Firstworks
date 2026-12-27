@@ -55,13 +55,16 @@ public record ItemHeat(int ticks, int capacity, long updatedAt, double temperatu
     }
     public static boolean workable(ItemStack stack, Level level) { return celsius(stack, level) >= minimumWorkable(stack, level); }
     public static double celsius(ItemStack stack, Level level) {
+        return level == null ? ThermalModel.AMBIENT : celsiusAt(stack, level, level.getGameTime());
+    }
+    static double celsiusAt(ItemStack stack, Level level, long now) {
         ItemHeat heat = stack.get(ModDataComponents.HEAT.get());
-        if (heat == null || level == null) return ThermalModel.AMBIENT;
+        if (heat == null) return ThermalModel.AMBIENT;
         double maximum = heat.maximumCelsius > ThermalModel.AMBIENT ? heat.maximumCelsius : HeatTemperature.maximum(stack);
         double initial = heat.temperatureCelsius >= ThermalModel.AMBIENT ? heat.temperatureCelsius
                 : HeatTemperature.celsius((float) heat.ticks / heat.capacity, (int) maximum);
         long elapsed = heat.dimension.isEmpty() || heat.dimension.equals(level.dimension().location().toString())
-                ? Math.max(0, level.getGameTime() - heat.updatedAt) : 0;
+                ? Math.max(0, now - heat.updatedAt) : 0;
         return Math.max(heat.endpoint, initial - elapsed * coolingRate(stack));
     }
     public static double coolingRate(ItemStack stack) {

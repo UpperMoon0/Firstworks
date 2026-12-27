@@ -273,6 +273,24 @@ public class HeatInventoryTest {
         assertEquals(2, slots.input.count);
     }
 
+    @Test public void kilnHeatsShortLivedWorkpiecesAtTheConfiguredRate() {
+        int ticks = PortSettings.active.kilnHeatingTicks;
+        for (int count : new int[]{1, 2}) {
+            slots.input = new Stack("example:fast_cooling", count);
+            if (count > 1) slots.input.steps = 1;
+            int duration = ticks * count;
+            slots.burn = duration + 1;
+            double range = slots.maximum(slots.input) - 20;
+            for (int i = 1; i <= duration; i++) {
+                slots.tick(KILN, i);
+                assertEquals(20 + range * i / duration, slots.heat(slots.input, i), 1e-6);
+            }
+            // Unloaded time still cools the batch before the next burning tick.
+            slots.tick(KILN, duration + 500);
+            assertEquals(20 + range / duration, slots.heat(slots.input, duration + 500), 1e-6);
+        }
+    }
+
     @Test public void kilnValidatesWorkpieceWithoutAnvilCatalyst() {
         catalystRequired = true;
         Stack unfinished = new Stack(HeatData.INGOT, 1);
@@ -345,7 +363,12 @@ public class HeatInventoryTest {
         int duration(Stack stack) { return "coal".equals(stack.item) || "example:dual".equals(stack.item) ? 1600 : 0; }
         Stack remainder(Stack stack) { return create("", 0); }
         void drop(Stack stack) { fail("unexpected spill"); }
-        double heat(Stack stack, long now) { return cooled(stack.degrees, stack.time, now, maximum(stack)); }
+        @Override int capacity(Stack stack) {
+            return "example:fast_cooling".equals(stack.item) ? 300 : super.capacity(stack);
+        }
+        double heat(Stack stack, long now) {
+            return cooled(stack.degrees, stack.time, now, maximum(stack), capacity(stack));
+        }
         int maximum(Stack stack) { return stack.maximum == 0 ? PortSettings.active.maximum(stack.item) : stack.maximum; }
         void heat(Stack stack, double value, long now) {
             stack.maximum = PortSettings.active.maximum(stack.item);

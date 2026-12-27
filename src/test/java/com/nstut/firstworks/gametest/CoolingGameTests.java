@@ -171,6 +171,18 @@ public final class CoolingGameTests {
 
     @GameTest(template = "empty")
     public static void sneakRetrievalWithTongsUsesServerDispatch(GameTestHelper h) {
+        checkOffhandRetrieval(h, new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
+    }
+
+    @GameTest(template = "empty")
+    public static void customTongsWorkWithoutHeatProtectionTag(GameTestHelper h) {
+        var tool = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Firstworks.id("smith_tongs")));
+        h.assertTrue(TongsItem.isTongs(tool) && !tool.is(com.nstut.firstworks.registry.ModTags.HEAT_PROTECTION),
+                "Expected the untagged sample tongs");
+        checkOffhandRetrieval(h, tool);
+    }
+
+    private static void checkOffhandRetrieval(GameTestHelper h, ItemStack tongs) {
         h.setBlock(POS, ModBlocks.STONE_ANVIL.get());
         WorkshopBlockEntity anvil = h.getBlockEntity(POS);
         var player = new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(),
@@ -181,7 +193,6 @@ public final class CoolingGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.STONE_HAMMER.get()));
         h.assertTrue(anvil.forge(player, "flatten"), "Unable to start billet");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
         player.setItemInHand(InteractionHand.OFF_HAND, tongs);
         player.setShiftKeyDown(true);
         var pos = anvil.getBlockPos();

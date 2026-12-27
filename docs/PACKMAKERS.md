@@ -144,7 +144,7 @@ All six builds read `config/firstworks/tools.json` at startup. Install the same 
 - Use unique, unused paths starting with a lowercase letter, followed by lowercase letters, digits or underscores, up to 63 characters. Firstworks adds its namespace, so the first example is `firstworks:ash_spindle`. Durability is an integer from 2 through 32767.
 - Spindles share spinning recipes and hooks. Only spindles accept `duration_scale` (0.1 through 100, default 1). The game rounds to the nearest tick with a minimum of one. At 0.8, a 32-tick recipe takes 26 ticks.
 - Registered hammers work directly on the Stone Anvil. For an existing external hammer on modern builds, use the `firstworks:hammers` item tag. Add registered hammers to that tag as well if another mod checks tag membership.
-- Tongs use the same single-workpiece storage, heat, transfer, tooltips and durability rules as Primitive Tongs. A carried item renders at the standard jaw position. Use the bundled tongs model as a reference for alignment.
+- Tongs use the same single-workpiece storage, heat, transfer, tooltips and durability rules as Primitive Tongs. Custom tongs work in either hand without adding them to `#firstworks:heat_protection`. A carried item renders at the standard jaw position. Use the bundled tongs model as a reference for alignment.
 - Provide crafting or acquisition recipes separately. This leaves progression under pack control. Test with `/give @p firstworks:ash_spindle`.
 
 See the [sample files](examples/custom-tools/README.md) for a sprite hammer, animated spindle, modeled tongs and 26.x client definitions. The work HUD switch is in `firstworks-client.toml` on 1.21.1 and `config/firstworks.properties` on the other builds.
@@ -1045,7 +1045,7 @@ The existing `firstworks:smelt_lime` ID stays in place. The mortar recipe `first
 
 ### Moving equipment and client settings
 
-Use a bone or flint axe for barrels, looms, baskets, bellows and brick molds. Wood can also be recovered by hand. Use a bone or flint pickaxe for the mortar, quern, pottery wheel, stone anvil, kiln, crucible furnace and plaster block. No metal tier is required. Standing torches and resin scars break instantly. Scars have no loot. Mounted `firstworks:resin_tap` blocks drop the tap and stored Resin. The `fill` property runs from 0 to 8, with 9 marking a dry cut and empty cup. Charcoal piles allow shovels or picks and retain layered drops. Drain barrels before moving them. Loose item contents drop separately and stored fluids do not travel with the block.
+Use a bone or flint axe for barrels, looms, baskets, bellows and brick molds. Wood can also be recovered by hand. Use a bone or flint pickaxe for the mortar, quern, pottery wheel, stone anvil, kiln, smelter and plaster block. No metal tier is required. Standing torches and resin scars break instantly. Scars have no loot. Mounted `firstworks:resin_tap` blocks drop the tap and stored Resin. The `fill` property runs from 0 to 8, with 9 marking a dry cut and empty cup. Charcoal piles allow shovels or picks and retain layered drops. Drain barrels before moving them. Loose item contents drop separately and stored fluids do not travel with the block.
 
 Right-click a full mold with either hand for one press. Once the brick is ready, the next click collects it without using more clay. The following click loads the next batch. Sneak with an empty hand to retrieve unfinished input. Opening a sealed barrel resets current progress and consumes only the interaction.
 

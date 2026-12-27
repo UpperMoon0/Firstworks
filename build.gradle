@@ -78,8 +78,13 @@ def prepareGameTestKubeJsScripts = tasks.register('prepareGameTestKubeJsScripts'
     into layout.buildDirectory.dir('gametest-run/kubejs')
 }
 
+def prepareGameTestTools = tasks.register('prepareGameTestTools', Copy) {
+    from 'docs/examples/custom-tools/config/firstworks/tools.json'
+    into layout.buildDirectory.dir('gametest-run/config/firstworks')
+}
+
 tasks.named('runGameTestServer').configure {
-    dependsOn prepareGameTestKubeJsScripts
+    dependsOn prepareGameTestKubeJsScripts, prepareGameTestTools
 }
 
 tasks.withType(JavaCompile).configureEach {

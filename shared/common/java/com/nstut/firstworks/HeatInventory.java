@@ -265,8 +265,8 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             int maximum = PortSettings.active.maximum(id(input));
             double range = maximum - ThermalModel.AMBIENT;
             double rise = range / (PortSettings.active.kilnHeatingTicks * (double) count(input));
-            if (heat(input, now) > ThermalModel.AMBIENT) rise += range / window;
-            heat(input, ThermalModel.approach(heat(input, now), maximum, rise), now);
+            // Heating replaces this tick's passive cooling, including when it would hit ambient.
+            heat(input, ThermalModel.approach(heat(input, now - 1), maximum, rise), now);
         }
         if (station != Station.CRUCIBLE_FURNACE) return;
         double ceiling = ceiling();

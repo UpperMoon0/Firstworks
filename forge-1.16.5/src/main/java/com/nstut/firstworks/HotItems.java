@@ -175,6 +175,7 @@ final class HotItems {
 
     static boolean protects(ItemStack stack) {
         if (stack.isEmpty()) return false;
+        if (tongs(stack)) return true;
         net.minecraft.tags.ITag<net.minecraft.item.Item> tag = ItemTags.getAllTags()
                 .getTag(new ResourceLocation("firstworks", "heat_protection"));
         return tag != null && tag.contains(stack.getItem());

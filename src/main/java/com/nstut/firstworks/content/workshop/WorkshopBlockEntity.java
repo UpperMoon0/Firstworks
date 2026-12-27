@@ -274,8 +274,9 @@ public final class WorkshopBlockEntity extends BlockEntity {
             if (capacity > 0 && !CoolingTreatmentState.blocksReheating(input)) {
                 double maximum = HeatTemperature.maximum(input);
                 double rate = (maximum - ThermalModel.AMBIENT) / (FirstworksConfig.KILN_HEATING_TICKS.get() * (double) input.getCount());
-                ItemHeat.setTemperature(input, level, ThermalModel.approach(ItemHeat.celsius(input, level), maximum,
-                        rate + ItemHeat.coolingRate(input)), capacity);
+                // Heating replaces this tick's cooling. Refunding a full cooling tick can overshoot at ambient.
+                double previous = ItemHeat.celsiusAt(input, level, level.getGameTime() - 1);
+                ItemHeat.setTemperature(input, level, ThermalModel.approach(previous, maximum, rate), capacity);
             }
             setChanged();
         }
