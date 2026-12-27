@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "Units and Settings",
-      "text": "Client heatTemperatureUnit selects CELSIUS, FAHRENHEIT, or KELVIN for item tooltips, Jade, and JEI. All gameplay temperatures remain Celsius. Server settings control crucible ceilings, heating/cooling rates, Bellows hold/decay/cooldown, hunger cost, and item maxima."
+      "text": "Client heatTemperatureUnit selects CELSIUS, FAHRENHEIT, or KELVIN for item tooltips, Jade, and JEI. All gameplay temperatures remain Celsius. Server settings control crucible ceilings, heating/cooling rates, Bellows capacity, air per stroke, cooldown, hunger cost, and item maxima."
     },
     {
       "type": "patchouli:text",

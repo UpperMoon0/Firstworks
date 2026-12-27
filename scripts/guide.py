@@ -100,7 +100,7 @@ def guideme(assets, original, entries, source_assets):
         for name, entry in entries:
             if entry["category"] != "firstworks:" + file.stem:
                 continue
-            heading = entry["name"].replace("Jade, JEI, and KubeJS", "Jade and JEI")
+            heading = entry["name"]
             links.append(f"- [{heading}]({name}.md)")
             body = ["# " + heading, "[Contents](index.md)"]
             for page in entry["pages"]:
@@ -135,7 +135,7 @@ def fallback(recipe, modern, book):
     return {**recipe, key: [missing], "result": result}
 
 
-def port_text(page, old, native):
+def port_text(page, old, native, legacy):
     heading = page.get("title")
     if heading == "In-World Guidance":
         loader = "GuideME adds illustrated pages and live recipes." if native else "Install optional Patchouli for illustrations and live recipes."
@@ -150,6 +150,11 @@ def port_text(page, old, native):
         return ("In config/firstworks.properties, enable loomInputAssistance for automatic shuttle movement. "
                 "Set heatTemperatureUnit to CELSIUS, FAHRENHEIT or KELVIN to change the display.")
     text = page["text"].replace("synchronized server settings", "config/firstworks.properties")
+    if legacy:
+        text = text.replace(" Jade lists input and output fluid names and mB separately.", "")
+        text = text.replace("Jade shows current/max temperature; ", "")
+        text = text.replace("Check Jade at the anvil", "Check JEI for the forging recipe")
+        text = text.replace("item tooltips, Jade, and JEI", "item tooltips and JEI")
     if old:
         text = text.replace("Wash raw iron", "Wash iron ore")
         text = text.replace("Raw Gold or gold ore", "gold ore").replace("Raw Iron and iron ores", "Iron ores")
@@ -193,6 +198,11 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
     for path in sorted(original.glob("entries/**/*.json")):
         entry = read(path)
         pages = []
+        if path.stem == "integrations":
+            if native:
+                entry["name"] = "Jade and JEI"
+            elif legacy:
+                entry["name"] = "JEI and KubeJS"
         if legacy and entry.get("icon") == "minecraft:charcoal":
             entry["icon"] = "firstworks:charcoal_pile"
         if path.stem == "crafting_reference":
@@ -223,7 +233,7 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
             if native and page.get("title") == "KubeJS":
                 continue
             if "text" in page:
-                page["text"] = port_text(page, old, native)
+                page["text"] = port_text(page, old, native, legacy)
             if "recipe" in page:
                 name = page["recipe"].split(":")[-1]
                 if legacy and page["type"] == "patchouli:smelting":
@@ -251,4 +261,9 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
         plain = read(source / "data/firstworks/recipe/field_guide_plain.json")
         book = plain["result"]["components"]["minecraft:written_book_content"]
         book["pages"] = [json.loads(page) for page in book["pages"]]
+        if legacy:
+            for page in book["pages"]:
+                if page["text"].startswith("Pack settings\n"):
+                    page["text"] = ("Pack settings\n\nRecipes and\ncontrols can vary\nby pack. Use the\n"
+                                    "work display for\nprogress. Install\nJEI to browse\nrecipes.")
     emit(recipes / "field_guide_plain.json", fallback(recipe, modern, book))
