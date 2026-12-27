@@ -59,6 +59,26 @@ public final class ForgeTreatmentGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void materialHoverOnlyAddsMeaningfulState(GameTestHelper h) {
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var lines = new java.util.ArrayList<Component>();
+        var billet = new ItemStack(ModItems.ANNEALED_COPPER_BILLET.get());
+        for (var stack : java.util.List.of(new ItemStack(ModItems.GROUND_OCHRE.get()),
+                new ItemStack(ModItems.RAW_OCHRE.get()), billet)) {
+            NeoForge.EVENT_BUS.post(new ItemTooltipEvent(stack, player, lines, TooltipFlag.NORMAL, Item.TooltipContext.EMPTY));
+            h.assertTrue(lines.stream().noneMatch(line -> line.getContents() instanceof TranslatableContents text
+                    && (text.getKey().startsWith("tooltip.firstworks.") || text.getKey().equals("heat.firstworks.tooltip"))),
+                    "Unexpected material recipe or ambient heat tooltip");
+            lines.clear();
+        }
+        ItemHeat.setTemperature(billet, h.getLevel(), 900, 3600);
+        WorkpieceEvents.tooltip(new ItemTooltipEvent(billet, player, lines, TooltipFlag.NORMAL, Item.TooltipContext.EMPTY));
+        h.assertTrue(lines.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents text
+                && text.getKey().equals("heat.firstworks.tooltip")), "Missing hot workpiece state");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void stationSlotsRejectOversizedCoolingResults(GameTestHelper h) {
         var anvil = anvil(h);
         var kilnPos = POS.east();

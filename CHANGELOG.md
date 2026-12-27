@@ -1,5 +1,6 @@
 ## 0.0.20
 
+- Jade shows one shared Barrel capacity and one air reserve per block. Ochre recipe lists and ambient heat labels no longer crowd item tooltips.
 - Wash iron to make a billet at 750°C on fuel alone. Raw Iron and iron ores require 850°C and compressed air.
 - JEI separates Air Compression and Air-Assisted Heating from Smelting. Jade shows the combined burn time of active and queued furnace fuel.
 - Fire Charges can light Charcoal Mounds. Disposable igniters are consumed once on successful ignition.

@@ -12,6 +12,7 @@ import snownee.jade.api.ui.BoxStyle;
 import snownee.jade.api.ui.IElementHelper;
 
 final class JadeVisual {
+    static final ResourceLocation STORAGE = com.nstut.firstworks.Firstworks.id("storage_meter");
     static final int HEAT = 0xffaa4922;
     static final int FLUID = 0xff256984;
     static final int WORK = 0xff39725a;
@@ -76,8 +77,10 @@ final class JadeVisual {
         }
         var helper = IElementHelper.get();
         int width = Math.max(140, net.minecraft.client.Minecraft.getInstance().font.width(label) + 8);
-        tooltip.add(helper.progress((float) Math.clamp(value / max, 0, 1), label,
+        var bar = helper.progress((float) Math.clamp(value / max, 0, 1), label,
                 helper.progressStyle().color(color).textColor(0xffffffff),
-                BoxStyle.getTransparent(), false).size(new Vec2(width, 12)));
+                BoxStyle.getTransparent(), false).size(new Vec2(width, 12));
+        if (color == FLUID) bar.tag(STORAGE);
+        tooltip.add(bar);
     }
 }

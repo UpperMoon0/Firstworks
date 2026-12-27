@@ -97,26 +97,22 @@ public final class HeldWorkClient {
         if (!contents.isEmpty()) { event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent("tooltip.firstworks.tongs_payload", contents.getHoverName())); stack = contents; }
         net.minecraft.world.World level = event.getPlayer().level;
         if (stack.isEmpty() || level == null) return;
+        if (Treatments.locked(stack)) event.getToolTip().add(new net.minecraft.util.text.StringTextComponent(net.minecraft.client.resources.I18n.get("heat.firstworks.locked")));
+        double degrees = HotItems.heat(stack, level.getGameTime());
+        if (degrees <= 20) return;
         String id = WorkshopItems.INSTANCE.id(stack);
         String signature = HotItems.forgeSignature(stack);
         ManualRecipe forge = null;
-        net.minecraft.tags.ITag<net.minecraft.item.Item> tag = net.minecraft.tags.ItemTags.getAllTags()
-                .getTag(new net.minecraft.util.ResourceLocation("firstworks:heatable_items"));
-        boolean heatable = tag != null && tag.contains(stack.getItem());
         for (Object entry : level.getRecipeManager().getRecipes()) {
             if (!(entry instanceof ProcessRecipe)) continue;
             ProcessRecipe recipe = (ProcessRecipe) entry;
             ManualRecipe candidate = recipe.spec.manual;
             if (candidate == null || candidate.heatTicks <= 0 || !recipe.accepts(id, stack)) continue;
-            heatable = true;
             if (candidate.previewOver(forge, stack.getCount(), signature)) forge = candidate;
         }
-        if (Treatments.locked(stack)) event.getToolTip().add(new net.minecraft.util.text.StringTextComponent(net.minecraft.client.resources.I18n.get("heat.firstworks.locked")));
-        if (!heatable && !HotItems.hasHeat(stack)) return;
         if (!contents.isEmpty() && PortSettings.active.requireHeatProtection && PortSettings.active.burnDamageMultiplier > 0
-                && HotItems.heat(contents, level.getGameTime()) >= PortSettings.active.hotHandlingThresholdCelsius)
+                && degrees >= PortSettings.active.hotHandlingThresholdCelsius)
             event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.tongs.hot"));
-        double degrees = HotItems.heat(stack, level.getGameTime());
         HeatReadout reading = HotItems.readout(stack, forge, degrees);
         String text = net.minecraft.client.resources.I18n.get("heat.firstworks.tooltip", PortSettings.active.heatTemperatureUnit.format(degrees),
                 net.minecraft.client.resources.I18n.get("heat.firstworks.status." + reading.state));

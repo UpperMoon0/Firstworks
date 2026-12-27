@@ -92,7 +92,7 @@ Seal **Raw Iron** in a Barrel with 250 mB of water per piece for 30 seconds. On 
 
 Mix one Ground Ochre with Resin and Twine for **three Hafting Compound**. The charcoal powder recipe still makes two. Load eight Ground Ochre together in a Crucible above a lit Smelter to recover one Cast Iron Billet. Washed Iron cannot be washed again.
 
-The Mortar gives **two Ground Ochre per Raw Ochre**, requiring two crushes and 48 held-grind ticks. The copper-gated Quern gives **eight Ground Ochre per four Raw Ochre** in 60 work (12 cranks at the default five work per crank). It has the same material yield with faster batch throughput. Craft each Ground Ochre into **one vanilla Red Dye**, then use the dye for vanilla coloring and recipes. Ground Ochre itself is not a DyeItem and is not advertised as directly dyeing sheep, leather, wool or pottery. Grinding and dye crafting are shown in JEI; pigment tooltips and the Field Guide explain the loop.
+The Mortar gives **two Ground Ochre per Raw Ochre**, requiring two crushes and 48 held-grind ticks. The copper-gated Quern gives **eight Ground Ochre per four Raw Ochre** in 60 work (12 cranks at the default five work per crank). It has the same material yield with faster batch throughput. Craft each Ground Ochre into **one vanilla Red Dye**, then use the dye for vanilla coloring and recipes. Ground Ochre itself is not a DyeItem and is not advertised as directly dyeing sheep, leather, wool or pottery. JEI and the Field Guide show the recipes.
 
 
 For barrel container compatibility and datapack customization, see [PACKMAKERS.md](PACKMAKERS.md).

@@ -114,14 +114,13 @@ public final class HeldWorkClient {
         if (!contents.isEmpty()) { event.getToolTip().add(net.minecraft.client.resources.I18n.format("tooltip.firstworks.tongs_payload", contents.getDisplayName())); stack = contents; }
         net.minecraft.world.World level = event.getEntityPlayer().world;
         if (stack.isEmpty() || level == null) return;
-        ManualRecipe forge = LegacyProcesses.active.previewForge(stack);
-        boolean heatable = LegacyProcesses.active.capacity(stack) > 0;
         if (Treatments.locked(stack)) event.getToolTip().add(net.minecraft.client.resources.I18n.format("heat.firstworks.locked"));
-        if (!heatable && !HotItems.hasHeat(stack)) return;
-        if (!contents.isEmpty() && PortSettings.active.requireHeatProtection && PortSettings.active.burnDamageMultiplier > 0
-                && HotItems.heat(contents, level.getTotalWorldTime()) >= PortSettings.active.hotHandlingThresholdCelsius)
-            event.getToolTip().add(net.minecraft.client.resources.I18n.format("hint.firstworks.tongs.hot"));
         double degrees = HotItems.heat(stack, level.getTotalWorldTime());
+        if (degrees <= 20) return;
+        ManualRecipe forge = LegacyProcesses.active.previewForge(stack);
+        if (!contents.isEmpty() && PortSettings.active.requireHeatProtection && PortSettings.active.burnDamageMultiplier > 0
+                && degrees >= PortSettings.active.hotHandlingThresholdCelsius)
+            event.getToolTip().add(net.minecraft.client.resources.I18n.format("hint.firstworks.tongs.hot"));
         HeatReadout reading = HotItems.readout(stack, forge, degrees);
         String text = net.minecraft.client.resources.I18n.format("heat.firstworks.tooltip", PortSettings.active.heatTemperatureUnit.format(degrees),
                 net.minecraft.client.resources.I18n.format("heat.firstworks.status." + reading.state));

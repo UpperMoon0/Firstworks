@@ -171,6 +171,21 @@ public class BarrelInventoryTest {
         assertTrue(slots.process.cancelled);
     }
 
+    @Test public void jadeLabelsTheSharedBarrelCapacityOnce() {
+        StationReadout view = new StationReadout();
+        slots.process.fill(300);
+        slots.process.brewed = 1000;
+        view.barrel(slots, false);
+        assertEquals(1, view.lines.stream().filter(line -> StationReadout.storageMeter(line[0])).count());
+        assertArrayEquals(new String[]{"jade.firstworks.barrel.fluid_capacity", "1300", "4000"}, view.lines.get(0));
+        assertEquals("jade.firstworks.barrel.input_fluid", view.lines.get(1)[0]);
+        assertEquals("jade.firstworks.barrel.output_fluid", view.lines.get(2)[0]);
+        assertTrue(StationReadout.storageMeter("jade.firstworks.bellows.air_reserve"));
+        assertFalse(StationReadout.storageMeter("jade.firstworks.workshop.progress"));
+        assertNull(MaterialTips.key("firstworks:ground_ochre"));
+        assertNull(MaterialTips.key("firstworks:raw_ochre"));
+    }
+
     @Test public void rejectionDistinguishesDataTypeSpaceAndEmptyStores() {
         assertEquals(BarrelInventory.Use.EMPTY, slots.rejected("", 0, null));
         assertTrue(slots.process.fill(3800));

@@ -20,13 +20,14 @@ public final class JadePlugin implements IWailaPlugin, IServerDataProvider<Block
         registration.registerBlockDataProvider(this, HeatStationEntity.class);
     }
 
+    private static final ResourceLocation STORAGE = new ResourceLocation("firstworks", "storage_meter");
+
     @Override public void registerClient(IWailaClientRegistration registration) {
         // Only replace Jade's generic tank if our own reserve meter was actually rendered.
         registration.addTooltipCollectedCallback((box, accessor) -> {
             var tooltip = box;
-            var workshop = tooltip.get(new ResourceLocation("firstworks", "workshop_progress"));
-            var bellows = tooltip.get(new ResourceLocation("firstworks", "bellows_air"));
-            if ((workshop != null && !workshop.isEmpty()) || (bellows != null && !bellows.isEmpty()))
+            var meters = tooltip.get(STORAGE);
+            if (meters != null && !meters.isEmpty())
                 tooltip.remove(snownee.jade.api.Identifiers.UNIVERSAL_FLUID_STORAGE);
         });
         ResinTooltip resin = new ResinTooltip();
@@ -137,8 +138,10 @@ public final class JadePlugin implements IWailaPlugin, IServerDataProvider<Block
             return;
         }
         var helper = snownee.jade.api.ui.IElementHelper.get();
-        tooltip.add(helper.progress(progress, label, helper.progressStyle().color(0xff376d82).textColor(0xffffffff),
-                new snownee.jade.api.ui.BoxStyle(), false));
+        var meter = helper.progress(progress, label, helper.progressStyle().color(0xff376d82).textColor(0xffffffff),
+                new snownee.jade.api.ui.BoxStyle(), false);
+        if (StationReadout.storageMeter(fields[0])) meter.tag(STORAGE);
+        tooltip.add(meter);
     }
 
     private static void iconRow(ITooltip tooltip, String id, Component label) {

@@ -8,6 +8,11 @@ final class StationReadout {
     final List<String[]> lines = new ArrayList<>();
     private boolean outputShown;
 
+    static boolean storageMeter(String key) {
+        return key.equals("jade.firstworks.barrel.input_tank") || key.equals("jade.firstworks.barrel.output_tank")
+                || key.equals("jade.firstworks.barrel.fluid_capacity") || key.equals("jade.firstworks.bellows.air_reserve");
+    }
+
     static float progress(String[] fields) {
         String key = fields[0];
         try {

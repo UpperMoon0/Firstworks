@@ -41,9 +41,8 @@ public final class FirstworksJadePlugin implements IWailaPlugin {
         // Only replace Jade's generic tank if our own reserve meter was actually rendered.
         registration.addTooltipCollectedCallback((box, accessor) -> {
             var tooltip = box.getTooltip();
-            var workshop = tooltip.get(com.nstut.firstworks.Firstworks.id("workshop_progress"));
-            var bellows = tooltip.get(com.nstut.firstworks.Firstworks.id("bellows_air"));
-            if ((workshop != null && !workshop.isEmpty()) || (bellows != null && !bellows.isEmpty()))
+            var meters = tooltip.get(JadeVisual.STORAGE);
+            if (meters != null && !meters.isEmpty())
                 tooltip.remove(snownee.jade.api.JadeIds.UNIVERSAL_FLUID_STORAGE);
         });
         registration.registerBlockComponent(ResinProvider.INSTANCE, com.nstut.firstworks.ResinTap.class);

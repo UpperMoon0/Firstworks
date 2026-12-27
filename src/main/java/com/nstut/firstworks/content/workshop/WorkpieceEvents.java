@@ -22,9 +22,10 @@ public final class WorkpieceEvents {
                 event.getToolTip().add(Component.translatable("hint.firstworks.tongs.hot").withStyle(ChatFormatting.RED));
             stack = payload;
         }
-        if (player != null && (stack.has(ModDataComponents.HEAT.get()) || ItemHeat.capacity(stack, player.level()) > 0)) {
+        if (player != null && ItemHeat.celsius(stack, player.level()) > ThermalModel.AMBIENT) {
             event.getToolTip().add(HeatTooltip.line(stack, player.level(),
-                    com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get()));
+                    com.nstut.firstworks.FirstworksClientConfig.SPEC.isLoaded()
+                            ? com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get() : TemperatureUnit.CELSIUS));
         }
         if (CoolingTreatmentState.blocksReheating(stack)) event.getToolTip().add(HeatTooltip.reheatingBlocked());
         var progress = stack.get(ModDataComponents.FORGE_PROGRESS.get());
