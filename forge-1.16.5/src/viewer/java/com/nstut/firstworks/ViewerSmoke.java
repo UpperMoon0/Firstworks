@@ -592,7 +592,48 @@ public final class ViewerSmoke {
 
     private static volatile boolean grottoRecipes;
 
+    private static void checkTongsRepair(net.minecraft.entity.player.PlayerEntity player) {
+        net.minecraft.item.crafting.RepairItemRecipe recipe = new net.minecraft.item.crafting.RepairItemRecipe(new ResourceLocation("repair_item"));
+        for (int mask = 0; mask < 4; mask++) {
+            ItemStack left = WorkshopItems.INSTANCE.create("firstworks:primitive_tongs");
+            left.setDamageValue(40);
+            ItemStack right = left.copy();
+            if ((mask & 1) != 0) HotItems.savePayload(left, new ItemStack(Items.IRON_INGOT, 2));
+            if ((mask & 2) != 0) HotItems.savePayload(right, new ItemStack(Items.GOLD_INGOT));
+            net.minecraft.inventory.CraftingInventory grid = new net.minecraft.inventory.CraftingInventory(player.inventoryMenu, 2, 1);
+            grid.setItem(0, left);
+            grid.setItem(1, right);
+            java.util.List<ItemStack> rest = recipe.getRemainingItems(grid);
+            if (rest.get(0).getCount() != ((mask & 1) != 0 ? 2 : 0)
+                    || rest.get(1).getCount() != ((mask & 2) != 0 ? 1 : 0)
+                    || !rest.get(0).isEmpty() && rest.get(0).getItem() != Items.IRON_INGOT
+                    || !rest.get(1).isEmpty() && rest.get(1).getItem() != Items.GOLD_INGOT)
+                throw new AssertionError("Lost crafting workpiece " + mask);
+            for (net.minecraft.inventory.container.Container menu : new net.minecraft.inventory.container.Container[]{
+                    new net.minecraft.inventory.container.RepairContainer(1, player.inventory),
+                    new net.minecraft.inventory.container.GrindstoneContainer(2, player.inventory)}) {
+                net.minecraft.inventory.container.Container previous = player.containerMenu;
+                try {
+                    player.containerMenu = menu;
+                    ItemStack empty = left.copy();
+                    HotItems.savePayload(empty, ItemStack.EMPTY);
+                    menu.getSlot(0).set(empty.copy());
+                    menu.getSlot(1).set(empty.copy());
+                    if (menu.getSlot(2).getItem().isEmpty())
+                        throw new AssertionError("Missing empty tongs repair " + menu.getClass().getSimpleName());
+                    menu.getSlot(0).set(left.copy());
+                    menu.getSlot(1).set(right.copy());
+                    if (menu.getSlot(2).getItem().isEmpty() != (mask != 0))
+                        throw new AssertionError("Tongs repair " + menu.getClass().getSimpleName() + " " + mask);
+                } finally {
+                    player.containerMenu = previous;
+                }
+            }
+        }
+    }
+
     private static void checkSurvival(net.minecraft.server.MinecraftServer server) {
+        checkTongsRepair(server.getPlayerList().getPlayers().get(0));
         if (Boolean.getBoolean("firstworks.testCopper")) {
             if (CopperSupply.active.generateOre || ForgeRegistries.BLOCKS.containsKey(new ResourceLocation("firstworks:copper_ore")))
                 throw new AssertionError("Unexpected copper ore");

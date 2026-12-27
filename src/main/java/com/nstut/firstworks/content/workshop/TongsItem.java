@@ -17,6 +17,10 @@ import java.util.List;
 public final class TongsItem extends Item {
     private static final java.util.Map<Player, Long> FULL_HINTS = new java.util.WeakHashMap<>();
     public TongsItem(Properties properties) { super(properties); }
+    // RepairItemRecipe creates a new stack, discarding both inputs' container components.
+    @Override public boolean isRepairable(ItemStack stack) {
+        return held(stack).isEmpty() && super.isRepairable(stack);
+    }
     public static boolean isTongs(ItemStack stack) { return stack.getItem() instanceof TongsItem; }
     public static ItemStack held(ItemStack tongs) {
         return isTongs(tongs) ? tongs.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyOne() : ItemStack.EMPTY;

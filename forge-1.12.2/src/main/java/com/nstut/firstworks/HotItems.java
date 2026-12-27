@@ -138,6 +138,19 @@ public final class HotItems {
         return "firstworks:primitive_tongs".equals(id) || "firstworks:copper_tongs".equals(id) || ToolTypes.matches(id, "tongs");
     }
 
+    // 1.12 has no player in AnvilUpdateEvent and cancelling can leave an old result.
+    // The anvil copies the left input. Return the right workpiece only on a committed repair.
+    @SubscribeEvent public static void repair(net.minecraftforge.event.entity.player.AnvilRepairEvent event) {
+        EntityPlayer player = event.getEntityPlayer();
+        ItemStack right = event.getIngredientInput();
+        if (player.world.isRemote || right.getItem() != event.getItemInput().getItem()) return;
+        ItemStack workpiece = payload(right);
+        if (workpiece.isEmpty()) return;
+        if (!player.capabilities.isCreativeMode || player.inventory.getFirstEmptyStack() >= 0)
+            player.inventory.addItemStackToInventory(workpiece);
+        if (!workpiece.isEmpty()) player.dropItem(workpiece, false);
+    }
+
     static ItemStack payload(ItemStack tongs) {
         return tongs(tongs) ? (tongs.hasTagCompound() ? new ItemStack(tongs.getTagCompound().getCompoundTag("FirstworksTongsPayload")) : ItemStack.EMPTY) : ItemStack.EMPTY;
     }

@@ -204,6 +204,13 @@ final class HotItems {
     }
 
     static void register() {
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.AnvilUpdateEvent event) -> {
+            if (!TongsItem.loadedPair(event.getLeft(), event.getRight())) return;
+            event.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.GrindstoneEvent.OnPlaceItem event) -> {
+            if (TongsItem.loadedPair(event.getTopItem(), event.getBottomItem())) event.setCanceled(true);
+        });
         NeoForge.EVENT_BUS.addListener(HotItems::tick);
         NeoForge.EVENT_BUS.addListener(HotItems::unload);
         NeoForge.EVENT_BUS.addListener(HotItems::arrived);

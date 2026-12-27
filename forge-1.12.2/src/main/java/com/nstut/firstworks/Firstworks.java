@@ -208,11 +208,12 @@ public final class Firstworks {
         registerTool(event, "fire_starter", new ItemFlintAndSteel().setMaxDamage(3));
         registerTool(event, "bone_knife", BONE);
         registerTool(event, "flint_knife", FLINT);
-        registerTool(event, "copper_tongs", new Item().setMaxStackSize(1).setMaxDamage(191));
+        registerTool(event, "copper_tongs", new TongsItem().setMaxStackSize(1).setMaxDamage(191));
         for (ToolTypes.Tool tool : ToolTypes.all())
             registerTool(event, tool.id, tool.spindle() ? new HandSpindle(tool.durability, tool.scale)
+                    : tool.kind.equals("tongs") ? new TongsItem().setMaxStackSize(1).setMaxDamage(tool.durability - 1)
                     : new Item().setMaxStackSize(1).setMaxDamage(tool.durability - 1));
-        registerTool(event, "primitive_tongs", new Item().setMaxStackSize(1).setMaxDamage(63));
+        registerTool(event, "primitive_tongs", new TongsItem().setMaxStackSize(1).setMaxDamage(63));
         registerTool(event, "copper_spindle", new HandSpindle(true));
         registerTool(event, "copper_hammer", new Item().setMaxStackSize(1).setMaxDamage(383));
         registerTool(event, "copper_shears", new net.minecraft.item.ItemShears().setMaxDamage(127));

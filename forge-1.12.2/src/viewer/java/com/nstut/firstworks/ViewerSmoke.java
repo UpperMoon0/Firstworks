@@ -542,7 +542,42 @@ public final class ViewerSmoke {
         }
     }
 
+    private static void checkTongsRepair(net.minecraft.entity.player.EntityPlayer player) {
+        net.minecraft.item.crafting.RecipeRepairItem recipe = new net.minecraft.item.crafting.RecipeRepairItem();
+        for (int mask = 0; mask < 4; mask++) {
+            ItemStack left = WorkshopItems.INSTANCE.create("firstworks:primitive_tongs");
+            left.setItemDamage(40);
+            ItemStack right = left.copy();
+            if ((mask & 1) != 0) HotItems.savePayload(left, new ItemStack(Items.IRON_INGOT, 2));
+            if ((mask & 2) != 0) HotItems.savePayload(right, new ItemStack(Items.GOLD_INGOT));
+            net.minecraft.inventory.InventoryCrafting grid = new net.minecraft.inventory.InventoryCrafting(player.inventoryContainer, 2, 1);
+            grid.setInventorySlotContents(0, left);
+            grid.setInventorySlotContents(1, right);
+            java.util.List<ItemStack> rest = recipe.getRemainingItems(grid);
+            if (rest.get(0).getCount() != ((mask & 1) != 0 ? 2 : 0)
+                    || rest.get(1).getCount() != ((mask & 2) != 0 ? 1 : 0)
+                    || !rest.get(0).isEmpty() && rest.get(0).getItem() != Items.IRON_INGOT
+                    || !rest.get(1).isEmpty() && rest.get(1).getItem() != Items.GOLD_INGOT)
+                throw new AssertionError("Lost crafting workpiece " + mask);
+            net.minecraft.inventory.ContainerRepair anvil = new net.minecraft.inventory.ContainerRepair(player.inventory, player.world, player);
+            anvil.getSlot(0).putStack(left);
+            anvil.getSlot(1).putStack(right);
+            if (anvil.getSlot(2).getStack().isEmpty()
+                    || HotItems.payload(anvil.getSlot(2).getStack()).getCount() != ((mask & 1) != 0 ? 2 : 0))
+                throw new AssertionError("Lost left anvil workpiece " + mask);
+            net.minecraftforge.common.util.FakePlayer recipient = new net.minecraftforge.common.util.FakePlayer(
+                    (net.minecraft.world.WorldServer) player.world,
+                    new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "TongsRepair"));
+            net.minecraftforge.common.ForgeHooks.onAnvilRepair(recipient, anvil.getSlot(2).getStack(), left, right);
+            ItemStack returned = recipient.inventory.getStackInSlot(0);
+            if (returned.getCount() != ((mask & 2) != 0 ? 1 : 0)
+                    || !returned.isEmpty() && returned.getItem() != Items.GOLD_INGOT)
+                throw new AssertionError("Lost right anvil workpiece " + mask);
+        }
+    }
+
     private static void checkSurvival(net.minecraft.server.MinecraftServer server) {
+        checkTongsRepair(server.getPlayerList().getPlayers().get(0));
         if (Boolean.getBoolean("firstworks.testCopper")) {
             if (CopperSupply.active.generateOre || ForgeRegistries.BLOCKS.containsKey(new ResourceLocation("firstworks:copper_ore")))
                 throw new AssertionError("Unexpected copper ore");

@@ -197,6 +197,16 @@ final class HotItems {
     }
 
     static void register() {
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.AnvilUpdateEvent event) -> {
+            if (!TongsItem.loadedPair(event.getLeft(), event.getRight())) return;
+            // Forge leaves a previous rename/repair preview in place when cancelled.
+            if (event.getPlayer() != null && event.getPlayer().containerMenu instanceof net.minecraft.world.inventory.AnvilMenu)
+                event.getPlayer().containerMenu.getSlot(2).set(ItemStack.EMPTY);
+            event.setCanceled(true);
+        });
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.GrindstoneEvent.OnPlaceItem event) -> {
+            if (TongsItem.loadedPair(event.getTopItem(), event.getBottomItem())) event.setCanceled(true);
+        });
         MinecraftForge.EVENT_BUS.addListener(HotItems::tick);
         MinecraftForge.EVENT_BUS.addListener(HotItems::unload);
         MinecraftForge.EVENT_BUS.addListener(HotItems::arrived);

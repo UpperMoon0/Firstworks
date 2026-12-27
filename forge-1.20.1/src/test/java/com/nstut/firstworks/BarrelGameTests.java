@@ -1165,8 +1165,49 @@ public final class BarrelGameTests {
         helper.succeed();
     }
 
+    private static void checkTongsRepair(GameTestHelper helper) {
+        var player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(helper.getLevel());
+        var recipe = new net.minecraft.world.item.crafting.RepairItemRecipe(id("repair_test"),
+                net.minecraft.world.item.crafting.CraftingBookCategory.MISC);
+        for (int mask = 0; mask < 4; mask++) {
+            ItemStack left = WorkshopItems.INSTANCE.create("firstworks:primitive_tongs");
+            left.setDamageValue(40);
+            ItemStack right = left.copy();
+            if ((mask & 1) != 0) HotItems.savePayload(left, new ItemStack(Items.IRON_INGOT, 2));
+            if ((mask & 2) != 0) HotItems.savePayload(right, new ItemStack(Items.GOLD_INGOT));
+            var grid = new net.minecraft.world.inventory.TransientCraftingContainer(player.inventoryMenu, 2, 1,
+                    net.minecraft.core.NonNullList.of(ItemStack.EMPTY, left, right));
+            java.util.List<ItemStack> rest = recipe.getRemainingItems(grid);
+            if (rest.get(0).getCount() != ((mask & 1) != 0 ? 2 : 0)
+                    || rest.get(1).getCount() != ((mask & 2) != 0 ? 1 : 0)
+                    || !rest.get(0).isEmpty() && rest.get(0).getItem() != Items.IRON_INGOT
+                    || !rest.get(1).isEmpty() && rest.get(1).getItem() != Items.GOLD_INGOT)
+                throw new AssertionError("Lost crafting workpiece " + mask);
+            for (var menu : java.util.List.of(new net.minecraft.world.inventory.AnvilMenu(1, player.getInventory()),
+                    new net.minecraft.world.inventory.GrindstoneMenu(2, player.getInventory()))) {
+                var previous = player.containerMenu;
+                try {
+                    player.containerMenu = menu;
+                    ItemStack empty = left.copy();
+                    HotItems.savePayload(empty, ItemStack.EMPTY);
+                    menu.getSlot(0).set(empty.copy());
+                    menu.getSlot(1).set(empty.copy());
+                    if (menu.getSlot(2).getItem().isEmpty())
+                        throw new AssertionError("Missing empty tongs repair " + menu.getClass().getSimpleName());
+                    menu.getSlot(0).set(left.copy());
+                    menu.getSlot(1).set(right.copy());
+                    if (menu.getSlot(2).getItem().isEmpty() != (mask != 0))
+                        throw new AssertionError("Tongs repair " + menu.getClass().getSimpleName() + " " + mask);
+                } finally {
+                    player.containerMenu = previous;
+                }
+            }
+        }
+    }
+
     @GameTest(template = "empty")
     public static void hotPickup(GameTestHelper helper) {
+        checkTongsRepair(helper);
         var player = helper.makeMockSurvivalPlayer();
         var level = helper.getLevel();
         var billet = BuiltInRegistries.ITEM.get(id("cast_copper_billet"));

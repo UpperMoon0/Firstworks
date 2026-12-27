@@ -164,5 +164,18 @@ public final class CoolingEvents {
             TongsItem.checkpoint(item.getItem(),level);
         }
     }
+    private static boolean loadedPair(ItemStack a, ItemStack b) {
+        return !a.isEmpty() && a.is(b.getItem())
+                && (!TongsItem.held(a).isEmpty() || !TongsItem.held(b).isEmpty());
+    }
+
+    @SubscribeEvent public static void repair(net.neoforged.neoforge.event.AnvilUpdateEvent event) {
+        if (loadedPair(event.getLeft(), event.getRight())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent public static void grind(net.neoforged.neoforge.event.GrindstoneEvent.OnPlaceItem event) {
+        if (loadedPair(event.getTopItem(), event.getBottomItem())) event.setCanceled(true);
+    }
+
     private CoolingEvents() {}
 }

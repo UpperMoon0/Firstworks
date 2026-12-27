@@ -39,11 +39,12 @@ public final class Firstworks {
         Supplier<Item> flint = items.register("flint_knife", () -> PrimitiveTier.FLINT.knife(-1.8F));
         Supplier<Item> bone = items.register("bone_knife", () -> PrimitiveTier.BONE.knife(-2.0F));
         Supplier<Item> copper = items.register("copper_knife", () -> PrimitiveTier.COPPER.knife(-1.8F));
-        items.register("copper_tongs", () -> new Item(new Item.Properties().durability(192)));
+        items.register("copper_tongs", () -> new TongsItem(new Item.Properties().durability(192)));
         for (ToolTypes.Tool tool : ToolTypes.all())
             items.register(tool.id, () -> tool.spindle() ? new HandSpindle(tool.durability, tool.scale)
+                    : tool.kind.equals("tongs") ? new TongsItem(new Item.Properties().durability(tool.durability))
                     : new Item(new Item.Properties().durability(tool.durability)));
-        items.register("primitive_tongs", () -> new Item(new Item.Properties().durability(64)));
+        items.register("primitive_tongs", () -> new TongsItem(new Item.Properties().durability(64)));
         items.register("copper_spindle", () -> new HandSpindle(true));
         items.register("copper_hammer", () -> new Item(new Item.Properties().durability(384)));
         items.register("copper_shears", () -> new net.minecraft.world.item.ShearsItem(new Item.Properties().durability(128)));

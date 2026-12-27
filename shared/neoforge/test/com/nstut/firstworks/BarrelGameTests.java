@@ -1249,7 +1249,41 @@ public final class BarrelGameTests {
         helper.succeed();
     }
 
+    private static void checkTongsRepair(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var recipe = net.minecraft.world.item.crafting.RepairItemRecipe.INSTANCE;
+        for (int mask = 0; mask < 4; mask++) {
+            ItemStack left = WorkshopItems.INSTANCE.create("firstworks:primitive_tongs");
+            left.setDamageValue(40);
+            ItemStack right = left.copy();
+            if ((mask & 1) != 0) HotItems.savePayload(left, new ItemStack(Items.IRON_INGOT, 2));
+            if ((mask & 2) != 0) HotItems.savePayload(right, new ItemStack(Items.GOLD_INGOT));
+            var grid = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(left, right));
+            helper.assertTrue(recipe.matches(grid, helper.getLevel()) == (mask == 0), "Tongs crafting repair " + mask);
+            for (var menu : java.util.List.of(new net.minecraft.world.inventory.AnvilMenu(1, player.getInventory()),
+                    new net.minecraft.world.inventory.GrindstoneMenu(2, player.getInventory()))) {
+                var previous = player.containerMenu;
+                try {
+                    player.containerMenu = menu;
+                    ItemStack empty = left.copy();
+                    HotItems.savePayload(empty, ItemStack.EMPTY);
+                    menu.getSlot(0).set(empty.copy());
+                    menu.getSlot(1).set(empty.copy());
+                    if (menu.getSlot(2).getItem().isEmpty())
+                        throw new AssertionError("Missing empty tongs repair " + menu.getClass().getSimpleName());
+                    menu.getSlot(0).set(left.copy());
+                    menu.getSlot(1).set(right.copy());
+                    if (menu.getSlot(2).getItem().isEmpty() != (mask != 0))
+                        throw new AssertionError("Tongs repair " + menu.getClass().getSimpleName() + " " + mask);
+                } finally {
+                    player.containerMenu = previous;
+                }
+            }
+        }
+    }
+
     private static void hotPickup(GameTestHelper helper) {
+        checkTongsRepair(helper);
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         var level = helper.getLevel();
         var billet = BuiltInRegistries.ITEM.getValue(id("cast_copper_billet"));
