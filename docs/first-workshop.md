@@ -2,7 +2,7 @@
 
 [Docs](README.md)
 
-With the default recipes, craft a Book with Plant Fibre for the Field Guide. Check [guide requirements](compatibility.md) if the recipe is missing.
+With the default recipes, craft a Book with Plant Fibre for the Field Guide. The guide works on its own. Install the [optional reader](compatibility.md) for illustrations and recipe pages, then craft the guide again.
 
 ## Prepare clay and leather
 

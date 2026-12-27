@@ -1,3 +1,9 @@
+## 0.0.21
+
+- Firstworks now runs without Patchouli on NeoForge 1.21.1. Craft a Book with Plant Fibre to get a readable Field Guide on every supported build.
+- Install GuideME on NeoForge 26.2 for an illustrated Field Guide with linked topics and recipes. Other builds use Patchouli for the illustrated guide.
+- The documentation now separates pack customization from technical references.
+
 ## 0.0.20
 
 - Mortar now binds all available brick families. Cut finished bricks without extra mortar. Disable `enableMasonryProgression` to restore vanilla crafting and stonecutting.
