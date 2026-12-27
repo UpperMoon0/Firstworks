@@ -148,7 +148,7 @@ public final class WeavingLoom extends BlockContainer {
         LoomAim aim = LoomAim.intersect(state.getValue(FACING).toString(), eye.x - pos.getX(),
                 eye.y - pos.getY(), eye.z - pos.getZ(), look.x, look.y, look.z, player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue());
         if (aim == null) return null;
-        RayTraceResult ray = player.rayTrace(aim.distance, 1);
+        RayTraceResult ray = HeldWork.trace(player, aim.distance);
         if (ray != null && ray.typeOfHit == RayTraceResult.Type.BLOCK && !pos.equals(ray.getBlockPos())) return null;
         return aim;
     }
@@ -166,7 +166,7 @@ public final class WeavingLoom extends BlockContainer {
             updateShuttle(world, pos, state, loom);
             return;
         }
-        RayTraceResult ray = player.rayTrace(player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue(), 1);
+        RayTraceResult ray = HeldWork.trace(player, player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue());
         if (ray == null || ray.typeOfHit != RayTraceResult.Type.BLOCK || !pos.equals(ray.getBlockPos())) return;
         double x = ray.hitVec.x - pos.getX();
         double y = ray.hitVec.y - pos.getY();

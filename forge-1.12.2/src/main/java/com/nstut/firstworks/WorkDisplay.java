@@ -66,7 +66,7 @@ public final class WorkDisplay {
                         elapsed, Math.round(recipe.work * spindle.durationScale()));
             }
         }
-        RayTraceResult ray = p.rayTrace(p.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue(), 1);
+        RayTraceResult ray = HeldWork.trace(p, p.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue());
         if (ray == null || ray.typeOfHit != RayTraceResult.Type.BLOCK) return null;
         BlockPos pos = ray.getBlockPos();
         if (!p.world.isBlockLoaded(pos)) return null;

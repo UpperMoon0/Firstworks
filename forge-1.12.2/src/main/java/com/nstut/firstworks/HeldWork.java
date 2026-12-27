@@ -3,6 +3,7 @@ package com.nstut.firstworks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 import io.netty.buffer.ByteBuf;
@@ -24,6 +25,12 @@ public final class HeldWork implements IMessage {
         this.pos = pos;
         this.held = held;
         this.assisted = assisted;
+    }
+
+    // Entity.rayTrace is stripped from the dedicated server in 1.12.
+    static RayTraceResult trace(EntityPlayer player, double reach) {
+        Vec3d eye = player.getPositionEyes(1);
+        return player.world.rayTraceBlocks(eye, eye.add(player.getLookVec().scale(reach)), false, false, true);
     }
 
     static void register() {
@@ -64,7 +71,7 @@ public final class HeldWork implements IMessage {
             ManualStationEntity mortar = (ManualStationEntity) station;
             if (mortar.slots.input.isEmpty() || !mortar.slots.output.isEmpty()
                     || !((ManualStation) level.getBlockState(pos).getBlock()).name().equals("mortar_and_pestle")) return;
-            RayTraceResult ray = player.rayTrace(player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue(), 1);
+            RayTraceResult ray = HeldWork.trace(player, player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue());
             if (ray == null || ray.typeOfHit != RayTraceResult.Type.BLOCK || !pos.equals(ray.getBlockPos())) return;
             double x = ray.hitVec.x - pos.getX();
             double z = ray.hitVec.z - pos.getZ();
