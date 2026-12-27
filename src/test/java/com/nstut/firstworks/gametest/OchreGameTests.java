@@ -85,13 +85,14 @@ public final class OchreGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 20)
-    public static void groundOchreCraftsBindingsAndNonWashableIron(GameTestHelper h) {
+    public static void groundOchreCraftsBindingsButRequiresHeatForIron(GameTestHelper h) {
         var materials = new java.util.ArrayList<ItemStack>();
         for (int i = 0; i < 9; i++)
             materials.add(i == 4 ? new ItemStack(Items.CHARCOAL) : new ItemStack(ModItems.GROUND_OCHRE.get()));
-        var recovered = craft(h, 3, materials);
-        h.assertTrue(recovered.is(ModItems.WASHED_IRON.get()) && recovered.getCount() == 1,
-                "Eight ground ochre and charcoal should recover exactly one washed iron");
+        var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, materials);
+        h.assertTrue(h.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                grid, h.getLevel()).isEmpty(), "A crafting grid must not reduce ochre to iron");
+        var recovered = new ItemStack(ModItems.WASHED_IRON.get());
         var pos = new BlockPos(3, 1, 3);
         h.setBlock(pos, ModBlocks.BARREL.get());
         BarrelBlockEntity barrel = h.getBlockEntity(pos);

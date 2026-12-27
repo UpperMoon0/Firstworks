@@ -22,6 +22,7 @@ public final class SoundBank {
     public static final SoundEvent BELLOWS = FirstworksSounds.event("bellows");
     public static final SoundEvent HAMMER = FirstworksSounds.event("hammer");
     public static final SoundEvent QUENCH = FirstworksSounds.event("quench");
+    public static final SoundEvent SHATTER = FirstworksSounds.event("shatter");
     public static final SoundEvent CAST = FirstworksSounds.event("cast");
     public static final SoundEvent IGNITE = FirstworksSounds.event("ignite");
     public static final SoundEvent FIRE = FirstworksSounds.event("fire");

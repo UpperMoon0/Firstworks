@@ -18,7 +18,7 @@ CERAMICS = ("casting_channel", "pouring_spout", "unfired_crucible", "crucible", 
 BUCKETS = ("molten_copper_bucket", "molten_iron_bucket", "molten_gold_bucket", "clay_bucket", "water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket")
 STATIONS = ("brick_mold", "pottery_wheel", "mortar_and_pestle", "quern")
 THERMAL = ("kiln", "crucible_furnace", "stone_anvil", "bellows")
-EXTRA_CRAFTS = ("ochre_hafting_compound", "recover_iron_from_ochre", "casting_channel", "pouring_spout", *STATIONS, *THERMAL, "basket", "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
+EXTRA_CRAFTS = ("ochre_hafting_compound", "casting_channel", "pouring_spout", *STATIONS, *THERMAL, "basket", "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
                 "dough_from_water_bucket", "dough_from_clay_water")
 COPPER_GEAR = tuple("copper_" + part for part in (
     "pickaxe", "axe", "shovel", "hoe", "sword", "helmet", "chestplate", "leggings", "boots"))

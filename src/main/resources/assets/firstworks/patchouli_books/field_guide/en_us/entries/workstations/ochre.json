@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "Grind and Color",
-      "text": "Grind Raw Ochre in the Mortar or Quern for two Ground Ochre each. Mix one with resin and twine for three Hafting Compound. Surround charcoal with eight Ground Ochre for one Washed Iron, or craft Red Dye from individual portions."
+      "text": "Grind Raw Ochre in the Mortar or Quern for two Ground Ochre each. Mix one with resin and twine for three Hafting Compound. Craft Red Dye from one portion. For iron, load eight Ground Ochre together in a Crucible above a lit Smelter. At 750°C they yield one Cast Iron Billet."
     },
     {
       "type": "patchouli:crafting",
@@ -21,10 +21,6 @@
     {
       "type": "patchouli:crafting",
       "recipe": "firstworks:ochre_hafting_compound"
-    },
-    {
-      "type": "patchouli:crafting",
-      "recipe": "firstworks:recover_iron_from_ochre"
     }
   ]
 }

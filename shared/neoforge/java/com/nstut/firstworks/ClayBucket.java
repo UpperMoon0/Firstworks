@@ -29,6 +29,7 @@ final class ClayBucket extends BucketItem {
             if (hit.getType() == HitResult.Type.BLOCK && Fluids.LAVA.isSame(level.getFluidState(hit.getBlockPos()).getType())) {
                 if (!level.isClientSide()) {
                     if (!player.hasInfiniteMaterials()) player.getItemInHand(hand).shrink(1);
+                    level.playSound(null, hit.getBlockPos(), com.nstut.firstworks.SoundBank.SHATTER, net.minecraft.sounds.SoundSource.BLOCKS, .85F, 1F);
                     com.nstut.firstworks.CastingBlock.hint(player, "shattered");
                 }
                 return InteractionResult.SUCCESS;

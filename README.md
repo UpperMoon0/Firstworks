@@ -86,7 +86,7 @@ The Quern mills wheat and accepts every standard mortar ingredient.
 The work HUD shows the ingredient, result and Use control above the hotbar. Follow the bar for held work and the segments for individual actions. It appears for spindles, handheld and placed mortars, brick molds, querns, pottery wheels and stone anvils. Blocked pickups briefly show the hot item and the tongs you need. If your tongs are full, the prompt suggests swapping or unloading them. Set `workHud=false` in the client configuration to hide the panel and keep short action bar warnings. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
 
 - Crushing Raw Ochre twice and grinding for 48 ticks produces pigment. Each Ground Ochre makes one Red Dye.
-- Mix one Ground Ochre with Resin and Twine for **three Hafting Compound**. The charcoal powder recipe still makes two. Surround one charcoal with eight Ground Ochre to recover one Washed Iron. Washed Iron cannot be washed again.
+- Mix one Ground Ochre with Resin and Twine for **three Hafting Compound**. The charcoal powder recipe still makes two. Load eight Ground Ochre together in a Crucible above a lit Smelter to recover one Cast Iron Billet. Washed Iron cannot be washed again.
 
 ### 🔥 Earthen Charcoal Mounds
 - **Physical Construction**: Stack connected logs and encase them with suitable earthen blocks, leaving one opening.

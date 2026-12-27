@@ -98,7 +98,7 @@ These recipes show the yield for the same amount of input.
 The work HUD shows the ingredient, result and Use control above the hotbar. Follow the bar for held work and the segments for individual actions. It appears for spindles, handheld and placed mortars, brick molds, querns, pottery wheels and stone anvils. Set `workHud=false` in the client configuration to hide it. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
 
 - Crushing Raw Ochre twice and grinding for 48 ticks produces pigment. Each Ground Ochre makes one Red Dye.
-- Mix one Ground Ochre with Resin and Twine for **three Hafting Compound**. The charcoal powder recipe still makes two. Surround one charcoal with eight Ground Ochre to recover one Washed Iron. Washed Iron cannot be washed again.
+- Mix one Ground Ochre with Resin and Twine for **three Hafting Compound**. The charcoal powder recipe still makes two. Load eight Ground Ochre together in a Crucible above a lit Smelter to recover one Cast Iron Billet. Washed Iron cannot be washed again.
 
 Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. Fire each Crushed Eggshells item for one Lime. Four matching eggs yield one Lime through the mortar or two through the quern. Use Lime to make Plaster and reversible Plaster Blocks.
 

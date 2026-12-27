@@ -10,6 +10,7 @@
   "bellows": {"subtitle": "subtitles.firstworks.bellows", "sounds": ["firstworks:bellows"]},
   "hammer": {"subtitle": "subtitles.firstworks.hammer", "sounds": ["firstworks:hammer"]},
   "quench": {"subtitle": "subtitles.firstworks.quench", "sounds": ["firstworks:quench"]},
+  "shatter": {"subtitle": "subtitles.firstworks.shatter", "sounds": ["firstworks:shatter"]},
   "cast": {"subtitle": "subtitles.firstworks.cast", "sounds": ["firstworks:cast"]},
   "ignite": {"subtitle": "subtitles.firstworks.ignite", "sounds": ["firstworks:ignite"]},
   "fire": {"subtitle": "subtitles.firstworks.fire", "sounds": ["firstworks:fire"]},

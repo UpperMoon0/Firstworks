@@ -92,8 +92,15 @@ public final class Foundry {
         return remove(state);
     }
 
+    public static final String OCHRE = "firstworks:ground_ochre";
+
+    /** A powder charge occupies the same progress states as a single iron ore. */
+    public static int chargeSize(String id) {
+        return OCHRE.equals(id) ? 8 : 1;
+    }
+
     public static String oreBillet(String id) {
-        if (id.equals("firstworks:washed_iron") || id.equals("minecraft:raw_iron") || id.equals("minecraft:iron_ore") || id.equals("minecraft:deepslate_iron_ore"))
+        if (OCHRE.equals(id) || id.equals("firstworks:washed_iron") || id.equals("minecraft:raw_iron") || id.equals("minecraft:iron_ore") || id.equals("minecraft:deepslate_iron_ore"))
             return "firstworks:cast_iron_billet";
         return "";
     }
@@ -157,9 +164,9 @@ public final class Foundry {
     public static List<Page> pages(String rawCopper, String copperIngot) {
         List<Page> pages = new ArrayList<>();
         for (String ore : new String[]{rawCopper, "minecraft:copper_ore", "minecraft:deepslate_copper_ore",
-                "firstworks:copper_ore", "firstworks:washed_iron", "minecraft:raw_iron", "minecraft:iron_ore", "minecraft:deepslate_iron_ore"}) {
+                "firstworks:copper_ore", OCHRE, "firstworks:washed_iron", "minecraft:raw_iron", "minecraft:iron_ore", "minecraft:deepslate_iron_ore"}) {
             String billet = oreBillet(ore);
-            pages.add(new Page("smelt", ore, billet.isEmpty() ? 3 : 1, billet.isEmpty() ? BILLET : billet,
+            pages.add(new Page("smelt", ore, billet.isEmpty() ? 3 : chargeSize(ore), billet.isEmpty() ? BILLET : billet,
                     null, 0, false, SMELT, 0));
         }
         for (Recipe r : recipes()) {

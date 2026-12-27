@@ -64,6 +64,24 @@ class FoundryTest {
         }
     }
 
+    @Test void ochreSmeltsAsOneCompleteCharge() {
+        assertEquals(8, chargeSize(OCHRE));
+        assertEquals(1, chargeSize("firstworks:washed_iron"));
+        assertTrue(Foundry.pages("minecraft:raw_copper", "minecraft:copper_ingot").stream()
+                .anyMatch(row -> OCHRE.equals(row.input) && row.count == 8 && "firstworks:cast_iron_billet".equals(row.output)));
+        Rig r = new Rig();
+        r.values.put(0, 3);
+        r.tank(0).item = OCHRE;
+        r.heat = SMELT - 1;
+        for (int j = 0; j < 5; j++) r.tick(0);
+        assertEquals(OCHRE, r.tank(0).item);
+        assertEquals(0, afterTaking(OCHRE, 3));
+        r.heat = SMELT;
+        for (int j = 0; j < 5; j++) r.tick(0);
+        assertEquals("firstworks:cast_iron_billet", r.tank(0).item);
+        assertEquals(1, units(r.values.get(0)));
+    }
+
     @Test void ironAndGoldHaveCompleteCastingRoutesAndViewerRows() {
         var rows = Foundry.pages("minecraft:raw_copper", "minecraft:copper_ingot");
         for (String metal : new String[]{"iron", "gold"}) {

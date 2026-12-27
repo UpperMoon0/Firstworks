@@ -256,6 +256,7 @@ public final class CastingBlock extends net.minecraft.block.BlockContainer {
         ItemStack held = player.getHeldItem(hand);
         if (held.getItem() == Firstworks.CLAY_BUCKET && tank.amount > 0 && !tank.frozen && Foundry.hotFluid(tank.fluid)) {
             if (!player.isCreative()) held.shrink(1);
+            level.playSound(null, pos, SoundBank.SHATTER, SoundCategory.BLOCKS, .85F, 1F);
             hint(player, "shattered");
             return;
         }
@@ -301,6 +302,11 @@ public final class CastingBlock extends net.minecraft.block.BlockContainer {
                 hint(player, "occupied");
                 return;
             }
+            int cost = Foundry.chargeSize(id);
+            if (input.getCount() < cost) {
+                hint(player, "batch", cost);
+                return;
+            }
             int next = singleOre && n == 0 ? 3 : Foundry.add(n, raw);
             if (remelt || next != n && access.replace(pos, next)) {
                 if (remelt) {
@@ -310,9 +316,9 @@ public final class CastingBlock extends net.minecraft.block.BlockContainer {
                 } else tank.item = id;
                 access.sync(pos);
                 if (tong) {
-                    input.shrink(1);
+                    input.shrink(cost);
                     HotItems.discharge(player, held, input);
-                } else if (!player.isCreative()) held.shrink(1);
+                } else if (!player.isCreative()) held.shrink(cost);
                 if (next >= 3) access.schedule(pos, next < SOLID ? 48 : 20);
                 level.playSound(null, pos, SoundBank.STONE, SoundCategory.BLOCKS, .6F, .9F);
                 n = next;
@@ -320,6 +326,7 @@ public final class CastingBlock extends net.minecraft.block.BlockContainer {
         } else if (n > 0 && n < LIQUID && (input.isEmpty() || player.isSneaking())) {
             ItemStack result = item(tank.item);
             if (result.isEmpty()) return;
+            if (n < SOLID) result.setCount(Foundry.chargeSize(tank.item));
             if (n >= SOLID) {
                 HotItems.heat(result, Math.max(20, Math.min(Foundry.solidLimit(tank.item), degrees)), level.getTotalWorldTime(), 1100, 3600);
                 if (!HotItems.equipped(player).isEmpty() && HotItems.hotForTongs(player, result)) {

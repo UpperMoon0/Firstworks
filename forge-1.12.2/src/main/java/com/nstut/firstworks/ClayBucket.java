@@ -30,6 +30,7 @@ final class ClayBucket extends ItemBucket {
                     && level.getBlockState(hit.getBlockPos()).getMaterial() == net.minecraft.block.material.Material.LAVA) {
                 if (!level.isRemote) {
                     if (!player.isCreative()) player.getHeldItem(hand).shrink(1);
+                    level.playSound(null, hit.getBlockPos(), com.nstut.firstworks.SoundBank.SHATTER, net.minecraft.util.SoundCategory.BLOCKS, .85F, 1F);
                     com.nstut.firstworks.CastingBlock.hint(player, "shattered");
                 }
                 return new ActionResult<>(EnumActionResult.SUCCESS, player.getHeldItem(hand));

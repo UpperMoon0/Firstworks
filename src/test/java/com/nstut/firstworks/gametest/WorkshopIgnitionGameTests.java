@@ -54,6 +54,28 @@ public final class WorkshopIgnitionGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void crucibleTakesAndReturnsWholeOchreCharge(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 2);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        h.setBlock(pos, ModBlocks.CRUCIBLE.get());
+        CastingEntity vessel = h.getBlockEntity(pos);
+        var powder = ModItems.GROUND_OCHRE.get();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(powder, 7));
+        h.useBlock(pos, player);
+        h.assertTrue(player.getMainHandItem().getCount() == 7 && vessel.contents.item.isEmpty(), "Partial batch accepted");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(powder, 16));
+        h.useBlock(pos, player);
+        h.useBlock(pos, player);
+        h.assertTrue(player.getMainHandItem().getCount() == 8 && vessel.contents.item.equals("firstworks:ground_ochre"),
+                "Crucible should take exactly one powder batch");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        h.useBlock(pos, player);
+        h.assertTrue(player.getInventory().countItem(powder) == 8 && vessel.contents.item.isEmpty(),
+                "Removing an unheated charge should return all eight portions");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void moltenBucketsAndCastingProgression(GameTestHelper h) {
         var pos = new BlockPos(2, 2, 2);
         var player = h.makeMockPlayer(GameType.SURVIVAL);
