@@ -1,6 +1,8 @@
 # Firstworks
 
-Firstworks supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. See the [build matrix](docs/MULTIVERSION.md) for Java, loader and integration requirements.
+[Documentation](docs/README.md) · [Pack maker guide](docs/packmakers/README.md) · [Technical reference](docs/technical/README.md)
+
+Firstworks supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. See the [compatibility table](docs/compatibility.md) for Java, loader and integration requirements.
 
 Firstworks is a standalone Minecraft mod about primitive, in-world processing. Barrels, hand-operated textile tools, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Smelters, Querns, and Charcoal Mounds turn early-game materials into tangible workshop projects without machine menus or instant conversions.
 
@@ -8,19 +10,19 @@ The mod has no hard dependency on Create or other tech mods. Its recipes, tags, 
 
 ---
 
-Pack makers can [register custom spindles, hammers and tongs](docs/PACKMAKERS.md#custom-tool-types) with 2D sprites or 3D models on all six builds.
+Pack makers can [register custom spindles, hammers and tongs](docs/packmakers/configuration.md#custom-tool-types) with 2D sprites or 3D models on all six builds.
 
 ## Installing Firstworks
 
 For Minecraft **1.21.1**, use Java **21**, NeoForge **21.1.238 or later for 1.21.1** and **Patchouli 1.21.1-93 or later** on both client and server. Put the matching Firstworks and Patchouli jars in each instance’s `mods` folder. Jade, JEI and KubeJS are optional. Craft the Field Guide with a Book and Plant Fibre.
 
-For the other five versions, install the matching Firstworks JAR on both sides. The Field Guide uses a vanilla written book on 26.2. Install optional Patchouli to craft the guide on the other four ports. Use separate worlds for different Minecraft versions. See [version-specific instructions](docs/MULTIVERSION.md#testing-the-ports).
+For the other five versions, install the matching Firstworks JAR on both sides. The Field Guide uses a vanilla written book on 26.2. Install optional Patchouli to craft the guide on the other four ports. Use separate worlds for different Minecraft versions. See [version-specific instructions](docs/compatibility.md).
 
 ## Modpack & Datapack Developers
 
 Looking to configure recipes, progression gates, custom wood types, KubeJS events, animal drop profiles, public material tags, or server settings?
 
-**[Read the Full Packmaker & Datapack Developer Guide](docs/PACKMAKERS.md)**
+**[Read the Full Packmaker & Datapack Developer Guide](docs/packmakers/README.md)**
 
 ---
 
@@ -71,7 +73,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - A Stone Hammer lasts 192 strikes and a Copper Hammer lasts 384.
 - **Copper Shears** work like iron shears and last 128 uses. Craft them with two diagonal Copper Ingots and one Copper Fastener.
 - A Copper Knife takes an ingot, Hafting Compound and a stick.
-- **Pack Control** — By default, `enablePrimitiveCopperProgression` replaces the winning `minecraft:furnace` recipe with the fastener recipe and removes the six vanilla copper smelting and blasting IDs. Switch it off to retain pack recipes at those IDs. Disable `enableMasonryProgression` to restore vanilla brick crafting and direct stonecutting across brick families. Molds, firing and wet mortar stay available either way. Reload datapacks or restart after changing either setting. Existing furnaces keep working. [Recipe IDs and migration](docs/PACKMAKERS.md#primitive-progression-and-integration)
+- **Pack Control** — By default, `enablePrimitiveCopperProgression` replaces the winning `minecraft:furnace` recipe with the fastener recipe and removes the six vanilla copper smelting and blasting IDs. Switch it off to retain pack recipes at those IDs. Disable `enableMasonryProgression` to restore vanilla brick crafting and direct stonecutting across brick families. Molds, firing and wet mortar stay available either way. Reload datapacks or restart after changing either setting. Existing furnaces keep working. [Recipe IDs and overrides](docs/packmakers/progression.md#primitive-progression-and-integration)
 
 ### Quern Workstation
 - **Bulk Milling**: Load grain, minerals, pigments, or pack-defined ingredients into the central feed eye.
@@ -124,7 +126,7 @@ The work HUD shows the ingredient, result and Use control above the hotbar. Foll
 
 - **Stone Anvil:** heat a workpiece in the fueled Kiln, transfer it to the anvil, then follow the recipe's center/edge/horn actions. A cooled piece keeps its progress and can be reheated. Custom smashing recipes retain their simple hammer behavior.
 
-See [packmaker documentation](docs/PACKMAKERS.md#workstation-interactions) for optional recipe metadata and compatibility behavior.
+See [packmaker documentation](docs/packmakers/workshop.md) for optional recipe metadata and compatibility behavior.
 
 Kilns and Smelters require player ignition: load fuel, then right-click with Flint and Steel, a four-use Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
 
@@ -163,7 +165,7 @@ Both stations burn fuel continuously using native Minecraft furnace durations, i
 
 A workable item shows the time until it cools below the forging minimum if its cooling profile can reach that point. Cast billets can show `Annealing required`. A permanent reheating restriction remains visible even when cold. Temperature is stored in Celsius with a 20°C ambient baseline. Forge recipes set minimum_temperature; copper defaults to 500°C. heat_ticks controls cooling duration. Item maxima do not rescale already-hot items. Server config `defaultMaxHeatCelsius` supplies the default maximum (1000°C); `itemMaxHeatCelsius` accepts entries such as `minecraft:copper_ingot=1100` or `othermod:metal=1450`. Copper billets and ingots default to 1100°C, iron ingots to 1250°C, and gold ingots to 1000°C. These settings apply only to items that are heatable through a forge recipe or the heatable-item tag.
 
-Billets removed from a hot Crucible carry heat. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Held workpieces cool in air. By default, use empty Primitive Tongs or Copper Tongs in either hand to collect a hazardous workpiece at 500°C or hotter from a station or the ground. In Creative mode, equipped tongs still collect hot workpieces without wearing out. Cold items go to inventory. Each pair holds one item, and an indivisible unfinished forging batch stays together to preserve its progress. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it if your inventory has space. Primitive Tongs last 64 transfers and Copper Tongs last 192. Both wear on successful unloading or insertion. To craft Copper Tongs, put Copper Ingots in the top corners, a Copper Fastener in the center and sticks in the bottom corners. Hot inventory items carried outside tongs cause burns that increase with temperature; tagged worn heat protection is a packmaker-configurable exemption. See the [Packmaker Guide](docs/PACKMAKERS.md#cooling-and-hot-handling) for cooling settings and datapack or KubeJS treatments.
+Billets removed from a hot Crucible carry heat. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Held workpieces cool in air. By default, use empty Primitive Tongs or Copper Tongs in either hand to collect a hazardous workpiece at 500°C or hotter from a station or the ground. In Creative mode, equipped tongs still collect hot workpieces without wearing out. Cold items go to inventory. Each pair holds one item, and an indivisible unfinished forging batch stays together to preserve its progress. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it if your inventory has space. Primitive Tongs last 64 transfers and Copper Tongs last 192. Both wear on successful unloading or insertion. To craft Copper Tongs, put Copper Ingots in the top corners, a Copper Fastener in the center and sticks in the bottom corners. Hot inventory items carried outside tongs cause burns that increase with temperature; tagged worn heat protection is a packmaker-configurable exemption. See the [Packmaker Guide](docs/packmakers/heat.md) for cooling settings and datapack or KubeJS treatments.
 
 Client config `heatTemperatureUnit` in `firstworks-client.toml` accepts `CELSIUS` (default), `FAHRENHEIT`, or `KELVIN`. Conversion happens automatically, including the cold baseline; it never changes item heat or forge readiness.
 
@@ -173,7 +175,7 @@ Pottery Wheels, Stone Anvils, and Smelters share the data-driven `firstworks:wor
 
 Workshop stations expose separate input, catalyst, fuel, and output roles for automation. Same-recipe input/catalyst top-ups preserve active Smelter progress, and reserve-fuel top-ups do not restart the batch.
 
-For full JSON schemas, supported ranges, public tags, progression toggles, and KubeJS examples, see **[docs/PACKMAKERS.md](docs/PACKMAKERS.md)**.
+For full JSON schemas, supported ranges, public tags, progression toggles, and KubeJS examples, see **[Pack maker guide](docs/packmakers/README.md)**.
 
 ---
 
@@ -191,7 +193,7 @@ For full JSON schemas, supported ranges, public tags, progression toggles, and K
 
 Firstworks uses **`SERVER`** configuration so gameplay options synchronize to multiplayer clients. Edit `config/firstworks-server.toml` in the game or dedicated-server directory. A file of the same name in the world's `serverconfig` folder overrides it. Packs can seed new config files with `defaultconfigs/firstworks-server.toml`.
 
-Major progression systems can be individually enabled or disabled, including textile, masonry, grain, tool-binding, and primitive-copper progression. See the [Packmaker Guide](docs/PACKMAKERS.md) for configuration options and defaults.
+Major progression systems can be individually enabled or disabled, including textile, masonry, grain, tool-binding, and primitive-copper progression. See the [Packmaker Guide](docs/packmakers/README.md) for configuration options and defaults.
 
 ---
 
@@ -199,7 +201,7 @@ Major progression systems can be individually enabled or disabled, including tex
 
 For the full 1.21.1 mod, run `sh gradlew build` or `.\gradlew.bat build` on Windows. The root jar goes to `build/libs/`.
 
-For other targets, follow the [JDK setup and build commands](docs/MULTIVERSION.md). For example, `python scripts/matrix.py forge-1.20.1` writes the release jar to `forge-1.20.1/build/libs/`. Use `python scripts/matrix.py all` to build and check all six jars.
+For other targets, follow the [JDK setup and build commands](docs/technical/build.md). For example, `python scripts/matrix.py forge-1.20.1` writes the release jar to `forge-1.20.1/build/libs/`. Use `python scripts/matrix.py all` to build and check all six jars.
 
 ---
 

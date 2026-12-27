@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def stage(target, cache=None, offline=False, guide=False):
     version = target.split("-")[-1]
-    rows = json.loads((ROOT / "docs/validation/port-dependencies.json").read_text())
+    rows = json.loads((ROOT / "gradle/port-dependencies.json").read_text())
     folder = ROOT / target / ".gradle/firstworks-api"
     folder.mkdir(parents=True, exist_ok=True)
     projects = {"kubejs", "rhino", "architectury", "better-advanced-tooltips", "jade", "jei", "mezz_config"}

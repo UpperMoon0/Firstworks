@@ -135,7 +135,7 @@ Optional integrations make the systems readable without replacing their in-world
 - **JEI** adds categories for Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, Workshop Processing, Kiln Heating, Air Compression, Air-Assisted Heating, Smelting, Casting, Cooling Treatment, and Charcoal Mound information. Workshop views include station catalysts, Bellows requirements, and native furnace fuels.
 - **KubeJS** supports custom recipes, wood registration, and start/completion lifecycle events, including cancellable workshop starts.
 
-For the full recipe schemas, public tags, configuration options, automation contract, and KubeJS examples, see the [Packmaker Guide](https://github.com/UpperMoon0/Firstworks/blob/main/docs/PACKMAKERS.md).
+For the full recipe schemas, public tags, configuration options, automation contract, and KubeJS examples, see the [Packmaker Guide](https://github.com/UpperMoon0/Firstworks/blob/main/docs/packmakers/README.md).
 
 ## Credits
 

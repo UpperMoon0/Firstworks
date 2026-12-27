@@ -12,7 +12,7 @@ def stage(version, cache):
     forge = version == "1.20.1"
     target = ("forge-" if forge else "neoforge-") + version
     folder = ROOT / target / "build" / ("bucket-libs" if forge else "bucket-run/mods")
-    rows = json.loads((ROOT / "docs/validation/port-dependencies.json").read_text())
+    rows = json.loads((ROOT / "gradle/port-dependencies.json").read_text())
     projects = {"bucketlib", "wooden-bucket", "ceramic-bucket"}
     files = {}
     for row in rows:
