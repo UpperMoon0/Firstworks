@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 from zipfile import ZipFile
@@ -113,6 +114,16 @@ def check_jar(path, target, release, version):
                 raise ValueError(f"Expected custom refractory model for {part} on {target}")
             for texture in model["textures"].values():
                 jar.getinfo(f"{assets}/textures/{texture.split(':')[1]}.png")
+        for metal in ("iron", "gold", "copper"):
+            sheet = f"{assets}/textures/block/molten_{metal}.png"
+            animation = json.loads(jar.read(sheet + ".mcmeta"))["animation"]
+            width, height = struct.unpack(">II", jar.read(sheet)[16:24])
+            if animation["frametime"] < 1 or (width, height) != (16, 16 * 12):
+                raise ValueError(f"Invalid molten {metal} animation for {target}")
+            overlay = f"{assets}/textures/item/molten_{metal}_bucket_fill.png"
+            if overlay in jar.namelist() and (jar.read(overlay)[16:24] != jar.read(sheet)[16:24]
+                    or jar.read(overlay + ".mcmeta") != jar.read(sheet + ".mcmeta")):
+                raise ValueError(f"Bucket animation does not match molten {metal} for {target}")
         for tile in ("molten_iron", "molten_gold", "molten_copper", "work_copper", "smelter_brick", "refractory_face"):
             jar.getinfo(f"{assets}/textures/block/{tile}.png")
         for part in ("arm", "casting_channel", "drain", "floor", "inventory", "open", "pouring_spout", "spout_bridge", "socket", "wall",

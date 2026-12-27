@@ -1080,6 +1080,8 @@ final class Materials {{
             # The pre-1.14 bucket rim sits a pixel lower and tapers more sharply.
             source = "shared/legacy" if legacy else "shared/ports"
             shutil.copyfile(Path(__file__).resolve().parents[1] / source / texture, assets / texture)
+            metal = item.removesuffix("_bucket")
+            shutil.copyfile(ASSETS / f"textures/block/{metal}.png.mcmeta", assets / (texture + ".mcmeta"))
             data = {"parent": "minecraft:item/generated", "textures": {
                 "layer0": "minecraft:items/bucket_empty" if legacy else "minecraft:item/bucket",
                 "layer1": "firstworks:item/" + overlay}}
@@ -1164,6 +1166,8 @@ final class Materials {{
     for tile in ("work_copper", "molten_copper", "molten_iron", "molten_gold", "smelter_brick", "refractory_face"):
         path = f"textures/block/{tile}.png"
         shutil.copyfile(ASSETS / path, assets / path)
+        if tile.startswith("molten_"):
+            shutil.copyfile(ASSETS / (path + ".mcmeta"), assets / (path + ".mcmeta"))
     for model in (ASSETS / "models/block").glob("foundry_*.json"):
         emit(assets / "models/block" / model.name, read(model))
     for part in ("crucible", "casting_mold", "casting_channel", "pouring_spout"):
