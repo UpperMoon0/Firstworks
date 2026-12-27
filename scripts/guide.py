@@ -59,6 +59,8 @@ def native_book(entries, recipes):
     for entry in entries:
         index.append((entry["name"], len(pages)))
         for page in entry["pages"]:
+            if "images" in page:
+                continue
             text = page.get("text", "").replace("$(br2)", "\n\n")
             heading = page.get("title", entry["name"])
             if "recipe" in page:
@@ -67,7 +69,10 @@ def native_book(entries, recipes):
                 if name == "field_guide":
                     spec["result"] = {"id": ID}
                 heading = title(page["recipe"])
-                text = describe(spec) if "result" in spec else "See the workshop instructions for this recipe."
+                if name == "dough_from_water_bottle":
+                    text = "Combine wheat flour and a water bottle to make dough."
+                else:
+                    text = describe(spec) if "result" in spec else "See the workshop instructions for this recipe."
             lines = []
             for line in (heading + "\n\n" + text).splitlines():
                 lines.extend(textwrap.wrap(line, width=17) or [""])
@@ -82,10 +87,58 @@ def native_book(entries, recipes):
     return {"title": "Firstworks Field Guide", "author": "Firstworks", "resolved": True, "pages": contents + pages}
 
 
+def guideme(assets, original, entries, source_assets):
+    emit(assets / "guideme_guides/field_guide.json",
+         {"item_settings": {"display_name": {"text": "Firstworks Field Guide"}}})
+    root = assets / "guides/firstworks/field_guide"
+    root.mkdir(parents=True, exist_ok=True)
+    index = ["# Firstworks Field Guide", "Choose a topic to see instructions and recipes."]
+    for file in sorted((original / "categories").glob("*.json"), key=lambda f: read(f)["sortnum"]):
+        category = read(file)
+        index.append("## " + category["name"])
+        links = []
+        for name, entry in entries:
+            if entry["category"] != "firstworks:" + file.stem:
+                continue
+            heading = entry["name"].replace("Jade, JEI, and KubeJS", "Jade and JEI")
+            links.append(f"- [{heading}]({name}.md)")
+            body = ["# " + heading, "[Contents](index.md)"]
+            for page in entry["pages"]:
+                if "title" in page:
+                    body.append("## " + page["title"])
+                if "text" in page:
+                    body.append(page["text"].replace("$(br2)", "\n\n"))
+                for image in page.get("images", []):
+                    texture = source_assets / image.split(":")[1]
+                    (root / texture.name).write_bytes(texture.read_bytes())
+                    body.append(f'![{heading}]({texture.name})')
+                if page.get("recipe") == "firstworks:dough_from_water_bottle":
+                    # This special crafting serializer has no static recipe display.
+                    body.append("Combine wheat flour and a water bottle to make dough.")
+                elif "recipe" in page:
+                    body.append(f'<Recipe id="{page["recipe"]}" />')
+            body.append("[Contents](index.md)")
+            (root / (name + ".md")).write_text("\n\n".join(body), encoding="utf8")
+        index.append("\n".join(links))
+    (root / "index.md").write_text("\n\n".join(index), encoding="utf8")
+
+
+def fallback(recipe, modern, book):
+    key = "neoforge:conditions" if modern else "conditions"
+    loaded, = recipe[key]
+    missing = {"type": ("neoforge:" if modern else "forge:") + "not", "value": loaded}
+    if modern:
+        result = {"id": "minecraft:written_book", "components": {"minecraft:written_book_content": book}}
+    else:
+        result = {"item": "minecraft:written_book", "nbt": {
+            **book, "pages": [json.dumps(page, ensure_ascii=False) for page in book["pages"]]}}
+    return {**recipe, key: [missing], "result": result}
+
+
 def port_text(page, old, native):
     heading = page.get("title")
     if heading == "In-World Guidance":
-        loader = "The Field Guide is a vanilla written book." if native else "Install optional Patchouli to unlock the Field Guide."
+        loader = "GuideME adds illustrated pages and live recipes." if native else "Install optional Patchouli for illustrations and live recipes."
         return loader + " Craft it with a Book and Plant Fibre. Use the work HUD for controls and progress."
     if native and heading == "Using This Guide":
         return ("Use visible station parts to work or collect items. Sneak to retrieve unfinished material. "
@@ -116,7 +169,11 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
     output = (data if target.endswith("1.16.5") else assets) / BOOK / "en_us"
     recipe = read(source / "data/firstworks/recipe/field_guide.json")
     recipe["ingredients"] = [i["item"] for i in recipe["ingredients"]] if modern else recipe["ingredients"]
-    if not native:
+    recipe.pop("neoforge:conditions", None)
+    if native:
+        recipe["neoforge:conditions"] = [{"type": "neoforge:mod_loaded", "modid": "guideme"}]
+        recipe["result"] = {"id": "guideme:guide", "components": {"guideme:guide_id": ID}}
+    else:
         if modern:
             recipe["neoforge:conditions"] = [{"type": "neoforge:mod_loaded", "modid": "patchouli"}]
         else:
@@ -132,6 +189,7 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
     # The recipe itself occurs on guide pages. Write its ingredients before resolving links.
     emit(recipes / "field_guide.json", recipe)
     entries = []
+    topics = []
     for path in sorted(original.glob("entries/**/*.json")):
         entry = read(path)
         pages = []
@@ -157,9 +215,7 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
                         page["text"] += " A Nautilus Shell gives two Lime in the same time."
                 if legacy and page.get("title") == "Campfire Shell":
                     continue
-            if page["type"] == "patchouli:image":
-                if native:  # Written books keep the adjacent instructions without the illustration.
-                    continue
+            if not native and page["type"] == "patchouli:image":
                 for image in page["images"]:
                     texture = image.removeprefix("firstworks:")
                     (assets / texture).parent.mkdir(parents=True, exist_ok=True)
@@ -184,10 +240,15 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
             continue
         entry["pages"] = pages
         entries.append(entry)
+        topics.append((path.stem, entry))
         if not native:
             emit(output / path.relative_to(original), entry)
     if native:
         entries.sort(key=lambda e: (e.get("sortnum", 0), e["name"]))
-        recipe["result"] = {"id": "minecraft:written_book", "components": {
-            "minecraft:written_book_content": native_book(entries, recipes)}}
-        emit(recipes / "field_guide.json", recipe)
+        guideme(assets, original, topics, source / "assets/firstworks")
+        book = native_book(entries, recipes)
+    else:
+        plain = read(source / "data/firstworks/recipe/field_guide_plain.json")
+        book = plain["result"]["components"]["minecraft:written_book_content"]
+        book["pages"] = [json.loads(page) for page in book["pages"]]
+    emit(recipes / "field_guide_plain.json", fallback(recipe, modern, book))

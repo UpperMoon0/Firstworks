@@ -1,0 +1,51 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:book"
+    },
+    {
+      "item": "firstworks:plant_fibre"
+    }
+  ],
+  "result": {
+    "id": "minecraft:written_book",
+    "components": {
+      "minecraft:written_book_content": {
+        "title": "Firstworks Field Guide",
+        "author": "Firstworks",
+        "resolved": true,
+        "pages": [
+          "{\"text\": \"Firstworks\\n\\nGather fibre from\\ngrass and ferns.\\nMake cordage or\\nrope to bind a\\nflint or bone\\nknife. Use the\\nknife to harvest\\nfibre reliably.\"}",
+          "{\"text\": \"Tree products\\n\\nStrip logs for\\nbark. Cut a living\\nresin tree with a\\nknife. Collect\\nresin when the cut\\nripens, or mount a\\nResin Tap on the\\nscar.\"}",
+          "{\"text\": \"Barrels\\n\\nAdd items and\\nfluid while open.\\nSeal for timed\\nrecipes. Open the\\nlid to collect\\nproducts. Use bark\\nand water for\\ntannin.\"}",
+          "{\"text\": \"Spinning\\n\\nRet Plant Fibre in\\na barrel. Hold a\\nspindle in your\\nmain hand and\\nRetted Fibre in\\nyour offhand. Hold\\nUse to spin Twine.\"}",
+          "{\"text\": \"Weaving\\n\\nLoad thread. Hold\\nUse on the shuttle\\nwith an empty\\nhand. Follow it\\nfrom side to side.\\nRelease and use\\nthe frame to\\ncollect cloth.\"}",
+          "{\"text\": \"Leather\\n\\nSoak raw hide,\\nscrape with a\\nknife, tan in a\\nsealed barrel and\\ndry over a\\ncampfire. Wash\\niron in a barrel\\nto obtain Raw\\nOchre.\"}",
+          "{\"text\": \"Heavy Leather\\n\\nGrind the ochre.\\nRub two Leather\\nwith Ground Ochre.\\nSeal both pieces\\nin 500 mB of\\ntannin for ten\\nminutes. Use Heavy\\nLeather for the\\nPottery Wheel.\"}",
+          "{\"text\": \"Grinding\\n\\nHold a Mortar and\\nPestle with\\nmaterial in the\\nother hand. Tap to\\ncrush, then hold\\nto grind. Load a\\nQuern and crank\\nfor larger\\nbatches.\"}",
+          "{\"text\": \"Pottery\\n\\nPack clay in a\\nBrick Mold and\\nfire the bricks.\\nGrind a brick for\\nGrog. Mix Grog and\\nclay. Shape\\nrefractory parts\\non the wheel and\\nfire them.\"}",
+          "{\"text\": \"Construction\\n\\nSeal two Sand in\\n250 mB of water\\nfor Mortar. Bind\\nbrick blocks with\\nit. Fire crushed\\neggshells for Lime\\nto mix into\\nPlaster.\"}",
+          "{\"text\": \"Charcoal\\n\\nCover connected\\nlogs with sealant\\nsuch as dirt.\\nLeave one face\\nopen for ignition.\\nLight the logs,\\nclose the gap and\\nwait before\\ndigging.\"}",
+          "{\"text\": \"Smelting\\n\\nSet a fired\\nCrucible on a\\nSmelter. Load\\nfurnace fuel below\\nand three matching\\ncopper inputs\\nabove. Light the\\nbase and wait for\\na billet.\"}",
+          "{\"text\": \"Hot metal\\n\\nKeep empty tongs\\nin either hand for\\nhot items. Use\\nloaded tongs on a\\nstation to insert.\\nDropped hot work\\ncools faster in\\nwater.\"}",
+          "{\"text\": \"Forging\\n\\nAnneal copper on a\\ncampfire. Reheat\\nin a Kiln. Hammer\\nthe Stone Anvil\\nface to draw, the\\ncenter to flatten\\nand the horn to\\nbend.\"}",
+          "{\"text\": \"Fasteners\\n\\nForge hot copper\\ningots into\\nfasteners by\\ndrawing,\\nflattening and\\nbending. Use\\nfasteners to craft\\nBellows and a\\nfurnace.\"}",
+          "{\"text\": \"Air lines\\n\\nPoint Bellows at a\\nlit Smelter or\\nconnect the nozzle\\nwith Air Pipes.\\nPump to raise the\\nheat. Washed iron\\nneeds less heat\\nthan iron ore.\"}",
+          "{\"text\": \"Casting\\n\\nMelt billets or\\ngold ore with\\nextra heat. Fit a\\nspout to the\\nCrucible. Lead\\nchannels to empty\\nmolds. Open the\\nspout and let the\\ncasts cool.\"}",
+          "{\"text\": \"Pack settings\\n\\nRecipes and\\ncontrols can vary\\nby pack. Use the\\nwork display for\\nprogress. JEI\\nshows recipes and\\nJade shows station\\ndetails when\\ninstalled.\"}"
+        ]
+      }
+    }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "patchouli"
+      }
+    }
+  ]
+}

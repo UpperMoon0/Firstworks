@@ -1,6 +1,6 @@
 # Firstworks
 
-Firstworks supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. On NeoForge 1.21.1 install Patchouli 1.21.1-93 or later on both sides. The other builds work without Patchouli. The Field Guide uses a vanilla written book on 26.2 and requires Patchouli on every other version. Craft it with a Book and Plant Fibre.
+Firstworks supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. Craft a Book with Plant Fibre for the Field Guide. Install [GuideME](https://modrinth.com/mod/guideme) on NeoForge 26.2 or [Patchouli](https://modrinth.com/mod/patchouli) on the other builds for illustrated pages and live recipes. Without a reader, the same recipe gives a vanilla written guide.
 
 Firstworks brings primitive, hands-on processing into the world through Barrels, hand tools, Looms, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Smelters, Querns, and Charcoal Mounds. Load materials directly into each workstation and watch the work take shape without a machine screen or instant conversion.
 

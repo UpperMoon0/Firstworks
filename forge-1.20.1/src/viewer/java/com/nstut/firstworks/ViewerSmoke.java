@@ -288,6 +288,13 @@ public final class ViewerSmoke {
         server.execute(() -> {
             try {
                 var level = server.overworld();
+                if (action == 0) {
+                    var recipes = server.getRecipeManager();
+                    boolean illustrated = recipes.byKey(new net.minecraft.resources.ResourceLocation("firstworks:field_guide")).isPresent();
+                    boolean plain = recipes.byKey(new net.minecraft.resources.ResourceLocation("firstworks:field_guide_plain")).isPresent();
+                    if (plain == illustrated || illustrated != Boolean.getBoolean("firstworks.testGuide"))
+                        throw new AssertionError("Unexpected guides: illustrated=" + illustrated + " plain=" + plain);
+                }
                 if (reopening) {
                     ManualStationEntity mold = (ManualStationEntity) level.getBlockEntity(testPos);
                     HeatStationEntity kiln = (HeatStationEntity) level.getBlockEntity(testPos.east());

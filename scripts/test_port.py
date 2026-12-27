@@ -226,8 +226,35 @@ class PortTest(unittest.TestCase):
                 data = root / "data/firstworks"
                 recipes = assets / "recipes" if legacy else data / ("recipe" if modern else "recipes")
                 recipe = port.read(recipes / "field_guide.json")
+                plain = port.read(recipes / "field_guide_plain.json")
+                key = "neoforge:conditions" if modern else "conditions"
+                reader = "guideme" if target.endswith("26.2") else "patchouli"
+                prefix = "neoforge" if modern else "forge"
+                self.assertEqual(recipe[key], [{"type": prefix + ":mod_loaded", "modid": reader}])
+                self.assertEqual(plain[key], [{"type": prefix + ":not", "value": recipe[key][0]}])
+                self.assertEqual(plain["ingredients"], recipe["ingredients"])
+                self.assertEqual(plain["result"]["id" if modern else "item"], "minecraft:written_book")
+                if not modern:
+                    for page in plain["result"]["nbt"]["pages"]:
+                        self.assertTrue(json.loads(page)["text"])
                 if target.endswith("26.2"):
-                    self.assertEqual(recipe["result"]["id"], "minecraft:written_book")
+                    self.assertEqual(recipe["result"], {"id": "guideme:guide",
+                                                       "components": {"guideme:guide_id": "firstworks:field_guide"}})
+                    guide = assets / "guides/firstworks/field_guide"
+                    self.assertEqual(len(list(guide.glob("*.md"))), 37)
+                    self.assertEqual(len(list(guide.glob("*.png"))), 5)
+                    index = (guide / "index.md").read_text(encoding="utf8")
+                    for path in guide.glob("*.md"):
+                        body = path.read_text(encoding="utf8")
+                        if path.stem != "index":
+                            self.assertIn(f"({path.name})", index)
+                            self.assertIn("(index.md)", body)
+                        for link in re.findall(r"\]\(([^)]+)\)", body):
+                            self.assertTrue((guide / link).is_file(), link)
+                        for name in re.findall(r'<Recipe id="firstworks:([^"]+)"', body):
+                            spec = port.read(recipes / (name + ".json"))
+                            self.assertIn("result", spec, name)
+                    recipe = plain
                     pages = recipe["result"]["components"]["minecraft:written_book_content"]["pages"]
                     self.assertGreaterEqual(len(pages), 298)
                     text = "".join(page["text"] for page in pages)
@@ -359,7 +386,7 @@ class PortTest(unittest.TestCase):
             self.assertEqual(recipes["ochre_hafting_compound"]["result"]["count"], 3)
             self.assertNotIn("recover_iron_from_ochre", recipes)
             cooking = 0 if target == "forge-1.12.2" else 29
-            self.assertEqual(len(recipes), (98 if target == "forge-1.12.2" else 105) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(port.masonry_recipes(target)) + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
+            self.assertEqual(len(recipes), (99 if target == "forge-1.12.2" else 106) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(port.masonry_recipes(target)) + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
             for name in (*tools, *gear, *metal, "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs", "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "basket", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")

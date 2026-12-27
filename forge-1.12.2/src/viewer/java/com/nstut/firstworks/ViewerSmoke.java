@@ -577,6 +577,11 @@ public final class ViewerSmoke {
     }
 
     private static void checkSurvival(net.minecraft.server.MinecraftServer server) {
+        boolean richGuide = net.minecraft.item.crafting.CraftingManager.getRecipe(new net.minecraft.util.ResourceLocation("firstworks", "field_guide")) != null;
+        boolean plainGuide = net.minecraft.item.crafting.CraftingManager.getRecipe(new net.minecraft.util.ResourceLocation("firstworks", "field_guide_plain")) != null;
+        if (richGuide == plainGuide || richGuide != Boolean.getBoolean("firstworks.testGuide"))
+            throw new AssertionError("Unexpected guides: illustrated=" + richGuide + " plain=" + plainGuide);
+
         checkTongsRepair(server.getPlayerList().getPlayers().get(0));
         if (Boolean.getBoolean("firstworks.testCopper")) {
             if (CopperSupply.active.generateOre || ForgeRegistries.BLOCKS.containsKey(new ResourceLocation("firstworks:copper_ore")))

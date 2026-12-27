@@ -56,4 +56,8 @@ Loom threads use the output sprite and first tint layer. Water and tannin surfac
 
 ## Field Guide on NeoForge 1.21.1
 
-Patchouli 1.21.1-93 or newer is required on client and server. The `firstworks:field_guide` recipe combines a Book and Plant Fibre. Its output is `patchouli:guide_book` with the `patchouli:book` component set to `firstworks:field_guide`. Eight categories cover all features, controls, progression, recovery, settings, and bundled recipes. Crafting/smelting pages resolve live recipes; processing-reference text describes bundled defaults. The custom model uses a transparent 16×16 book texture. Resource-pack content remains replaceable. CurseForge release metadata also declares Patchouli as required.
+The `firstworks:field_guide` recipe checks for Patchouli and sets the `patchouli:book` component on `patchouli:guide_book` to `firstworks:field_guide`. The inverse condition enables `firstworks:field_guide_plain` with the same ingredients. This gives a written survival guide. Rich guides use eight categories and 36 topics. Crafting and smelting pages resolve live recipes. Processing text describes the bundled defaults.
+
+## Guide generation on other loaders
+
+[The guide generator](../../scripts/guide.py) adapts recipe conditions and book data for each loader. On NeoForge 26.2 it writes a GuideME definition and Markdown pages under `assets/firstworks/guides/firstworks/field_guide`. The illustrated recipe returns `guideme:guide` with `guideme:guide_id` set to `firstworks:field_guide`. The standalone edition on this target uses a linked table of contents.

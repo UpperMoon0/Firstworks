@@ -119,6 +119,8 @@ if (project.hasProperty("testViewer")) {
                 setArgs(launch)
             }
             if (project.hasProperty("testGuide")) systemProperty "firstworks.testGuide", "true"
+            if (project.hasProperty("testGuide") && project.name.endsWith("26.2"))
+                systemProperty "firstworks.testGuideMe", "true"
             file(viewerDir).mkdirs()
             if (woodTest) {
                 copy {
@@ -134,7 +136,7 @@ if (project.hasProperty("testViewer")) {
             if (project.name.contains("neoforge")) copy {
                 from ".gradle/firstworks-api"
                 include "jei.jar", "jade.jar", "mezz_config.jar"
-                if (project.hasProperty("testGuide")) include "patchouli.jar"
+                if (project.hasProperty("testGuide")) include(project.name.endsWith("26.2") ? "guideme.jar" : "patchouli.jar")
                 into "$viewerDir/mods"
             }
             file("$viewerDir/viewer.result").text = "PENDING"

@@ -39,10 +39,19 @@ class PatchouliGuideResourceTest {
     }
 
     @Test
-    void guideRecipeIsAlwaysAvailableAndTargetsTheBook() throws Exception {
+    void guideRecipesShareIngredientsAndSelectOneReader() throws Exception {
         JsonObject recipe = JsonParser.parseString(
                 Files.readString(ROOT.resolve("data/firstworks/recipe/field_guide.json"))).getAsJsonObject();
-        assertFalse(recipe.has("neoforge:conditions"));
+        var plain = JsonParser.parseString(Files.readString(
+                ROOT.resolve("data/firstworks/recipe/field_guide_plain.json"))).getAsJsonObject();
+        assertEquals(recipe.get("ingredients"), plain.get("ingredients"));
+        var reader = recipe.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject();
+        assertEquals("neoforge:mod_loaded", reader.get("type").getAsString());
+        assertEquals("patchouli", reader.get("modid").getAsString());
+        var inverse = plain.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject();
+        assertEquals("neoforge:not", inverse.get("type").getAsString());
+        assertEquals(reader, inverse.get("value"));
+        assertEquals("minecraft:written_book", plain.getAsJsonObject("result").get("id").getAsString());
 
         JsonObject result = recipe.getAsJsonObject("result");
         assertEquals("patchouli:guide_book", result.get("id").getAsString());
@@ -111,7 +120,7 @@ class PatchouliGuideResourceTest {
         assertTrue(image.getColorModel().hasAlpha());
         assertEquals(0, image.getRGB(0, 0) >>> 24);
         assertTrue(Files.readString(Path.of("src/main/templates/META-INF/neoforge.mods.toml")).replace("\r", "")
-                .contains("modId=\"patchouli\"\ntype=\"required\""));
+                .contains("modId=\"patchouli\"\ntype=\"optional\""));
     }
 
     @Test
@@ -129,6 +138,7 @@ class PatchouliGuideResourceTest {
                 var recipe = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
                 String type = recipe.get("type").getAsString();
                 String id = file.getFileName().toString().replace(".json", "");
+                if (id.equals("field_guide_plain")) continue; // Mutually exclusive with the illustrated guide.
                 // A conditional recipe may be absent. A live smelting page would then fail to render.
                 if (type.startsWith("minecraft:crafting_")
                         || (type.equals("minecraft:smelting") && !recipe.has("neoforge:conditions")))

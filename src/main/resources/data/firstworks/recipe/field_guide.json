@@ -15,5 +15,11 @@
     "components": {
       "patchouli:book": "firstworks:field_guide"
     }
-  }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "patchouli"
+    }
+  ]
 }

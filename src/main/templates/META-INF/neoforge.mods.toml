@@ -50,7 +50,7 @@ side="CLIENT"
 
 [[dependencies.${mod_id}]]
 modId="patchouli"
-type="required"
+type="optional"
 versionRange="[1.21.1-93,)"
 ordering="AFTER"
 side="BOTH"
