@@ -60,6 +60,14 @@ final class ProcessSpec {
             barrel = new BarrelRule(ingredient, cost, volume, liquid, result, amount,
                     number(data, "duration", 200, Integer.MAX_VALUE), !data.has("sealed") || data.get("sealed").getAsBoolean(),
                     fluid, produced, output != null);
+            if (data.has("byproduct")) {
+                JsonObject bonus = data.getAsJsonObject("byproduct");
+                barrel.byproduct = id(bonus, "id");
+                barrel.bonusCount = number(bonus, "count", 1, 64);
+                barrel.bonusChance = data.has("byproduct_chance") ? data.get("byproduct_chance").getAsFloat() : 1F;
+                if (output == null || !(barrel.bonusChance > 0 && barrel.bonusChance <= 1))
+                    throw new JsonParseException("Byproducts require a result and a chance in (0, 1]");
+            }
             manual = null;
             return;
         }

@@ -162,6 +162,7 @@ public final class WorkshopBarrelEntity extends VisibleStation implements ITicka
         tag.putInt("Progress", slots.process.progress);
         tag.put("Ingredient", slots.input.save(new CompoundNBT()));
         tag.put("Output", slots.output.save(new CompoundNBT()));
+        tag.put("Byproduct", slots.byproduct.save(new CompoundNBT()));
         return tag;
     }
 
@@ -176,5 +177,6 @@ public final class WorkshopBarrelEntity extends VisibleStation implements ITicka
             slots.process.inputData = tag.getCompound("FluidData").copy();
         slots.input = ItemStack.of(tag.getCompound("Ingredient"));
         slots.output = ItemStack.of(tag.getCompound("Output"));
+        slots.byproduct = ItemStack.of(tag.getCompound("Byproduct"));
     }
 }

@@ -88,7 +88,43 @@ public class BarrelInventoryTest {
     }
 
     private final List<String> eventPayloads = new ArrayList<>();
+    private int rolls;
+
+    @Test public void ironWashingRollsOncePerPieceAndCannotBeRepeated() {
+        BarrelRule wash = BarrelRule.find("minecraft:raw_iron");
+        if (wash == null) wash = BarrelRule.find("minecraft:iron_ore");
+        assertNotNull(wash);
+        assertEquals(0.25F, wash.bonusChance, 0);
+        assertEquals(250, wash.fluidCost);
+        slots.input = slots.create(wash.ingredient, 4);
+        assertTrue(slots.process.fill(1000));
+        for (int i = 0; i < wash.ticks - 1; i++) slots.tick(true);
+        assertEquals(0, rolls);
+        slots.tick(true);
+        assertEquals(4, rolls);
+        assertEquals("firstworks:washed_iron", slots.output.item);
+        assertEquals(4, slots.output.size);
+        assertEquals("firstworks:raw_ochre", slots.byproduct.item);
+        assertEquals(1, slots.byproduct.size);
+        assertEquals(0, slots.process.water);
+        assertNull(slots.find(slots.output.item));
+        assertTrue(slots.collect(false, returned::add));
+        assertEquals(2, returned.size());
+        assertFalse(slots.collect(false, returned::add));
+    }
+
+    @Test public void bonusCapacityLimitsBatchEvenWhenChanceIsLow() {
+        BarrelRule rule = new BarrelRule("example:input", 1, 1, BarrelRule.WATER,
+                "example:main", 2, 1, true, null, 0, true);
+        rule.byproduct = "example:bonus";
+        rule.bonusCount = 16;
+        rule.bonusChance = .01F;
+        slots.process.fill(1000);
+        assertEquals(4, slots.process.batches(true, rule, 64, slots.space(rule)));
+    }
+
     private final BarrelInventory<Stack> slots = new BarrelInventory<Stack>(new Stack("", 0, 0)) {
+        @Override float roll() { return rolls++ * .25F; }
         @Override boolean event(String action, boolean start, String id, Stack input, Stack result, Stack catalyst) {
             eventPayloads.add(start + "/" + eventFluid + "/" + eventFluidData + "/" + result.component);
             return false;

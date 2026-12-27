@@ -158,6 +158,7 @@ public final class WorkshopBarrelEntity extends VisibleStation {
         tag.putInt("Progress", slots.process.progress);
         tag.store("Ingredient", ItemStack.OPTIONAL_CODEC, slots.input);
         tag.store("Output", ItemStack.OPTIONAL_CODEC, slots.output);
+        tag.store("Byproduct", ItemStack.OPTIONAL_CODEC, slots.byproduct);
     }
 
     @Override protected void loadAdditional(ValueInput tag) {
@@ -171,12 +172,14 @@ public final class WorkshopBarrelEntity extends VisibleStation {
             slots.process.inputData = tag.read("FluidData", net.minecraft.core.component.DataComponentPatch.CODEC).orElse(null);
         slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.output = tag.read("Output", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        slots.byproduct = tag.read("Byproduct", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
     }
 
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level != null && !level.isClientSide()) {
             Block.popResource(level, pos, slots.input);
             Block.popResource(level, pos, slots.output);
+            Block.popResource(level, pos, slots.byproduct);
         }
         super.preRemoveSideEffects(pos, state);
     }

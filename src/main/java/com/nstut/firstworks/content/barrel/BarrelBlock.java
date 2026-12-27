@@ -249,7 +249,7 @@ public class BarrelBlock extends BaseEntityBlock {
         }
 
         // Explicit container transfers above keep priority over item collection.
-        if (!player.isShiftKeyDown() && !barrel.getOutput().isEmpty()) {
+        if (!player.isShiftKeyDown() && barrel.hasOutput()) {
             if (!level.isClientSide) barrel.takeOutput(player);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -341,6 +341,7 @@ public class BarrelBlock extends BaseEntityBlock {
         if (state.getBlock() != newState.getBlock() && level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel) {
             Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, barrel.getIngredient());
             Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, barrel.getOutput());
+            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, barrel.getByproduct());
         }
         super.onRemove(state, level, pos, newState, moving);
     }

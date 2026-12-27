@@ -226,7 +226,11 @@ final class ProcessDisplay {
             }
             return;
         }
-        if (!KILN.equals(station)) draw.line("->", 80, 8);
+        if (barrel != null && barrel.byproduct != null) {
+            draw.line("->", 64, 8);
+            String chance = barrel.chanceLabel();
+            draw.line(chance, (barrel.produced > 0 ? 89 : 112) - measure.applyAsInt(chance) / 2, 30);
+        } else if (!KILN.equals(station)) draw.line("->", 80, 8);
         if (reusable) draw.line("NC", 42, 20);
         for (Requirement role : requirements(station)) {
             if (role == Requirement.HAMMER) continue;
@@ -294,7 +298,7 @@ final class ProcessDisplay {
             default: break;
         }
         primary.draw(fill, 3, 30);
-        draw.line(fit(first, 145, measure), 16, 30);
+        draw.line(fit(first, barrel != null && barrel.byproduct != null ? 60 : 145, measure), 16, 30);
         if (!second.isEmpty()) {
             if (secondary != null) secondary.draw(fill, 3, 42);
             int left = secondary == null ? 3 : 16;

@@ -115,6 +115,10 @@ final class StationReadout {
         if (tank.brewed > 0) line("barrel.output_fluid", tank.outputId, tank.brewed);
         if (!sealed && tank.freeSpace() < BarrelProcess.CAPACITY) line("barrel.drain_hint");
         boolean loaded = items(slots);
+        if (slots.count(slots.byproduct) > 0) {
+            line("workshop.ready", slots.count(slots.byproduct), slots.id(slots.byproduct));
+            return;
+        }
         if (tank.cancelled) {
             line("barrel.cancelled");
             return;

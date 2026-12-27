@@ -78,7 +78,6 @@ public final class Firstworks {
         FleeceDrops.register();
         HotItems.register();
         RecipeProgression.register();
-        Ochre.register();
         BarkHarvest.register();
         WorkshopRecipe.register(bus);
         ProcessRecipe.register(bus);

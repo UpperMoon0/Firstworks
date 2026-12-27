@@ -42,13 +42,10 @@ public class LegacyHarvestTest {
         }
     }
 
-    @Test public void ochreUsesOnlyCorrectMetadata() {
-        assertTrue(Ochre.source(Blocks.CLAY.getDefaultState()));
-        assertTrue(Ochre.source(Blocks.HARDENED_CLAY.getDefaultState()));
-        assertTrue(Ochre.source(Blocks.DIRT.getStateFromMeta(1)));
-        assertTrue(Ochre.source(Blocks.SAND.getStateFromMeta(1)));
-        assertFalse(Ochre.source(Blocks.DIRT.getDefaultState()));
-        assertFalse(Ochre.source(Blocks.SAND.getDefaultState()));
-        assertFalse(Ochre.source(Blocks.DIRT.getStateFromMeta(2)));
+    @Test public void washingUsesOreBeforeRawIronExists() {
+        BarrelRule rule = BarrelRule.find("minecraft:iron_ore");
+        assertEquals("firstworks:washed_iron", rule.result);
+        assertEquals("firstworks:raw_ochre", rule.byproduct);
+        org.junit.Assert.assertNull(BarrelRule.find(rule.result));
     }
 }

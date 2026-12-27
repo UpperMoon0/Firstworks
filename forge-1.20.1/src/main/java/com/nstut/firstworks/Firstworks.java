@@ -83,7 +83,6 @@ public final class Firstworks {
         HeldWork.register();
         HotItems.register();
         RecipeProgression.register();
-        Ochre.register(FMLJavaModLoadingContext.get().getModEventBus());
         BarkHarvest.register();
         WorkshopRecipe.register(FMLJavaModLoadingContext.get().getModEventBus());
         ProcessRecipe.register(FMLJavaModLoadingContext.get().getModEventBus());

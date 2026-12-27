@@ -243,6 +243,11 @@
       "type": "patchouli:text",
       "title": "Smelt Lime From Small Shell",
       "text": "Packs can supply small carbonate shells. Fire one in a furnace for 360 ticks for one Lime."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wash Iron",
+      "text": "Seal iron with 250 mB of water per piece for 30 seconds. Each piece gives one Washed Iron and a 25% chance of one Raw Ochre."
     }
   ]
 }

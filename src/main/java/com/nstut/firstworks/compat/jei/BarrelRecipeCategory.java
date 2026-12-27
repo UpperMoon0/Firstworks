@@ -39,7 +39,7 @@ public final class BarrelRecipeCategory implements IRecipeCategory<BarrelRecipe>
         return Component.translatable("jei.firstworks.barrel_processing");
     }
 
-    @Override public int getWidth() { return 132; }
+    @Override public int getWidth() { return 150; }
     @Override public int getHeight() { return 58; }
     @Override public IDrawable getIcon() { return icon; }
 
@@ -82,6 +82,11 @@ public final class BarrelRecipeCategory implements IRecipeCategory<BarrelRecipe>
                     .setFluidRenderer(Math.max(1000, recipe.outputFluidAmount()), true, 16, 16)
                     .addFluidStack(outputFluid, recipe.outputFluidAmount());
         }
+        if (!recipe.byproduct().isEmpty()) {
+            builder.addSlot(RecipeIngredientRole.OUTPUT, hasOutputFluid ? 131 : 108, 5)
+                    .setStandardSlotBackground().addItemStack(recipe.byproduct())
+                    .addRichTooltipCallback((slot, tooltip) -> tooltip.add(Component.literal(chance(recipe))));
+        }
         if (!recipe.result().isEmpty()) {
             IRecipeSlotBuilder outputItem = builder.addSlot(RecipeIngredientRole.OUTPUT, hasOutputFluid ? 108 : 85, 5)
                     .setStandardSlotBackground();
@@ -95,12 +100,22 @@ public final class BarrelRecipeCategory implements IRecipeCategory<BarrelRecipe>
         }
     }
 
+    private static String chance(BarrelRecipe recipe) {
+        return new java.math.BigDecimal(Float.toString(recipe.byproductChance()))
+                .movePointRight(2).stripTrailingZeros().toPlainString() + "%";
+    }
+
     @Override
     public void draw(BarrelRecipe recipe, IRecipeSlotsView slots, GuiGraphics graphics,
             double mouseX, double mouseY) {
+        if (!recipe.byproduct().isEmpty()) {
+            var font = net.minecraft.client.Minecraft.getInstance().font;
+            String chance = chance(recipe);
+            graphics.drawString(font, chance, (recipe.outputFluidAmount() > 0 ? 139 : 116) - font.width(chance) / 2, 28, 0xff404040, false);
+        }
         arrow.draw(graphics, 55, 5);
         Component time = Component.translatable("jei.firstworks.duration", WorkshopRecipeCategory.seconds(recipe.duration()));
-        RecipeMetric.draw(graphics, RecipeSymbol.TIME, time, getWidth(), 28);
+        RecipeMetric.draw(graphics, RecipeSymbol.TIME, time, recipe.byproduct().isEmpty() ? getWidth() : 96, 28);
         RecipeMetric.draw(graphics, recipe.sealed() ? RecipeSymbol.SEALED : RecipeSymbol.OPEN,
                 Component.translatable(recipe.sealed() ? "jei.firstworks.barrel.sealed" : "jei.firstworks.barrel.open"),
                 getWidth(), 41);

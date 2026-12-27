@@ -72,9 +72,11 @@ Kilns and Smelters require player ignition: load fuel, then right-click with Fli
 
 Both stations draw queued fuel automatically when a burn period ends. After burnout, add fuel and use an igniter. Bellows raise the temperature ceiling and cannot relight a furnace. If the fire goes out or the temperature drops below the threshold, casting pauses. Keep the same batch loaded and restore heat to resume. A burning furnace can start another batch without a new ignition.
 
-## Ochre and fluid containers (0.0.16)
+## Iron washing, ochre and fluid containers
 
-Firstworks adds no world generation for ochre. Break clay, coarse dirt, red sand or terracotta with a primitive knife to harvest **one Raw Ochre instead of ordinary block loot**, costing one knife durability. Other tools keep normal drops without random ochre. Silk Touch bypasses ochre extraction and follows normal block/tool loot rules; creative mode and canceled breaks do not harvest or incur ochre durability. Harvesting consumes the source, so you cannot repeatedly recover and re-place it for extra pigment.
+Seal **Raw Iron** in a Barrel with 250 mB of water per piece for 30 seconds. On 1.12.2 and 1.16.5, use Iron Ore. Each piece yields one **Washed Iron** and has an independent 25% chance of one Raw Ochre. Open the barrel and collect both together. Washed Iron smelts like ordinary iron ore in the Crucible. You can still smelt the original ore directly in the Crucible.
+
+Mix one Ground Ochre with Resin and Twine for **three Hafting Compound**. The charcoal powder recipe still makes two. Surround one charcoal with eight Ground Ochre to recover one Washed Iron. Washed Iron cannot be washed again.
 
 The Mortar gives **two Ground Ochre per Raw Ochre**, requiring two crushes and 48 held-grind ticks. The copper-gated Quern gives **eight Ground Ochre per four Raw Ochre** in 60 work (12 cranks at the default five work per crank). It has the same material yield with faster batch throughput. Craft each Ground Ochre into **one vanilla Red Dye**, then use the dye for vanilla coloring and recipes. Ground Ochre itself is not a DyeItem and is not advertised as directly dyeing sheep, leather, wool or pottery. Grinding and dye crafting are shown in JEI; pigment tooltips and the Field Guide explain the loop.
 

@@ -46,7 +46,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Pack-Friendly Trees & Tools**: Public resin-tree and tapping-tool tags allow packs to add compatible woods and tools without code.
 - **Hafting Compound**: Resin feeds stronger primitive bindings and the early tool progression.
 - **Primitive Knives**: Flint, Bone, and Copper Knives support fibre harvesting, hide processing, and early crafting.
-- Primitive knives harvest one Raw Ochre from default sources: clay, coarse dirt, red sand or terracotta **instead of ordinary block loot**, consuming the block and one knife durability. Other tools give no random ochre; Silk Touch keeps normal harvesting. No world generation is added. Packs can change `#firstworks:ochre_sources`.
+- Seal **Raw Iron** in a Barrel with 250 mB of water per piece for 30 seconds. On 1.12.2 and 1.16.5, use Iron Ore. Each piece yields one **Washed Iron** and has an independent 25% chance of one Raw Ochre. Open the barrel and collect both together. Washed Iron smelts like ordinary iron ore in the Crucible. You can still smelt the original ore directly in the Crucible.
 - **Cordage & Bindings**: Hand-twist Plant Fibre into Crude Cordage; progressively stronger bindings gate tool construction.
 
 ### 🧱 Clay, Refractory & Masonry Work
@@ -87,7 +87,8 @@ The Quern accepts all five standard Mortar & Pestle ingredients. It also mills w
 
 The work HUD shows the ingredient, result and Use control above the hotbar. Follow the bar for held work and the segments for individual actions. It appears for spindles, handheld and placed mortars, brick molds, querns, pottery wheels and stone anvils. Blocked pickups briefly show the hot item and the tongs you need. If your tongs are full, the prompt suggests swapping or unloading them. Set `workHud=false` in the client configuration to hide the panel and keep short action bar warnings. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
 
-- Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). By default, craft each Ground Ochre into one vanilla Red Dye for normal coloring. Packs may override these recipes.
+- Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). Each Ground Ochre can also be crafted into one Red Dye.
+- Mix one Ground Ochre with Resin and Twine for **three Hafting Compound**. The charcoal powder recipe still makes two. Surround one charcoal with eight Ground Ochre to recover one Washed Iron. Washed Iron cannot be washed again.
 
 ### 🔥 Earthen Charcoal Mounds
 - **Physical Construction**: Stack connected logs and encase them with suitable earthen blocks, leaving one opening.

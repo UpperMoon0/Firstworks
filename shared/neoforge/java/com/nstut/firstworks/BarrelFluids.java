@@ -23,7 +23,7 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
 
     // All faces of a barrel share one journal so a rollback restores both tanks and slots together.
     record State(int water, int tannin, int brewed, int progress, String otherId, int other, String outputId,
-                 String recipe, Object data, boolean cancelled, ItemStack input, ItemStack output) {}
+                 String recipe, Object data, boolean cancelled, ItemStack input, ItemStack output, ItemStack byproduct) {}
 
     static final class Journal extends SnapshotJournal<State> {
         private final WorkshopBarrelEntity barrel;
@@ -32,7 +32,7 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
         @Override protected State createSnapshot() {
             BarrelProcess p = barrel.slots.process;
             return new State(p.water, p.tannin, p.brewed, p.progress, p.otherId, p.other, p.outputId, p.activeRecipe, p.inputData, p.cancelled,
-                    barrel.slots.input.copy(), barrel.slots.output.copy());
+                    barrel.slots.input.copy(), barrel.slots.output.copy(), barrel.slots.byproduct.copy());
         }
 
         @Override protected void revertToSnapshot(State state) {
@@ -44,6 +44,7 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
             p.inputData = state.data;
             barrel.slots.input = state.input;
             barrel.slots.output = state.output;
+            barrel.slots.byproduct = state.byproduct;
         }
 
         @Override protected void onRootCommit(State original) { barrel.inventoryChanged(); }

@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Knives",
-      "text": "Flint, Bone, and Copper Knives gather fibre and ochre, shear sheep, scrape soaked hides in crafting, and tap trees. Guaranteed gathering costs one durability. Ordinary block breaking has no knife tool-durability cost; combat uses one durability per successful hit."
+      "text": "Flint, Bone, and Copper Knives gather fibre, shear sheep, scrape soaked hides in crafting, and tap trees. Guaranteed gathering costs one durability. Ordinary block breaking has no knife tool-durability cost; combat uses one durability per successful hit."
     },
     {
       "type": "patchouli:text",

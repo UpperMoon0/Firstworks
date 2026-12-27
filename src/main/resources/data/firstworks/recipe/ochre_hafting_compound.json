@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "firstworks:resin"
+    },
+    {
+      "item": "firstworks:ground_ochre"
+    },
+    {
+      "item": "firstworks:twine"
+    }
+  ],
+  "result": {
+    "id": "firstworks:hafting_compound",
+    "count": 3
+  }
+}

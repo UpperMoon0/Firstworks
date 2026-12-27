@@ -20,11 +20,12 @@ final class BarrelItems implements ResourceHandler<ItemResource> {
         return switch (index) {
             case 0 -> barrel.slots.input;
             case 1 -> barrel.slots.output;
+            case 2 -> barrel.slots.byproduct;
             default -> throw new IndexOutOfBoundsException(index);
         };
     }
 
-    @Override public int size() { return 2; }
+    @Override public int size() { return 3; }
     @Override public ItemResource getResource(int index) { return ItemResource.of(slot(index)); }
     @Override public long getAmountAsLong(int index) { return slot(index).getCount(); }
     @Override public long getCapacityAsLong(int index, ItemResource resource) {
@@ -43,12 +44,11 @@ final class BarrelItems implements ResourceHandler<ItemResource> {
     }
 
     @Override public int extract(int index, ItemResource resource, int amount, TransactionContext tx) {
-        if (index != 1 || !output || amount <= 0 || barrel.locked() || resource.isEmpty()
+        if ((index != 1 && index != 2) || !output || amount <= 0 || barrel.locked() || resource.isEmpty()
                 || !resource.matches(slot(index))) return 0;
         barrel.journal.updateSnapshots(tx);
         int taken = Math.min(amount, slot(index).getCount());
         slot(index).shrink(taken);
-        if (slot(index).isEmpty()) barrel.slots.output = ItemStack.EMPTY;
         return taken;
     }
 }

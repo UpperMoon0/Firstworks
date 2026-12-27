@@ -27,7 +27,7 @@ The full jar requires NeoForge 21.1.238+ and Patchouli 1.21.1-93+ on both sides.
 12. [Migration Notes (0.0.12 → 0.0.13)](#12-migration-notes-0012--0013)
 13. [Migration Notes (0.0.13 → 0.0.14)](#13-migration-notes-0013--0014)
 14. [Workstation interactions](#0015-workstation-interactions)
-15. [Ochre harvesting and container compatibility](#ochre-harvesting-and-container-compatibility)
+15. [Iron washing and container compatibility](#iron-washing-and-container-compatibility)
 16. [Cooling and hot handling](#cooling-and-hot-handling-0017)
     - [Cooling medium profiles](#cooling-medium-profiles)
     - [Cooling treatment recipes](#cooling-treatment-recipes)
@@ -144,7 +144,7 @@ Firstworks exposes data-driven tags for extensible pack integration. Below are t
 
 | Tag | Shipped Default Items | Purpose |
 | :--- | :--- | :--- |
-| `#firstworks:primitive_knives` | `firstworks:bone_knife`, `firstworks:flint_knife`, `firstworks:copper_knife` | Tools recognized for hide scraping, guaranteed fibre harvesting, ochre extraction, and other primitive knife interactions. |
+| `#firstworks:primitive_knives` | `firstworks:bone_knife`, `firstworks:flint_knife`, `firstworks:copper_knife` | Tools recognized for hide scraping, guaranteed fibre harvesting, and other primitive knife interactions. |
 | `#firstworks:primitive_bindings` | `firstworks:crude_cordage`, `firstworks:rope` | Items accepted as bindings for wooden, stone, bone, and flint tools. |
 | `#firstworks:strong_bindings` | `firstworks:rope`, `firstworks:hafting_compound` | Strong binding role used by higher-tier tools and Stone/Copper workshop recipes. |
 | `#firstworks:resin_tapping_tools` | `firstworks:resin_tap` | Additional tools accepted for renewable resin tapping; primitive knives are accepted separately. |
@@ -190,7 +190,6 @@ Firstworks participates in the `c` (Common Tags) interoperability namespace so c
 | `#firstworks:resin_trees` | `#minecraft:spruce_logs`, `#minecraft:jungle_logs` | Living/log blocks that can receive renewable resin scars. |
 | `#firstworks:charcoal_woods` | `#minecraft:logs_that_burn` | Blocks accepted as fuel logs in charcoal mounds. Non-burning woods are excluded. |
 | `#firstworks:charcoal_sealants` | `minecraft:dirt`, `minecraft:grass_block`, `minecraft:coarse_dirt`, `minecraft:rooted_dirt`, `minecraft:podzol`, `minecraft:mud`, `minecraft:clay` | Airtight casing blocks required to seal charcoal mounds. |
-| `#firstworks:ochre_sources` | `minecraft:clay`, `minecraft:coarse_dirt`, `minecraft:red_sand`, `minecraft:terracotta` | Source blocks consumed for one raw ochre instead of ordinary loot when knife-harvested. |
 | `#firstworks:plant_fibre_sources` | `minecraft:short_grass`, `minecraft:fern` | Single-tall vegetation providing plant fibre (30% hand chance, 100% knife chance). |
 | `#firstworks:double_plant_fibre_sources` | `minecraft:tall_grass`, `minecraft:large_fern` | Double-tall vegetation providing double plant fibre. |
 | `#firstworks:barrels` | All barrel block variants | Block classification for barrel workstations. |
@@ -255,6 +254,28 @@ Processes items and/or fluids over time in a sealed or open barrel.
   "output_fluid_amount": 250,
   "duration": 1200,
   "sealed": true
+}
+```
+
+An item result can have one additional `byproduct` stack alongside an optional fluid output. Use a plain item ID and count for cross-version recipes. Omit `byproduct_chance` for a guaranteed secondary output or use a probability greater than zero and at most one. Each completed recipe unit rolls once. Simulation, loading and cancellation never roll. The barrel limits the batch to fit the maximum possible yield and waits for both item stacks to be removed before starting again.
+
+```json
+{
+  "type": "firstworks:barrel_processing",
+  "ingredient": {
+    "item": "minecraft:raw_iron"
+  },
+  "fluid": "minecraft:water",
+  "fluid_amount": 250,
+  "result": {
+    "id": "firstworks:washed_iron"
+  },
+  "duration": 600,
+  "sealed": true,
+  "byproduct": {
+    "id": "firstworks:raw_ochre"
+  },
+  "byproduct_chance": 0.25
 }
 ```
 
@@ -636,7 +657,7 @@ For ticking Smelters, a cancelled workshop start is latched until relevant works
 
 - **Barrel (`firstworks:barrel`)**:
   - **Top Face**: Inserts items into input store; fills input fluid store.
-  - **Bottom Face**: Extracts completed result items; drains output fluid store.
+  - Bottom automation extracts the main output from slot 1, the byproduct from slot 2 and fluid from the output tank. Slot 0 remains the input. Manual collection takes both item stacks together.
   - **Side Faces**: Bi-directional item transfer (input insertion / output extraction); fluid insertion into input store, output-first fluid drainage.
   - **Lid Lock**: Closing the lid locks all automated item/fluid transfer until opened.
   - **Redstone**: Rising redstone edge toggles the lid state.
@@ -879,27 +900,15 @@ Server settings: `crucibleBaseTemperature=800`, `crucibleBoostTemperature=1150`,
 
 `kilnHeatingTicks` sets ambient-to-maximum heating time (default 600 ticks, 30 seconds). New default forge cooling capacity is 3600 ticks; existing hot item components preserve their saved cooling rate until reheated. Existing server configs retain explicit values: use crucibleHeatingRate=1, stationCoolingRate=0.25, bellowsHoldTicks=600, and bellowsDecayTicks=300 for the slower balance.
 
-### Ochre harvesting and container compatibility
+### Iron washing and container compatibility
 
-`rawOchreGatherChance` is removed; any old value no longer controls harvesting. Sources remain configurable through `data/firstworks/tags/block/ochre_sources.json` and knives through `data/firstworks/tags/item/primitive_knives.json`. These paths must use the Firstworks namespace even in your own datapack. A different namespace creates an unrelated tag. Use `replace: true` to replace the default set. Knife harvesting substitutes one Raw Ochre for **all ordinary block loot and experience**, and permits drops for tagged blocks that normally require another tool. Tagging a block entity with inventory may discard its ordinary inventory loot: choose source tags deliberately. Standard Firstworks knives cost one harvest durability; custom knives retain their own normal mining behavior in addition to this cost. Silk Touch follows the custom tool's normal harvesting rules without ochre.
+Override `firstworks:wash_iron` to change the source or yield. The knife harvest hook and `ochre_sources` block tag have been retired. There is no world generation. Versions before Raw Iron use Iron Ore as input. Keep `firstworks:washed_iron` out of washing inputs to prevent repeated rolls.
 
 Override `firstworks:grind_ochre`, `firstworks:quern_ochre`, or `firstworks:red_dye_from_ochre` using ordinary datapack recipes / KubeJS recipe overrides. Defaults: one raw → two ground (two crushes, 48 grind ticks); four raw → eight ground (60 Quern work); one ground → one vanilla Red Dye. Ground Ochre has no dye tag/direct DyeItem interaction claim.
 
 Register a NeoForge `Capabilities.FluidHandler.ITEM` provider for custom containers. Manual barrel use delegates to `FluidUtil.interactWithFluidHandler`; no BucketLib hard dependency or item-ID allowlist is needed. Your provider controls fluid eligibility, amount, components, container replacement and durability. Fluid simulation must agree with execution. Manual transfers use the combined output-first handler, while automation faces retain their rules. Firstworks clay buckets and 250 mB water bottles keep their existing dedicated interactions. When a fluid-capable item also matches a `barrel_processing` ingredient, sneak-use on an open barrel to insert one as an item; ordinary use transfers fluid, including after that ingredient has been loaded. Using a sealed barrel opens it without transferring items or fluid. On open barrels, empty or unrelated main-hand use defers to a supported offhand container before attempting lid/output actions. To use ordinary empty-hand retrieval or lid controls, clear the offhand fluid container.
 
-Verification: `sh gradlew build runGameTestServer` tests the mod without BucketLib. `sh gradlew -PbucketCompat build runGameTestServer` additionally loads pinned BucketLib 1.21-4.1.7.2, Wooden Bucket 1.21-4.1.4.0 and Ceramic Bucket 1.21-6.1.1.0 as development-only native fixtures. Test resources add stone to the source tag to prove datapack customization; they are not packaged in the production jar.
-
-To replace the source set, put this in `data/firstworks/tags/block/ochre_sources.json`:
-
-```json
-{"replace": true, "values": ["minecraft:clay"]}
-```
-
-To keep defaults and add another source, use the same path with additive entries:
-
-```json
-{"replace": false, "values": ["minecraft:stone"]}
-```
+Verification: `sh gradlew build runGameTestServer` tests the mod without BucketLib. `sh gradlew -PbucketCompat build runGameTestServer` additionally loads pinned BucketLib 1.21-4.1.7.2, Wooden Bucket 1.21-4.1.4.0 and Ceramic Bucket 1.21-6.1.1.0 as development-only native fixtures.
 
 For a custom knife, put this in `data/firstworks/tags/item/primitive_knives.json`:
 

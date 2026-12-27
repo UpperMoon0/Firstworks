@@ -54,6 +54,12 @@ public enum BarrelProgressProvider implements IBlockComponentProvider, IServerDa
                 }
             }
         });
+        if (barrel.hasOutput()) {
+            JadeVisual.put(data, "Stored", barrel.getOutput());
+            JadeVisual.put(data, "Bonus", barrel.getByproduct());
+            data.putInt("StoredCount", barrel.getOutput().getCount());
+            data.putInt("BonusCount", barrel.getByproduct().getCount());
+        }
         appendFluidData(data, barrel);
         data.putInt(TOTAL_FLUID, barrel.getTotalFluidAmount());
         data.putInt(CAPACITY, com.nstut.firstworks.content.barrel.BarrelBlockEntity.CAPACITY);
@@ -62,7 +68,13 @@ public enum BarrelProgressProvider implements IBlockComponentProvider, IServerDa
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         CompoundTag data = accessor.getServerData();
-        if (data.getBoolean(CANCELLED)) {
+        if (data.getInt("StoredCount") > 0 || data.getInt("BonusCount") > 0) {
+            for (String key : new String[]{"Stored", "Bonus"}) {
+                int count = data.getInt(key + "Count");
+                if (count > 0) JadeVisual.row(tooltip, data.getString("FWIcon" + key),
+                        Component.literal("×" + count));
+            }
+        } else if (data.getBoolean(CANCELLED)) {
             tooltip.add(Component.translatable("jade.firstworks.barrel.cancelled"));
         } else if (!data.getBoolean(ACTIVE)) {
             tooltip.add(Component.translatable(data.getBoolean(SEALED)

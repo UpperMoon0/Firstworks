@@ -7,8 +7,16 @@ final class BarrelRule {
     final String fluid, outputFluid;
     final int produced;
     final boolean sealed, hasItem;
+    String byproduct;
+    int bonusCount;
+    float bonusChance;
     StackPatch components;
     java.util.function.BiPredicate<String, String> fluidTag = (tag, id) -> false;
+
+    String chanceLabel() {
+        return new java.math.BigDecimal(Float.toString(bonusChance))
+                .movePointRight(2).stripTrailingZeros().toPlainString() + "%";
+    }
 
     boolean accepts(String id) {
         return fluid.startsWith("#") ? fluidTag.test(fluid.substring(1), id) : fluid.equals(id);

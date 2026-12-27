@@ -87,6 +87,7 @@ public final class WorkshopBarrel extends BlockContainer {
             WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) world.getTileEntity(pos);
             spawnAsEntity(world, pos, barrel.slots.input);
             spawnAsEntity(world, pos, barrel.slots.output);
+            spawnAsEntity(world, pos, barrel.slots.byproduct);
         }
         super.breakBlock(world, pos, state);
     }

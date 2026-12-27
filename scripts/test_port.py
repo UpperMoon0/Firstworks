@@ -260,8 +260,19 @@ class PortTest(unittest.TestCase):
             metal = ("copper_knife",)
             tools = [m + "_" + kind for m in ("bone", "flint")
                      for kind in ("axe", "pickaxe", "shovel", "hoe", "sword")]
+            wash = port.read(root / "assets/firstworks/processing/wash_iron.json") if target == "forge-1.12.2" else recipes["wash_iron"]
+            self.assertEqual(wash["ingredient"]["item"], "minecraft:iron_ore" if target in
+                             ("forge-1.12.2", "forge-1.16.5") else "minecraft:raw_iron")
+            self.assertEqual(wash["byproduct"]["id"], "firstworks:raw_ochre")
+            self.assertEqual(wash["byproduct_chance"], 0.25)
+            self.assertEqual(wash["result"]["id"], "firstworks:washed_iron")
+            self.assertEqual(recipes["ochre_hafting_compound"]["result"]["count"], 3)
+            recovery = recipes["recover_iron_from_ochre"]
+            self.assertEqual(recovery["result"]["id" if modern else "item"], "firstworks:washed_iron")
+            if target == "forge-1.12.2":
+                self.assertEqual(recovery["key"]["C"], {"item": "minecraft:coal", "data": 1})
             cooking = 0 if target == "forge-1.12.2" else 27
-            self.assertEqual(len(recipes), (81 if target == "forge-1.12.2" else 79) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
+            self.assertEqual(len(recipes), (83 if target == "forge-1.12.2" else 82) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
             for name in (*tools, *gear, *metal, "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs", "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "basket", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")

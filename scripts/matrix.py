@@ -122,6 +122,10 @@ def check_jar(path, target, release, version):
         if not old:
             folder = "loot_table" if modern or target == BASE else "loot_tables"
             jar.getinfo(f"data/firstworks/{folder}/blocks/tuyere.json")
+        if "com/nstut/firstworks/Ochre.class" in jar.namelist() or any(
+                path.endswith("/loot_modifiers/ochre.json") for path in jar.namelist()):
+            raise ValueError(f"{target}: obsolete ochre harvest hook")
+        jar.getinfo(f"{assets}/textures/item/washed_iron.png")
         bank = jar.read("com/nstut/firstworks/SoundBank.class")
         sounds = json.loads(jar.read(f"{assets}/sounds.json"))
         if target == "forge-1.12.2":
@@ -190,7 +194,7 @@ def check_jar(path, target, release, version):
                     "WorkshopRecipe", "WorkshopItems", "WorkshopCraft", "FleeceDrops", "WorkshopColors",
                     "BasketBlock", "BasketEntity", "Tannin", "BarkHarvest",
                     "ResinScar", "StandingTorch", "ResinSupport", "HeatStation", "HeatStationEntity", "HeatInventory",
-                    "MoundData", "CharcoalMounds", "CharcoalPile", "Ochre", "AnimalDrops", "Progression"):
+                    "MoundData", "CharcoalMounds", "CharcoalPile", "AnimalDrops", "Progression"):
             jar.getinfo(f"com/nstut/firstworks/{cls}.class")
         piles = json.loads(jar.read(f"{assets}/blockstates/charcoal_pile.json"))["variants"]
         for amount in range(1, 5):
@@ -226,7 +230,7 @@ def check_jar(path, target, release, version):
             for folder in ("processing", "cooking"):
                 base = f"{assets}/{folder}"
                 index = json.loads(jar.read(f"{base}/index.json"))
-                if len(index) != (27 if folder == "cooking" else 28) or len(set(index)) != len(index):
+                if len(index) != (27 if folder == "cooking" else 29) or len(set(index)) != len(index):
                     raise ValueError(f"Invalid Firstworks {folder} index")
                 for name in index:
                     json.loads(jar.read(f"{base}/{name}.json"))

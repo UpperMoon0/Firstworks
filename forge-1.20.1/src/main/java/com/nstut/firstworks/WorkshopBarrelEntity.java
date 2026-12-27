@@ -158,6 +158,7 @@ public final class WorkshopBarrelEntity extends VisibleStation {
         tag.putInt("Progress", slots.process.progress);
         tag.put("Ingredient", slots.input.save(new CompoundTag()));
         tag.put("Output", slots.output.save(new CompoundTag()));
+        tag.put("Byproduct", slots.byproduct.save(new CompoundTag()));
     }
 
     @Override public void load(CompoundTag tag) {
@@ -171,5 +172,6 @@ public final class WorkshopBarrelEntity extends VisibleStation {
             slots.process.inputData = tag.getCompound("FluidData").copy();
         slots.input = ItemStack.of(tag.getCompound("Ingredient"));
         slots.output = ItemStack.of(tag.getCompound("Output"));
+        slots.byproduct = ItemStack.of(tag.getCompound("Byproduct"));
     }
 }

@@ -28,7 +28,7 @@ Animals provide Raw Hide. Seal eight Rotten Flesh with 1000 mB of water in a Bar
 
 Primitive Flint, Bone and Copper Knives support fibre gathering and hide work.
 
-- Primitive knives harvest one Raw Ochre from default sources: clay, coarse dirt, red sand or terracotta **instead of ordinary block loot**, consuming the block and one knife durability. Other tools give no random ochre; Silk Touch keeps normal harvesting. No world generation is added. Packs can change `#firstworks:ochre_sources`. Resin and improved bindings extend the tool progression beyond disposable early cordage.
+- Seal **Raw Iron** in a Barrel with 250 mB of water per piece for 30 seconds. On 1.12.2 and 1.16.5, use Iron Ore. Each piece yields one **Washed Iron** and has an independent 25% chance of one Raw Ochre. Open the barrel and collect both together. Washed Iron smelts like ordinary iron ore in the Crucible. You can still smelt the original ore directly in the Crucible.
 
 ## Renewable resin tapping
 
@@ -91,7 +91,8 @@ The Quern accepts all five standard Mortar & Pestle ingredients. It also mills w
 
 The work HUD shows the ingredient, result and Use control above the hotbar. Follow the bar for held work and the segments for individual actions. It appears for spindles, handheld and placed mortars, brick molds, querns, pottery wheels and stone anvils. Set `workHud=false` in the client configuration to hide it. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
 
-- Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). By default, craft each Ground Ochre into one vanilla Red Dye for normal coloring. Packs may override these recipes.
+- Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). Each Ground Ochre can also be crafted into one Red Dye.
+- Mix one Ground Ochre with Resin and Twine for **three Hafting Compound**. The charcoal powder recipe still makes two. Surround one charcoal with eight Ground Ochre to recover one Washed Iron. Washed Iron cannot be washed again.
 
 Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. Fire each Crushed Eggshells item for one Lime. Four matching eggs yield one Lime through the mortar or two through the quern. Use Lime to make Plaster and reversible Plaster Blocks.
 

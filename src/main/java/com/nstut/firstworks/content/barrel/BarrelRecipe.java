@@ -24,8 +24,14 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 public record BarrelRecipe(Ingredient ingredient, int inputCount, FluidIngredient fluid, int fluidAmount,
-        ItemStack result, ResourceLocation outputFluid, int outputFluidAmount, int duration, boolean sealed)
+        ItemStack result, ResourceLocation outputFluid, int outputFluidAmount, int duration, boolean sealed,
+        ItemStack byproduct, float byproductChance)
         implements Recipe<SingleRecipeInput> {
+
+    public BarrelRecipe {
+        if (!(byproductChance > 0 && byproductChance <= 1) || !byproduct.isEmpty() && result.isEmpty())
+            throw new IllegalArgumentException("Barrel byproducts require an item result and a chance in (0, 1]");
+    }
 
     public static final ResourceLocation NO_FLUID = ResourceLocation.withDefaultNamespace("empty");
 
@@ -131,7 +137,9 @@ public record BarrelRecipe(Ingredient ingredient, int inputCount, FluidIngredien
                 ResourceLocation.CODEC.optionalFieldOf("output_fluid", NO_FLUID).forGetter(BarrelRecipe::outputFluid),
                 Codec.intRange(0, 4000).optionalFieldOf("output_fluid_amount", 0).forGetter(BarrelRecipe::outputFluidAmount),
                 Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("duration", 200).forGetter(BarrelRecipe::duration),
-                Codec.BOOL.optionalFieldOf("sealed", true).forGetter(BarrelRecipe::sealed)
+                Codec.BOOL.optionalFieldOf("sealed", true).forGetter(BarrelRecipe::sealed),
+                ItemStack.OPTIONAL_CODEC.optionalFieldOf("byproduct", ItemStack.EMPTY).forGetter(BarrelRecipe::byproduct),
+                Codec.floatRange(0, 1).optionalFieldOf("byproduct_chance", 1F).forGetter(BarrelRecipe::byproductChance)
         ).apply(instance, BarrelRecipe::new));
 
         private static final StreamCodec<RegistryFriendlyByteBuf, BarrelRecipe> STREAM_CODEC = StreamCodec.of(
@@ -145,6 +153,8 @@ public record BarrelRecipe(Ingredient ingredient, int inputCount, FluidIngredien
                     buffer.writeVarInt(recipe.outputFluidAmount);
                     buffer.writeVarInt(recipe.duration);
                     buffer.writeBoolean(recipe.sealed);
+                    ItemStack.OPTIONAL_STREAM_CODEC.encode(buffer, recipe.byproduct);
+                    buffer.writeFloat(recipe.byproductChance);
                 },
                 buffer -> new BarrelRecipe(
                         Ingredient.CONTENTS_STREAM_CODEC.decode(buffer),
@@ -155,7 +165,9 @@ public record BarrelRecipe(Ingredient ingredient, int inputCount, FluidIngredien
                         ResourceLocation.STREAM_CODEC.decode(buffer),
                         buffer.readVarInt(),
                         buffer.readVarInt(),
-                        buffer.readBoolean()));
+                        buffer.readBoolean(),
+                        ItemStack.OPTIONAL_STREAM_CODEC.decode(buffer),
+                        buffer.readFloat()));
 
         @Override public MapCodec<BarrelRecipe> codec() { return CODEC; }
         @Override public StreamCodec<RegistryFriendlyByteBuf, BarrelRecipe> streamCodec() { return STREAM_CODEC; }

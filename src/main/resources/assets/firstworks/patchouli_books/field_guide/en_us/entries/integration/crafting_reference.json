@@ -371,6 +371,14 @@
     {
       "type": "patchouli:crafting",
       "recipe": "firstworks:copper_boots"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:ochre_hafting_compound"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:recover_iron_from_ochre"
     }
   ]
 }

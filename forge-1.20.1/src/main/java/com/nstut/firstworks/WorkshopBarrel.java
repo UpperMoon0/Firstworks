@@ -99,6 +99,7 @@ final class WorkshopBarrel extends BaseEntityBlock {
             WorkshopBarrelEntity barrel = (WorkshopBarrelEntity) level.getBlockEntity(pos);
             Block.popResource(level, pos, barrel.slots.input);
             Block.popResource(level, pos, barrel.slots.output);
+            Block.popResource(level, pos, barrel.slots.byproduct);
         }
         super.onRemove(state, level, pos, next, moved);
     }

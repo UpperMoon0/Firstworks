@@ -50,22 +50,10 @@ public class TagInteropAndHarvestTest {
     }
 
     @Test
-    public void guaranteedOchreHarvestAppliesExactlyOneKnifeDurabilityPoint() throws Exception {
-        String source = Files.readString(Path.of(
-                "src/main/java/com/nstut/firstworks/GameplayEvents.java"));
-        String method = methodBody(source, "gatherRawOchre");
-
-        long exactCalls = countOccurrences(method, "hurtAndBreak(1,");
-        assertEquals(1, exactCalls,
-                "ochre harvest must apply exactly one durability point, not double-damage");
-        assertEquals(exactCalls, countOccurrences(method, "hurtAndBreak("),
-                "ochre harvest must not apply any other durability amount");
-
-        int dropIdx = method.indexOf("RAW_OCHRE");
-        int dmgIdx = method.indexOf("hurtAndBreak");
-        assertTrue(dropIdx >= 0 && dmgIdx > dropIdx,
-                "ochre durability must follow the raw ochre drop, not be unconditional");
-        assertTrue(method.contains("!event.getTool().is(ModTags.PRIMITIVE_KNIVES)"));
+    public void ochreDoesNotReplaceBlockLoot() throws Exception {
+        String source = Files.readString(Path.of("src/main/java/com/nstut/firstworks/GameplayEvents.java"));
+        assertFalse(source.contains("RAW_OCHRE"));
+        assertFalse(source.contains("OCHRE_SOURCES"));
     }
 
     @Test

@@ -123,7 +123,11 @@ class PatchouliGuideResourceTest {
                         || (type.equals("minecraft:smelting") && !recipe.has("neoforge:conditions")))
                     assertTrue(recipeIds.contains("firstworks:" + id), id);
                 else {
-                    String title = id.replace('_', ' ');
+                    String title = switch (id) {
+                        case "campfire_tuyere" -> "firing an air pipe";
+                        case "wheel_tuyere" -> "shaping an air pipe";
+                        default -> id.replace('_', ' ');
+                    };
                     if (title.length() > 40) title = title.substring(0, 40);
                     assertTrue(titles.contains(title), id);
                 }

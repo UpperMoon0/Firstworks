@@ -33,15 +33,20 @@ final class BarrelView extends StationView {
 
     static <S> StationView snapshot(BarrelInventory<S> slots, boolean sealed) {
         if (sealed) return EMPTY;
-        String input = slots.count(slots.input) > 0 ? slots.id(slots.input) : "";
-        String output = slots.count(slots.output) > 0 ? slots.id(slots.output) : "";
+        S first = slots.input, second = slots.output;
+        if (slots.count(slots.byproduct) > 0) {
+            if (slots.count(second) == 0) second = slots.byproduct;
+            else first = slots.byproduct;
+        }
+        String input = slots.count(first) > 0 ? slots.id(first) : "";
+        String output = slots.count(second) > 0 ? slots.id(second) : "";
         BarrelProcess process = slots.process;
         int amount = process.amount(false) + process.amount(true);
         if (amount == 0 && input.isEmpty() && output.isEmpty()) return EMPTY;
         return new BarrelView(input.isEmpty() ? output : input, input.isEmpty() ? "" : output,
                 amount, BarrelRule.TANNIN.equals(process.fluid(process.brewed > 0)),
-                input.isEmpty() && output.isEmpty() ? "" : slots.appearance(input.isEmpty() ? slots.output : slots.input),
-                input.isEmpty() || output.isEmpty() ? "" : slots.appearance(slots.output),
+                input.isEmpty() && output.isEmpty() ? "" : slots.appearance(input.isEmpty() ? second : first),
+                input.isEmpty() || output.isEmpty() ? "" : slots.appearance(second),
                 process.fluid(process.brewed > 0), process.amount(process.brewed > 0),
                 process.brewed > 0 ? null : process.inputData);
     }

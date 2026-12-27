@@ -769,14 +769,9 @@ public final class BarrelGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, knife);
         var ochre = BuiltInRegistries.ITEM.get(id("raw_ochre"));
         clay.playerDestroy(helper.getLevel(), player, helper.absolutePos(pos), clay.defaultBlockState(), null, knife.copy());
-        helper.assertItemEntityCountIs(ochre, pos, 2, 1);
-        helper.assertItemEntityNotPresent(Items.CLAY_BALL, pos, 2);
-        helper.assertTrue(knife.getDamageValue() == 1, "missing knife wear");
-        knife.enchant(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH, 1);
-        clay.playerDestroy(helper.getLevel(), player, helper.absolutePos(pos), clay.defaultBlockState(), null, knife.copy());
-        helper.assertItemEntityCountIs(ochre, pos, 2, 1);
-        helper.assertItemEntityCountIs(Items.CLAY, pos, 2, 1);
-        helper.assertTrue(knife.getDamageValue() == 1, "silk touch knife wear");
+        helper.assertItemEntityNotPresent(ochre, pos, 2);
+        helper.assertItemEntityCountIs(Items.CLAY_BALL, pos, 2, 4);
+        helper.assertTrue(knife.getDamageValue() == 0, "unexpected knife wear from loot");
         helper.succeed();
     }
 

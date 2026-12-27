@@ -10,7 +10,7 @@ ASSETS = RESOURCES / "assets/firstworks"
 MATERIALS = """
 tree_bark raw_fleece clean_wool raw_hide soaked_hide scraped_hide tannin_soaked_hide plant_fibre crude_cordage
 unfired_clay_bucket unfired_clay_brick mortar retted_fibre twine rope cloth
-copper_fasteners charcoal_powder raw_ochre ground_ochre flour dough resin
+copper_fasteners charcoal_powder washed_iron raw_ochre ground_ochre flour dough resin
 hafting_compound grog refractory_clay unfired_refractory_brick refractory_brick
 heavy_leather cast_iron_billet cast_gold_billet cast_copper_billet annealed_copper_billet crushed_eggshells lime plaster
 """.split()
@@ -18,7 +18,7 @@ CERAMICS = ("casting_channel", "pouring_spout", "unfired_crucible", "crucible", 
 BUCKETS = ("molten_copper_bucket", "molten_iron_bucket", "molten_gold_bucket", "clay_bucket", "water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket")
 STATIONS = ("brick_mold", "pottery_wheel", "mortar_and_pestle", "quern")
 THERMAL = ("kiln", "crucible_furnace", "stone_anvil", "bellows")
-EXTRA_CRAFTS = ("casting_channel", "pouring_spout", *STATIONS, *THERMAL, "basket", "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
+EXTRA_CRAFTS = ("ochre_hafting_compound", "recover_iron_from_ochre", "casting_channel", "pouring_spout", *STATIONS, *THERMAL, "basket", "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
                 "dough_from_water_bucket", "dough_from_clay_water")
 COPPER_GEAR = tuple("copper_" + part for part in (
     "pickaxe", "axe", "shovel", "hoe", "sword", "helmet", "chestplate", "leggings", "boots"))
@@ -246,8 +246,10 @@ def generate_barrels(target, out, names, lang, recipes):
 
     rules = []
     for recipe in ("ret_plant_fibre", "mix_mortar", "recover_raw_hide", "soak_raw_hide", "wash_raw_fleece",
-                   "brew_tannin_solution", "tan_scraped_hide", "heavy_leather"):
+                   "brew_tannin_solution", "tan_scraped_hide", "heavy_leather", "wash_iron"):
         spec = read(RESOURCES / f"data/firstworks/recipe/{recipe}.json")
+        if recipe == "wash_iron" and not native_copper(target):
+            spec["ingredient"] = {"item": "minecraft:iron_ore"}
         ingredient = spec["ingredient"]
         if "tag" in ingredient:
             ns, tag = ingredient["tag"].split(":")
@@ -308,12 +310,6 @@ def generate_simple_blocks(target, out, names, lang):
     path = "textures/block/resin_scar_overlay.png"
     shutil.copyfile(ASSETS / path, assets / path)
     if not legacy:
-        if not modern:
-            emit(out / "resources/data/forge/loot_modifiers/global_loot_modifiers.json",
-                 {"replace": False, "entries": ["firstworks:ochre"]})
-            emit(out / "resources/data/firstworks/loot_modifiers/ochre.json", {"type": "firstworks:ochre", "conditions": []})
-        path = "data/firstworks/tags/block/ochre_sources.json"
-        emit(out / "resources" / (path if modern else path.replace("/block/", "/blocks/")), read(RESOURCES / path))
         path = "data/firstworks/tags/block/resin_trees.json"
         emit(out / "resources" / (path if modern else path.replace("/block/", "/blocks/")), read(RESOURCES / path))
     texture = "textures/block/plaster_block.png"
@@ -1006,6 +1002,8 @@ def generate(target, out):
                             "firstworks:brick_molding", "firstworks:quern_grinding", "firstworks:spinning",
                             "firstworks:workshop_processing", "firstworks:loom_weaving"):
             if legacy or target.endswith("1.16.5"):
+                if path.stem == "wash_iron":
+                    spec["ingredient"] = {"item": "minecraft:iron_ore"}
                 for entry in (spec["ingredient"], spec.get("result", {})):
                     for field in ("id", "item"):
                         if entry.get(field) in ("minecraft:raw_copper", "minecraft:copper_ingot"):
@@ -1225,6 +1223,8 @@ final class Materials {{
                                 "data": 32767}
                     return "#" + key if modern else entry
                 item = replacement if entry == {"tag": tag} else entry["item"]
+                if legacy and item == "minecraft:charcoal":
+                    return {"item": "minecraft:coal", "data": 1}
                 if item == "minecraft:copper_ingot" and not native_copper(target):
                     return {"type": "firstworks:copper_ingot"}
                 if not item:

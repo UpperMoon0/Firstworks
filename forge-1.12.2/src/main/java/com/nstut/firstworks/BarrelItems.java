@@ -14,10 +14,10 @@ final class BarrelItems implements IItemHandler {
         output = side != EnumFacing.UP;
     }
 
-    @Override public int getSlots() { return 2; }
+    @Override public int getSlots() { return 3; }
 
     @Override public ItemStack getStackInSlot(int slot) {
-        return slot == 0 ? barrel.slots.input.copy() : slot == 1 ? barrel.slots.output.copy() : ItemStack.EMPTY;
+        return slot == 0 ? barrel.slots.input.copy() : slot == 1 ? barrel.slots.output.copy() : slot == 2 ? barrel.slots.byproduct.copy() : ItemStack.EMPTY;
     }
 
     @Override public int getSlotLimit(int slot) { return 64; }
@@ -36,13 +36,12 @@ final class BarrelItems implements IItemHandler {
     }
 
     @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (!output || slot != 1 || barrel.locked() || amount <= 0) return ItemStack.EMPTY;
-        ItemStack stack = barrel.slots.output;
+        if (!output || (slot != 1 && slot != 2) || barrel.locked() || amount <= 0) return ItemStack.EMPTY;
+        ItemStack stack = slot == 1 ? barrel.slots.output : barrel.slots.byproduct;
         if (stack.isEmpty()) return ItemStack.EMPTY;
         ItemStack result = barrel.slots.copy(stack, Math.min(stack.getCount(), amount));
         if (!simulate) {
             stack.shrink(result.getCount());
-            if (stack.isEmpty()) barrel.slots.output = ItemStack.EMPTY;
             barrel.inventoryChanged();
         }
         return result;

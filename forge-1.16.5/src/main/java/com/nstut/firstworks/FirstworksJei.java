@@ -171,8 +171,13 @@ public final class FirstworksJei implements IModPlugin {
             for (ProcessDisplay.Requirement role : ProcessDisplay.requirements(data.station))
                 inputs.add(tools.choices.get(role));
             ingredients.setInputLists(VanillaTypes.ITEM, inputs);
-            if (!output.isEmpty()) ingredients.setOutputLists(VanillaTypes.ITEM,
-                    java.util.Collections.singletonList(data.choices(true, output, FirstworksJei::variant)));
+            if (!output.isEmpty()) {
+                List<List<ItemStack>> results = new ArrayList<>();
+                results.add(data.choices(true, output, FirstworksJei::variant));
+                if (data.barrel != null && data.barrel.byproduct != null)
+                    results.add(java.util.Collections.singletonList(stack(data.barrel.byproduct, data.barrel.bonusCount)));
+                ingredients.setOutputLists(VanillaTypes.ITEM, results);
+            }
             if (data.barrel != null) {
                 List<net.minecraftforge.fluids.FluidStack> choices = new ArrayList<>();
                 for (net.minecraft.fluid.Fluid fluid : data.fluids(net.minecraftforge.registries.ForgeRegistries.FLUIDS, BarrelFluids::id))
@@ -224,6 +229,8 @@ public final class FirstworksJei implements IModPlugin {
             if (!row.extra.isEmpty()) layout.getItemStacks().init(1, true, 40, 3);
             if (!row.output.isEmpty()) layout.getItemStacks().init(2, false, 132, 3);
             if (row.data.barrel != null) {
+                if (row.data.barrel.byproduct != null)
+                    layout.getItemStacks().init(8, false, row.data.barrel.produced > 0 ? 81 : 104, 3);
                 layout.getFluidStacks().init(0, true, 41, 4, 16, 16, row.data.barrel.fluidCost, false, null);
                 if (row.data.barrel.produced > 0)
                     layout.getFluidStacks().init(1, false, row.output.isEmpty() ? 133 : 105, 4, 16, 16,

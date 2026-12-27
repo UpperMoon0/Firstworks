@@ -82,7 +82,7 @@ public final class Foundry {
     public static final String IRON = "firstworks:molten_iron", GOLD = "firstworks:molten_gold";
 
     public static String oreBillet(String id) {
-        if (id.equals("minecraft:raw_iron") || id.equals("minecraft:iron_ore") || id.equals("minecraft:deepslate_iron_ore"))
+        if (id.equals("firstworks:washed_iron") || id.equals("minecraft:raw_iron") || id.equals("minecraft:iron_ore") || id.equals("minecraft:deepslate_iron_ore"))
             return "firstworks:cast_iron_billet";
         if (id.equals("minecraft:raw_gold") || id.equals("minecraft:gold_ore") || id.equals("minecraft:deepslate_gold_ore")
                 || id.equals("minecraft:nether_gold_ore")) return "firstworks:cast_gold_billet";
@@ -148,7 +148,7 @@ public final class Foundry {
     public static List<Page> pages(String rawCopper, String copperIngot) {
         List<Page> pages = new ArrayList<>();
         for (String ore : new String[]{rawCopper, "minecraft:copper_ore", "minecraft:deepslate_copper_ore",
-                "firstworks:copper_ore", "minecraft:raw_iron", "minecraft:iron_ore", "minecraft:deepslate_iron_ore",
+                "firstworks:copper_ore", "firstworks:washed_iron", "minecraft:raw_iron", "minecraft:iron_ore", "minecraft:deepslate_iron_ore",
                 "minecraft:raw_gold", "minecraft:gold_ore", "minecraft:deepslate_gold_ore", "minecraft:nether_gold_ore"}) {
             String billet = oreBillet(ore);
             pages.add(new Page("smelt", ore, billet.isEmpty() ? 3 : 1, billet.isEmpty() ? BILLET : billet,

@@ -84,6 +84,7 @@ public final class ModItems {
                     ModBlocks.MORTAR_AND_PESTLE.get(), new Item.Properties()));
     public static final DeferredHolder<Item, Item> CHARCOAL_PILE = blockItem("charcoal_pile", ModBlocks.CHARCOAL_PILE);
     public static final DeferredHolder<Item, Item> CHARCOAL_POWDER = simple("charcoal_powder");
+    public static final DeferredHolder<Item, Item> WASHED_IRON = simple("washed_iron");
     public static final DeferredHolder<Item, Item> RAW_OCHRE = simple("raw_ochre");
     public static final DeferredHolder<Item, Item> GROUND_OCHRE = simple("ground_ochre");
     public static final DeferredHolder<Item, Item> FLOUR = simple("flour");

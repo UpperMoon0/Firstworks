@@ -223,6 +223,9 @@ public final class FirstworksJei implements IModPlugin {
                 var slot = layout.addSlot(RecipeIngredientRole.INPUT, 40, 3).setStandardSlotBackground();
                 for (var fluid : row.data.fluids(net.minecraft.core.registries.BuiltInRegistries.FLUID, BarrelFluids::id))
                     slot.addFluidStack(fluid, barrel.fluidCost);
+                if (barrel.byproduct != null)
+                    layout.addSlot(RecipeIngredientRole.OUTPUT, barrel.produced > 0 ? 81 : 104, 3)
+                            .setStandardSlotBackground().addItemStack(stack(barrel.byproduct, barrel.bonusCount));
                 if (barrel.produced > 0)
                     layout.addSlot(RecipeIngredientRole.OUTPUT, row.output.isEmpty() ? 132 : 104, 3)
                             .setStandardSlotBackground().addFluidStack(BarrelFluids.resolve(barrel.outputFluid), barrel.produced);
