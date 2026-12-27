@@ -35,7 +35,7 @@ public final class KilnHeatingCategory implements IRecipeCategory<ItemStack> {
     }
     @Override public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder,
             ItemStack item, IRecipeSlotsView slots, IFocusGroup focuses) {
-        WorkshopRecipeCategory.addProcessDisplay(builder, graphics -> drawProcess(item, graphics));
+        WorkshopRecipeCategory.addProcessDisplay(builder, getHeight(), graphics -> drawProcess(item, graphics));
     }
     private void drawProcess(ItemStack item, GuiGraphics graphics) {
         WorkshopRecipeCategory.drawFuelFlame(graphics);

@@ -64,6 +64,29 @@ class FoundryTest {
         }
     }
 
+    @Test void jeiSeparatesHeatingFromPouringAndKeepsAllMeasurementsInsideTheCard() {
+        var actions = new java.util.HashSet<String>();
+        for (Page page : Foundry.pages("minecraft:raw_copper", "minecraft:copper_ingot")) {
+            actions.add(page.action);
+            assertEquals(java.util.Set.of("smelt", "melt").contains(page.action), page.smelting());
+            var catalysts = java.util.Arrays.asList(page.smelting() ? FoundryDisplay.SMELTING : FoundryDisplay.CASTING);
+            assertTrue(catalysts.containsAll(java.util.Arrays.asList(page.stations())));
+            var labels = new java.util.ArrayList<String>();
+            FoundryDisplay.draw(page, page.stations().length, "1125°C", s -> 6 * s.length(), (s, x, y) -> {
+                assertTrue(x >= 0 && x + 6 * s.length() <= 168 && y + 9 <= 46);
+                labels.add(s);
+            }, (x, y, right, bottom, color) -> {
+                assertTrue(x >= 0 && x < right && right <= 168 && y >= 0 && y < bottom && bottom <= 46);
+            });
+            assertEquals(page.smelting(), labels.contains("1125°C"));
+            assertEquals(page.fluid != null, labels.contains(page.amount + " mB"));
+            assertEquals(page.action.equals("cast"), labels.stream().anyMatch(label -> label.endsWith(" s")));
+            if (page.fluidIn && page.input != null) assertTrue(FoundryDisplay.fluidX(page) >= 28);
+            if (!page.fluidIn && page.output != null && page.fluid != null) assertTrue(FoundryDisplay.fluidX(page) <= 120);
+        }
+        assertEquals(java.util.Set.of("smelt", "melt", "cast", "fill", "empty"), actions);
+    }
+
     @Test void ochreSmeltsAsOneCompleteCharge() {
         assertEquals(8, chargeSize(OCHRE));
         assertEquals(1, chargeSize("firstworks:washed_iron"));

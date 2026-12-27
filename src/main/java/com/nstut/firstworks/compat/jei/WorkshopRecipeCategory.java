@@ -112,13 +112,13 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
         graphics.blitSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("container/furnace/lit_progress"), 36, 26, 14, 14);
     }
 
-    static void addProcessDisplay(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder,
+    static void addProcessDisplay(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder, int height,
             java.util.function.Consumer<GuiGraphics> display) {
         // JEI draws extras after item slots. Flush at the boundaries so slot item rendering
         // cannot reorder the process labels and sprites against the recipe background.
         builder.addDrawable(new IDrawable() {
             @Override public int getWidth() { return 170; }
-            @Override public int getHeight() { return 110; }
+            @Override public int getHeight() { return height; }
             @Override public void draw(GuiGraphics graphics, int x, int y) {
                 graphics.flush();
                 graphics.pose().pushPose();
@@ -134,7 +134,7 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
     public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder,
             WorkshopRecipe recipe, IRecipeSlotsView slots, IFocusGroup focuses) {
         if (WorkshopRecipe.CRUCIBLE_FURNACE.equals(recipe.station())) {
-            addProcessDisplay(builder, graphics -> drawProcess(recipe, graphics));
+            addProcessDisplay(builder, getHeight(), graphics -> drawProcess(recipe, graphics));
         }
     }
 

@@ -26,7 +26,7 @@ public final class CoolingRecipeCategory implements IRecipeCategory<CoolingRecip
     @Override public Component getTitle() { return Component.translatable("jei.firstworks.cooling"); }
     @Override public IDrawable getIcon() { return icon; }
     @Override public int getWidth() { return 180; }
-    @Override public int getHeight() { return 110; }
+    @Override public int getHeight() { return 66; }
     @Override public void setRecipe(IRecipeLayoutBuilder builder,CoolingRecipe recipe,IFocusGroup focus) {
         builder.addSlot(RecipeIngredientRole.INPUT,10,4).setStandardSlotBackground()
                 .addItemStacks(Arrays.stream(recipe.ingredient().getItems()).map(s->s.copyWithCount(recipe.count())).toList())
@@ -34,10 +34,11 @@ public final class CoolingRecipeCategory implements IRecipeCategory<CoolingRecip
         recipe.result().ifPresent(s->builder.addSlot(RecipeIngredientRole.OUTPUT,150,4).setStandardSlotBackground().addItemStack(s));
     }
     @Override public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder,CoolingRecipe recipe,IRecipeSlotsView slots,IFocusGroup focus) {
-        WorkshopRecipeCategory.addProcessDisplay(builder,graphics->drawInfo(recipe,graphics));
+        WorkshopRecipeCategory.addProcessDisplay(builder, getHeight(), graphics -> drawInfo(recipe, graphics));
     }
     @Override public void getTooltip(ITooltipBuilder tooltip, CoolingRecipe recipe, IRecipeSlotsView slots,
                                      double mouseX, double mouseY) {
+        if (mouseY >= 25) CoolingDisplay.effects(recipe).forEach(tooltip::add);
         if (mouseX >= MEDIUM_X && mouseX < MEDIUM_X + MEDIUM_WIDTH
                 && mouseY >= MEDIUM_Y - 2 && mouseY < MEDIUM_Y + 11) {
             tooltip.add(Component.literal(recipe.medium()));
@@ -54,15 +55,19 @@ public final class CoolingRecipeCategory implements IRecipeCategory<CoolingRecip
         String id = recipe.medium();
         String fallback = id.substring(id.indexOf(':') + 1).replace('_', ' ').replace('/', ' ');
         var medium = Component.translatableWithFallback("jei.firstworks.cooling.medium." + id.replace(':', '.'), fallback);
-        graphics.drawString(font, font.plainSubstrByWidth(medium.getString(), MEDIUM_WIDTH), MEDIUM_X, MEDIUM_Y, 0xFF404040, false);
+        var symbol = RecipeSymbol.medium(id);
+        int offset = symbol == null ? 0 : 13;
+        if (symbol != null) symbol.draw(graphics::fill, MEDIUM_X, MEDIUM_Y);
+        graphics.drawString(font, font.plainSubstrByWidth(medium.getString(), MEDIUM_WIDTH - offset),
+                MEDIUM_X + offset, MEDIUM_Y, 0xFF404040, false);
         drawThreshold(graphics, Component.translatable("jei.firstworks.cooling.entry", unit.formatThreshold(recipe.minimumEntry())), 27);
         drawThreshold(graphics, Component.translatable("jei.firstworks.cooling.finish", unit.formatThreshold(recipe.completion())), 39);
-        int y = 51;
-        for (var line : CoolingDisplay.effects(recipe)) {
-            // The input tooltip retains the full marker IDs even on narrow layouts.
-            var text = font.width(line) <= 164 ? line : Component.literal(font.plainSubstrByWidth(line.getString(), 154) + "...").withStyle(line.getStyle());
-            graphics.drawString(font, text, 8, y, 0xFF404040, false);
-            y += 11;
+        if (recipe.blockReheating()) {
+            RecipeMetric.draw(graphics, RecipeSymbol.LOCKED, Component.translatable("jei.firstworks.cooling.lock"), getWidth(), 51);
+        } else {
+            boolean keep = recipe.result().isEmpty() || recipe.preserveForgeProgress();
+            RecipeMetric.draw(graphics, RecipeSymbol.HAMMER, Component.translatable(
+                    keep ? "jei.firstworks.cooling.preserve" : "jei.firstworks.cooling.unworked"), getWidth(), 51);
         }
     }
 }

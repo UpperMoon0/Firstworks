@@ -30,7 +30,7 @@ public final class MortarGrindingRecipeCategory implements IRecipeCategory<Morta
     }
     @Override public Component getTitle() { return Component.translatable("jei.firstworks.mortar_grinding"); }
     @Override public int getWidth() { return 164; }
-    @Override public int getHeight() { return 118; }
+    @Override public int getHeight() { return 52; }
     @Override public IDrawable getIcon() { return icon; }
     @Override public void setRecipe(IRecipeLayoutBuilder builder, MortarGrindingRecipe recipe, IFocusGroup focuses) {
         var inputs = Arrays.stream(recipe.ingredient().getItems())
@@ -42,31 +42,34 @@ public final class MortarGrindingRecipeCategory implements IRecipeCategory<Morta
             double mouseX, double mouseY) {
         arrow.draw(graphics, 70, 5);
         var font = Minecraft.getInstance().font;
-        int y = 30;
-        int shown = Math.min(4, recipe.stages().size());
-        for (var stage : recipe.stages().subList(0, shown)) {
+        int shown = recipe.stages().size() > 4 ? 3 : recipe.stages().size();
+        for (int i = 0; i < shown; i++) {
+            var stage = recipe.stages().get(i);
+            graphics.pose().pushPose();
+            graphics.pose().translate((i % 2) * 82, 0, 0);
             RecipeMetric.draw(graphics, stage.action().equals("crush") ? RecipeSymbol.PRESS : RecipeSymbol.TURN,
-                    stageDescription(stage), getWidth(), y);
-            y += 12;
+                    stageDescription(stage), 82, 28 + i / 2 * 12);
+            graphics.pose().popPose();
         }
         if (shown < recipe.stages().size()) {
             graphics.drawString(font, Component.translatable("jei.firstworks.mortar.more",
-                    recipe.stages().size() - shown), 4, y, 0xff404040, false);
-            y += 12;
+                    recipe.stages().size() - shown), 86, 40, 0xff404040, false);
         }
-        graphics.drawString(font, Component.translatable("jei.firstworks.mortar.hands"), 4, y + 3, 0xff404040, false);
-        graphics.drawString(font, Component.translatable("jei.firstworks.mortar.use"), 4, y + 14, 0xff404040, false);
     }
 
     private static Component stageDescription(com.nstut.firstworks.content.mortar.MortarStage stage) {
         return stage.action().equals("crush")
                 ? Component.translatable("hint.firstworks.mortar.recipe_crush", stage.count())
-                : Component.translatable("hint.firstworks.mortar.recipe_grind", String.format(java.util.Locale.ROOT, "%.2f", stage.duration() / 20.0F));
+                : Component.translatable("hint.firstworks.mortar.recipe_grind", WorkshopRecipeCategory.seconds(stage.duration()));
     }
 
     @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip, MortarGrindingRecipe recipe,
             IRecipeSlotsView slots, double mouseX, double mouseY) {
-        if (mouseY < 30 || recipe.stages().size() <= 4) return;
-        for (var stage : recipe.stages()) tooltip.add(stageDescription(stage));
+        boolean arrow = mouseX >= 70 && mouseX < 94 && mouseY >= 5 && mouseY < 21;
+        if (!arrow && !(recipe.stages().size() > 4 && mouseX >= 82 && mouseY >= 39)) return;
+        tooltip.add(Component.translatable("jei.firstworks.mortar.hands"));
+        tooltip.add(Component.translatable("jei.firstworks.mortar.use"));
+        if (recipe.stages().size() > 4)
+            for (var stage : recipe.stages()) tooltip.add(stageDescription(stage));
     }
 }

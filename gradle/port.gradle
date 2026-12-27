@@ -12,6 +12,8 @@ def generatePort = tasks.register('generatePort', Exec) {
     inputs.file '../scripts/guide.py'
     inputs.dir '../src/main/resources/data/firstworks/patchouli_books'
     inputs.file '../src/main/java/com/nstut/firstworks/SoundBank.java'
+    inputs.file '../src/main/java/com/nstut/firstworks/RecipeSymbol.java'
+    inputs.file '../src/main/java/com/nstut/firstworks/FoundryDisplay.java'
     inputs.file '../src/main/java/com/nstut/firstworks/Foundry.java'
     inputs.file '../src/main/java/com/nstut/firstworks/Airflow.java'
     inputs.file '../src/main/java/com/nstut/firstworks/Handwork.java'

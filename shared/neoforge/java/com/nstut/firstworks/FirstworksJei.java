@@ -27,7 +27,10 @@ public final class FirstworksJei implements IModPlugin {
     @Override public Identifier getPluginUid() { return Identifier.parse("firstworks:" + "workshops"); }
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
-        casting = new CastCategory(registration.getJeiHelpers().getGuiHelper());
+        IGuiHelper foundryGui = registration.getJeiHelpers().getGuiHelper();
+        smelting = new CastCategory(foundryGui, "smelting", "crucible_furnace");
+        casting = new CastCategory(foundryGui, "casting", "casting_mold");
+        registration.addRecipeCategories(smelting);
         registration.addRecipeCategories(casting);
         categories.clear();
         for (String station : ProcessDisplay.categories()) {
@@ -127,11 +130,13 @@ public final class FirstworksJei implements IModPlugin {
     }
 
     @Override public void registerRecipes(IRecipeRegistration registration) {
+        List<CastRow> heats = new java.util.ArrayList<>();
         List<CastRow> pours = new java.util.ArrayList<>();
         for (Foundry.Page page : Foundry.pages(HeatData.RAW, HeatData.INGOT)) {
             CastRow row = new CastRow(page);
-            if (row.available()) pours.add(row);
+            if (row.available()) (page.smelting() ? heats : pours).add(row);
         }
+        registration.addRecipes(smelting.type, heats);
         registration.addRecipes(casting.type, pours);
         ProcessDisplay.pages(PortSettings.active, (item, key, args) ->
                 registration.addIngredientInfo(stack(item, 1),
@@ -146,7 +151,9 @@ public final class FirstworksJei implements IModPlugin {
     }
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        for (String id : EQUIPMENT)
+        for (String id : FoundryDisplay.SMELTING)
+            registration.addRecipeCatalyst(stack("firstworks:" + id, 1), smelting.type);
+        for (String id : FoundryDisplay.CASTING)
             registration.addRecipeCatalyst(stack("firstworks:" + id, 1), casting.type);
         for (Category category : categories)
             for (String block : catalysts(category.station))
@@ -246,9 +253,7 @@ public final class FirstworksJei implements IModPlugin {
         }
     }
 
-    private static final String[] EQUIPMENT = {"crucible_furnace", "crucible", "bellows", "tuyere",
-            "pouring_spout", "casting_channel", "casting_mold"};
-    private CastCategory casting;
+    private CastCategory smelting, casting;
 
     private static final class CastRow {
         final Foundry.Page page;
@@ -266,43 +271,54 @@ public final class FirstworksJei implements IModPlugin {
                     && (page.fluid == null || BarrelFluids.resolve(page.fluid) != null);
         }
 
+        String temperature() {
+            return page.smelting() ? PortSettings.active.heatTemperatureUnit.format(page.temperature) : "";
+        }
+
         String label() {
             String key = "jei.firstworks.foundry." + page.action;
-            String arg = page.ticks > 0 ? java.math.BigDecimal.valueOf(page.ticks)
-                    .divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString()
-                    : PortSettings.active.heatTemperatureUnit.format(page.temperature);
-            return TEXT.translate(key, arg);
+            return TEXT.translate(key);
         }
     }
 
     private static final class CastCategory implements IRecipeCategory<CastRow> {
         final IDrawable icon;
-        final RecipeType<CastRow> type = RecipeType.create("firstworks", "casting", CastRow.class);
-        CastCategory(IGuiHelper gui) { icon = gui.createDrawableItemStack(stack("firstworks:crucible", 1)); }
+        final RecipeType<CastRow> type;
+        final String id;
+
+        CastCategory(IGuiHelper gui, String id, String item) {
+            this.id = id;
+            type = RecipeType.create("firstworks", id, CastRow.class);
+            icon = gui.createDrawableItemStack(stack("firstworks:" + item, 1));
+        }
         @Override public RecipeType<CastRow> getRecipeType() { return type; }
         @Override public IDrawable getIcon() { return icon; }
         @Override public int getWidth() { return 168; }
-        @Override public int getHeight() { return 66; }
-        @Override public Component getTitle() { return Component.translatable("jei.firstworks.foundry"); }
+        @Override public int getHeight() { return 46; }
+        @Override public Component getTitle() { return Component.translatable("jei.firstworks." + id); }
         @Override public void setRecipe(IRecipeLayoutBuilder layout, CastRow row, IFocusGroup focus) {
             Foundry.Page page = row.page;
-            if (!row.input.isEmpty()) layout.addSlot(RecipeIngredientRole.INPUT, 5, 4)
+            if (!row.input.isEmpty()) layout.addSlot(RecipeIngredientRole.INPUT, 8, 6)
                     .setStandardSlotBackground().addItemStack(row.input);
-            if (!row.output.isEmpty()) layout.addSlot(RecipeIngredientRole.OUTPUT, 144, 4)
+            if (!row.output.isEmpty()) layout.addSlot(RecipeIngredientRole.OUTPUT, 144, 6)
                     .setOutputSlotBackground().addItemStack(row.output);
             for (int j = 0; j < row.stations.size(); j++)
-                layout.addSlot(RecipeIngredientRole.CRAFTING_STATION, 5 + 24 * j, 27)
+                layout.addSlot(RecipeIngredientRole.CRAFTING_STATION, FoundryDisplay.stationX(row.stations.size(), j), 6)
                         .setStandardSlotBackground().addItemStack(row.stations.get(j));
             if (page.fluid != null) layout.addSlot(page.fluidIn ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT,
-                    page.fluidIn ? 38 : 112, 4).setStandardSlotBackground()
+                    FoundryDisplay.fluidX(page), 6).setStandardSlotBackground()
                     .setFluidRenderer(page.amount, false, 16, 16).addFluidStack(BarrelFluids.resolve(page.fluid), page.amount);
         }
         @Override public void draw(CastRow row, IRecipeSlotsView slots, net.minecraft.client.gui.GuiGraphicsExtractor gui,
                                    double x, double y) {
             var font = net.minecraft.client.Minecraft.getInstance().font;
-            gui.text(font, "→", 80, 9, 0xff404040, false);
-            gui.text(font, row.label(), 4, 52, 0xff404040, false);
-            if (row.page.fluid != null) gui.text(font, row.page.amount + " mB", 94, 31, 0xff404040, false);
+            FoundryDisplay.draw(row.page, row.stations.size(), row.temperature(), font::width,
+                    (line, left, top) -> gui.text(font, line, left, top, 0xff404040, false), gui::fill);
+        }
+
+        @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip, CastRow row,
+                                         IRecipeSlotsView slots, double x, double y) {
+            if (FoundryDisplay.overMetrics(y)) tooltip.add(Component.literal(row.label()));
         }
     }
 }

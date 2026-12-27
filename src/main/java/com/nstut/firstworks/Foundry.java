@@ -153,6 +153,10 @@ public final class Foundry {
             this.ticks = ticks;
         }
 
+        public boolean smelting() {
+            return action.equals("smelt") || action.equals("melt");
+        }
+
         public String[] stations() {
             if (action.equals("smelt")) return new String[]{"crucible_furnace", "crucible"};
             if (action.equals("melt")) return new String[]{"crucible_furnace", "crucible", "bellows"};

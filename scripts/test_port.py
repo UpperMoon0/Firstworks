@@ -542,7 +542,8 @@ class PortTest(unittest.TestCase):
         self.assertEqual(len(pairs), len(labels))
         info = [value for key, value in pairs if key.startswith("jei.firstworks.foundry.info.")]
         self.assertEqual(len(set(info)), 8)
-        self.assertNotIn(labels["jei.firstworks.foundry"], info)
+        for key in ("jei.firstworks.smelting", "jei.firstworks.casting"):
+            self.assertNotIn(labels[key], info)
         self.assertNotIn("jei.firstworks.workshop.station", labels)
 
     def test_tools_have_localized_models_and_textures(self):

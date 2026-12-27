@@ -115,8 +115,8 @@ final class ProcessDisplay {
 
     static int height(String station) {
         if ("pottery_wheel".equals(station)) return 44;
-        if (COOLING.equals(station)) return 110;
-        if ("mortar_and_pestle".equals(station)) return 118;
+        if (COOLING.equals(station)) return 66;
+        if ("mortar_and_pestle".equals(station)) return 52;
         if ("stone_anvil".equals(station)) return 108;
         return requirements(station).length == 0 ? 56 : 90;
     }
@@ -172,7 +172,7 @@ final class ProcessDisplay {
         } else if ("mortar_and_pestle".equals(station)) {
             for (int stage : manual.mortarStages == null ? new int[]{-manual.work} : manual.mortarStages)
                 lines.add(stage > 0 ? text.translate("hint.firstworks.mortar.recipe_crush", stage)
-                        : text.translate("hint.firstworks.mortar.recipe_grind", String.format(java.util.Locale.ROOT, "%.2f", -stage / 20.0)));
+                        : text.translate("hint.firstworks.mortar.recipe_grind", seconds(-stage)));
         }
         return lines;
     }
@@ -182,8 +182,16 @@ final class ProcessDisplay {
             return java.util.Collections.singletonList(cooling.medium);
         if ("pottery_wheel".equals(station) && count <= 3 && y >= 28)
             return java.util.Collections.singletonList(text.translate("jade.firstworks.workshop.batch"));
-        if (manual != null && y >= 28 && (manual.actions != null
-                || manual.mortarStages != null && manual.mortarStages.length > 4)) return stages(text);
+        if (cooling != null && y >= 25) return effects(text);
+        if ("mortar_and_pestle".equals(station) && (x >= 76 && x < 98 && y >= 4 && y < 22
+                || manual.mortarStages != null && manual.mortarStages.length > 4 && x >= 82 && y >= 39)) {
+            java.util.List<String> lines = new java.util.ArrayList<>();
+            lines.add(text.translate("jei.firstworks.mortar.hands"));
+            lines.add(text.translate("jei.firstworks.mortar.use"));
+            lines.addAll(stages(text));
+            return lines;
+        }
+        if (manual != null && y >= 28 && manual.actions != null) return stages(text);
         return java.util.Collections.emptyList();
     }
 
@@ -218,16 +226,17 @@ final class ProcessDisplay {
             String medium = text.translate(key);
             if (medium.equals(key)) medium = cooling.medium.substring(cooling.medium.indexOf(':') + 1)
                     .replace('_', ' ').replace('/', ' ');
-            draw.line(fit(medium, 98, measure), 30, 8);
+            RecipeSymbol symbol = RecipeSymbol.medium(cooling.medium);
+            int offset = symbol == null ? 0 : 13;
+            if (symbol != null) symbol.draw(fill, 30, 8);
+            draw.line(fit(medium, 98 - offset, measure), 30 + offset, 8);
             RecipeSymbol.HEAT.draw(fill, 3, 27);
             RecipeSymbol.COOL.draw(fill, 3, 39);
             draw.line(fit(text.translate("jei.firstworks.cooling.entry", threshold(cooling.minimum, unit)), 145, measure), 16, 27);
             draw.line(fit(text.translate("jei.firstworks.cooling.finish", threshold(cooling.completion, unit)), 145, measure), 16, 39);
-            int y = 51;
-            for (String line : effects(text)) {
-                draw.line(fit(line, 158, measure), 3, y);
-                y += 11;
-            }
+            (cooling.locked ? RecipeSymbol.LOCKED : RecipeSymbol.HAMMER).draw(fill, 3, 51);
+            String status = cooling.locked ? "lock" : cooling.result == null || cooling.preserve ? "preserve" : "unworked";
+            draw.line(fit(text.translate("jei.firstworks.cooling." + status), 145, measure), 16, 51);
             return;
         }
         if (barrel != null && barrel.byproduct != null) {
@@ -252,7 +261,8 @@ final class ProcessDisplay {
                 second = text.translate(barrel.sealed ? "jei.firstworks.barrel.sealed" : "jei.firstworks.barrel.open");
                 break;
             case "hand_spindle":
-                primary = secondary = RecipeSymbol.TIME;
+                primary = RecipeSymbol.WOOD_SPINDLE;
+                secondary = RecipeSymbol.COPPER_SPINDLE;
                 first = text.translate("jei.firstworks.spinning_time", seconds(manual.work));
                 second = text.translate("jei.firstworks.spinning_copper_time", seconds(Math.max(1, Math.round(manual.work * 0.75F))));
                 break;
@@ -280,20 +290,17 @@ final class ProcessDisplay {
                 }
                 return;
             case "mortar_and_pestle":
-                int y = 30;
                 java.util.List<String> steps = stages(text);
-                for (int i = 0; i < Math.min(4, steps.size()); i++) {
+                int shown = steps.size() > 4 ? 3 : steps.size();
+                for (int i = 0; i < shown; i++) {
                     boolean crush = manual.mortarStages != null && manual.mortarStages[i] > 0;
-                    (crush ? RecipeSymbol.PRESS : RecipeSymbol.TURN).draw(fill, 3, y);
-                    draw.line(fit(steps.get(i), 145, measure), 16, y);
-                    y += 12;
+                    int x = 3 + i % 2 * 82;
+                    int y = 28 + i / 2 * 12;
+                    (crush ? RecipeSymbol.PRESS : RecipeSymbol.TURN).draw(fill, x, y);
+                    draw.line(fit(steps.get(i), 65, measure), x + 13, y);
                 }
-                if (steps.size() > 4) {
-                    draw.line(fit(text.translate("jei.firstworks.mortar.more", steps.size() - 4), 158, measure), 3, y);
-                    y += 12;
-                }
-                draw.line(fit(text.translate("jei.firstworks.mortar.hands"), 158, measure), 3, y + 3);
-                draw.line(fit(text.translate("jei.firstworks.mortar.use"), 158, measure), 3, y + 14);
+                if (steps.size() > 4)
+                    draw.line(fit(text.translate("jei.firstworks.mortar.more", steps.size() - shown), 76, measure), 86, 40);
                 return;
             case KILN:
                 primary = RecipeSymbol.HEAT;

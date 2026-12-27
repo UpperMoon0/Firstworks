@@ -58,7 +58,7 @@ public final class SpinningRecipeCategory implements IRecipeCategory<SpinningRec
         int ticks = Math.max(1, Math.round(recipe.duration() * 0.75F));
         Component copper = Component.translatable("jei.firstworks.spinning_copper_time",
                 WorkshopRecipeCategory.seconds(ticks));
-        RecipeMetric.draw(graphics, RecipeSymbol.TIME, time, getWidth(), 25);
-        RecipeMetric.draw(graphics, RecipeSymbol.TIME, copper, getWidth(), 36);
+        RecipeMetric.draw(graphics, RecipeSymbol.WOOD_SPINDLE, time, getWidth(), 25);
+        RecipeMetric.draw(graphics, RecipeSymbol.COPPER_SPINDLE, copper, getWidth(), 36);
     }
 }
