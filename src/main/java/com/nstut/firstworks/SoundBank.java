@@ -31,6 +31,8 @@ public final class SoundBank {
     public static final SoundEvent WHEEL = FirstworksSounds.event("wheel");
     public static final SoundEvent CHARCOAL = FirstworksSounds.event("charcoal");
     public static final SoundEvent BARK = FirstworksSounds.event("bark");
+    public static final SoundEvent TAP_MOUNT = FirstworksSounds.event("tap_mount");
+    public static final SoundEvent RESIN_DRIP = FirstworksSounds.event("resin_drip");
     public static final SoundEvent RESIN = FirstworksSounds.event("resin");
     public static final SoundEvent OPEN = FirstworksSounds.event("open");
     public static final SoundEvent CLOSE = FirstworksSounds.event("close");

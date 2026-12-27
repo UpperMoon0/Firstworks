@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "firstworks:block/resin_scar_overlay",
+    "scar": "firstworks:block/resin_scar_overlay"
+  },
+  "elements": [
+    {"from": [3, 14, 0], "to": [4, 15, 0.0625], "faces": {"south": {"uv": [3, 2, 4, 3], "texture": "#scar"}}},
+    {"from": [12, 14, 0], "to": [13, 15, 0.0625], "faces": {"south": {"uv": [12, 2, 13, 3], "texture": "#scar"}}},
+    {"from": [3, 13, 0], "to": [6, 14, 0.0625], "faces": {"south": {"uv": [3, 3, 6, 4], "texture": "#scar"}}},
+    {"from": [10, 13, 0], "to": [13, 14, 0.0625], "faces": {"south": {"uv": [10, 3, 13, 4], "texture": "#scar"}}},
+    {"from": [4, 12, 0], "to": [12, 13, 0.0625], "faces": {"south": {"uv": [4, 4, 12, 5], "texture": "#scar"}}},
+    {"from": [6, 11, 0], "to": [10, 12, 0.0625], "faces": {"south": {"uv": [6, 5, 10, 6], "texture": "#scar"}}}
+  ]
+}

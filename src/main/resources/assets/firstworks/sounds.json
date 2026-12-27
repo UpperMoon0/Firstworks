@@ -19,6 +19,8 @@
   "wheel": {"subtitle": "subtitles.firstworks.wheel", "sounds": ["firstworks:wheel"]},
   "charcoal": {"subtitle": "subtitles.firstworks.charcoal", "sounds": ["firstworks:charcoal"]},
   "bark": {"subtitle": "subtitles.firstworks.bark", "sounds": ["firstworks:bark"]},
+  "tap_mount": {"subtitle": "subtitles.firstworks.tap_mount", "sounds": ["firstworks:tap_mount"]},
+  "resin_drip": {"subtitle": "subtitles.firstworks.resin_drip", "sounds": ["firstworks:resin_drip"]},
   "resin": {"subtitle": "subtitles.firstworks.resin", "sounds": ["firstworks:resin"]},
   "open": {"subtitle": "subtitles.firstworks.open", "sounds": ["firstworks:open"]},
   "close": {"subtitle": "subtitles.firstworks.close", "sounds": ["firstworks:close"]},

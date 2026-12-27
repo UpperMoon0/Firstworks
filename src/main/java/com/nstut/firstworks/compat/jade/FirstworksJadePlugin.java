@@ -37,6 +37,8 @@ public final class FirstworksJadePlugin implements IWailaPlugin {
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
+        registration.registerBlockComponent(ResinProvider.INSTANCE, com.nstut.firstworks.ResinTap.class);
+        registration.registerBlockComponent(ResinProvider.INSTANCE, com.nstut.firstworks.content.ResinScarBlock.class);
         registration.registerBlockComponent(BarrelProgressProvider.INSTANCE, BarrelBlock.class);
         registration.registerBlockComponent(LoomProgressProvider.INSTANCE, LoomBlock.class);
         registration.registerBlockComponent(BrickMoldProgressProvider.INSTANCE, BrickMoldBlock.class);

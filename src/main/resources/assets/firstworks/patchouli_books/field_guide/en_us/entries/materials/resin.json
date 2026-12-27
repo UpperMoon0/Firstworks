@@ -6,13 +6,18 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "title": "Tap a Living Tree",
-      "text": "Use a Resin Tap or primitive knife on a horizontal side of a supported living tree log. The adjacent space must be replaceable. Tapping costs one durability and places a Resin Scar. The tree must remain intact and living to support it."
+      "title": "Cut the Bark",
+      "text": "Use a primitive knife on the side of a living spruce or jungle log. Leave room beside the trunk for the cut. When the scar turns amber, use it to collect one Resin by hand."
     },
     {
       "type": "patchouli:text",
-      "title": "Harvest Again",
-      "text": "The scar grows through four visible ages on random ticks. At its final age, empty-hand right-click drops one Resin and resets its age. Leave the tree intact to repeat. Random-tick growth has no fixed stopwatch guarantee."
+      "title": "Mount a Resin Tap",
+      "text": "Shape a Clay Ball on the Pottery Wheel and fire the cup on a campfire. Craft a tap with the cup, Twine and a Stick. Use it on a scar to hang the cup. A ripe scar gives it a head start of one Resin."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Empty the Cup",
+      "text": "Use the tap to take up to eight Resin. A full harvest dries the cut. Smaller harvests may also dry it. Use a knife to reopen the cut when the drip stops. Sneak-use to remove the tap and recover its contents. Keep the canopy intact."
     },
     {
       "type": "patchouli:text",

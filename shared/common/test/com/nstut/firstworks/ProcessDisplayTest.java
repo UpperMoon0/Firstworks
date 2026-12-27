@@ -150,7 +150,7 @@ public class ProcessDisplayTest {
                 assertArrayEquals(new Object[]{5, 24, 25, "2m 5s", 83, 14}, args);
             } else assertEquals(0, args.length);
         });
-        assertEquals(new HashSet<>(Arrays.asList("firstworks:primitive_tongs", "firstworks:copper_tongs", "firstworks:raw_ochre",
+        assertEquals(new HashSet<>(Arrays.asList("firstworks:primitive_tongs", "firstworks:copper_tongs", "firstworks:resin", "firstworks:resin_tap", "firstworks:raw_ochre",
                 "firstworks:tree_bark", "firstworks:plant_fibre", "firstworks:raw_fleece", "firstworks:kiln",
                 "firstworks:crucible_furnace", "firstworks:crucible", "firstworks:cast_copper_billet",
                 "firstworks:bellows", "firstworks:tuyere", "firstworks:casting_mold",
@@ -277,7 +277,7 @@ public class ProcessDisplayTest {
                 }
             }
         }
-        assertEquals(30, count);
+        assertEquals(31, count);
         Set<String> bundled = new HashSet<>(Arrays.asList(ProcessDisplay.STATIONS));
         assertTrue(bundled.remove("crucible_furnace")); // remains available to custom workshop recipes
         assertEquals(bundled, stations);

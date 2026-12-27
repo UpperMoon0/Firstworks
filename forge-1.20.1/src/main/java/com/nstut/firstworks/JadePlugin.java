@@ -20,6 +20,9 @@ public final class JadePlugin implements IWailaPlugin, IServerDataProvider<Block
     }
 
     @Override public void registerClient(IWailaClientRegistration registration) {
+        ResinTooltip resin = new ResinTooltip();
+        registration.registerBlockComponent(resin, ResinScar.class);
+        registration.registerBlockComponent(resin, ResinTap.class);
         registration.registerBlockComponent(new MoundTooltip(), net.minecraft.world.level.block.Block.class);
         registration.registerBlockComponent(new SectionTooltip(JadeSection.BARREL_PROGRESS), WorkshopBarrel.class);
         registration.registerBlockComponent(new SectionTooltip(JadeSection.LOOM_PROGRESS), WeavingLoom.class);
@@ -31,6 +34,25 @@ public final class JadePlugin implements IWailaPlugin, IServerDataProvider<Block
         SectionTooltip workshop = new SectionTooltip(JadeSection.WORKSHOP_PROGRESS);
         registration.registerBlockComponent(workshop, ManualStation.class);
         registration.registerBlockComponent(workshop, HeatStation.class);
+    }
+
+    private static final class ResinTooltip implements IBlockComponentProvider {
+        @Override public ResourceLocation getUid() { return new ResourceLocation("firstworks", "resin"); }
+
+        @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            var state = accessor.getBlockState();
+            boolean cup = state.getBlock() instanceof ResinTap;
+            int amount = cup ? state.getValue(ResinTap.FILL) : state.getValue(ResinScar.AGE);
+            int max = cup ? ResinCycle.CAPACITY : 3;
+            if (amount == ResinCycle.DRY) {
+                iconRow(tooltip, "firstworks:flint_knife", Component.translatable("hint.firstworks.resin.refresh"));
+            } else {
+                iconRow(tooltip, "firstworks:resin", Component.literal(cup ? amount + " / " + max : (amount * 100 / max) + "%"));
+                if (amount == max || cup && amount > 0) tooltip.append(Component.literal("  ").append(Component.translatable("hint.firstworks.resin.collect")).copy().withStyle(net.minecraft.ChatFormatting.GREEN));
+            }
+            if (!cup) iconRow(tooltip, "firstworks:resin_tap", Component.translatable("hint.firstworks.resin.mount"));
+            else if (accessor.getPlayer().isShiftKeyDown()) tooltip.add(Component.translatable("hint.firstworks.resin.remove"));
+        }
     }
 
     private static final class SectionTooltip implements IBlockComponentProvider {

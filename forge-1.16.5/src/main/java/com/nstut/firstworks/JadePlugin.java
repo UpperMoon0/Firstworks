@@ -17,7 +17,11 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
     private static final java.util.EnumMap<JadeSection, net.minecraft.util.ResourceLocation> OPTIONS =
             new java.util.EnumMap<>(JadeSection.class);
 
+    private static final net.minecraft.util.ResourceLocation RESIN =
+            new net.minecraft.util.ResourceLocation("firstworks", "resin");
+
     @Override public void register(IRegistrar registration) {
+        registration.addConfig(RESIN, true);
         for (JadeSection section : JadeSection.values()) {
             net.minecraft.util.ResourceLocation key = new net.minecraft.util.ResourceLocation("firstworks", section.path);
             OPTIONS.put(section, key);
@@ -35,6 +39,18 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
     }
 
     @Override public void appendBody(java.util.List<ITextComponent> tooltip, IDataAccessor accessor, IPluginConfig config) {
+        if (config.get(RESIN, true) && (accessor.getBlock() instanceof ResinTap || accessor.getBlock() instanceof ResinScar)) {
+            boolean cup = accessor.getBlock() instanceof ResinTap;
+            int n = accessor.getBlockState().getValue(cup ? ResinTap.FILL : ResinScar.AGE);
+            if (n == ResinCycle.DRY) tooltip.add(new TranslationTextComponent("hint.firstworks.resin.refresh"));
+            else {
+                tooltip.add(new StringTextComponent(cup ? n + " / " + ResinCycle.CAPACITY : n * 100 / 3 + "%").withStyle(TextFormatting.GOLD));
+                if (cup ? n > 0 : n == 3) tooltip.add(new TranslationTextComponent("hint.firstworks.resin.collect"));
+            }
+            if (!cup) tooltip.add(new TranslationTextComponent("hint.firstworks.resin.mount"));
+            else if (accessor.getPlayer().isShiftKeyDown()) tooltip.add(new TranslationTextComponent("hint.firstworks.resin.remove"));
+            return;
+        }
         StationReadout mound = config.get(OPTIONS.get(JadeSection.CHARCOAL_MOUND), true)
                 ? MoundInfo.current(accessor.getWorld(), accessor.getPosition()) : null;
         if (mound != null) {

@@ -92,8 +92,8 @@ public final class ProgressionGameTests {
                 "brick_mold", "mold_unfired_clay_brick", "fire_clay_brick", "mortar_and_pestle_cobblestone",
                 "grind_grog", "refractory_clay", "mold_unfired_refractory_brick", "campfire_refractory_brick",
                 "pottery_wheel", "wheel_crucible", "wheel_casting_mold", "wheel_tuyere", "campfire_crucible",
-                "campfire_casting_mold", "campfire_tuyere", "crucible_furnace", "kiln", "stone_anvil", "resin_tap", "grind_charcoal",
-                "hand_spindle", "ret_plant_fibre", "spin_twine", "hafting_compound", "stone_hammer", "primitive_tongs", "recover_raw_hide",
+                "campfire_casting_mold", "campfire_tuyere", "crucible_furnace", "kiln", "stone_anvil", "wheel_clay_cup", "fire_clay_cup", "grind_charcoal",
+                "hand_spindle", "ret_plant_fibre", "spin_twine", "resin_tap", "hafting_compound", "stone_hammer", "primitive_tongs", "recover_raw_hide",
                 "soak_raw_hide", "scraped_hide", "brew_tannin_solution", "tan_scraped_hide",
                 "campfire_leather_from_tannin_soaked_hide", "heavy_leather",
                 "campfire_anneal_copper", "anvil_work_copper", "copper_plate", "copper_fasteners", "bellows", "casting_channel", "pouring_spout")) {

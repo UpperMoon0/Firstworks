@@ -101,6 +101,30 @@ public class WorkshopVisualAssetTest {
     }
 
     @Test
+    public void scarFacesOnlyCoverTheCutOnBothModels() throws Exception {
+        var pixels = ImageIO.read(ASSETS.resolve("textures/block/resin_scar_overlay.png").toFile());
+        for (String name : List.of("resin_scar", "resin_scar_1", "resin_scar_2", "resin_scar_3", "resin_tap_cut")) {
+            var model = com.google.gson.JsonParser.parseString(
+                    Files.readString(ASSETS.resolve("models/block/" + name + ".json"))).getAsJsonObject();
+            int visible = 0;
+            for (var part : model.getAsJsonArray("elements")) {
+                var faces = part.getAsJsonObject().getAsJsonObject("faces");
+                var front = faces.getAsJsonObject("south");
+                if (!front.get("texture").getAsString().equals("#scar")) continue;
+                assertTrue(faces.size() == 1, name + " has a backing around the cut");
+                var uv = front.getAsJsonArray("uv");
+                for (int y = uv.get(1).getAsInt(); y < uv.get(3).getAsInt(); y++) {
+                    for (int x = uv.get(0).getAsInt(); x < uv.get(2).getAsInt(); x++) {
+                        assertTrue((pixels.getRGB(x, y) >>> 24) == 255, name + " samples outside the cut");
+                        visible++;
+                    }
+                }
+            }
+            assertTrue(visible > 0 && visible < 64, name + " should leave bark visible");
+        }
+    }
+
+    @Test
     public void resinScarShowsFacingAndGrowthStateInWorld() throws Exception {
         String blockstate = Files.readString(ASSETS.resolve("blockstates/resin_scar.json"));
         for (int age = 0; age <= 3; age++) {

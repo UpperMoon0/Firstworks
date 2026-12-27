@@ -174,6 +174,21 @@ def check_jar(path, target, release, version):
                 raise ValueError(f"Expected positional mono Vorbis for {key}")
             if key.encode() not in bank or event["sounds"] != [f"firstworks:{key}"] or not lang.get(event["subtitle"]):
                 raise ValueError(f"Missing Firstworks sound or subtitle for {key}")
+        tap = json.loads(jar.read(f"{assets}/blockstates/resin_tap.json"))["multipart"]
+        for face in ("north", "south", "east", "west"):
+            for level in range(10):
+                models = {part["apply"]["model"].split(":")[-1].split("/")[-1] for part in tap
+                          if part["when"]["facing"] == face
+                          and str(level) in part["when"].get("fill", str(level)).split("|")}
+                expected_parts = {"resin_tap", "resin_tap_cut"}
+                if 0 < level <= 8:
+                    expected_parts.add(f"resin_tap_{level}")
+                if level < 8:
+                    expected_parts.add("resin_tap_drip")
+                if models != expected_parts:
+                    raise ValueError(f"Invalid tap at {face} fill={level} in {target}: {models}")
+                for model in models:
+                    jar.getinfo(f"{assets}/models/block/{model}.json")
         jar.getinfo(f"{assets}/textures/block/charcoal_pile.png")
         for height in range(1, 5):
             pile = json.loads(jar.read(f"{assets}/models/block/charcoal_pile_{height}.json"))
@@ -265,7 +280,7 @@ def check_jar(path, target, release, version):
             for folder in ("processing", "cooking"):
                 base = f"{assets}/{folder}"
                 index = json.loads(jar.read(f"{base}/index.json"))
-                if len(index) != (27 if folder == "cooking" else 30) or len(set(index)) != len(index):
+                if len(index) != (29 if folder == "cooking" else 31) or len(set(index)) != len(index):
                     raise ValueError(f"Invalid Firstworks {folder} index")
                 for name in index:
                     json.loads(jar.read(f"{base}/{name}.json"))
@@ -275,7 +290,7 @@ def check_jar(path, target, release, version):
         else:
             jar.getinfo(f"{directory}/fire_clay_bucket.json")
             jar.getinfo(f"{directory}/fire_clay_bucket_from_smelting.json")
-        secondary = [name + "_from_crude_cordage" for name in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)]
+        secondary = [name + "_from_crude_cordage" for name in ("standing_torch", "hand_spindle", "fire_starter", *TIERED)]
         extra = secondary if old else ()
         for name in (*RECIPES, *extra, "copper_knife", "basket"):
             recipe = json.loads(jar.read(f"{directory}/{name}.json"))

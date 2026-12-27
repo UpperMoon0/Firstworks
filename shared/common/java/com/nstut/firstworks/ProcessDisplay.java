@@ -62,6 +62,8 @@ final class ProcessDisplay {
         info.page("firstworks:copper_tongs", "jei.firstworks.primitive_tongs.use");
         for (ToolTypes.Tool tool : ToolTypes.all()) if (tool.kind.equals("tongs"))
             info.page("firstworks:" + tool.id, "jei.firstworks.primitive_tongs.use");
+        info.page("firstworks:resin", "jei.firstworks.resin");
+        info.page("firstworks:resin_tap", "jei.firstworks.resin");
         info.page("firstworks:raw_ochre", "jei.firstworks.raw_ochre.obtain");
         info.page("firstworks:tree_bark", "jei.firstworks.tree_bark.obtain");
         info.page("firstworks:plant_fibre", "jei.firstworks.plant_fibre.obtain");

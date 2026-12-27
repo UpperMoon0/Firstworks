@@ -137,6 +137,10 @@
       "recipe": "firstworks:fire_clay_bucket_from_smelting"
     },
     {
+      "type": "patchouli:smelting",
+      "recipe": "firstworks:fire_clay_cup_from_smelting"
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "firstworks:fire_starter"
     },

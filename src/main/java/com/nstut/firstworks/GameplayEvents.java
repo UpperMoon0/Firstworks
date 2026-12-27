@@ -90,6 +90,8 @@ public final class GameplayEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void tapResinTree(PlayerInteractEvent.RightClickBlock event) {
+        if (event.isCanceled() || !event.getUseBlock().isDefault() || !event.getUseItem().isDefault()) return;
+        if (ResinTap.interact(event)) return;
         Direction face = event.getFace();
         if (face == null || face.getAxis() == Direction.Axis.Y
                 || !event.getLevel().getBlockState(event.getPos()).is(ModTags.RESIN_TREES)

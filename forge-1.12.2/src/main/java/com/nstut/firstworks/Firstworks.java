@@ -104,6 +104,7 @@ public final class Firstworks {
     private static final Item TWINE = new Item();
     private static final Item SPINDLE = new HandSpindle();
 
+    static final ResinTap COLLECTOR = new ResinTap();
     static final ResinScar SCAR = new ResinScar();
     private static final net.minecraft.item.ItemArmor.ArmorMaterial COPPER_ARMOR =
             net.minecraftforge.common.util.EnumHelper.addArmorMaterial("FIRSTWORKS_COPPER", "firstworks:copper", 11,
@@ -133,6 +134,8 @@ public final class Firstworks {
         event.getRegistry().register(PLASTER);
         if (CopperSupply.active.registers("copper_ore"))
             event.getRegistry().register(COPPER_ORE);
+        event.getRegistry().register(COLLECTOR);
+        net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(ResinTap.Cup.class, COLLECTOR.getRegistryName());
         event.getRegistry().register(SCAR);
         event.getRegistry().register(TORCH);
         event.getRegistry().register(CRUCIBLE);

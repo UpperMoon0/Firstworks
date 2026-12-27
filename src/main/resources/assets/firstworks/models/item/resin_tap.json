@@ -1,1 +1,22 @@
-{"parent":"minecraft:item/handheld","textures":{"layer0":"firstworks:item/resin_tap"}}
+{
+  "parent": "firstworks:block/resin_tap",
+  "display": {
+    "gui": {
+      "rotation": [
+        28,
+        150,
+        0
+      ],
+      "translation": [
+        1,
+        2,
+        0
+      ],
+      "scale": [
+        0.97,
+        0.97,
+        0.97
+      ]
+    }
+  }
+}

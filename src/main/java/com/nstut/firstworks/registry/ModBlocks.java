@@ -6,6 +6,7 @@ import com.nstut.firstworks.SoundBank;
 
 import com.nstut.firstworks.Firstworks;
 import com.nstut.firstworks.content.BellowsBlock;
+import com.nstut.firstworks.ResinTap;
 import com.nstut.firstworks.content.ResinScarBlock;
 import com.nstut.firstworks.content.StandingTorchBlock;
 import com.nstut.firstworks.content.barrel.BarrelBlock;
@@ -89,6 +90,8 @@ public final class ModBlocks {
                     .liquid()
                     .sound(SoundType.EMPTY)));
 
+    public static final DeferredHolder<Block, ResinTap> RESIN_TAP = BLOCKS.register(
+            "resin_tap", () -> new ResinTap(Block.Properties.of()));
     public static final DeferredHolder<Block, ResinScarBlock> RESIN_SCAR = BLOCKS.register(
             "resin_scar",
             () -> new ResinScarBlock(Block.Properties.of()

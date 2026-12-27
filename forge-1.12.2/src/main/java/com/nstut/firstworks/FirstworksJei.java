@@ -26,6 +26,8 @@ public final class FirstworksJei implements IModPlugin {
         IGuiHelper foundryGui = registration.getJeiHelpers().getGuiHelper();
         smelting = new CastCategory(foundryGui, "smelting", "crucible_furnace");
         casting = new CastCategory(foundryGui, "casting", "casting_mold");
+        resin = new ResinCategory(foundryGui);
+        registration.addRecipeCategories(resin);
         registration.addRecipeCategories(smelting);
         registration.addRecipeCategories(casting);
         categories.clear();
@@ -131,6 +133,19 @@ public final class FirstworksJei implements IModPlugin {
         for (Foundry.Page page : Foundry.pages(HeatData.RAW, HeatData.INGOT)) {
             CastRow row = new CastRow(page);
             if (row.available()) (page.smelting() ? heats : pours).add(row);
+        }
+        List<ItemStack> logs = new java.util.ArrayList<>();
+        List<ItemStack> knives = new java.util.ArrayList<>();
+        for (int meta : new int[]{1, 3}) logs.add(new ItemStack(net.minecraft.init.Blocks.LOG, 1, meta));
+        for (net.minecraft.item.Item item : net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS) {
+            ItemStack tool = new ItemStack(item);
+            if (WorkshopItems.INSTANCE.knife(tool) || WorkshopItems.tagged(tool, "resin_tapping_tools")
+                    && tool.getItem() != ResinScar.TAP) knives.add(tool);
+        }
+        if (!logs.isEmpty() && !knives.isEmpty()) {
+            List<ResinRow> harvests = java.util.Arrays.asList(
+                    new ResinRow(logs, knives, false), new ResinRow(logs, knives, true));
+            registration.addRecipes(harvests, resin.getUid());
         }
         registration.addRecipes(heats, smelting.getUid());
         registration.addRecipes(pours, casting.getUid());
@@ -253,6 +268,7 @@ public final class FirstworksJei implements IModPlugin {
         }
     }
 
+    private ResinCategory resin;
     private CastCategory smelting, casting;
 
     private static final class CastRow implements IRecipeWrapper {
@@ -330,6 +346,53 @@ public final class FirstworksJei implements IModPlugin {
                         row.page.amount, false, null);
                 layout.getFluidStacks().set(ingredients);
             }
+        }
+    }
+
+    private static final class ResinRow implements IRecipeWrapper {
+        final List<ItemStack> logs, knives;
+        final boolean cup;
+
+        ResinRow(List<ItemStack> logs, List<ItemStack> knives, boolean cup) {
+            this.logs = logs;
+            this.knives = knives;
+            this.cup = cup;
+        }
+
+        ItemStack output() { return stack("firstworks:resin", cup ? ResinCycle.CAPACITY : 1); }
+
+        public void getIngredients(IIngredients ingredients) {
+            List<List<ItemStack>> inputs = new java.util.ArrayList<>();
+            inputs.add(knives);
+            inputs.add(logs);
+            if (cup) inputs.add(java.util.Collections.singletonList(stack("firstworks:resin_tap", 1)));
+            ingredients.setInputLists(VanillaTypes.ITEM, inputs);
+            ingredients.setOutput(VanillaTypes.ITEM, output());
+        }
+
+        @Override public void drawInfo(Minecraft game, int width, int height, int mouseX, int mouseY) {
+            ResinDisplay.draw(cup, net.minecraft.client.gui.Gui::drawRect);
+        }
+    }
+
+    private static final class ResinCategory implements IRecipeCategory<ResinRow> {
+        final IDrawable icon;
+        @Override public IDrawable getIcon() { return icon; }
+        final IDrawable background;
+        ResinCategory(IGuiHelper gui) {
+            icon = gui.createDrawableIngredient(stack("firstworks:resin_tap", 1));
+            background = gui.createBlankDrawable(168, 32);
+        }
+        @Override public IDrawable getBackground() { return background; }
+        @Override public String getTitle() { return TEXT.translate("jei.firstworks.resin_collection"); }
+        @Override public String getUid() { return "firstworks:resin_collection"; }
+        @Override public String getModName() { return "Firstworks"; }
+        @Override public void setRecipe(IRecipeLayout layout, ResinRow row, IIngredients ingredients) {
+            layout.getItemStacks().init(0, true, 7, 7);
+            layout.getItemStacks().init(1, true, 49, 7);
+            if (row.cup) layout.getItemStacks().init(2, true, 86, 7);
+            layout.getItemStacks().init(row.cup ? 3 : 2, false, 147, 7);
+            layout.getItemStacks().set(ingredients);
         }
     }
 }

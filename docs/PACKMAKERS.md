@@ -147,7 +147,7 @@ Firstworks exposes data-driven tags for extensible pack integration. Below are t
 | `#firstworks:primitive_knives` | `firstworks:bone_knife`, `firstworks:flint_knife`, `firstworks:copper_knife` | Tools recognized for hide scraping, guaranteed fibre harvesting, and other primitive knife interactions. |
 | `#firstworks:primitive_bindings` | `firstworks:crude_cordage`, `firstworks:rope` | Items accepted as bindings for wooden, stone, bone, and flint tools. |
 | `#firstworks:strong_bindings` | `firstworks:rope`, `firstworks:hafting_compound` | Used by the existing optional vanilla metal tool rewrite. Firstworks hafted tools require Hafting Compound directly. |
-| `#firstworks:resin_tapping_tools` | `firstworks:resin_tap` | Additional tools accepted for renewable resin tapping; primitive knives are accepted separately. |
+| `#firstworks:resin_tapping_tools` | `firstworks:resin_tap` | Additional tools for cutting and refreshing scars. The built-in tap installs on a scar. Primitive knives are accepted separately. |
 | `#firstworks:hammers` | `firstworks:stone_hammer`, `firstworks:copper_hammer` | Hammer-role tools that advance Stone Anvil work. |
 | `#firstworks:refractory_materials` | `firstworks:grog`, `firstworks:refractory_clay`, `firstworks:refractory_brick` | Shared refractory-material classification for workshop extension. |
 | `#firstworks:primitive_copper` | `firstworks:cast_copper_billet`, `firstworks:annealed_copper_billet`, `minecraft:copper_ingot`, `firstworks:copper_plate`, `firstworks:copper_fasteners`, `firstworks:copper_knife` | Firstworks primitive-copper chain and products that precede mature metallurgy. |
@@ -1022,7 +1022,7 @@ The existing `firstworks:smelt_lime` ID stays in place. The mortar recipe `first
 
 ### Moving equipment and client settings
 
-Use a bone or flint axe for barrels, looms, baskets, bellows and brick molds. Wood can also be recovered by hand. Use a bone or flint pickaxe for the mortar, quern, pottery wheel, stone anvil, kiln, crucible furnace and plaster block. No metal tier is required. Standing torches and resin scars break instantly. Scars have no loot. Charcoal piles allow shovels or picks and retain layered drops. Drain barrels before moving them. Loose item contents drop separately and stored fluids do not travel with the block.
+Use a bone or flint axe for barrels, looms, baskets, bellows and brick molds. Wood can also be recovered by hand. Use a bone or flint pickaxe for the mortar, quern, pottery wheel, stone anvil, kiln, crucible furnace and plaster block. No metal tier is required. Standing torches and resin scars break instantly. Scars have no loot. Mounted `firstworks:resin_tap` blocks drop the tap and stored Resin. The `fill` property runs from 0 to 8, with 9 marking a dry cut and empty cup. Charcoal piles allow shovels or picks and retain layered drops. Drain barrels before moving them. Loose item contents drop separately and stored fluids do not travel with the block.
 
 Right-click a full mold with either hand for one press. Once the brick is ready, the next click collects it without using more clay. The following click loads the next batch. Sneak with an empty hand to retrieve unfinished input. Opening a sealed barrel resets current progress and consumes only the interaction.
 

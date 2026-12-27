@@ -33,7 +33,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 public final class ResinScar extends Block {
     static final PropertyDirection FACING = BlockHorizontal.FACING;
     static final PropertyInteger AGE = PropertyInteger.create("age", 0, 3);
-    static final Item TAP = new Item().setMaxStackSize(1).setMaxDamage(95);
+    static final Item TAP = new Item().setMaxStackSize(16);
 
     ResinScar() {
         super(Material.CIRCUITS);
@@ -53,7 +53,7 @@ public final class ResinScar extends Block {
         return getDefaultState().withProperty(FACING, EnumFacing.byHorizontalIndex(meta & 3)).withProperty(AGE, meta >> 2 & 3);
     }
 
-    private static boolean tree(IBlockState state) {
+    static boolean tree(IBlockState state) {
         if (state.getBlock() == Blocks.LOG) {
             BlockPlanks.EnumType wood = state.getValue(BlockOldLog.VARIANT);
             return wood == BlockPlanks.EnumType.SPRUCE || wood == BlockPlanks.EnumType.JUNGLE;
@@ -63,7 +63,7 @@ public final class ResinScar extends Block {
         return path.equals("stripped_jungle_log") || path.equals("stripped_spruce_log");
     }
 
-    private static boolean living(World world, BlockPos origin) {
+    static boolean living(World world, BlockPos origin) {
         return ResinSupport.living(origin, EnumFacing.values(), BlockPos::offset,
                 pos -> world.isBlockLoaded(pos) && tree(world.getBlockState(pos)), pos -> {
                     if (!world.isBlockLoaded(pos)) return false;
@@ -74,8 +74,10 @@ public final class ResinScar extends Block {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void tapTree(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getUseBlock() == Event.Result.DENY || event.getUseItem() == Event.Result.DENY) return;
+        if (ResinTap.interact(event)) return;
         ItemStack held = event.getItemStack();
-        if (event.getUseItem() == Event.Result.DENY || (!WorkshopItems.tagged(held, "resin_tapping_tools") && !WorkshopItems.INSTANCE.knife(held))) return;
+        if (!WorkshopItems.tagged(held, "resin_tapping_tools") && !WorkshopItems.INSTANCE.knife(held)) return;
         EnumFacing face = event.getFace();
         World world = event.getWorld();
         if (face == null || face.getAxis() == EnumFacing.Axis.Y || !living(world, event.getPos())) return;

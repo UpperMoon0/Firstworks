@@ -42,7 +42,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Sheep & Fleece**: Sheep drop color-aware Raw Fleece. Wash fleece in water-filled Barrels to make Clean Wool for textile beds.
 
 ### 🌲 Resin, Bindings & Primitive Tools
-- **Renewable Resin Tapping**: Use a Resin Tap on supported trees to create harvestable resin scars instead of relying on one-off crafting sources.
+- **Renewable Resin Tapping**: Cut the side of a living spruce or jungle tree with a knife. Collect one Resin from a ripe scar, or mount a Resin Tap on the cut to catch up to eight in its built-in cup.
 - **Pack-Friendly Trees & Tools**: Public resin-tree and tapping-tool tags allow packs to add compatible woods and tools without code.
 - **Hafting Compound**: Mix Resin and Twine with Charcoal Powder or Ground Ochre to attach tool heads to handles.
 - **Primitive Knives**: Flint, Bone, and Copper Knives support fibre harvesting, hide processing, and early crafting.

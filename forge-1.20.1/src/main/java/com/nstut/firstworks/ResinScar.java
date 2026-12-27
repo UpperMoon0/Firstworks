@@ -41,7 +41,8 @@ final class ResinScar extends Block {
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     static final IntegerProperty AGE = IntegerProperty.create("age", 0, 3);
     private static Supplier<ResinScar> scar;
-    private static Supplier<Item> tap;
+    static Supplier<Item> tap;
+    static Supplier<ResinTap> collector;
     private static final TagKey<Block> TREES = BlockTags.create(new ResourceLocation("firstworks", "resin_trees"));
 
     static void register(IEventBus bus, DeferredRegister<Item> items) {
@@ -49,7 +50,8 @@ final class ResinScar extends Block {
         scar = blocks.register("resin_scar", () -> new ResinScar(Properties.of()));
         Supplier<Block> torch = blocks.register("standing_torch", () -> new StandingTorch(Properties.of()));
         items.register("standing_torch", () -> new BlockItem(torch.get(), new Item.Properties()));
-        tap = items.register("resin_tap", () -> new Item(new Item.Properties().durability(96)));
+        collector = blocks.register("resin_tap", () -> new ResinTap(Properties.of()));
+        tap = items.register("resin_tap", () -> new Item(new Item.Properties().stacksTo(16)));
         blocks.register(bus);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, ResinScar::tapTree);
     }
@@ -64,11 +66,11 @@ final class ResinScar extends Block {
         builder.add(FACING, AGE);
     }
 
-    private static boolean tree(BlockState state) {
+    static boolean tree(BlockState state) {
         return state.is(TREES);
     }
 
-    private static boolean living(LevelReader level, BlockPos origin) {
+    static boolean living(LevelReader level, BlockPos origin) {
         return ResinSupport.living(origin, Direction.values(), BlockPos::relative,
                 pos -> level.hasChunkAt(pos) && tree(level.getBlockState(pos)), pos -> {
                     if (!level.hasChunkAt(pos)) return false;
@@ -79,6 +81,9 @@ final class ResinScar extends Block {
     }
 
     private static void tapTree(PlayerInteractEvent.RightClickBlock event) {
+        if (event.isCanceled() || event.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.DENY
+                || event.getUseItem() == net.minecraftforge.eventbus.api.Event.Result.DENY) return;
+        if (ResinTap.interact(event)) return;
         ItemStack held = event.getItemStack();
         if (!WorkshopItems.tagged(held, "resin_tapping_tools") && !WorkshopItems.INSTANCE.knife(held)) return;
         Direction side = event.getFace();

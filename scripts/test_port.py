@@ -272,8 +272,8 @@ class PortTest(unittest.TestCase):
             self.assertEqual(smelter["key"]["M"], "firstworks:mortar" if modern else {"item": "firstworks:mortar"}, target)
             self.assertEqual(recipes["ochre_hafting_compound"]["result"]["count"], 3)
             self.assertNotIn("recover_iron_from_ochre", recipes)
-            cooking = 0 if target == "forge-1.12.2" else 27
-            self.assertEqual(len(recipes), (83 if target == "forge-1.12.2" else 82) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
+            cooking = 0 if target == "forge-1.12.2" else 29
+            self.assertEqual(len(recipes), (82 if target == "forge-1.12.2" else 83) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
             for name in (*tools, *gear, *metal, "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs", "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "basket", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
@@ -323,7 +323,7 @@ class PortTest(unittest.TestCase):
             if legacy:
                 cooking = root / "assets/firstworks/cooking"
                 index = port.read(cooking / "index.json")
-                self.assertEqual(len(index), 27)
+                self.assertEqual(len(index), 29)
                 for name in index:
                     legacy_recipe = port.read(cooking / f"{name}.json")
                     source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
@@ -530,7 +530,7 @@ class PortTest(unittest.TestCase):
             if target != "forge-1.12.2":
                 for stage in range(1, 4):
                     scar = port.read(assets / f"models/block/resin_scar_{stage}.json")
-                    self.assertEqual(scar["textures"]["resin"], "minecraft:block/honey_block_side")
+                    self.assertEqual(scar["textures"]["resin"], "firstworks:block/resin_tap_amber")
             if target.startswith("neoforge-26"):
                 tongs = port.read(assets / "models/item/primitive_tongs.json")["textures"]
                 self.assertTrue(all(":block/" in tongs[key] for key in ("wood", "binding")))

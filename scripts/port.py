@@ -9,7 +9,7 @@ RESOURCES = Path(__file__).resolve().parents[1] / "src/main/resources"
 ASSETS = RESOURCES / "assets/firstworks"
 MATERIALS = """
 tree_bark raw_fleece clean_wool raw_hide soaked_hide scraped_hide tannin_soaked_hide plant_fibre crude_cordage
-unfired_clay_bucket unfired_clay_brick mortar retted_fibre twine rope cloth
+unfired_clay_bucket unfired_clay_cup clay_cup unfired_clay_brick mortar retted_fibre twine rope cloth
 copper_plate copper_fasteners charcoal_powder washed_iron raw_ochre ground_ochre flour dough resin
 hafting_compound grog refractory_clay unfired_refractory_brick refractory_brick
 heavy_leather cast_iron_billet cast_gold_billet cast_copper_billet annealed_copper_billet crushed_eggshells lime plaster
@@ -304,14 +304,23 @@ def generate_simple_blocks(target, out, names, lang):
     for file in ("blockstates/resin_scar.json", "models/block/resin_scar.json",
                  *(f"models/block/resin_scar_{n}.json" for n in range(1, 4))):
         model = read(ASSETS / file)
-        if "resin" in model.get("textures", {}):
-            model["textures"]["resin"] = ("minecraft:blocks/hardened_clay_stained_orange" if legacy
-                                          else "minecraft:block/honey_block_side")
         emit(assets / file, model)
     for file in (ASSETS / "textures/block/standing_torch").glob("*"):
         path = file.relative_to(ASSETS)
         (assets / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(file, assets / path)
+    names[("tile." if legacy else "block.") + "firstworks.resin_tap"] = lang["block.firstworks.resin_tap"]
+    state = read(ASSETS / "blockstates/resin_tap.json")
+    if legacy:
+        for part in state["multipart"]:
+            part["apply"]["model"] = part["apply"]["model"].replace(":block/", ":")
+    else:
+        loot = read(RESOURCES / "data/firstworks/loot_table/blocks/resin_tap.json")
+        emit(out / "resources/data/firstworks" / ("loot_table" if modern else "loot_tables") / "blocks/resin_tap.json", loot)
+    emit(assets / "blockstates/resin_tap.json", state)
+    for folder in ("textures/block", "models/block"):
+        for file in (ASSETS / folder).glob("resin_tap*"):
+            shutil.copyfile(file, assets / folder / file.name)
     path = "textures/block/resin_scar_overlay.png"
     shutil.copyfile(ASSETS / path, assets / path)
     if not legacy:
@@ -321,7 +330,7 @@ def generate_simple_blocks(target, out, names, lang):
     (assets / texture).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ASSETS / texture, assets / texture)
     if not legacy and not target.endswith("1.16.5"):
-        available = set(STATIONS) | set(THERMAL) | {"plaster_block", "basket", "standing_torch", "tuyere", "crucible", "casting_mold", "casting_channel", "pouring_spout"}
+        available = set(STATIONS) | set(THERMAL) | {"plaster_block", "basket", "standing_torch", "resin_tap", "tuyere", "crucible", "casting_mold", "casting_channel", "pouring_spout"}
         for wood in woods_for(target):
             for base in ("barrel", "loom"):
                 available.add(base if wood == "oak" else wood + "_" + base)
@@ -935,7 +944,7 @@ def generate_copper(assets, resources, names, legacy):
 
 def generate_heat(target, out):
     package = Path("com/nstut/firstworks")
-    for source in ("Handwork.java", "ToolTypes.java", "WorkHud.java", "RecipeSymbol.java", "FoundryDisplay.java", "Airflow.java", "Foundry.java"):
+    for source in ("ResinCycle.java", "ResinDisplay.java", "Handwork.java", "ToolTypes.java", "WorkHud.java", "RecipeSymbol.java", "FoundryDisplay.java", "Airflow.java", "Foundry.java"):
         common = package / source
         write(out / "java" / common, (RESOURCES.parent / "java" / common).read_text(encoding="utf8"))
     bank = package / "SoundBank.java"
@@ -1219,7 +1228,7 @@ final class Materials {{
             "dough_from_water_bucket": ("c:flours/wheat", ("firstworks:flour",)),
             "dough_from_clay_water": ("c:flours/wheat", ("firstworks:flour",)),
             **{tool: ("firstworks:primitive_bindings", ("firstworks:rope", "firstworks:crude_cordage"))
-               for tool in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)},
+               for tool in ("standing_torch", "hand_spindle", "fire_starter", *TIERED)},
         }.get(name, (None, (None,)))
         for index, replacement in enumerate(variants if legacy else (None,)):
             def ingredient(entry):

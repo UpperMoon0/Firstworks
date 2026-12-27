@@ -1,5 +1,15 @@
 package com.nstut.firstworks.gametest;
 
+import com.nstut.firstworks.ResinCycle;
+import com.nstut.firstworks.ResinTap;
+import com.nstut.firstworks.registry.ModItems;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import com.nstut.firstworks.Firstworks;
 import com.nstut.firstworks.content.ResinScarBlock;
 import com.nstut.firstworks.content.ResinTreeSupport;
@@ -69,6 +79,55 @@ public final class ResinTreeGameTests {
         check(helper, !ResinScarBlock.hasLivingSupport(scar, level, helper.absolutePos(scarPos)),
                 "Resin scar remained renewable after its canopy was removed");
 
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    public static void mountedTapPreservesResinAndNeedsRecutting(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var trunk = helper.absolutePos(new BlockPos(4, 1, 4));
+        var pos = trunk.south();
+        level.setBlockAndUpdate(trunk, Blocks.SPRUCE_LOG.defaultBlockState());
+        level.setBlockAndUpdate(trunk.above(), Blocks.SPRUCE_LEAVES.defaultBlockState());
+        var tap = new ItemStack(ModItems.RESIN_TAP.get(), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, tap);
+        java.util.function.Consumer<BlockPos> click = target -> NeoForge.EVENT_BUS.post(
+                new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, target,
+                        new BlockHitResult(Vec3.atCenterOf(target), Direction.SOUTH, target, false)));
+        click.accept(trunk);
+        check(helper, level.isEmptyBlock(pos) && tap.getCount() == 2, "Tap cut an unprepared tree");
+        var knife = new ItemStack(ModItems.FLINT_KNIFE.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, knife);
+        click.accept(trunk);
+        var scar = level.getBlockState(pos);
+        check(helper, scar.is(ModBlocks.RESIN_SCAR.get()), "Missing cut");
+        level.setBlockAndUpdate(pos, scar.setValue(ResinScarBlock.AGE, 3));
+        player.setItemInHand(InteractionHand.MAIN_HAND, tap);
+        click.accept(pos);
+        var mounted = level.getBlockState(pos);
+        check(helper, mounted.is(ModBlocks.RESIN_TAP.get()) && mounted.getValue(ResinTap.FILL) == 1
+                && tap.getCount() == 1 && mounted.getValue(ResinScarBlock.FACING) == Direction.NORTH, "Mount failed");
+        var random = net.minecraft.util.RandomSource.create(77);
+        for (int i = 0; i < 100; i++) level.getBlockState(pos).randomTick(level, pos, random);
+        check(helper, level.getBlockState(pos).getValue(ResinTap.FILL) == ResinCycle.CAPACITY, "Cup failed to fill");
+        click.accept(pos);
+        click.accept(pos);
+        check(helper, player.getInventory().countItem(ModItems.RESIN.get()) == 8 && tap.getCount() == 1
+                && level.getBlockState(pos).getValue(ResinTap.FILL) == ResinCycle.DRY, "Full harvest paid incorrectly");
+        player.setItemInHand(InteractionHand.MAIN_HAND, knife);
+        click.accept(pos);
+        check(helper, level.getBlockState(pos).getValue(ResinTap.FILL) == 0 && knife.getDamageValue() == 2, "Recut failed");
+        level.setBlockAndUpdate(pos, mounted.setValue(ResinTap.FILL, 5));
+        player.setShiftKeyDown(true);
+        click.accept(pos);
+        check(helper, level.isEmptyBlock(pos), "Tap was not removed");
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(1));
+        check(helper, drops.stream().filter(e -> e.getItem().is(ModItems.RESIN_TAP.get()))
+                .mapToInt(e -> e.getItem().getCount()).sum() == 1, "Wrong tap drop");
+        check(helper, drops.stream().filter(e -> e.getItem().is(ModItems.RESIN.get()))
+                .mapToInt(e -> e.getItem().getCount()).sum() == 5, "Wrong stored resin drop");
         helper.succeed();
     }
 

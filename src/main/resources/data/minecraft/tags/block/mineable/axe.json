@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "firstworks:resin_tap",
     "firstworks:basket",
     "firstworks:barrel",
     "firstworks:spruce_barrel",

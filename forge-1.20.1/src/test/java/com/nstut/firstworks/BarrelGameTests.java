@@ -367,8 +367,8 @@ public final class BarrelGameTests {
         BlockPos pos = new BlockPos(1, 1, 1);
         var level = helper.getLevel();
         var player = helper.makeMockSurvivalPlayer();
-        var tap = WorkshopItems.INSTANCE.create("firstworks:resin_tap");
-        player.setItemInHand(InteractionHand.MAIN_HAND, tap);
+        var knife = WorkshopItems.INSTANCE.create("firstworks:flint_knife");
+        player.setItemInHand(InteractionHand.MAIN_HAND, knife);
         helper.setBlock(pos, net.minecraft.world.level.block.Blocks.SPRUCE_LOG);
         var actual = helper.absolutePos(pos);
         var south = net.minecraft.core.Direction.SOUTH;
@@ -379,22 +379,42 @@ public final class BarrelGameTests {
                 new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
                         player, InteractionHand.MAIN_HAND, actual, hit));
         use.run();
-        helper.assertTrue(tap.getDamageValue() == 0, "bare log accepted");
+        helper.assertTrue(knife.getDamageValue() == 0, "bare log accepted");
         var persistent = net.minecraft.world.level.block.state.properties.BlockStateProperties.PERSISTENT;
         var leaves = net.minecraft.world.level.block.Blocks.SPRUCE_LEAVES.defaultBlockState();
         helper.setBlock(pos.above(), leaves.setValue(persistent, true));
         use.run();
-        helper.assertTrue(tap.getDamageValue() == 0, "persistent leaves accepted");
+        helper.assertTrue(knife.getDamageValue() == 0, "persistent leaves accepted");
         helper.setBlock(pos.above(), leaves.setValue(persistent, false));
         use.run();
         var state = level.getBlockState(scar);
-        helper.assertTrue(state.getBlock() instanceof ResinScar && tap.getDamageValue() == 1, "living tree rejected");
+        helper.assertTrue(state.getBlock() instanceof ResinScar && knife.getDamageValue() == 1, "living tree rejected");
         helper.assertTrue(state.getValue(ResinScar.FACING) == south.getOpposite(), "scar support");
         level.setBlock(scar, state.setValue(ResinScar.AGE, 3), 2);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         helper.assertTrue(helper.absolutePos(pos.south()).equals(scar), "unexpected test rotation");
         helper.useBlock(pos.south(), player);
         helper.assertTrue(level.getBlockState(scar).getValue(ResinScar.AGE) == 0, "resin did not reset");
+        var collector = WorkshopItems.INSTANCE.create("firstworks:resin_tap");
+        player.setItemInHand(InteractionHand.MAIN_HAND, collector);
+        var onScar = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(scar),
+                south, scar, false);
+        Runnable mount = () -> net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
+                        player, InteractionHand.MAIN_HAND, scar, onScar));
+        mount.run();
+        var mounted = level.getBlockState(scar);
+        helper.assertTrue(mounted.getBlock() instanceof ResinTap && collector.isEmpty(), "tap installation failed");
+        level.setBlock(scar, mounted.setValue(ResinTap.FILL, ResinCycle.CAPACITY), 2);
+        mount.run();
+        mount.run();
+        helper.assertTrue(level.getBlockState(scar).getValue(ResinTap.FILL) == ResinCycle.DRY
+                && player.getInventory().countItem(WorkshopItems.INSTANCE.create("firstworks:resin").getItem()) == 8,
+                "full cup must pay once and dry out");
+        player.setItemInHand(InteractionHand.MAIN_HAND, knife);
+        mount.run();
+        helper.assertTrue(level.getBlockState(scar).getValue(ResinTap.FILL) == 0 && knife.getDamageValue() == 2,
+                "knife did not refresh dry tap");
         helper.destroyBlock(pos);
         helper.assertTrue(level.getBlockState(scar).isAir(), "unsupported scar");
         helper.setBlock(pos, net.minecraft.world.level.block.Blocks.STONE);

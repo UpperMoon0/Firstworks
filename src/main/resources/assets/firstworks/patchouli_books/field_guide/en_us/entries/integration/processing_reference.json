@@ -6,6 +6,16 @@
   "pages": [
     {
       "type": "patchouli:text",
+      "title": "Fire Clay Cup",
+      "text": "Fire an Unfired Clay Cup on a campfire to make a Fired Clay Cup."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wheel Clay Cup",
+      "text": "Shape one Clay Ball on the Pottery Wheel with four turns to make an Unfired Clay Cup."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Anvil Work Copper",
       "text": "Annealed Copper Billet → Copper Ingot. Hammer in order: Flatten, Draw, Bend, Flatten."
     },

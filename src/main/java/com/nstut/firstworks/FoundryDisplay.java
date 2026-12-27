@@ -29,7 +29,7 @@ public final class FoundryDisplay {
 
     public interface Text { void draw(String value, int x, int y); }
 
-    private static void arrow(RecipeSymbol.Fill fill, int x, int end, int y) {
+    static void arrow(RecipeSymbol.Fill fill, int x, int end, int y) {
         int color = 0xff777777;
         fill.rect(x, y - 1, end - 4, y + 2, color);
         for (int i = 0; i < 5; i++) fill.rect(end - i, y - i, end - i + 1, y + 1 + i, color);

@@ -32,7 +32,7 @@ Primitive Flint, Bone and Copper Knives support fibre gathering and hide work.
 
 ## Renewable resin tapping
 
-Use a Resin Tap on supported trees to create a resin scar directly on the trunk. The scar visibly matures through multiple growth states and can be harvested repeatedly once ready.
+Cut the side of a living spruce or jungle tree with a knife. Collect one Resin from a ripe scar, or mount a Resin Tap on the cut to catch up to eight in its built-in cup. Right-click to empty the cup, refresh a dry cut with a knife, or sneak-right-click to take the tap down.
 
 Public resin-tree and tapping-tool tags let modpacks add third-party trees or tools without code. Mix Resin and Twine with Charcoal Powder or Ground Ochre for Hafting Compound.
 

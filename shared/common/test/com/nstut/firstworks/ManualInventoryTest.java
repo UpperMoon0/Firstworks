@@ -277,7 +277,7 @@ public class ManualInventoryTest {
     }
 
     @Test public void everyDefaultRecipeConsumesOneBatchAndPaysOnce() {
-        assertTrue(ManualData.RECIPES.length == 16 || ManualData.RECIPES.length == 20);
+        assertTrue(ManualData.RECIPES.length == 17 || ManualData.RECIPES.length == 21);
         long start = 0;
         for (ManualRecipe recipe : ManualData.RECIPES) {
             cues.clear();

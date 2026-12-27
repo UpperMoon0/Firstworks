@@ -97,9 +97,11 @@ public final class ModItems {
                     new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
 
     // Stone completion and workshop ceramics.
+    public static final DeferredHolder<Item, Item> UNFIRED_CLAY_CUP = simple("unfired_clay_cup");
+    public static final DeferredHolder<Item, Item> CLAY_CUP = simple("clay_cup");
     public static final DeferredHolder<Item, Item> RESIN = simple("resin");
     public static final DeferredHolder<Item, Item> RESIN_TAP = ITEMS.register(
-            "resin_tap", () -> new Item(new Item.Properties().durability(96).stacksTo(1)));
+            "resin_tap", () -> new Item(new Item.Properties().stacksTo(16)));
     public static final DeferredHolder<Item, Item> HAFTING_COMPOUND = simple("hafting_compound");
     public static final DeferredHolder<Item, Item> GROG = simple("grog");
     public static final DeferredHolder<Item, Item> REFRACTORY_CLAY = simple("refractory_clay");

@@ -4,7 +4,7 @@ This guide covers NeoForge 1.21.1. See [the other builds](MULTIVERSION.md#testin
 
 ## Public tags
 - `firstworks:resin_trees` (block): living trees that can receive renewable resin scars.
-- `firstworks:resin_tapping_tools` (item): tools accepted for tapping in addition to primitive knives.
+- `firstworks:resin_tapping_tools` (item): additional cutting tools. The built-in Resin Tap mounts on an existing cut.
 - `firstworks:hammers` (item): tools accepted by the Stone Anvil.
 - `firstworks:refractory_materials` (item): common refractory inputs/outputs.
 - `firstworks:primitive_copper` (item): Firstworks primitive-copper products.
@@ -48,7 +48,11 @@ Workshop processing has the same start/completion extension surface as the older
 For ticking Smelters, a cancelled start is latched until workshop state changes or the furnace is explicitly restoked, avoiding per-tick event spam. Manual stations may retry on the next explicit player work action.
 
 ## Resin tapping
-Resin scars attach to horizontal faces of blocks in `firstworks:resin_trees`. A tappable trunk must belong to a connected `firstworks:resin_trees` structure that reaches a `#minecraft:leaves` canopy, so isolated/player-placed logs are not renewable resin sources by themselves. Their four visible growth stages progress from a fresh cut to a resin-heavy ripe scar; only the ripe stage can be harvested. The scar remains attached to the tapped face and resets to its fresh visual state after harvesting.
+Cut a horizontal face of a living log with a knife. A chain of tagged logs must reach natural leaves. Right-click a mature amber scar for one Resin. The cut then starts growing again.
+
+Shape one Clay Ball on the Pottery Wheel with four turns and fire it on a campfire or in a furnace. Combine the Fired Clay Cup with a Stick and Twine. Use the tap on the cut. A mature cut starts the cup with one Resin. Random ticks add Resin until the cup holds eight.
+
+Right-click to collect any amount. Emptying a full cup always dries the cut. Smaller harvests can also dry it, with a chance of one in eight per unit collected. Use a knife on a dry tap to restart flow. Sneak-right-click to remove the assembly and recover its contents.
 
 ## Default primitive-copper contract
 1. Build a **Smelter** with seven refractory bricks and one Mortar in the top-center slot. Place a fired **Crucible** on top. Load coal or charcoal into the base and light it.
