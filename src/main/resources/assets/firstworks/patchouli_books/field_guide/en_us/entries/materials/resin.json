@@ -10,6 +10,14 @@
       "text": "Use a primitive knife on the side of a living spruce or jungle log. Leave room beside the trunk for the cut. When the scar turns amber, use it to collect one Resin by hand."
     },
     {
+      "type": "patchouli:image",
+      "images": [
+        "firstworks:textures/guide/resin.png"
+      ],
+      "border": true,
+      "text": "Left, a ripe scar ready to harvest. Right, a tap collecting resin in its cup."
+    },
+    {
       "type": "patchouli:text",
       "title": "Mount a Resin Tap",
       "text": "Shape a Clay Ball on the Pottery Wheel and fire the cup on a campfire. Craft a tap with the cup, Heavy Leather, Twine and a Stick. Use it on a scar to hang the cup. A ripe scar gives it a head start of one Resin."

@@ -270,6 +270,11 @@ class PortTest(unittest.TestCase):
                     category = entry["category"].split(":")[-1]
                     self.assertTrue((directory / f"categories/{category}.json").is_file())
                     for page in entry["pages"]:
+                        if page["type"].split(":")[-1] == "image":
+                            for image in page["images"]:
+                                texture = image.split(":")[-1]
+                                self.assertEqual((assets / texture).read_bytes(),
+                                                 (port.ASSETS / texture).read_bytes())
                         self.assertEqual(page["type"].startswith("patchouli:"), not legacy)
                         if "recipe" in page:
                             name = page["recipe"].split(":")[-1]

@@ -30,6 +30,14 @@
       "text": "Use a Pouring Spout on the side of the Crucible. Place an Ingot Mold or Casting Channel in front of the open end or below the spout. The front takes priority. Run channels sideways or down to molds. Open the spout by hand or with redstone. Copper and gold cool in four seconds, iron in five."
     },
     {
+      "type": "patchouli:image",
+      "images": [
+        "firstworks:textures/guide/crucible.png"
+      ],
+      "border": true,
+      "text": "Place a channel below the spout. Branch it toward the open molds so one pour can fill both."
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "firstworks:crucible_furnace"
     },

@@ -10,6 +10,14 @@
       "text": "Sneak-place clay on the top surface. The center loads one piece, the middle ring two and the rim three. Add any catalyst separately."
     },
     {
+      "type": "patchouli:image",
+      "images": [
+        "firstworks:textures/guide/pottery_wheel.png"
+      ],
+      "border": true,
+      "text": "Aim at the round plate in the middle. Place clay near its edge for a larger batch."
+    },
+    {
       "type": "patchouli:text",
       "title": "Shape by Hand",
       "text": "Turn with an empty hand. Right-click to collect, even while holding clay. Sneak with an empty hand to recover unused material."

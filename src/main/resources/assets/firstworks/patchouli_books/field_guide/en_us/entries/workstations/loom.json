@@ -10,6 +10,14 @@
       "text": "Use a String or Twine stack on the loom to load in one action. Basic Cloth needs four compatible strings and four completed passes. Empty your main hand before grabbing the highlighted shuttle. All wood variants share controls."
     },
     {
+      "type": "patchouli:image",
+      "images": [
+        "firstworks:textures/guide/loom.png"
+      ],
+      "border": true,
+      "text": "Look for the shuttle between the threads. Start your pass at the highlighted grip."
+    },
+    {
       "type": "patchouli:text",
       "title": "Cross and Pack",
       "text": "Hold Use on the visible shuttle grip and guide your aim along its horizontal track. Keep holding and reverse after the beater packs the row. A crossing earns progress only after packing; a fast flick or generic click cannot instantly weave."

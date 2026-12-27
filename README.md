@@ -27,6 +27,9 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 ## Core Features & Mechanics
 
 ### 🪵 Primitive Barrel Processing
+
+![A threaded loom beside an open water barrel and a sealed barrel](docs/images/textiles.png)
+
 - Build a Barrel with matching planks and slabs around Crude Cordage or Rope. Any vanilla wood family works.
 - **Dual Fluid Stores**: Separate input and output fluid stores share a 4000 mB capacity, preventing recipe contamination.
 - Open barrels accept NeoForge fluid containers, including BucketLib Wooden and Ceramic Buckets and compatible modded fluids. Containers retain their own restrictions and returned items. Manual use fills input and drains output first from any face; sealed lids and automation face rules remain. Firstworks clay buckets remain water/tannin-only; Water Bottles add 250 mB. Jade lists each stored fluid and amount; rejected transfers show a recovery hint. Creative extraction returns a filled container.
@@ -42,6 +45,9 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Sheep & Fleece**: Sheep drop color-aware Raw Fleece. Wash fleece in water-filled Barrels to make Clean Wool for textile beds.
 
 ### 🌲 Resin, Bindings & Primitive Tools
+
+![A ripe scar on the left spruce and a resin tap with a collecting cup on the right](docs/images/resin.png)
+
 - **Renewable Resin Tapping**: Cut the side of a living spruce or jungle tree with a knife. Collect one Resin from a ripe scar, or mount a Resin Tap on the cut to catch up to eight in its built-in cup.
 - **Pack-Friendly Trees & Tools**: Public resin-tree and tapping-tool tags allow packs to add compatible woods and tools without code.
 - **Hafting Compound**: Mix Resin and Twine with Charcoal Powder or Ground Ochre to attach tool heads to handles.
@@ -50,6 +56,9 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Cordage & Bindings**: Hand-twist Plant Fibre into Crude Cordage; progressively stronger bindings gate tool construction.
 
 ### 🧱 Clay, Refractory & Masonry Work
+
+![A pottery wheel between a kiln and a wooden brick mold](docs/images/pottery.png)
+
 - **Wooden Brick Mold**: Keep clay in hand and right-click to load, press twice, then collect the unfired brick. The next click loads another piece of clay.
 - **Pottery Wheel** — Sneak-place clay on the center, middle ring or rim to load one, two or three pieces. Turn the wheel with an empty hand.
 - **Campfire firing** — Fire ceramics and refractory parts, dry tanned hides and make lime on a campfire. A furnace speeds up these processes after copper.
@@ -127,6 +136,8 @@ Kilns and Smelters require player ignition: load fuel, then right-click with Fli
 4. Spend two fasteners on **Bellows**. Point them directly at the Smelter or connect them with **Air Pipes**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
 5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
 6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Copper and gold cool in four seconds, iron in five. If copper solidifies below 1030°C, reheat it to 1085°C.
+
+![Bellows supply a smelter through an air pipe as molten copper pours from the crucible through channels into two molds](docs/images/casting.png)
 
 Use **Hafting Compound** for the Stone Hammer and Copper Knife. The Basket, Loom and Bellows use **Rope**.
 

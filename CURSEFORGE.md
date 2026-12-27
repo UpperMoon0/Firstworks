@@ -8,6 +8,8 @@ Its early-survival chains cover fibre and cloth, leatherworking, resin and tool 
 
 ## Barrels and wet processing
 
+![A threaded loom beside an open water barrel and a sealed barrel](https://raw.githubusercontent.com/UpperMoon0/Firstworks/0750bdf82a7ac1c7ec879166d0c78126ce05f8fe/docs/images/textiles.png)
+
 - Separate item/fluid input and output stores sharing 4000 mB fluid capacity
 - Open/sealed recipe states with visible in-world contents
 - Rain collection, redstone lid control, and standard NeoForge item/fluid capabilities
@@ -32,11 +34,15 @@ Primitive Flint, Bone and Copper Knives support fibre gathering and hide work.
 
 ## Renewable resin tapping
 
+![A ripe scar on the left spruce and a resin tap with a collecting cup on the right](https://raw.githubusercontent.com/UpperMoon0/Firstworks/0750bdf82a7ac1c7ec879166d0c78126ce05f8fe/docs/images/resin.png)
+
 Cut the side of a living spruce or jungle tree with a knife. Collect one Resin from a ripe scar, or mount a Resin Tap on the cut to catch up to eight in its built-in cup. Right-click to empty the cup, refresh a dry cut with a knife, or sneak-right-click to take the tap down.
 
 Public resin-tree and tapping-tool tags let modpacks add third-party trees or tools without code. Mix Resin and Twine with Charcoal Powder or Ground Ochre for Hafting Compound.
 
 ## Pottery, refractory ceramics, and masonry
+
+![A pottery wheel between a kiln and a wooden brick mold](https://raw.githubusercontent.com/UpperMoon0/Firstworks/0750bdf82a7ac1c7ec879166d0c78126ce05f8fe/docs/images/pottery.png)
 
 Keep clay in hand at the Wooden Brick Mold. Right-click to load, press twice, then collect the unfired brick. Repeat without changing slots. The Pottery Wheel provides a broader data-driven workshop for shaping refractory components directly in-world.
 
@@ -61,6 +67,8 @@ Craft **Primitive Tongs** from two sticks and one Twine before you start. Upgrad
 4. Spend two fasteners on **Bellows**. Point them directly at the Smelter or connect them with **Air Pipes**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
 5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
 6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Copper and gold cool in four seconds, iron in five. If copper solidifies below 1030°C, reheat it to 1085°C.
+
+![Bellows supply a smelter through an air pipe as molten copper pours from the crucible through channels into two molds](https://raw.githubusercontent.com/UpperMoon0/Firstworks/0750bdf82a7ac1c7ec879166d0c78126ce05f8fe/docs/images/casting.png)
 
 Use **Hafting Compound** for the Stone Hammer, Copper Hammer and Copper Knife. Use **Rope** for the Basket, Loom and Bellows. A Barrel accepts Crude Cordage or Rope, so you can ret fibre before spinning your first Twine.
 

@@ -141,6 +141,13 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
             for family in ("resin", "cinnabar", "sulfur"):
                 entry["pages"].append({"type": "patchouli:crafting", "recipe": f"firstworks:mortar_bound_{family}_bricks"})
         for page in entry["pages"]:
+            if page["type"] == "patchouli:image":
+                if native:  # Written books keep the adjacent instructions without the illustration.
+                    continue
+                for image in page["images"]:
+                    texture = image.removeprefix("firstworks:")
+                    (assets / texture).parent.mkdir(parents=True, exist_ok=True)
+                    (assets / texture).write_bytes((source / "assets/firstworks" / texture).read_bytes())
             if native and page.get("title") == "KubeJS":
                 continue
             if "text" in page:

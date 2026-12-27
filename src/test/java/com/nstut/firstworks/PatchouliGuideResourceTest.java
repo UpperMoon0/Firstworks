@@ -77,7 +77,18 @@ class PatchouliGuideResourceTest {
                 for (var element : entry.getAsJsonArray("pages")) {
                     var page = element.getAsJsonObject();
                     String type = page.get("type").getAsString();
-                    assertTrue(List.of("patchouli:text", "patchouli:crafting", "patchouli:smelting").contains(type));
+                    assertTrue(List.of("patchouli:text", "patchouli:crafting", "patchouli:smelting", "patchouli:image").contains(type));
+                    if (type.equals("patchouli:image")) {
+                        assertFalse(page.getAsJsonArray("images").isEmpty());
+                        for (var image : page.getAsJsonArray("images")) {
+                            String id = image.getAsString();
+                            assertTrue(id.startsWith("firstworks:textures/guide/"), id);
+                            var png = javax.imageio.ImageIO.read(ROOT.resolve("assets/firstworks")
+                                    .resolve(id.substring("firstworks:".length())).toFile());
+                            assertEquals(256, png.getWidth(), id);
+                            assertEquals(256, png.getHeight(), id);
+                        }
+                    }
                     if (page.has("recipe")) {
                         String id = page.get("recipe").getAsString().substring("firstworks:".length());
                         assertTrue(Files.exists(ROOT.resolve("data/firstworks/recipe/" + id + ".json")), id);
