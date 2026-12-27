@@ -1,6 +1,6 @@
 # Firstworks
 
-Firstworks 0.0.20 supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. On NeoForge 1.21.1 install Patchouli 1.21.1-93 or later on both sides. The other builds work without Patchouli. The Field Guide uses a vanilla written book on 26.2 and requires Patchouli on every other version. Craft it with a Book and Plant Fibre.
+Firstworks supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. On NeoForge 1.21.1 install Patchouli 1.21.1-93 or later on both sides. The other builds work without Patchouli. The Field Guide uses a vanilla written book on 26.2 and requires Patchouli on every other version. Craft it with a Book and Plant Fibre.
 
 Firstworks brings primitive, hands-on processing into the world through Barrels, hand tools, Looms, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Smelters, Querns, and Charcoal Mounds. Load materials directly into each workstation and watch the work take shape without a machine screen or instant conversion.
 
@@ -8,7 +8,7 @@ Its early-survival chains cover fibre and cloth, leatherworking, resin and tool 
 
 ## Barrels and wet processing
 
-![A threaded loom beside an open water barrel and a sealed barrel](https://raw.githubusercontent.com/UpperMoon0/Firstworks/0750bdf82a7ac1c7ec879166d0c78126ce05f8fe/docs/images/textiles.png)
+![A threaded loom beside an open water barrel and a sealed barrel](https://raw.githubusercontent.com/UpperMoon0/Firstworks/main/docs/images/textiles.png)
 
 - Separate item/fluid input and output stores sharing 4000 mB fluid capacity
 - Open/sealed recipe states with visible in-world contents
@@ -34,7 +34,7 @@ Primitive Flint, Bone and Copper Knives support fibre gathering and hide work.
 
 ## Renewable resin tapping
 
-![A ripe scar on the left spruce and a resin tap with a collecting cup on the right](https://raw.githubusercontent.com/UpperMoon0/Firstworks/0750bdf82a7ac1c7ec879166d0c78126ce05f8fe/docs/images/resin.png)
+![A ripe scar on the left spruce and a resin tap with a collecting cup on the right](https://raw.githubusercontent.com/UpperMoon0/Firstworks/main/docs/images/resin.png)
 
 Cut the side of a living spruce or jungle tree with a knife. Collect one Resin from a ripe scar, or mount a Resin Tap on the cut to catch up to eight in its built-in cup. Right-click to empty the cup, refresh a dry cut with a knife, or sneak-right-click to take the tap down.
 
@@ -42,7 +42,7 @@ Public resin-tree and tapping-tool tags let modpacks add third-party trees or to
 
 ## Pottery, refractory ceramics, and masonry
 
-![A pottery wheel between a kiln and a wooden brick mold](https://raw.githubusercontent.com/UpperMoon0/Firstworks/0750bdf82a7ac1c7ec879166d0c78126ce05f8fe/docs/images/pottery.png)
+![A pottery wheel between a kiln and a wooden brick mold](https://raw.githubusercontent.com/UpperMoon0/Firstworks/main/docs/images/pottery.png)
 
 Keep clay in hand at the Wooden Brick Mold. Right-click to load, press twice, then collect the unfired brick. Repeat without changing slots. The Pottery Wheel provides a broader data-driven workshop for shaping refractory components directly in-world.
 
@@ -68,7 +68,7 @@ Craft **Primitive Tongs** from two sticks and one Twine before you start. Upgrad
 5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
 6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Copper and gold cool in four seconds, iron in five. If copper solidifies below 1030°C, reheat it to 1085°C.
 
-![Bellows supply a smelter through an air pipe as molten copper pours from the crucible through channels into two molds](https://raw.githubusercontent.com/UpperMoon0/Firstworks/0750bdf82a7ac1c7ec879166d0c78126ce05f8fe/docs/images/casting.png)
+![Bellows supply a smelter through an air pipe as molten copper pours from the crucible through channels into two molds](https://raw.githubusercontent.com/UpperMoon0/Firstworks/main/docs/images/casting.png)
 
 Use **Hafting Compound** for the Stone Hammer, Copper Hammer and Copper Knife. Use **Rope** for the Basket, Loom and Bellows. A Barrel accepts Crude Cordage or Rope, so you can ret fibre before spinning your first Twine.
 

@@ -41,3 +41,10 @@ repo/
 logs/
 
 __pycache__/
+
+# Local review reports and temporary documentation
+/docs/validation/*.md
+/docs/PR[0-9]*.md
+/PR[0-9]*.md
+*.local.md
+*.tmp.md

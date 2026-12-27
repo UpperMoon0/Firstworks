@@ -25,7 +25,7 @@ Fields:
 - `work`: manual strokes or active casting ticks, default 20, range 1–72000.
 - `forge` is optional and restricted to the Stone Anvil. Its [ordered actions](PACKMAKERS.md#stone-anvil-ordered-forging-and-workability) override the numeric work count.
 - `required_temperature` sets the minimum crucible temperature in °C, default 1085, range 0–5000.
-- `result_heat` defaults to `station`. Eligible crucible outputs inherit the station temperature up to the item maximum. Use `none` to keep the recipe result’s original heat. See [cooling and protection](PACKMAKERS.md#cooling-and-hot-handling-0017).
+- `result_heat` defaults to `station`. Eligible crucible outputs inherit the station temperature up to the item maximum. Use `none` to keep the recipe result’s original heat. See [cooling and protection](PACKMAKERS.md#cooling-and-hot-handling).
 - `priority`: optional integer, default 0. Higher values win when multiple recipes match the same loaded workshop state.
 
 For Java/API integrations, `WorkshopRecipe` uses `WorkshopRecipeInput`, which carries the station, primary input stack, and catalyst stack. Standard `RecipeManager#getRecipeFor` calls therefore enforce the complete workshop state instead of matching only the primary item. Firstworks' station block entity then applies its deterministic multi-match ordering on top of that contract.

@@ -1,6 +1,6 @@
 # Firstworks
 
-Firstworks 0.0.20 supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. See the [build matrix](docs/MULTIVERSION.md) for Java, loader and integration requirements.
+Firstworks supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. See the [build matrix](docs/MULTIVERSION.md) for Java, loader and integration requirements.
 
 Firstworks is a standalone Minecraft mod about primitive, in-world processing. Barrels, hand-operated textile tools, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Smelters, Querns, and Charcoal Mounds turn early-game materials into tangible workshop projects without machine menus or instant conversions.
 
@@ -20,13 +20,13 @@ For the other five versions, install the matching Firstworks JAR on both sides. 
 
 Looking to configure recipes, progression gates, custom wood types, KubeJS events, animal drop profiles, public material tags, or server settings?
 
-👉 **[Read the Full Packmaker & Datapack Developer Guide](docs/PACKMAKERS.md)**
+**[Read the Full Packmaker & Datapack Developer Guide](docs/PACKMAKERS.md)**
 
 ---
 
 ## Core Features & Mechanics
 
-### 🪵 Primitive Barrel Processing
+### Primitive Barrel Processing
 
 ![A threaded loom beside an open water barrel and a sealed barrel](docs/images/textiles.png)
 
@@ -38,13 +38,13 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Automation Ready**: Top face for input items/fluid, bottom face for output items/fluid, side faces for bi-directional transfer. Sealing the lid locks transfer.
 - **Redstone Control**: Rising redstone pulses toggle the lid open and closed.
 
-### 🧵 Textile Crafting & Hand Weaving
+### Textile Crafting & Hand Weaving
 - **Hand Spindle**: Hold Use with the spindle in your main hand and two Retted Fibre in your offhand. The default recipe produces two Twine after 32 ticks. A Hand Spindle lasts 128 batches. The **Copper Spindle** lasts 256 batches and spins the same fibre in 24 ticks. Yarn appears only while spinning.
 - **Looms**: Load a stack of Twine or String in one action, hold Use on the shuttle, and guide it back and forth. Basic Cloth needs four completed crossings. An optional client assistance setting removes repeated aim movement.
 - **Automation**: Loom item insertion/extraction remains supported. Weaving requires held shuttle input; a fixed generic click does not weave automatically.
 - **Sheep & Fleece**: Sheep drop color-aware Raw Fleece. Wash fleece in water-filled Barrels to make Clean Wool for textile beds.
 
-### 🌲 Resin, Bindings & Primitive Tools
+### Resin, Bindings & Primitive Tools
 
 ![A ripe scar on the left spruce and a resin tap with a collecting cup on the right](docs/images/resin.png)
 
@@ -55,7 +55,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - Seal **Raw Iron** in a Barrel with 250 mB of water per piece for 30 seconds. On 1.12.2 and 1.16.5, use Iron Ore. Each piece yields one **Washed Iron** and has an independent 25% chance of one Raw Ochre. Open the barrel and collect both together.
 - **Cordage & Bindings**: Hand-twist Plant Fibre into Crude Cordage; progressively stronger bindings gate tool construction.
 
-### 🧱 Clay, Refractory & Masonry Work
+### Clay, Refractory & Masonry Work
 
 ![A pottery wheel between a kiln and a wooden brick mold](docs/images/pottery.png)
 
@@ -65,7 +65,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Refractory Chain**: Produce grog, refractory clay, refractory bricks, fired crucibles, air pipes, and reusable casting molds for primitive metallurgy.
 - **Wet Mortar**: Mix sand and water in sealed Barrels to create wet mortar for structural brick construction.
 
-### 🔨 Primitive Copper Workshop
+### Primitive Copper Workshop
 - [Smelting and casting](#smelting-and-casting) covers the first billet, forging, air supply and molds.
 - Surround one Copper Fastener with eight stone crafting materials to unlock the furnace.
 - A Stone Hammer lasts 192 strikes and a Copper Hammer lasts 384.
@@ -73,13 +73,13 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - A Copper Knife takes an ingot, Hafting Compound and a stick.
 - **Pack Control** — By default, `enablePrimitiveCopperProgression` replaces the winning `minecraft:furnace` recipe with the fastener recipe and removes the six vanilla copper smelting and blasting IDs. Switch it off to retain pack recipes at those IDs. Disable `enableMasonryProgression` to restore vanilla brick crafting and direct stonecutting across brick families. Molds, firing and wet mortar stay available either way. Reload datapacks or restart after changing either setting. Existing furnaces keep working. [Recipe IDs and migration](docs/PACKMAKERS.md#primitive-progression-and-integration)
 
-### 🪨 Quern Workstation
+### Quern Workstation
 - **Bulk Milling**: Load grain, minerals, pigments, or pack-defined ingredients into the central feed eye.
 - Turn the crank with an empty hand. Packs can change the work per turn. Hoppers can load and unload the Quern.
 - **Recipe Priority**: Data-driven Quern recipes support explicit priority for intentional overlap handling.
 - **Flour & Dough**: Mill wheat into Flour (`#c:flours/wheat`), knead it into Wheat Dough (`#c:doughs/wheat`), then bake or craft it into early foods.
 
-### 🥣 Mortar & Pestle
+### Mortar & Pestle
 - Hold the Mortar and Pestle in your main hand and the ingredient batch in your offhand. Tap use to pound and hold use to grind, following the recipe stages. A mortar lasts 128 completed handheld batches. Release to pause. Sneak-use places the mortar for center and rim controls. Picking it back up preserves its wear.
 
 The Quern mills wheat and accepts every standard mortar ingredient.
@@ -97,24 +97,24 @@ The work HUD shows the ingredient, result and Use control above the hotbar. Foll
 - Crushing Raw Ochre twice and grinding for 48 ticks produces pigment. Each Ground Ochre makes one Red Dye.
 - Mix one Ground Ochre with Resin and Twine for **three Hafting Compound**. The charcoal powder recipe still makes two. Load eight Ground Ochre together in a Crucible above a lit Smelter to recover one Cast Iron Billet. Washed Iron cannot be washed again.
 
-### 🔥 Earthen Charcoal Mounds
+### Earthen Charcoal Mounds
 - **Physical Construction**: Stack connected logs and encase them with suitable earthen blocks, leaving one opening.
 - **Diegetic Feedback**: Ignite the opening, then seal the mound to begin carbonization with smoke, sound, and visual state changes.
 - **Physical Charcoal Piles**: Finished mounds replace logs bottom-up with layered Charcoal Pile blocks storing charcoal directly in-world. Look for the dark chunks of charcoal and listen for the crunch underfoot.
 
-### 🧱 Lime & Plaster Construction
+### Lime & Plaster Construction
 - Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. Fire each Crushed Eggshells item for one Lime. Four matching eggs yield one Lime through the mortar or two through the quern.
 - Make Plaster with Lime, sand and a Water Clay Bucket. Craft four Plaster into a White Plaster Block or reverse the recipe. Surround one dye with eight white blocks to color the batch.
 
-### 📦 Woven Baskets
+### Woven Baskets
 - 9-slot primitive storage crafted from woven fibres, with hopper and automation support.
 
-### 🥩 Data-Driven Animal Materials & Hide Tanning
+### Data-Driven Animal Materials & Hide Tanning
 - Vertebrate animals drop bones and raw hide from customizable animal material profiles.
 - Seal eight Rotten Flesh with 1000 mB of water in a Barrel for five minutes to recover one Raw Hide.
 - Soak Raw Hides, scrape them with primitive knives, brew Tannin Solution from tree bark, tan scraped hides, and dry them into Leather.
 
-### 🕯️ Other Early Survival Pieces
+### Other Early Survival Pieces
 - **Standing Torches**: Floor-supported rustic torch stands.
 - **Clay Buckets**: Fire-hardened vessels capable of carrying water and tannin solution.
 
@@ -124,7 +124,7 @@ The work HUD shows the ingredient, result and Use control above the hotbar. Foll
 
 - **Stone Anvil:** heat a workpiece in the fueled Kiln, transfer it to the anvil, then follow the recipe's center/edge/horn actions. A cooled piece keeps its progress and can be reheated. Custom smashing recipes retain their simple hammer behavior.
 
-See [packmaker documentation](docs/PACKMAKERS.md#0015-workstation-interactions) for optional recipe metadata and compatibility behavior.
+See [packmaker documentation](docs/PACKMAKERS.md#workstation-interactions) for optional recipe metadata and compatibility behavior.
 
 Kilns and Smelters require player ignition: load fuel, then right-click with Flint and Steel, a four-use Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
 
@@ -163,7 +163,7 @@ Both stations burn fuel continuously using native Minecraft furnace durations, i
 
 A workable item shows the time until it cools below the forging minimum if its cooling profile can reach that point. Cast billets can show `Annealing required`. A permanent reheating restriction remains visible even when cold. Temperature is stored in Celsius with a 20°C ambient baseline. Forge recipes set minimum_temperature; copper defaults to 500°C. heat_ticks controls cooling duration. Item maxima do not rescale already-hot items. Server config `defaultMaxHeatCelsius` supplies the default maximum (1000°C); `itemMaxHeatCelsius` accepts entries such as `minecraft:copper_ingot=1100` or `othermod:metal=1450`. Copper billets and ingots default to 1100°C, iron ingots to 1250°C, and gold ingots to 1000°C. These settings apply only to items that are heatable through a forge recipe or the heatable-item tag.
 
-Billets removed from a hot Crucible carry heat. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Held workpieces cool in air. By default, use empty Primitive Tongs or Copper Tongs in either hand to collect a hazardous workpiece at 500°C or hotter from a station or the ground. In Creative mode, equipped tongs still collect hot workpieces without wearing out. Cold items go to inventory. Each pair holds one item, and an indivisible unfinished forging batch stays together to preserve its progress. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it if your inventory has space. Primitive Tongs last 64 transfers and Copper Tongs last 192. Both wear on successful unloading or insertion. To craft Copper Tongs, put Copper Ingots in the top corners, a Copper Fastener in the center and sticks in the bottom corners. Hot inventory items carried outside tongs cause burns that increase with temperature; tagged worn heat protection is a packmaker-configurable exemption. See the [Packmaker Guide](docs/PACKMAKERS.md#cooling-and-hot-handling-0017) for cooling settings and datapack or KubeJS treatments.
+Billets removed from a hot Crucible carry heat. Drop hot workpieces into water, onto snow or ice, or into a water or powder snow cauldron to cool them at ten times the base rate. Held workpieces cool in air. By default, use empty Primitive Tongs or Copper Tongs in either hand to collect a hazardous workpiece at 500°C or hotter from a station or the ground. In Creative mode, equipped tongs still collect hot workpieces without wearing out. Cold items go to inventory. Each pair holds one item, and an indivisible unfinished forging batch stays together to preserve its progress. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it if your inventory has space. Primitive Tongs last 64 transfers and Copper Tongs last 192. Both wear on successful unloading or insertion. To craft Copper Tongs, put Copper Ingots in the top corners, a Copper Fastener in the center and sticks in the bottom corners. Hot inventory items carried outside tongs cause burns that increase with temperature; tagged worn heat protection is a packmaker-configurable exemption. See the [Packmaker Guide](docs/PACKMAKERS.md#cooling-and-hot-handling) for cooling settings and datapack or KubeJS treatments.
 
 Client config `heatTemperatureUnit` in `firstworks-client.toml` accepts `CELSIUS` (default), `FAHRENHEIT`, or `KELVIN`. Conversion happens automatically, including the cold baseline; it never changes item heat or forge readiness.
 
@@ -199,7 +199,7 @@ Major progression systems can be individually enabled or disabled, including tex
 
 For the full 1.21.1 mod, run `sh gradlew build` or `.\gradlew.bat build` on Windows. The root jar goes to `build/libs/`.
 
-For other targets, follow the [JDK setup and build commands](docs/MULTIVERSION.md). For example, `python scripts/matrix.py forge-1.20.1` writes the release jar to `forge-1.20.1/build/libs/`. Use `python scripts/matrix.py all` to build and check all six jars. See [the current parity audit](docs/validation/PR50.md) for the checks run and remaining gaps.
+For other targets, follow the [JDK setup and build commands](docs/MULTIVERSION.md). For example, `python scripts/matrix.py forge-1.20.1` writes the release jar to `forge-1.20.1/build/libs/`. Use `python scripts/matrix.py all` to build and check all six jars.
 
 NsTut-CICD owns the Firstworks Jenkins pipelines. Jenkins runs the standalone and BucketLib GameTests before an approved build can ship to GitHub Releases and CurseForge. Changes to `CURSEFORGE.md` on `main` update the CurseForge project description independently of file releases.
 

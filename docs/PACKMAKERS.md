@@ -22,25 +22,20 @@ The full jar requires NeoForge 21.1.238+ and Patchouli 1.21.1-93+ on both sides.
 7. [Food Recipe Overrides & Interop IDs](#7-food-recipe-overrides--interop-ids)
 8. [In-World Charcoal Mound System](#8-in-world-charcoal-mound-system)
 9. [Jade & JEI Integration](#9-jade--jei-integration)
-10. [Migration Notes (0.0.10 → 0.0.11)](#10-migration-notes-0010--0011)
-11. [Migration Notes (0.0.11 → 0.0.12)](#11-migration-notes-0011--0012)
-12. [Migration Notes (0.0.12 → 0.0.13)](#12-migration-notes-0012--0013)
-13. [Migration Notes (0.0.13 → 0.0.14)](#13-migration-notes-0013--0014)
-14. [Workstation interactions](#0015-workstation-interactions)
-15. [Iron washing and container compatibility](#iron-washing-and-container-compatibility)
-16. [Cooling and hot handling](#cooling-and-hot-handling-0017)
+10. [Workstation interactions](#workstation-interactions)
+11. [Iron washing and container compatibility](#iron-washing-and-container-compatibility)
+12. [Cooling and hot handling](#cooling-and-hot-handling)
     - [Cooling medium profiles](#cooling-medium-profiles)
     - [Cooling treatment recipes](#cooling-treatment-recipes)
-17. [Primitive progression and integration](#primitive-progression-and-integration)
+13. [Primitive progression and integration](#primitive-progression-and-integration)
     - [Carbonate inputs](#carbonate-inputs)
     - [Moving equipment and client settings](#moving-equipment-and-client-settings)
-18. [Upgrading to 0.0.18](#upgrading-to-0018)
 
 ---
 
 ## 1. Configuration
 
-Starting in **0.0.11**, Firstworks registers all gameplay options as a **`SERVER`** configuration. This ensures that gameplay-authoritative rules, progression toggles, durations, and yield multipliers are automatically synchronized from dedicated servers to connected clients (and reflected accurately in client guides such as JEI and Jade).
+Firstworks registers all gameplay options as a **`SERVER`** configuration. This ensures that gameplay-authoritative rules, progression toggles, durations, and yield multipliers are automatically synchronized from dedicated servers to connected clients (and reflected accurately in client guides such as JEI and Jade).
 
 Set `enableBarkDrops=false` to keep log stripping without dropping Tree Bark. Provide another source for tanning if you disable bark, and check early cordage recipes if you disable fibre. These switches leave ingredients and recipes registered.
 
@@ -172,7 +167,7 @@ Firstworks exposes data-driven tags for extensible pack integration. Below are t
 | `#firstworks:barrels` | All barrel item variants | Item classification for barrel workstations. |
 | `#firstworks:looms` | All loom item variants | Item classification for loom workstations. |
 | `#firstworks:wooden_looms` | The eleven bundled loom items | Separate item tag with the same shipped members as `#firstworks:looms`. |
-| `#firstworks:heat_protection` | `firstworks:primitive_tongs`, `firstworks:copper_tongs` | Offhand protection or tagged armor for [hot handling](#cooling-and-hot-handling-0017). |
+| `#firstworks:heat_protection` | `firstworks:primitive_tongs`, `firstworks:copper_tongs` | Offhand protection or tagged armor for [hot handling](#cooling-and-hot-handling). |
 | `#firstworks:heatable_items` | Copper billets, the iron billet, `firstworks:copper_plate` and `minecraft:copper_ingot` | Additional items eligible for heating. |
 | `#firstworks:lime_sources/mineral` | `minecraft:calcite` | Mineral lime source. |
 | `#firstworks:lime_sources/large_shell` | `minecraft:nautilus_shell` | Large shell lime source. |
@@ -769,43 +764,7 @@ Because all Firstworks routes match by common tag (`#c:flours/wheat`, `#c:doughs
 
 ---
 
-## 10. Migration Notes (0.0.10 → 0.0.11)
-
-1. **Config Path Changed**: Move customizations from `config/firstworks-common.toml` to `defaultconfigs/firstworks-server.toml` (for modpacks) or `saves/<world>/serverconfig/firstworks-server.toml` (for existing worlds).
-2. **Charcoal Piles in World**: Charcoal mounds now materialize physical `firstworks:charcoal_pile` blocks in the world upon completion instead of dropping item entities on uncover.
-3. **Legacy Mound Migration**: Existing worlds with completed `"READY"` mounds automatically deserialize as `Phase.LEGACY_READY` and safely convert to physical charcoal piles when chunks load.
-
----
-
-## 11. Migration Notes (0.0.11 → 0.0.12)
-
-1. **Quern Introduced**: `firstworks:quern` is a new hand-operated bulk workstation, and `firstworks:quern_grinding` recipes use a `work` field (default `60`). Each empty-hand crank contributes `quernManualWorkPerCrank` work (default `5`).
-2. **Flour/Dough Common Tags**: `firstworks:flour` is now tagged `#c:flours` + `#c:flours/wheat` and `firstworks:dough` is tagged `#c:doughs` + `#c:doughs/wheat`. Recipe-matching is tag-based, so foreign flour/dough items can join progression by editing tags only.
-3. **Vanilla Food Overrides**: 0.0.12 introduced hard datapack overrides for `minecraft:bread`, `minecraft:cookie`, and `minecraft:cake`. In 0.0.14 those files are removed and the same progression is applied at datapack sync time only while `enableGrainProgression=true`; see [Food Recipe Overrides & Interop IDs](#7-food-recipe-overrides--interop-ids).
-4. **New Materials and Recipes**: Flour, Wheat Dough, water-container dough recipes, dough cooking recipes, and the Quern recipe category are new in 0.0.12.
-
-## 12. Migration Notes (0.0.12 → 0.0.13)
-
-1. **Common String Inputs**: Basket, Rope, and Cloth now consume `#c:strings`, which includes vanilla String and Firstworks Twine by default. Add compatible third-party string materials to that tag.
-2. **Removed Recipe IDs**: `firstworks:rope_from_string` and `firstworks:weave_cloth_from_twine` were removed because their replacements now use `#c:strings`. Datapacks and KubeJS scripts that remove or replace these IDs should be updated.
-3. **Knife Behavior**: `firstworks:bone_knife` and `firstworks:flint_knife` are now dedicated knife items rather than sword items. Their registry IDs and durability values remain unchanged; ordinary block breaking no longer applies sword-style durability damage.
-
----
-
-## 13. Migration Notes (0.0.13 → 0.0.14)
-
-1. **Grain Progression Toggle**: `enableGrainProgression` (default `true`) rewrites the winning Bread/Cookie/Cake recipes to require the Firstworks flour/dough pipeline. Firstworks no longer ships hard `data/minecraft` replacements for those IDs; disabling the toggle leaves the winning datapack/mod recipes untouched after reload/restart. The Quern, Flour, and Dough items remain available either way.
-2. **Quern Recipe Priority**: `firstworks:quern_grinding` gains an optional `priority` field (default `0`). When multiple quern recipes match the same ingredient, the highest `priority` wins (ties break by recipe id). The previous requirement that quern ingredient matchers be mutually exclusive is relaxed — overlapping matchers now resolve deterministically.
-3. **Quern Visual Speed**: the grinding stone's rotation advances with the work applied per crank (`quernManualWorkPerCrank`); there are still no per-source labor or duration fields on recipes.
-4. **Workshop Catalyst Semantics**: `firstworks:workshop_processing` distinguishes an omitted catalyst from a declared catalyst whose ingredient/tag resolves empty. Declared-empty catalysts match nothing instead of becoming catalyst-free recipes.
-5. **Workshop Role Routing**: player insertion now resolves recipe roles before fuel; sneak-right-click a native furnace fuel item on a heated workshop station explicitly targets the fuel reserve. Automation retains fixed slots 0=input, 1=catalyst, 2=fuel, 3=output. Same-recipe input/catalyst top-ups preserve heated progress.
-6. **Primitive Copper Progression Toggle**: `enablePrimitiveCopperProgression` defaults to `true`. Disable it and reload to retain the winning furnace crafting and copper cooking recipes. See [progression and migration](#primitive-progression-and-integration).
-7. **Crucible Fuel Tag**: `#firstworks:crucible_furnace_fuels` remains a legacy compatibility tag. Runtime insertion and JEI use native furnace burn values, including modded fuels.
-8. **Workshop Priority and Bounds**: `firstworks:workshop_processing` adds optional integer `priority` (default `0`). `input_count` / `catalyst_count` are `1–64`, `work` is `1–72000`, and the KubeJS schema exposes the same limits.
-9. **Workshop KubeJS Lifecycle**: `workshopProcessingStarting` is cancellable before the first work unit (fuel burns independently) and `workshopProcessingCompleted` fires after output production, with level/position/station/recipe/input/catalyst/result context.
-
-
-## 0.0.15 workstation interactions
+## Workstation interactions
 
 ### Stone Anvil: ordered forging and workability
 
@@ -878,12 +837,12 @@ Fire and sparks reflect remaining fuel burn time, including idle stations and wa
 
 Overlapping loom and mortar recipes use the largest matching batch that the input stack can satisfy, with recipe id as the tie-breaker under equal priority. Choose the handheld batch by the offhand stack size; no ingredients are reserved or moved until the full batch completes. Placed stations retain their previous input-capacity and preview rules.
 
-The 0.0.15 changes cover Stone Anvil, Loom, and Mortar controls through contextual hints, item tooltips, Jade, and JEI. Missing input counts, recipe catalysts, hammers, heat, wrong forging action, and ready output have distinct feedback. JEI exposes ordered actions and stages, with complete long sequences in the recipe tooltip.
+Contextual hints, item tooltips, Jade and JEI explain Stone Anvil, Loom and Mortar controls. Missing input counts, recipe catalysts, hammers, heat, wrong forging action, and ready output have distinct feedback. JEI exposes ordered actions and stages, with complete long sequences in the recipe tooltip.
 
 
-### Upgrade compatibility and required Field Guide
+### Saved work and the Field Guide
 
-0.0.15 migrates partial workstation state from 0.0.14 instead of interpreting old progress with the new interaction model:
+Firstworks preserves unfinished work when loading older saves.
 
 - Legacy Stone Anvil `Progress` is proportionally mapped from the old recipe `work` count to the new forge action sequence. The migrated workpiece resumes cold and can be reheated normally.
 - A legacy Mortar with `Grinding=true` and `FinishGameTime` is converted into equivalent paused staged progress. Input is preserved, the old process-start lifecycle is treated as already fired, and the player resumes manually.
@@ -931,7 +890,7 @@ For a custom knife, put this in `data/firstworks/tags/item/primitive_knives.json
 
 Jade reports input/output fluid names and individual amounts alongside shared capacity. Containers drain output first, then input; an incompatible or too-small output amount can prevent filling even when total volume is high. Failed manual transfers consume the click to prevent accidental placement, and display a throttled recovery hint. Creative generic extraction retains the held stack and returns one filled container to inventory (or drops it when inventory is full); creative pouring retains its filled container.
 
-## Cooling and hot handling (0.0.17)
+## Cooling and hot handling
 
 Crucible results eligible for hot forging or `#firstworks:heatable_items` receive actual station temperature, capped by the item maximum. `result_heat` defaults to `"station"`; `"none"` preserves the recipe result's original state. `required_temperature` remains a processing threshold. No new annealing or alloy conversion is bundled.
 
@@ -1050,9 +1009,3 @@ Use a bone or flint axe for barrels, looms, baskets, bellows and brick molds. Wo
 Right-click a full mold with either hand for one press. Once the brick is ready, the next click collects it without using more clay. The following click loads the next batch. Sneak with an empty hand to retrieve unfinished input. Opening a sealed barrel resets current progress and consumes only the interaction.
 
 Set `discoverModdedBark = false` in `firstworks-client.toml` and reload resources to generate bark only for vanilla and explicitly registered woods. Other species retain their names and use the oak fallback. Heat overlays wrap plain vanilla SimpleBakedModel inventory models only. Custom model classes keep their identity and may omit the overlay.
-
-## Upgrading to 0.0.18
-
-For an existing NeoForge 1.21.1 installation, back up the world, keep Patchouli installed and replace the old Firstworks jar on both sides with `firstworks-0.0.18.jar`. This build-matrix change introduces no new 1.21.1 recipe IDs, config keys or save conversion. Existing pack overrides still apply.
-
-This guide covers NeoForge 1.21.1. See [the other builds](MULTIVERSION.md#testing-the-ports) for version-specific recipes, integrations and configuration. Keep saves separate across versions.
