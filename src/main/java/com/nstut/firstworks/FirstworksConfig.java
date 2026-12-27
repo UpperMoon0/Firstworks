@@ -12,7 +12,7 @@ public final class FirstworksConfig {
     public static final ModConfigSpec.BooleanValue ENABLE_RESIN_SCARRING = BUILDER
             .comment("Allow knives to cut new resin scars. Existing scars and taps keep working.").define("enableResinScarring", true);
     public static final ModConfigSpec.BooleanValue ENABLE_AIR_AUTOMATION = BUILDER
-            .comment("Expose fluid handlers on Bellows, Air Pipes and Smelters for external automation.").define("enableAirAutomation", true);
+            .comment("Expose fluid handlers on Bellows, Air Pipes and Smelters for external automation. Reopen the world after changes.").worldRestart().define("enableAirAutomation", true);
     public static final ModConfigSpec.BooleanValue REPLACE_ANIMAL_LEATHER = BUILDER
             .comment("Replace leather from entity types in #firstworks:leather_drops_as_raw_hide with Firstworks raw hide,",
                     "and rewrite vanilla's 4-rabbit-hide crafting recipe to yield raw hide instead of finished leather.",
@@ -145,11 +145,11 @@ public final class FirstworksConfig {
             .comment("Ticks to heat one kiln workpiece from ambient to its maximum; 600 ticks is 30 seconds.")
             .defineInRange("kilnHeatingTicks", 600, 20, 72000);
     public static final ModConfigSpec.IntValue BELLOWS_CAPACITY = BUILDER
-            .comment("Compressed air in mB.").defineInRange("bellowsCapacity", 500, 1, 10000);
+            .comment("Compressed air in mB.").worldRestart().defineInRange("bellowsCapacity", 500, 1, 10000);
     public static final ModConfigSpec.IntValue AIR_PIPE_CAPACITY = BUILDER
-            .comment("Compressed air in mB.").defineInRange("airPipeCapacity", 100, 1, 10000);
+            .comment("Compressed air in mB.").worldRestart().defineInRange("airPipeCapacity", 100, 1, 10000);
     public static final ModConfigSpec.IntValue SMELTER_AIR_CAPACITY = BUILDER
-            .comment("Compressed air in mB.").defineInRange("smelterAirCapacity", 250, 1, 10000);
+            .comment("Compressed air in mB.").worldRestart().defineInRange("smelterAirCapacity", 250, 1, 10000);
     public static final ModConfigSpec.IntValue BELLOWS_PRODUCTION = BUILDER
             .comment("Compressed air in mB.").defineInRange("bellowsProduction", 250, 1, 10000);
     public static final ModConfigSpec.IntValue AIR_USE_LOW = BUILDER

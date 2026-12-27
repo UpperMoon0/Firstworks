@@ -71,6 +71,19 @@ public final class WorkshopIgnitionGameTests {
         h.assertTrue(a.fill(air, simulate) == 200 && b.getFluidInTank(0).isEmpty(), "Simulation mutated pipe");
         h.assertTrue(a.fill(air, execute) == 200 && b.drain(40, simulate).getAmount() == 40
                 && b.drain(40, execute).getAmount() == 40 && a.getFluidInTank(0).getAmount() == 160, "Air lost in transfer");
+        var automation = com.nstut.firstworks.FirstworksConfig.ENABLE_AIR_AUTOMATION;
+        boolean enabled = automation.get();
+        try {
+            automation.set(false);
+            automation.clearCache(); // Simulate the world restart boundary while retaining the old handler.
+            h.assertTrue(!a.isFluidValid(0, air) && a.fill(air, simulate) == 0 && a.fill(air, execute) == 0
+                    && b.drain(40, simulate).isEmpty() && b.drain(air, execute).isEmpty()
+                    && b.drain(40, execute).isEmpty(), "Cached handler bypassed disabled automation");
+        } finally {
+            automation.set(enabled);
+            automation.clearCache();
+        }
+        h.assertTrue(a.getFluidInTank(0).getAmount() == 160, "Disabling automation changed stored air");
         var saved = h.getBlockEntity(pos.east()).saveWithoutMetadata(h.getLevel().registryAccess());
         h.setBlock(pos.east(), Blocks.AIR);
         h.assertTrue(a.getTankCapacity(0) == 100 && a.getFluidInTank(0).getAmount() == 100, "Broken pipe retained");

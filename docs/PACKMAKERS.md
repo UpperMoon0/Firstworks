@@ -120,7 +120,7 @@ Air Pipe and Unfired Air Pipe keep their registry IDs `firstworks:tuyere` and `f
 
 A stroke shares air across lit Smelters, starting with the lowest reserves. Excess stays in the pipes and then the Bellows. Each scan visits up to 256 loaded pipes. Breaking a pipe vents only its own contents. Individual buffers survive reloads. Old boost timers start with empty buffers after upgrading.
 
-External fluid systems can extract from the nozzle, insert into the Smelter and transfer in either direction through pipes. Pipes expose up to their combined capacity, backed by connected Bellows. Inputs accept firstworks:compressed_air and, on versions with fluid tags, fluids in #firstworks:compressed_air. Extraction always returns Firstworks compressed air. Disable enableAirAutomation to keep only the built-in network.
+External fluid systems can extract from the nozzle, insert into the Smelter and transfer in either direction through pipes. Pipes expose up to their combined capacity, backed by connected Bellows. Inputs accept firstworks:compressed_air and, on versions with fluid tags, fluids in #firstworks:compressed_air. Extraction always returns Firstworks compressed air. Disable `enableAirAutomation` to keep only the built-in network. Reopen the world or restart the server after changing this switch or the air capacities so external connections are rebuilt.
 
 ### Workshop sounds and charcoal
 

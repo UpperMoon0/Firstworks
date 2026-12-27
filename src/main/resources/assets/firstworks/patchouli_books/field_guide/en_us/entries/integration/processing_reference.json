@@ -21,12 +21,12 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Bread From Campfire Dough",
+      "title": "Campfire Bread",
       "text": "Wheat Dough → Bread$(br2)30 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Bread From Smoking Dough",
+      "title": "Smoker Bread",
       "text": "Wheat Dough → Bread$(br2)5 s"
     },
     {
@@ -66,17 +66,17 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Grind Grog From Clay Bucket",
+      "title": "Grind Clay Bucket",
       "text": "Empty Clay Bucket → Grog$(br2)Crush ×3 · Grind 2 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Grind Grog From Clay Cup",
+      "title": "Grind Clay Cup",
       "text": "Fired Clay Cup → Grog$(br2)Crush ×3 · Grind 2 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Grind Grog From Flower Pot",
+      "title": "Grind Flower Pot",
       "text": "Flower Pot → Grog$(br2)Crush ×3 · Grind 2 s"
     },
     {
@@ -101,12 +101,12 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Mold Unfired Clay Brick",
+      "title": "Mold Clay Brick",
       "text": "Clay Ball → Unfired Clay Brick$(br2)2 presses"
     },
     {
       "type": "patchouli:text",
-      "title": "Mold Unfired Refractory Brick",
+      "title": "Mold Firebrick",
       "text": "Refractory Clay → Unfired Refractory Brick$(br2)2 presses"
     },
     {
@@ -126,17 +126,17 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Quern Grog From Clay Bucket",
+      "title": "Quern Clay Bucket",
       "text": "Empty Clay Bucket → 2× Grog$(br2)40 work"
     },
     {
       "type": "patchouli:text",
-      "title": "Quern Grog From Clay Cup",
+      "title": "Quern Clay Cup",
       "text": "Fired Clay Cup → 2× Grog$(br2)40 work"
     },
     {
       "type": "patchouli:text",
-      "title": "Quern Grog From Flower Pot",
+      "title": "Quern Flower Pot",
       "text": "Flower Pot → 2× Grog$(br2)40 work"
     },
     {
@@ -191,7 +191,7 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Weave Cloth From String",
+      "title": "Weave String",
       "text": "4× Strings → Cloth$(br2)4 passes"
     },
     {
@@ -226,12 +226,12 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Anneal Copper",
+      "title": "Campfire Annealing",
       "text": "Crude Copper Billet → 1 Annealed Copper Billet$(br2)21 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Casting Mold",
+      "title": "Campfire Mold",
       "text": "Unfired Casting Mold → 1 Casting Mold$(br2)33 s"
     },
     {
@@ -241,7 +241,7 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Leather From Tannin Soaked Hide",
+      "title": "Campfire Leather",
       "text": "Tannin-Soaked Hide → 1 Leather$(br2)90 s"
     },
     {
@@ -251,22 +251,22 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Lime From Eggshells",
+      "title": "Campfire Eggshells",
       "text": "Crushed Eggshells → 1 Lime$(br2)54 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Lime From Large Shell",
+      "title": "Campfire Shell",
       "text": "a Nautilus Shell → 2 Lime$(br2)54 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Lime From Small Shell",
-      "text": "a small carbonate shell → 1 Lime$(br2)54 s Requires a pack-provided shell."
+      "title": "Small Shells",
+      "text": "Fire a pack-provided small carbonate shell on a campfire for 54 s to make one Lime."
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Refractory Brick",
+      "title": "Campfire Firebrick",
       "text": "Unfired Refractory Brick → 1 Refractory Brick$(br2)24 s"
     },
     {
@@ -286,7 +286,7 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Smelt Lime From Small Shell",
+      "title": "Small Shell Lime",
       "text": "Packs can supply small carbonate shells. Fire one in a furnace for 360 ticks for one Lime."
     },
     {

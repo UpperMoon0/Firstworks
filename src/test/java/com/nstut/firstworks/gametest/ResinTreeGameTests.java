@@ -153,6 +153,27 @@ public final class ResinTreeGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = EMPTY)
+    public static void resinScarRequiresPlacementPermission(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var log = helper.absolutePos(new BlockPos(4, 1, 4));
+        level.setBlockAndUpdate(log, Blocks.SPRUCE_LOG.defaultBlockState());
+        level.setBlockAndUpdate(log.above(), Blocks.SPRUCE_LEAVES.defaultBlockState());
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var knife = new ItemStack(ModItems.FLINT_KNIFE.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, knife);
+        var hit = new BlockHitResult(Vec3.atCenterOf(log), Direction.SOUTH, log, false);
+        player.getAbilities().mayBuild = false;
+        NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, log, hit));
+        check(helper, level.isEmptyBlock(log.south()) && knife.getDamageValue() == 0,
+                "Denied cut placed a scar or damaged the knife");
+        player.getAbilities().mayBuild = true;
+        NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, log, hit));
+        check(helper, level.getBlockState(log.south()).is(ModBlocks.RESIN_SCAR.get()) && knife.getDamageValue() == 1,
+                "Allowed cut should place a scar and use one durability");
+        helper.succeed();
+    }
+
     private static void check(GameTestHelper helper, boolean condition, String message) {
         if (!condition) {
             helper.fail(message);

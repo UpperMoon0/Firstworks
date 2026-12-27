@@ -141,6 +141,22 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
             for family in ("resin", "cinnabar", "sulfur"):
                 entry["pages"].append({"type": "patchouli:crafting", "recipe": f"firstworks:mortar_bound_{family}_bricks"})
         for page in entry["pages"]:
+            if old:
+                # Calcite starts in 1.17. Packs can supply a mineral, but the default
+                # empty tag disables its recipe even when a recipe file exists.
+                if page.get("recipe") == "firstworks:smelt_lime" or page.get("title") == "Campfire Lime":
+                    continue
+                if page.get("title") == "Burn Calcite":
+                    page["title"] = "Mix Plaster"
+                    page["text"] = ("Combine one Lime, one Sand and a Water Clay Bucket for four Plaster. "
+                                    "You get the empty bucket back.")
+                if page.get("title") == "Renewable Lime":
+                    page["text"] = ("Crush four eggs once and grind for 16 ticks in a Mortar and Pestle. "
+                                    "Fire the Crushed Eggshells for one Lime in a furnace (18 s) or on a campfire (54 s).")
+                    if not legacy:
+                        page["text"] += " A Nautilus Shell gives two Lime in the same time."
+                if legacy and page.get("title") == "Campfire Shell":
+                    continue
             if page["type"] == "patchouli:image":
                 if native:  # Written books keep the adjacent instructions without the illustration.
                     continue

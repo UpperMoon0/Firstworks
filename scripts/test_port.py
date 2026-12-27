@@ -261,6 +261,11 @@ class PortTest(unittest.TestCase):
                 self.assertNotIn(".toml", text)
                 if legacy or target.endswith("1.16.5"):
                     self.assertNotIn("Raw Iron", text)
+                    self.assertNotIn("Calcite", text)
+                    self.assertIn("Crushed Eggshells", text)
+                    self.assertEqual("Nautilus Shell" in text, not legacy)
+                    self.assertFalse(any(page.get("recipe") == "firstworks:smelt_lime"
+                                         for entry in entries for page in port.read(entry)["pages"]))
                     self.assertNotIn("Raw Gold", text)
                 self.assertEqual(recipe["result"]["id" if modern else "item"], "patchouli:guide_book")
                 self.assertEqual(recipe["result"]["components" if modern else "nbt"]["patchouli:book"],

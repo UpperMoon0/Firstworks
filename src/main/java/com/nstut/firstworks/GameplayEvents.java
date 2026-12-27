@@ -106,7 +106,10 @@ public final class GameplayEvents {
         }
 
         var scarPos = event.getPos().relative(face);
-        if (!event.getLevel().getBlockState(scarPos).canBeReplaced()) {
+        var player = event.getEntity();
+        if (!event.getLevel().getBlockState(scarPos).canBeReplaced()
+                || !event.getLevel().mayInteract(player, scarPos)
+                || !player.mayUseItemAt(scarPos, face, tool)) {
             return;
         }
 
@@ -116,8 +119,8 @@ public final class GameplayEvents {
             return;
         }
 
-        event.getLevel().setBlock(scarPos, ModBlocks.RESIN_SCAR.get().defaultBlockState()
-                .setValue(ResinScarBlock.FACING, face.getOpposite()), Block.UPDATE_CLIENTS);
+        if (!event.getLevel().setBlock(scarPos, ModBlocks.RESIN_SCAR.get().defaultBlockState()
+                .setValue(ResinScarBlock.FACING, face.getOpposite()), Block.UPDATE_CLIENTS)) return;
         event.getLevel().playSound(null, scarPos, SoundBank.BARK, SoundSource.BLOCKS, 0.55F, 1.25F);
         if (!event.getEntity().hasInfiniteMaterials()) {
             tool.hurtAndBreak(1, event.getEntity(), slotFor(event.getHand()));

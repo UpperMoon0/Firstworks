@@ -137,9 +137,28 @@ class PatchouliGuideResourceTest {
                     String title = switch (id) {
                         case "campfire_tuyere" -> "firing an air pipe";
                         case "wheel_tuyere" -> "shaping an air pipe";
+                        case "bread_from_campfire_dough" -> "campfire bread";
+                        case "bread_from_smoking_dough" -> "smoker bread";
+                        case "mold_unfired_clay_brick" -> "mold clay brick";
+                        case "mold_unfired_refractory_brick" -> "mold firebrick";
+                        case "weave_cloth_from_string" -> "weave string";
+                        case "campfire_anneal_copper" -> "campfire annealing";
+                        case "campfire_casting_mold" -> "campfire mold";
+                        case "campfire_leather_from_tannin_soaked_hide" -> "campfire leather";
+                        case "campfire_lime_from_eggshells" -> "campfire eggshells";
+                        case "campfire_lime_from_large_shell" -> "campfire shell";
+                        case "campfire_lime_from_small_shell" -> "small shells";
+                        case "campfire_refractory_brick" -> "campfire firebrick";
+                        case "smelt_lime_from_small_shell" -> "small shell lime";
+                        case "grind_grog_from_clay_bucket" -> "grind clay bucket";
+                        case "grind_grog_from_clay_cup" -> "grind clay cup";
+                        case "grind_grog_from_flower_pot" -> "grind flower pot";
+                        case "quern_grog_from_clay_bucket" -> "quern clay bucket";
+                        case "quern_grog_from_clay_cup" -> "quern clay cup";
+                        case "quern_grog_from_flower_pot" -> "quern flower pot";
                         default -> id.replace('_', ' ');
                     };
-                    if (title.length() > 40) title = title.substring(0, 40);
+                    assertTrue(title.length() <= 20, "Long reference heading: " + title);
                     assertTrue(titles.contains(title), id);
                 }
             }
