@@ -19,7 +19,10 @@ def emit(path, value):
 def title(item):
     if isinstance(item, dict):
         item = item.get("id") or item.get("item") or item["tag"]
-    return item.split(":")[-1].replace("_", " ").title()
+    name = item.split(":")[-1]
+    if name == "tuyere" or name.endswith("_tuyere"):
+        name = name[:-len("tuyere")] + "air_pipe"
+    return name.replace("_", " ").title()
 
 
 def describe(recipe):

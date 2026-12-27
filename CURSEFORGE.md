@@ -44,7 +44,7 @@ The pottery chain includes:
 
 - Grog and Refractory Clay
 - Unfired and fired Refractory Bricks
-- Crucibles and Tuyères
+- Crucibles and Air Pipes
 - Reusable Casting Molds
 - A tactile Pottery Wheel with animated work and 1/2/3-item primary-input placement by top-plate hit radius
 - Campfire and furnace firing for ceramic components
@@ -58,7 +58,7 @@ Craft **Primitive Tongs** from two sticks and one Twine before you start. Upgrad
 1. Build a **Smelter** with seven refractory bricks. Place a fired **Crucible** on top. Load coal or charcoal into the base and light it.
 2. Add three Raw Copper or three matching copper ore blocks to the Crucible. After 12 seconds at 750°C or hotter, collect the Crude Copper Billet with tongs.
 3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. Reheat the ingot and forge eight Copper Fasteners.
-4. Spend two fasteners on **Bellows**. Point them at the Smelter directly or through fired **Tuyères**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
+4. Spend two fasteners on **Bellows**. Point them directly at the Smelter or connect them with **Air Pipes**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
 5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
 6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Collect the ingots after four seconds. If copper solidifies below 1030°C, reheat it to 1085°C.
 

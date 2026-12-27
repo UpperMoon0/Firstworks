@@ -103,9 +103,9 @@ Edit `config/firstworks-client.toml` on each client.
 
 ---
 
-### Tuyère networks
+### Air Pipe networks
 
-The existing fired item `firstworks:tuyere` places a pipe under the same ID. Unfired pieces must still be fired first. Pipes connect on all six faces. The nozzle is the only Bellows connection. Only Smelters receive air.
+Air Pipe and Unfired Air Pipe keep their registry IDs `firstworks:tuyere` and `firstworks:unfired_tuyere`. Fire the unfired piece before placing it. Pipes connect on all six faces. The nozzle is the only Bellows connection. Only Smelters receive air.
 
 Routing checks loaded neighbors when a player pumps or requests a Bellows readout. It explores up to 256 pipes in breadth-first order from the nozzle. A stroke selects one eligible furnace with the lowest remaining boost, preferring shorter routes on ties. Loops cannot deliver twice. Cooldown, boost duration and food cost use the existing Bellows settings. Disconnecting a pipe prevents future delivery and leaves previously delivered air to decay normally.
 
@@ -967,7 +967,7 @@ With `enablePrimitiveCopperProgression` enabled, the server rewrites `minecraft:
 
 The copper switch removes `minecraft:copper_ingot_from_smelting_*` and `minecraft:copper_ingot_from_blasting_*` for exactly `raw_copper`, `copper_ore` and `deepslate_copper_ore`, including datapack overrides at those IDs. The independent masonry switch removes `minecraft:brick`, `minecraft:brick_from_blasting` and `minecraft:bricks` when enabled. When disabled it leaves them intact and removes only `firstworks:mortar_bound_brick_block`. Both settings retain the Brick Mold, campfire and furnace firing, and wet mortar for workshop construction. After changing settings use `/reload` or restart the server to rebuild recipes from the pack. Existing stations and inventories need no conversion.
 
-1. Mine coal or make charcoal in a sealed mound. Craft a campfire with either fuel, sticks and logs. Use a Brick Mold and campfire for bricks, grind one brick into grog in the Mortar and Pestle, then mix grog with clay. Use the mold for refractory bricks and the Pottery Wheel for the crucible, tuyere and casting mold. Fire these parts on the campfire.
+1. Mine coal or make charcoal in a sealed mound. Craft a campfire with either fuel, sticks and logs. Use a Brick Mold and campfire for bricks, grind one brick into grog in the Mortar and Pestle, then mix grog with clay. Use the mold for refractory bricks and the Pottery Wheel for the crucible, air pipe and casting mold. Fire these parts on the campfire.
 2. Fire a clay bucket on the campfire. Mix sand and water in a sealed barrel for Kiln mortar. Lime is available for plaster at this stage. Brew bark and water for tannin. For an alternative to animal hides, seal eight rotten flesh with 1000 mB water for 6000 ticks (`firstworks:recover_raw_hide`). Soak, scrape and tan the resulting Raw Hide. Dry the tanned hide on the campfire, then treat leather with tannin for heavy leather for Bellows.
 3. Place a Crucible on a lit Smelter and charge it with three matching copper ores or Raw Copper. Collect the billet, anneal it on a campfire, heat it in a Kiln and forge it into an ingot. Forge eight fasteners to unlock Bellows and the furnace.
 

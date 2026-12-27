@@ -177,7 +177,7 @@ These defaults come from the reference recipes. Forge 1.16.5 and later load proc
 ### Manual station checks
 
 - Insert one Clay Ball or Refractory Clay in the Brick Mold. Use twice, then collect the unfired brick with an empty hand. With clay still held, pressing must leave the remaining stack intact.
-- Insert one, two or three Refractory Clay in the Pottery Wheel for an unfired tuyere, casting mold or crucible. Use an empty hand six, eight or eight times respectively. Changing the input count resets work. Sneak with an empty hand to withdraw it.
+- Insert one, two or three Refractory Clay in the Pottery Wheel for an unfired air pipe, casting mold or crucible. Use an empty hand six, eight or eight times respectively. Changing the input count resets work. Sneak with an empty hand to withdraw it.
 - Insert four Wheat in the Quern and crank it twelve times for four Flour.
 - Insert one Bone in the Mortar and Pestle. Use the center twice at least four ticks apart, then the outer top surface 32 times to make three Bone Meal. Check that releasing use stops work. Use the automated input check below to exercise the client binding and packet path.
 - Fire an unfired clay bucket, then transfer water to and from an open barrel. Forge 1.12.2 uses the furnace registry and Firstworks campfire and smoker blocks.

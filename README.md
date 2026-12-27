@@ -51,9 +51,9 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 
 ### 🧱 Clay, Refractory & Masonry Work
 - **Wooden Brick Mold**: Keep clay in hand and right-click to load, press twice, then collect the unfired brick. The next click loads another piece of clay.
-- **Pottery Wheel**: Shape data-driven workshop recipes directly in-world, including refractory crucibles, tuyères, and casting molds. The top plate supports 1/2/3-item primary-input batch placement by hit radius.
+- **Pottery Wheel**: Shape data-driven workshop recipes directly in-world, including refractory crucibles, air pipes, and casting molds. The top plate supports 1/2/3-item primary-input batch placement by hit radius.
 - **Campfire firing** — Fire ceramics and refractory parts, dry tanned hides and make lime on a campfire. A furnace speeds up these processes after copper.
-- **Refractory Chain**: Produce grog, refractory clay, refractory bricks, fired crucibles, tuyères, and reusable casting molds for primitive metallurgy.
+- **Refractory Chain**: Produce grog, refractory clay, refractory bricks, fired crucibles, air pipes, and reusable casting molds for primitive metallurgy.
 - **Wet Mortar**: Mix sand and water in sealed Barrels to create wet mortar for structural brick construction.
 
 ### 🔨 Primitive Copper Workshop
@@ -128,7 +128,7 @@ Kilns and Smelters require player ignition: load fuel, then right-click with Fli
 1. Build a **Smelter** with seven refractory bricks. Place a fired **Crucible** on top. Load coal or charcoal into the base and light it.
 2. Add three Raw Copper or three matching copper ore blocks to the Crucible. After 12 seconds at 750°C or hotter, collect the Crude Copper Billet with tongs.
 3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. Reheat the ingot and forge eight Copper Fasteners.
-4. Spend two fasteners on **Bellows**. Point them at the Smelter directly or through fired **Tuyères**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
+4. Spend two fasteners on **Bellows**. Point them directly at the Smelter or connect them with **Air Pipes**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
 5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
 6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Collect the ingots after four seconds. If copper solidifies below 1030°C, reheat it to 1085°C.
 
@@ -138,7 +138,7 @@ Kilns and Smelters require player ignition: load fuel, then right-click with Fli
 
 **Copper equipment** fills the gap between bone or flint and iron. On versions without vanilla copper equipment, craft a copper sword, pickaxe, axe, shovel, hoe and four armor pieces. The tools last 220 uses and mine the same blocks as stone tools. Versions with vanilla copper equipment keep their native set.
 
-Point the Bellows nozzle at a Smelter or at a **fired Tuyère**. Place more Tuyères face to face to turn corners, climb walls or split a line. Several Bellows can feed the same line. Sneak while placing a pipe against an interactive block. Break a pipe to disconnect that branch and recover the Tuyère.
+Point the Bellows nozzle at a Smelter or at an **Air Pipe**. Place more Air Pipes face to face to turn corners, climb walls or split a line. Several Bellows can feed the same line. Sneak while placing a pipe against an interactive block. Break a pipe to disconnect that branch and recover the Air Pipe.
 
 Light the furnaces first. Use the Bellows with an empty hand. One stroke replenishes one eligible furnace, prioritizing the lowest air reserve and then the shortest route. A blocked line costs no food. Only loaded pipes carry air.
 

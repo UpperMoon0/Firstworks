@@ -166,8 +166,8 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Wheel Tuyere",
-      "text": "Input: Refractory Clay. Input count: 1. Work: 6. Output: 1 Unfired Tuyère."
+      "title": "Shaping an Air Pipe",
+      "text": "Input: Refractory Clay. Input count: 1. Work: 6. Output: 1 Unfired Air Pipe."
     },
     {
       "type": "patchouli:text",
@@ -226,8 +226,8 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Tuyere",
-      "text": "Fire Unfired Tuyere for 600 ticks on a campfire to obtain 1 Tuyere."
+      "title": "Firing an Air Pipe",
+      "text": "Fire an Unfired Air Pipe on a campfire for 30 seconds to make an Air Pipe."
     },
     {
       "type": "patchouli:text",

@@ -108,7 +108,7 @@ def check_jar(path, target, release, version):
         pipe = json.loads(jar.read(f"{assets}/blockstates/tuyere.json"))["multipart"]
         sides = {side for part in pipe for side, value in part.get("when", {}).items() if value == "true"}
         if sides != {"north", "east", "south", "west", "up", "down"}:
-            raise ValueError(f"Missing Tuyère connections for {target}")
+            raise ValueError(f"Missing Air Pipe connections for {target}")
         models = {"item/tuyere", "item/unfired_tuyere"}
         for part in pipe:
             name = part["apply"]["model"].split(":")[1].split("/")[-1]
@@ -117,7 +117,7 @@ def check_jar(path, target, release, version):
             textures = json.loads(jar.read(f"{assets}/models/{model}.json"))["textures"]
             for texture in textures.values():
                 if not texture.startswith("firstworks:block/tuyere_"):
-                    raise ValueError(f"Unexpected Tuyère texture in {model}")
+                    raise ValueError(f"Unexpected Air Pipe texture in {model}")
                 jar.getinfo(f"{assets}/textures/{texture.split(':')[1]}.png")
         if not old:
             folder = "loot_table" if modern or target == BASE else "loot_tables"

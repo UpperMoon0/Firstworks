@@ -703,7 +703,7 @@ public final class BarrelGameTests {
                     "Jade bellows direction");
         }
         var pipe = BuiltInRegistries.BLOCK.get(id("tuyere"));
-        helper.assertTrue(pipe.asItem() == BuiltInRegistries.ITEM.get(id("tuyere")), "Missing Tuyère block item");
+        helper.assertTrue(pipe.asItem() == BuiltInRegistries.ITEM.get(id("tuyere")), "Missing Air Pipe block item");
         helper.setBlock(pos.south(), pipe);
         helper.setBlock(pos.south().above(), pipe);
         var remote = pos.south().above().east();

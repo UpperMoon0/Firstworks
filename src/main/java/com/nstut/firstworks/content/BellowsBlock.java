@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 
-/** Hand-operated bellows. The nozzle must physically face a Tuyère or a Smelter. */
+/** Hand-operated bellows. The nozzle must physically face an Air Pipe or a Smelter. */
 public final class BellowsBlock extends BaseEntityBlock {
     public static final MapCodec<BellowsBlock> CODEC = simpleCodec(BellowsBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
