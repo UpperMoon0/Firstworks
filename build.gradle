@@ -79,7 +79,7 @@ def prepareGameTestKubeJsScripts = tasks.register('prepareGameTestKubeJsScripts'
 }
 
 def prepareGameTestTools = tasks.register('prepareGameTestTools', Copy) {
-    from 'docs/examples/custom-tools/config/firstworks/tools.json'
+    from 'docs/packmakers/examples/custom-tools/config/firstworks/tools.json'
     into layout.buildDirectory.dir('gametest-run/config/firstworks')
 }
 

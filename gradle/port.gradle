@@ -58,7 +58,7 @@ dependencies { testImplementation 'junit:junit:4.13.2' }
 project.with {
     def apiDir = file(".gradle/firstworks-api")
     def prepareApis = tasks.register('prepareFirstworksApis', Exec) {
-        inputs.files '../scripts/optional_apis.py', '../docs/validation/port-dependencies.json'
+        inputs.files '../scripts/optional_apis.py', '../gradle/port-dependencies.json'
         commandLine(project.findProperty('python') ?: 'python3', '../scripts/optional_apis.py', project.projectDir.name)
         if (project.hasProperty('testGuide')) args '--guide'
         if (gradle.startParameter.offline) args '--offline'

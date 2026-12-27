@@ -34,7 +34,7 @@ def verify(row, data):
 
 
 def main():
-    rows = json.loads((ROOT / "docs/validation/port-dependencies.json").read_text())
+    rows = json.loads((ROOT / "gradle/port-dependencies.json").read_text())
     for row in rows:
         request = Request(row["url"], headers={"User-Agent": "UpperMoon0/Firstworks-reference-check/0.0.19"})
         with urlopen(request, timeout=60) as response:

@@ -1,5 +1,7 @@
 # Custom tool example
 
+[Pack maker guide](../../README.md) / [Tool registration](../../configuration.md#custom-tool-types)
+
 This example registers Ash Spindle, Slate Hammer and Smith Tongs. It uses the built-in art to keep the example small. The tools have no bundled survival recipes.
 
 1. Merge the three entries in `config/firstworks/tools.json` into the matching file on both server and client. Create the file if needed. Restart both sides.
