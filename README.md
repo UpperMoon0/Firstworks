@@ -136,14 +136,14 @@ Kilns and Smelters require player ignition: load fuel, then right-click with Fli
 2. Add three Raw Copper or three matching copper ore blocks to the Crucible. After 12 seconds at 750°C or hotter, collect the Crude Copper Billet with tongs.
 3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. At 500°C or hotter, a Copper Ingot can become a Copper Plate (Flatten, Draw, Flatten) or eight Copper Fasteners (Draw, Flatten, Bend).
 4. Spend two fasteners on **Bellows**. Point them directly at the Smelter or connect them with **Air Pipes**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
-5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
+5. Put up to four copper billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
 6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Copper and gold cool in four seconds, iron in five. If copper solidifies below 1030°C, reheat it to 1085°C.
 
 ![Bellows supply a smelter through an air pipe as molten copper pours from the crucible through channels into two molds](docs/images/casting.png)
 
 Use **Hafting Compound** for the Stone Hammer and Copper Knife. The Basket, Loom and Bellows use **Rope**.
 
-The Copper Spindle uses one fastener. The Copper Hammer and backported tools and sword use one fastener and Hafting Compound. Backported armor uses plates and fasteners. Iron, gold and diamond tools and swords each need one fastener alongside Rope or Hafting Compound. Iron shears use a fastener as their pivot.
+The Copper Spindle uses one fastener. The Copper Hammer and backported tools and sword use one fastener and Hafting Compound. Backported armor uses plates and fasteners. Vanilla copper, iron, gold and diamond tools and swords each need one fastener alongside Rope or Hafting Compound. Iron shears use a fastener as their pivot.
 
 Rub two Leather with one Ground Ochre, then seal both pieces with 500 mB of Tannin Solution for ten minutes to make one Heavy Leather for the Pottery Wheel, Resin Tap or Bellows. Wash raw iron in a sealed Barrel for a chance of Raw Ochre and grind it into powder.
 
@@ -161,7 +161,7 @@ Place more Air Pipes face to face to turn corners, climb walls or split a line. 
 
 Use the Bellows with an empty hand. Each stroke adds up to 250 mB of compressed air. Lit Smelters with the lowest reserves fill first. Extra air stays in the pipes and Bellows. A full line costs no food. Only loaded pipes carry air.
 
-Both stations burn fuel continuously using native Minecraft furnace durations, independently of recipes. Lit fires consume queued fuel when the timer expires; cold refills require ignition. A burning Smelter heats to 800°C on fuel alone. Compressed air lets it reach 1150°C. It uses 4 mB/s from 800°C, 6 from 950°C and 10 from 1050°C. When the air runs out, it cools gradually toward 800°C. Billets melt at 1085°C. Successful blows cost one food point with a one-second cooldown; creative mode is exempt.
+Both stations burn fuel continuously using native Minecraft furnace durations, independently of recipes. Lit fires consume queued fuel when the timer expires; cold refills require ignition. A burning Smelter heats to 800°C on fuel alone. Compressed air lets it reach 1150°C. It uses 4 mB/s from 800°C, 6 from 950°C and 10 from 1050°C. When the air runs out, it cools gradually toward 800°C. Successful blows cost one food point with a one-second cooldown; creative mode is exempt.
 
 A workable item shows the time until it cools below the forging minimum if its cooling profile can reach that point. Cast billets can show `Annealing required`. A permanent reheating restriction remains visible even when cold. Temperature is stored in Celsius with a 20°C ambient baseline. Forge recipes set minimum_temperature; copper defaults to 500°C. heat_ticks controls cooling duration. Item maxima do not rescale already-hot items. Server config `defaultMaxHeatCelsius` supplies the default maximum (1000°C); `itemMaxHeatCelsius` accepts entries such as `minecraft:copper_ingot=1100` or `othermod:metal=1450`. Copper billets and ingots default to 1100°C, iron ingots to 1250°C, and gold ingots to 1000°C. These settings apply only to items that are heatable through a forge recipe or the heatable-item tag.
 
@@ -180,6 +180,8 @@ For full JSON schemas, supported ranges, public tags, progression toggles, and K
 ---
 
 ## Integrations
+
+Firstworks supports JEI on all builds. Jade integration is unavailable on Forge 1.12.2 and KubeJS integration is unavailable on NeoForge 26.2.
 
 - **Jade**: Live in-world status for Barrels, Looms, Brick Molds, Mortar & Pestle, Querns, Charcoal Mounds/Piles, Pottery Wheels, Stone Anvils, Kilns, Smelters, and Bellows airflow.
 - **JEI**: Dedicated categories for Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, Workshop Processing, Kiln Heating, Air Compression, Air-Assisted Heating, Smelting, Casting, Cooling Treatment, and dynamic Charcoal Mound information. Workshop views include station catalysts, reusable/consumed catalyst state, Bellows requirements, and native furnace fuels.

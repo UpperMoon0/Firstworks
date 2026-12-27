@@ -13,6 +13,8 @@ Install matching Firstworks jars on the client and server. Keep saves separate a
 | 26.1.2 | NeoForge 26.1.2.110 | 25 | Optional Patchouli |
 | 26.2 | NeoForge 26.2.0.93 | 25 | Optional GuideME |
 
+JEI is optional on all builds. Firstworks supports Jade on all builds except Forge 1.12.2 and KubeJS on all builds except NeoForge 26.2.
+
 ## Field Guide
 
 Craft a Book with Plant Fibre for the Field Guide. Install [GuideME](https://modrinth.com/mod/guideme) on NeoForge 26.2 or [Patchouli](https://modrinth.com/mod/patchouli) on the other builds for illustrated pages and live recipes. Without a reader, the same recipe gives a vanilla written guide. Install the reader on both client and server. The tested GuideME build is [26.2.2-alpha](https://modrinth.com/mod/guideme/version/kCCUXhEU).

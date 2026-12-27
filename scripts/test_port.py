@@ -263,19 +263,32 @@ class PortTest(unittest.TestCase):
                     self.assertNotIn("$(br2)", text)
                     self.assertNotIn("Patchouli is required", text)
                     self.assertNotIn("KubeJS", json.dumps(pages))
+                    integrations = (guide / "integrations.md").read_text(encoding="utf8")
+                    self.assertIn("Optional Jade", integrations)
+                    self.assertNotIn("changeShed", integrations)
+                    self.assertNotIn("changeShed", text)
+                    self.assertNotIn("Keep plates for armor", text.replace("\n", " "))
+                    self.assertNotIn("Keep plates for armor", (guide / "copper.md").read_text(encoding="utf8"))
+                    self.assertIn("Copper, iron, gold", (guide / "tools.md").read_text(encoding="utf8"))
                     self.assertNotIn("KubeJS", index)
                     self.assertNotIn("resolve live", text)
                     self.assertNotIn(".toml", text)
                     self.assertNotIn(r"\n", text)
                     self.assertIn("firstworks.properties", text.replace("\n", ""))
-                    entries = []
-                    for page in pages:
+                    contents = [page for page in pages if page["text"] == "Firstworks\n\n"]
+                    starts = {}
+                    for number, page in enumerate(contents, 1):
                         for button in page["extra"]:
                             target_page = button["click_event"]["page"]
-                            self.assertTrue(1 <= target_page <= len(pages))
-                            if target_page > 1:
-                                entries.append(target_page)
-                    self.assertEqual(len(set(entries)), 36)
+                            self.assertTrue(len(contents) < target_page <= len(pages))
+                            starts[target_page] = number
+                    self.assertEqual(len(starts), 36)
+                    section = None
+                    for number, page in enumerate(pages[len(contents):], len(contents) + 1):
+                        section = starts.get(number, section)
+                        self.assertEqual(page["extra"][0]["click_event"]["page"], section)
+                        self.assertLessEqual(page["text"].count("\n"), 13)
+                        self.assertGreater(len(page["text"].strip().splitlines()), 1, page)
                     continue
                 folder = "patchouli_books/field_guide"
                 book = port.read((assets if legacy else data) / folder / "book.json")
@@ -288,6 +301,10 @@ class PortTest(unittest.TestCase):
                     self.assertNotIn("Jade", json.dumps(plain))
                     for entry in entries:
                         self.assertNotIn("Jade", json.dumps(port.read(entry)), entry)
+                else:
+                    self.assertIn("Optional Jade", text)
+                self.assertEqual("Keep plates for armor" in text, not modern)
+                self.assertEqual("Copper, iron, gold" in text, modern)
                 self.assertNotIn("hold/decay", text)
                 self.assertIn("optional Patchouli", text)
                 self.assertIn("config/firstworks.properties", text)

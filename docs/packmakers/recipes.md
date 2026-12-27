@@ -13,7 +13,7 @@ The default Book and Plant Fibre recipe has two IDs. Only one loads at a time.
 | `firstworks:field_guide` | The [reader for this build](../compatibility.md#field-guide) is installed | Illustrated guide |
 | `firstworks:field_guide_plain` | The reader is absent | Written guide |
 
-To change the ingredients, copy both recipes from the target jar and edit the ingredients in each. Preserve the loader conditions and result data so players get the correct book. Test crafting with and without the reader. Existing books keep their original format.
+Forge 1.12.2 stores recipes under `assets/firstworks/recipes` and does not load vanilla datapacks. On builds with datapack support, copy both recipes from the target jar and edit the ingredients in each. Preserve the loader conditions and result data so players get the correct book. Test crafting with and without the reader. Existing books keep their original format.
 
 Illustrated recipe pages follow recipe IDs. Keep the original IDs when replacing recipes. If you change progression, review the written guide pages and the illustrated instructions too. Those describe the default pack and do not update automatically.
 
