@@ -234,6 +234,14 @@ class PortTest(unittest.TestCase):
                 self.assertEqual(plain[key], [{"type": prefix + ":not", "value": recipe[key][0]}])
                 self.assertEqual(plain["ingredients"], recipe["ingredients"])
                 self.assertEqual(plain["result"]["id" if modern else "item"], "minecraft:written_book")
+                if not target.endswith("26.2"):
+                    contents = (plain["result"]["components"]["minecraft:written_book_content"] if modern
+                                else plain["result"]["nbt"])
+                    washing = " ".join((page if modern else json.loads(page))["text"]
+                                       for page in contents["pages"])
+                    ore = "Iron Ore" if legacy or target.endswith("1.16.5") else "Raw Iron"
+                    self.assertIn(f"Seal {ore} in", washing)
+                    self.assertIn("25% chance", washing)
                 if not modern:
                     for page in plain["result"]["nbt"]["pages"]:
                         self.assertTrue(json.loads(page)["text"])

@@ -170,7 +170,7 @@ def port_text(page, old, native, legacy, modern):
         text = text.replace("Check Jade at the anvil", "Check JEI for the forging recipe")
         text = text.replace("item tooltips, Jade, and JEI", "item tooltips and JEI")
     if old:
-        text = text.replace("Wash raw iron", "Wash iron ore")
+        text = text.replace("Seal Raw Iron", "Seal Iron Ore")
         text = text.replace("Raw Gold or gold ore", "gold ore").replace("Raw Iron and iron ores", "Iron ores")
     return text
 
@@ -275,6 +275,9 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
         plain = read(source / "data/firstworks/recipe/field_guide_plain.json")
         book = plain["result"]["components"]["minecraft:written_book_content"]
         book["pages"] = [json.loads(page) for page in book["pages"]]
+        if old:
+            for page in book["pages"]:
+                page["text"] = page["text"].replace("Seal Raw Iron", "Seal Iron Ore")
         if legacy:
             for page in book["pages"]:
                 if page["text"].startswith("Pack settings\n"):
