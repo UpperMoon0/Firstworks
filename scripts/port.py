@@ -1064,6 +1064,16 @@ final class Materials {{
                 name = f"textures/item/tree_bark_{layer}.png"
                 shutil.copyfile(ASSETS / name, assets / name)
             data = bark_mesh(assets)
+        elif item.startswith("molten_") and item in BUCKETS:
+            # Match the vanilla opening on ports without the NeoForge fluid model.
+            overlay = item + "_fill"
+            texture = f"textures/item/{overlay}.png"
+            # The pre-1.14 bucket rim sits a pixel lower and tapers more sharply.
+            source = "shared/legacy" if legacy else "shared/ports"
+            shutil.copyfile(Path(__file__).resolve().parents[1] / source / texture, assets / texture)
+            data = {"parent": "minecraft:item/generated", "textures": {
+                "layer0": "minecraft:items/bucket_empty" if legacy else "minecraft:item/bucket",
+                "layer1": "firstworks:item/" + overlay}}
         elif item in ("water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket"):
             mask = "textures/item/clay_bucket_fluid_mask.png"
             shutil.copyfile(ASSETS / mask, assets / mask)

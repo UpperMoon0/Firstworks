@@ -54,8 +54,22 @@ def check_jar(path, target, release, version):
                     raise ValueError(f"Invalid metadata for {target}: expected {value}")
         assets = "assets/firstworks"
         for name in [*CERAMICS, *BUCKETS, *MATERIALS, *TOOLS, "copper_knife", "hand_spindle"]:
-            json.loads(jar.read(f"{assets}/models/item/{name}.json"))
-            if name not in (*CERAMICS, "hand_spindle", "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs"):
+            item_model = json.loads(jar.read(f"{assets}/models/item/{name}.json"))
+            if name.startswith("molten_") and name in BUCKETS:
+                if mc == "1.21.1":
+                    expected_model = {"parent": "neoforge:item/bucket", "loader": "neoforge:fluid_container",
+                                      "fluid": "firstworks:" + name[:-7]}
+                else:
+                    expected_model = {"parent": "minecraft:item/generated", "textures": {
+                        "layer0": "minecraft:items/bucket_empty" if old else "minecraft:item/bucket",
+                        "layer1": "firstworks:item/" + name + "_fill"}}
+                    fill = f"textures/item/{name}_fill.png"
+                    source = ROOT / "shared" / ("legacy" if old else "ports") / fill
+                    if jar.read(f"{assets}/{fill}") != source.read_bytes():
+                        raise ValueError(f"Wrong bucket overlay for {target}: {name}")
+                if item_model != expected_model:
+                    raise ValueError(f"Invalid bucket model for {target}: {name}")
+            elif name not in (*CERAMICS, "hand_spindle", "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs"):
                 sprite = "primitive_tongs_wood" if name == "primitive_tongs" else name
                 if name == "tree_bark":
                     sprite = "tree_bark_mask"

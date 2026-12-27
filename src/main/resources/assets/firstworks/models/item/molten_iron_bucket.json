@@ -1,1 +1,5 @@
-{"parent": "minecraft:item/generated", "textures": {"layer0": "firstworks:item/molten_iron_bucket"}}
+{
+  "parent": "neoforge:item/bucket",
+  "loader": "neoforge:fluid_container",
+  "fluid": "firstworks:molten_iron"
+}
