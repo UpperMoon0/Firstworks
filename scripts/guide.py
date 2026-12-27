@@ -222,7 +222,17 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
         if path.stem == "crafting_reference":
             for family in ("resin", "cinnabar", "sulfur"):
                 entry["pages"].append({"type": "patchouli:crafting", "recipe": f"firstworks:mortar_bound_{family}_bricks"})
-        for page in entry["pages"]:
+        source_pages = entry["pages"]
+        if native:
+            # Patchouli can stack two recipes. Both 26.2 readers use one per page.
+            source_pages = []
+            for original_page in entry["pages"]:
+                page = original_page.copy()
+                second = page.pop("recipe2", None)
+                source_pages.append(page)
+                if second:
+                    source_pages.append({"type": page["type"], "recipe": second})
+        for page in source_pages:
             if old:
                 # Calcite starts in 1.17. Packs can supply a mineral, but the default
                 # empty tag disables its recipe even when a recipe file exists.

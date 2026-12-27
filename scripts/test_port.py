@@ -279,6 +279,14 @@ class PortTest(unittest.TestCase):
                     self.assertNotIn("Keep plates for armor", (guide / "copper.md").read_text(encoding="utf8"))
                     self.assertIn("Copper, iron, gold", (guide / "tools.md").read_text(encoding="utf8"))
                     self.assertNotIn("KubeJS", index)
+                    for topic, pair in (("hand_spindle", ("hand_spindle", "copper_spindle")),
+                                        ("heat", ("primitive_tongs", "copper_tongs"))):
+                        body = (guide / (topic + ".md")).read_text(encoding="utf8")
+                        for item in pair:
+                            self.assertIn(f'<Recipe id="firstworks:{item}" />', body)
+                            heading = item.replace("_", " ").title()
+                            self.assertGreaterEqual(sum(p["text"].startswith(heading + "\n")
+                                                        for p in pages), 2, item)
                     first_steps = (guide / "first_steps.md").read_text(encoding="utf8")
                     self.assertIn("Crafting and smelting pages resolve live recipes", first_steps)
                     self.assertIn("Processing-reference pages describe bundled defaults", first_steps)
