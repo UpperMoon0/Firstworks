@@ -34,6 +34,40 @@ class PortTest(unittest.TestCase):
                 for path in files:
                     self.assertEqual((port.ASSETS / path).read_bytes(), (folder / "assets/firstworks" / path).read_bytes())
 
+    def test_tap_front_animation_and_faces(self):
+        item = port.read(port.ASSETS / "models/item/resin_tap.json")
+        pitch, yaw, _ = item["display"]["gui"]["rotation"]
+        self.assertTrue(0 < pitch < 60 and abs((yaw + 180) % 360 - 180) < 90)
+        for folder in self.targets.values():
+            for path in ("models/item/resin_tap.json", "models/block/resin_tap.json",
+                         "models/block/resin_tap_drip.json", "textures/block/resin_tap_drop.png",
+                         "textures/block/resin_tap_drop.png.mcmeta"):
+                source, generated = port.ASSETS / path, folder / "assets/firstworks" / path
+                if path.endswith(".png"):
+                    self.assertEqual(source.read_bytes(), generated.read_bytes())
+                else:
+                    self.assertEqual(port.read(source), port.read(generated))
+
+        # Check in local space. The other three facings rotate the whole assembly together.
+        parts = port.read(port.ASSETS / "blockstates/resin_tap.json")["multipart"]
+        for fill in range(10):
+            planes = {}
+            for part in parts:
+                when = part["when"]
+                if when["facing"] != "north" or str(fill) not in when.get("fill", str(fill)).split("|"):
+                    continue
+                model = part["apply"]["model"].split(":")[1]
+                for element in port.read(port.ASSETS / f"models/{model}.json")["elements"]:
+                    for face in element["faces"]:
+                        axis = ("east", "up", "south", "west", "down", "north").index(face)
+                        plane = element["to" if axis < 3 else "from"][axis % 3]
+                        bounds = [(element["from"][i], element["to"][i]) for i in range(3) if i != axis % 3]
+                        prior = planes.setdefault((face, plane), [])
+                        for other in prior:
+                            self.assertFalse(all(min(b, d) > max(a, c) for (a, b), (c, d) in zip(bounds, other)),
+                                             f"Overlapping {face} faces in {model}, fill={fill}, plane={plane}")
+                        prior.append(bounds)
+
     def test_station_tags_cover_every_wood_family(self):
         for target, root in self.targets.items():
             if target.endswith("1.12.2"):
