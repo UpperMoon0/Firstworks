@@ -87,7 +87,6 @@ Test the first furnace from a fresh world. Fire molded clay bricks on a campfire
 
 For charcoal, surround four connected logs with dirt except for one face. Use an igniter on the exposed log. Seal the opening within 1,200 ticks, then wait 6,000 ticks. Check for three charcoal, or one after an early shell breach.
 
-
 Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Keep saves separate between targets. All five ports work without Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. Dedicated server restarts and simultaneous player checks use the [loopback harness](../scripts/dedicated.py). Physical input and visual inspection still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
 All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. See the survival routes below, including craftable wood substitutes where the tree is absent. The table below shows the 1.12.2 recipe IDs. From 1.16.5 onward, the base recipe accepts any item in the corresponding binding tag. Separate `_from_crude_cordage` variants only exist on 1.12.2. Both hammers and the Copper Knife require Hafting Compound.
