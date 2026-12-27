@@ -63,6 +63,9 @@ def native_book(entries, recipes):
             if "images" in page:
                 continue
             text = page.get("text", "").replace("$(br2)", "\n\n")
+            if page.get("title") == "Using This Guide":
+                text = ("Use visible station parts to work or collect items. Sneak to retrieve unfinished material. "
+                        "This book describes bundled recipes. Check JEI and server settings for pack changes.")
             heading = page.get("title", entry["name"])
             if "recipe" in page:
                 name = page["recipe"].split(":")[-1]
@@ -148,9 +151,6 @@ def port_text(page, old, native, legacy, modern):
         if not legacy:
             hud += " Optional Jade shows station requirements, heat and air reserves."
         return loader + " Craft it with a Book and Plant Fibre." + hud
-    if native and heading == "Using This Guide":
-        return ("Use visible station parts to work or collect items. Sneak to retrieve unfinished material. "
-                "This book describes bundled recipes. Check JEI and server settings for pack changes.")
     if modern and heading == "Tool Families":
         return ("Use Crude Cordage or Rope for bone and flint tools. Use Hafting Compound for hammers "
                 "and the Copper Knife. Copper, iron, gold and diamond tools and swords need a fastener "
