@@ -1,4 +1,5 @@
 """Test all generated port recipes and assets against the 1.21.1 source data."""
+import json
 import re
 import tempfile
 import unittest
@@ -510,7 +511,6 @@ class PortTest(unittest.TestCase):
                 self.assertEqual(data, port.read(root / "data/firstworks/tags" / folder / source.name))
 
     def test_anvil_regions_match_reference_and_have_outlines(self):
-        import re
         source = port.RESOURCES.parent / "java/com/nstut/firstworks/content/workshop/StoneAnvilBlock.java"
         text = source.read_text(encoding="utf8").split("WORKING_SURFACES = Map.of(", 1)[1].split(");", 1)[0]
         for action, zones in port.ANVIL_ZONES.items():
@@ -535,6 +535,16 @@ class PortTest(unittest.TestCase):
                 tongs = port.read(assets / "models/item/primitive_tongs.json")["textures"]
                 self.assertTrue(all(":block/" in tongs[key] for key in ("wood", "binding")))
 
+    def test_distinct_information_pages_and_unique_translation_keys(self):
+        pairs = json.loads((port.ASSETS / "lang/en_us.json").read_text(encoding="utf8"),
+                           object_pairs_hook=list)
+        labels = dict(pairs)
+        self.assertEqual(len(pairs), len(labels))
+        info = [value for key, value in pairs if key.startswith("jei.firstworks.foundry.info.")]
+        self.assertEqual(len(set(info)), 8)
+        self.assertNotIn(labels["jei.firstworks.foundry"], info)
+        self.assertNotIn("jei.firstworks.workshop.station", labels)
+
     def test_tools_have_localized_models_and_textures(self):
         for target, root in self.targets.items():
             assets = root / "assets/firstworks"
@@ -542,8 +552,8 @@ class PortTest(unittest.TestCase):
             lang = (dict(line.split("=", 1) for line in (assets / "lang/en_us.lang").read_text(
                 encoding="utf8").splitlines()) if legacy else port.read(assets / "lang/en_us.json"))
             for key, value in port.read(port.ASSETS / "lang/en_us.json").items():
-                if (key.startswith(("tooltip.firstworks.", "message.firstworks."))
-                        or key in ("itemGroup.firstworks", "item.firstworks.tree_bark_named")):
+                if (key.startswith(("tooltip.firstworks.", "message.firstworks.", "jei.firstworks.foundry.info."))
+                        or key in ("itemGroup.firstworks", "item.firstworks.tree_bark_named", "jade.firstworks.workshop.batch")):
                     self.assertEqual(lang[key], value, (target, key))
             for tool in ("bone_knife", "flint_knife", "fire_starter", "primitive_tongs"):
                 with self.subTest(target=target, tool=tool):

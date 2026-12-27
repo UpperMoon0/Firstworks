@@ -222,6 +222,18 @@ public class ProcessDisplayTest {
         assertEquals("jei.firstworks.cooling.finish[900.01\u00b0C]", lines.get(2));
     }
 
+    @Test public void wheelKeepsPlacementOnHover() throws Exception {
+        try (Reader reader = Files.newBufferedReader(Paths.get(
+                "../src/main/resources/data/firstworks/recipe/wheel_tuyere.json"))) {
+            ProcessDisplay wheel = new ProcessDisplay(new ProcessSpec("workshop_processing",
+                    new Gson().fromJson(reader, JsonObject.class)), "firstworks:refractory_clay");
+            ProcessDisplay.Text text = (key, args) -> key;
+            assertTrue(wheel.hover(text, 10, 5).isEmpty());
+            assertEquals(Arrays.asList("jade.firstworks.workshop.batch"), wheel.hover(text, 10, 32));
+            assertEquals(44, ProcessDisplay.height(wheel.station));
+        }
+    }
+
     @Test public void longForgeSequencesStayAvailableOnHover() throws Exception {
         JsonObject data;
         try (Reader reader = Files.newBufferedReader(Paths.get(

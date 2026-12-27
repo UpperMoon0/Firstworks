@@ -29,20 +29,18 @@ public final class MortarGrindingRecipeCategory implements IRecipeCategory<Morta
         return FirstworksJeiPlugin.MORTAR_GRINDING;
     }
     @Override public Component getTitle() { return Component.translatable("jei.firstworks.mortar_grinding"); }
-    @Override public int getWidth() { return 190; }
+    @Override public int getWidth() { return 164; }
     @Override public int getHeight() { return 118; }
     @Override public IDrawable getIcon() { return icon; }
     @Override public void setRecipe(IRecipeLayoutBuilder builder, MortarGrindingRecipe recipe, IFocusGroup focuses) {
-        builder.addSlot(RecipeIngredientRole.CATALYST, 4, 5).setStandardSlotBackground()
-                .addItemLike(ModItems.MORTAR_AND_PESTLE.get());
         var inputs = Arrays.stream(recipe.ingredient().getItems())
                 .map(stack -> stack.copyWithCount(recipe.inputCount())).toList();
-        builder.addSlot(RecipeIngredientRole.INPUT, 27, 5).setStandardSlotBackground().addItemStacks(inputs);
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 5).setStandardSlotBackground().addItemStack(recipe.result());
+        builder.addSlot(RecipeIngredientRole.INPUT, 28, 5).setStandardSlotBackground().addItemStacks(inputs);
+        builder.addSlot(RecipeIngredientRole.OUTPUT, 120, 5).setStandardSlotBackground().addItemStack(recipe.result());
     }
     @Override public void draw(MortarGrindingRecipe recipe, IRecipeSlotsView slots, GuiGraphics graphics,
             double mouseX, double mouseY) {
-        arrow.draw(graphics, 66, 5);
+        arrow.draw(graphics, 70, 5);
         var font = Minecraft.getInstance().font;
         int y = 30;
         int shown = Math.min(4, recipe.stages().size());
@@ -68,8 +66,7 @@ public final class MortarGrindingRecipeCategory implements IRecipeCategory<Morta
 
     @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip, MortarGrindingRecipe recipe,
             IRecipeSlotsView slots, double mouseX, double mouseY) {
-        if (mouseY < 30) return;
+        if (mouseY < 30 || recipe.stages().size() <= 4) return;
         for (var stage : recipe.stages()) tooltip.add(stageDescription(stage));
-        tooltip.add(Component.translatable("hint.firstworks.handheld_mortar.controls"));
     }
 }

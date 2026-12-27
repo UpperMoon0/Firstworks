@@ -68,7 +68,7 @@ final class ProcessDisplay {
         info.page("firstworks:raw_fleece", "jei.firstworks.raw_fleece.use");
         for (String part : new String[]{"crucible_furnace", "crucible", "cast_copper_billet", "bellows",
                 "tuyere", "casting_mold", "casting_channel", "pouring_spout"})
-            info.page("firstworks:" + part, "jei.firstworks.foundry");
+            info.page("firstworks:" + part, "jei.firstworks.foundry.info." + part);
         info.page("firstworks:kiln", "jei.firstworks.kiln.description");
         int seconds = settings.charcoalCarbonizeDuration / 20;
         String duration = seconds < 60 ? seconds + " seconds" : seconds % 60 == 0
@@ -114,6 +114,7 @@ final class ProcessDisplay {
     }
 
     static int height(String station) {
+        if ("pottery_wheel".equals(station)) return 44;
         if (COOLING.equals(station)) return 110;
         if ("mortar_and_pestle".equals(station)) return 118;
         if ("stone_anvil".equals(station)) return 108;
@@ -179,7 +180,10 @@ final class ProcessDisplay {
     java.util.List<String> hover(Text text, double x, double y) {
         if (cooling != null && x >= 30 && x < 128 && y >= 5 && y < 19)
             return java.util.Collections.singletonList(cooling.medium);
-        if (manual != null && y >= 28) return stages(text);
+        if ("pottery_wheel".equals(station) && count <= 3 && y >= 28)
+            return java.util.Collections.singletonList(text.translate("jade.firstworks.workshop.batch"));
+        if (manual != null && y >= 28 && (manual.actions != null
+                || manual.mortarStages != null && manual.mortarStages.length > 4)) return stages(text);
         return java.util.Collections.emptyList();
     }
 
@@ -257,12 +261,12 @@ final class ProcessDisplay {
             case "loom": primary = RecipeSymbol.PASS; first = text.translate("jei.firstworks.loom.crossings", manual.work); break;
             case "pottery_wheel":
                 first = text.translate("jei.firstworks.workshop.manual_actions", manual.work);
-                second = count <= 3 ? text.translate("jei.firstworks.workshop.pottery_batch") : "";
+                second = "";
                 break;
             case "crucible_furnace":
                 primary = RecipeSymbol.TIME;
                 secondary = RecipeSymbol.HEAT;
-                first = text.translate("jei.firstworks.workshop.processing_seconds", seconds(manual.work));
+                first = text.translate("jei.firstworks.duration", seconds(manual.work));
                 second = text.translate("jei.firstworks.workshop.temperature", unit.format(manual.minimum));
                 break;
             case "stone_anvil":

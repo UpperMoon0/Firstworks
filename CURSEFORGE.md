@@ -64,7 +64,7 @@ Craft **Primitive Tongs** from two sticks and one Twine before you start. Upgrad
 
 Use **Hafting Compound** for the Stone Hammer, Copper Hammer and Copper Knife. Use **Rope** for the Basket, Loom and Bellows. A Barrel accepts Crude Cordage or Rope, so you can ret fibre before spinning your first Twine.
 
-The Copper Spindle uses a fastener. The Copper Hammer and backported copper tools and sword use both a fastener and Hafting Compound. Backported armor uses plates and fasteners. Versions with native copper equipment keep their existing recipes.
+The Copper Spindle uses one fastener. The Copper Hammer and backported tools and sword use one fastener and Hafting Compound. Backported armor uses plates and fasteners.
 
 **Gold is casting-only.** Put Raw Gold, Gold Ore, Deepslate Gold Ore or Nether Gold Ore in the Crucible. Use Bellows to reach 1064°C. Each piece melts directly into 144 mB of molten gold. Pour into an Ingot Mold and collect one Gold Ingot after four seconds.
 
@@ -80,12 +80,12 @@ Packs can disable `enablePrimitiveCopperProgression` to retain their furnace cra
 
 ## Mortar, Quern, grain, and construction materials
 
-The handheld Mortar & Pestle handles small precision grinding jobs: hold the ingredients in your offhand, tap use to pound and hold use to grind. One mortar lasts 128 handheld batches. Sneak-use places it as a workstation. Breaking it returns the mortar with its wear intact. The hand-operated Quern handles bulk milling: load a batch, turn the runner stone manually, and retrieve the finished product. Item insertion and extraction can be automated, but processing work remains intentionally manual.
+The handheld Mortar & Pestle handles small precision grinding jobs: hold the ingredients in your offhand, tap use to pound and hold use to grind. One mortar lasts 128 handheld batches. Sneak-use places it as a workstation. Breaking it returns the mortar with its wear intact. Turn the Quern by hand to mill larger batches. Hoppers can load ingredients and collect the output.
 
 Mill wheat into Flour (`#c:flours/wheat`), knead Wheat Dough (`#c:doughs/wheat`), and use it for early food progression. Quern recipes support explicit overlap priority for pack-defined ingredients.
 
 
-The Quern accepts all five standard Mortar & Pestle ingredients. It also mills wheat into flour. Turn the crank by hand after loading the batch.
+These recipes show the yield for the same amount of input.
 
 | Ingredient | Mortar & Pestle | Quern | Default cranks |
 | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ The Quern accepts all five standard Mortar & Pestle ingredients. It also mills w
 
 The work HUD shows the ingredient, result and Use control above the hotbar. Follow the bar for held work and the segments for individual actions. It appears for spindles, handheld and placed mortars, brick molds, querns, pottery wheels and stone anvils. Set `workHud=false` in the client configuration to hide it. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
 
-- Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). Each Ground Ochre can also be crafted into one Red Dye.
+- Crushing Raw Ochre twice and grinding for 48 ticks produces pigment. Each Ground Ochre makes one Red Dye.
 - Mix one Ground Ochre with Resin and Twine for **three Hafting Compound**. The charcoal powder recipe still makes two. Surround one charcoal with eight Ground Ochre to recover one Washed Iron. Washed Iron cannot be washed again.
 
 Fire one Calcite or one Nautilus Shell on a campfire or in a furnace for two Lime. Fire each Crushed Eggshells item for one Lime. Four matching eggs yield one Lime through the mortar or two through the quern. Use Lime to make Plaster and reversible Plaster Blocks.

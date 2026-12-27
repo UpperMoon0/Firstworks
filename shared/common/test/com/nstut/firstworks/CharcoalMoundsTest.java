@@ -78,9 +78,9 @@ public class CharcoalMoundsTest implements CharcoalMounds.World {
         data.tick(this, 1);
         StationReadout readout = new StationReadout();
         readout.mound(data.status(start, 6000));
-        assertEquals("jade.firstworks.charcoal_mound.carbonizing", readout.lines.get(2)[0]);
-        assertEquals("0:01", readout.lines.get(3)[1]);
-        assertEquals(String.valueOf((int) (4 * PortSettings.active.charcoalNormalYield)), readout.lines.get(4)[1]);
+        assertEquals("jade.firstworks.charcoal_mound.carbonizing.remaining", readout.lines.get(2)[0]);
+        assertEquals("0:01", readout.lines.get(2)[1]);
+        assertEquals(String.valueOf((int) (4 * PortSettings.active.charcoalNormalYield)), readout.lines.get(3)[1]);
         data.tick(this, 6001);
         assertNull(data.status(start, 6001));
     }

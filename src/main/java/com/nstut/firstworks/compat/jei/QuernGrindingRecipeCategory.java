@@ -39,12 +39,12 @@ public final class QuernGrindingRecipeCategory implements IRecipeCategory<QuernG
 
     @Override
     public int getWidth() {
-        return 150;
+        return 118;
     }
 
     @Override
     public int getHeight() {
-        return 50;
+        return 44;
     }
 
     @Override
@@ -54,15 +54,12 @@ public final class QuernGrindingRecipeCategory implements IRecipeCategory<QuernG
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, QuernGrindingRecipe recipe, IFocusGroup focuses) {
-        builder.addSlot(RecipeIngredientRole.CATALYST, 3, 5)
-                .setStandardSlotBackground()
-                .addItemLike(ModItems.QUERN.get());
-        builder.addSlot(RecipeIngredientRole.INPUT, 35, 5)
+        builder.addSlot(RecipeIngredientRole.INPUT, 12, 5)
                 .setStandardSlotBackground()
                 .addItemStacks(Arrays.stream(recipe.ingredient().getItems())
                         .map(stack -> stack.copyWithCount(recipe.inputCount()))
                         .toList());
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 112, 5)
+        builder.addSlot(RecipeIngredientRole.OUTPUT, 90, 5)
                 .setStandardSlotBackground()
                 .addItemStack(recipe.result());
     }
@@ -70,9 +67,8 @@ public final class QuernGrindingRecipeCategory implements IRecipeCategory<QuernG
     @Override
     public void draw(QuernGrindingRecipe recipe, IRecipeSlotsView slots, GuiGraphics graphics,
             double mouseX, double mouseY) {
-        arrow.draw(graphics, 73, 5);
-        var font = Minecraft.getInstance().font;
+        arrow.draw(graphics, 47, 5);
         RecipeMetric.draw(graphics, RecipeSymbol.TURN,
-                Component.translatable("jei.firstworks.quern.work", recipe.work()), getWidth(), 34);
+                Component.translatable("jei.firstworks.quern.work", recipe.work()), getWidth(), 30);
     }
 }

@@ -131,15 +131,24 @@ public enum BarrelProgressProvider implements IBlockComponentProvider, IServerDa
     }
 
     private void appendStoredFluids(ITooltip tooltip, CompoundTag data) {
+        boolean mixed = data.getInt("FirstworksInputAmount") > 0 && data.getInt("FirstworksOutputAmount") > 0;
+        int total = data.getInt(TOTAL_FLUID);
+        int capacity = data.getInt(CAPACITY);
         for (String store : java.util.List.of("Input", "Output")) {
             if (data.getInt("Firstworks" + store + "Amount") <= 0) continue;
             Component name = data.contains("Firstworks" + store + "Name")
                     ? Component.translatable(data.getString("Firstworks" + store + "Name"))
                     : Component.translatable("jade.firstworks.barrel.empty");
+            if (!mixed) {
+                JadeVisual.meter(tooltip, total, capacity, JadeVisual.FLUID, Component.translatable(
+                        store.equals("Input") ? "jade.firstworks.barrel.input_tank" : "jade.firstworks.barrel.output_tank",
+                        name, total, capacity).withStyle(ChatFormatting.WHITE));
+                return;
+            }
             JadeVisual.row(tooltip, "minecraft:bucket", Component.translatable("jade.firstworks.barrel." + store.toLowerCase(java.util.Locale.ROOT) + "_fluid",
                     name, data.getInt("Firstworks" + store + "Amount")));
         }
-        if (!data.getBoolean(SEALED) && data.getInt(TOTAL_FLUID) > 0) JadeVisual.row(tooltip, "minecraft:bucket", Component.translatable("jade.firstworks.barrel.drain_hint"));
+        if (!data.getBoolean(SEALED) && mixed) JadeVisual.row(tooltip, "minecraft:bucket", Component.translatable("jade.firstworks.barrel.drain_hint"));
         JadeVisual.meter(tooltip, data.getInt(TOTAL_FLUID), data.getInt(CAPACITY), JadeVisual.FLUID,
                 Component.translatable("jade.firstworks.barrel.fluid_capacity",
                 data.getInt(TOTAL_FLUID), data.getInt(CAPACITY)).withStyle(ChatFormatting.WHITE));

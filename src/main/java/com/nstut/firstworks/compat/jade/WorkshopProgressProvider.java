@@ -129,7 +129,9 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
                     Component.translatable("action.firstworks." + action)).withStyle(ChatFormatting.YELLOW));
         }
         var unit = com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get();
-        if (!data.getBoolean("KilnCannotHeat") && (WorkshopRecipe.KILN.equals(station) || WorkshopRecipe.CRUCIBLE_FURNACE.equals(station)))
+        boolean kilnMeter = WorkshopRecipe.KILN.equals(station) && !data.getBoolean("KilnCannotHeat")
+                && (data.contains(INPUT) || data.contains(OUTPUT));
+        if (kilnMeter || WorkshopRecipe.CRUCIBLE_FURNACE.equals(station))
             JadeVisual.meter(tooltip, data.getDouble("Temperature"), data.getDouble("MaxTemperature"), JadeVisual.HEAT,
                     Component.translatable(WorkshopRecipe.KILN.equals(station)
                             ? "jade.firstworks.kiln.temperature" : "jade.firstworks.workshop.temperature",
@@ -146,10 +148,15 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
             String item = data.getString(data.contains(OUTPUT) ? OUTPUT : INPUT);
             String status = data.getString("HeatState");
             String label = "heat.firstworks.status." + status;
-            JadeVisual.row(tooltip, data.getString(data.contains(OUTPUT) ? "FWIconOut" : "FWIconIn"), Component.translatable("jade.firstworks.workshop.item_temperature",
-                    Component.translatable(item), unit.format(data.getDouble("ItemTemperature")),
-                    Component.translatable(label))
-                    .withStyle("workable".equals(data.getString("HeatState")) ? ChatFormatting.GOLD : heat > 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
+            var name = Component.translatable(item);
+            if (data.contains(OUTPUT) && data.getInt("FWCountOut") > 1)
+                name = Component.literal(data.getInt("FWCountOut") + "× ").append(name);
+            var state = Component.translatable(label);
+            var line = kilnMeter ? Component.translatable("jade.firstworks.kiln.item", name, state)
+                    : Component.translatable("jade.firstworks.workshop.item_temperature", name,
+                            unit.format(data.getDouble("ItemTemperature")), state);
+            JadeVisual.row(tooltip, data.getString(data.contains(OUTPUT) ? "FWIconOut" : "FWIconIn"),
+                    line.withStyle("workable".equals(status) ? ChatFormatting.GOLD : heat > 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
         }
         if (locked) tooltip.add(HeatTooltip.reheatingBlocked());
         if (data.contains("CollectionItem")) {
@@ -159,13 +166,13 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         }
         if (data.getBoolean("NeedsProtection")) JadeVisual.row(tooltip, "firstworks:primitive_tongs", Component.translatable("jade.firstworks.heat_protection").withStyle(ChatFormatting.YELLOW));
         else if (data.getBoolean("Protected")) {
-            tooltip.add(Component.translatable("jade.firstworks.workshop.protected").withStyle(ChatFormatting.GREEN));
+            tooltip.add(Component.translatable(data.contains(OUTPUT) ? "jade.firstworks.workshop.protected_collect" : "jade.firstworks.workshop.protected").withStyle(ChatFormatting.GREEN));
         } else if (data.getBoolean("Heatable") && (data.contains(OUTPUT) || WorkshopRecipe.KILN.equals(station)
                 || WorkshopRecipe.STONE_ANVIL.equals(station))) {
-            tooltip.add(Component.translatable("jade.firstworks.workshop.safe").withStyle(ChatFormatting.GREEN));
+            tooltip.add(Component.translatable(data.contains(OUTPUT) ? "hint.firstworks.collect" : "jade.firstworks.workshop.safe").withStyle(ChatFormatting.GREEN));
         }
         if (data.contains(OUTPUT)) {
-            JadeVisual.ready(tooltip, data);
+            if (!data.getBoolean("Heatable")) JadeVisual.ready(tooltip, data);
             return;
         }
 
@@ -177,8 +184,8 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
             if (data.getInt(FUEL_COUNT) > 0) {
                 JadeVisual.row(tooltip, data.getString("FWIconFuel"), Component.translatable("jade.firstworks.workshop.fuel_reserve", data.getInt(FUEL_COUNT)));
             }
-            tooltip.add(Component.translatable("jade.firstworks.workshop.empty"));
-            appendManualHint(tooltip, station);
+            tooltip.add(Component.translatable(WorkshopRecipe.POTTERY_WHEEL.equals(station)
+                    ? "jade.firstworks.workshop.batch" : "jade.firstworks.workshop.empty"));
             return;
         }
 
@@ -196,7 +203,6 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         if (!data.contains(RESULT)) {
             tooltip.add(Component.translatable("jade.firstworks.workshop.incomplete")
                     .withStyle(ChatFormatting.YELLOW));
-            appendManualHint(tooltip, station);
             return;
         }
 
@@ -245,14 +251,7 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
             if (data.getDouble("Temperature") < data.getInt("RequiredTemperature"))
                 tooltip.add(Component.translatable("jade.firstworks.workshop.required_temperature",
                         unit.format(data.getInt("RequiredTemperature"))).withStyle(ChatFormatting.YELLOW));
-        } else {
-            appendManualHint(tooltip, station);
-        }
-    }
-
-    private static void appendManualHint(ITooltip tooltip, String station) {
-        if (WorkshopRecipe.POTTERY_WHEEL.equals(station)) {
-            tooltip.add(Component.translatable("jade.firstworks.workshop.batch"));
+        } else if (WorkshopRecipe.POTTERY_WHEEL.equals(station)) {
             tooltip.add(Component.translatable("jade.firstworks.workshop.pottery_action")
                     .withStyle(ChatFormatting.GRAY));
         }

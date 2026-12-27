@@ -721,7 +721,8 @@ public class HeatInventoryTest {
         slots.heat(slots.input, 900, 10);
         StationReadout hot = readHeat(KILN, false, false, 0);
         assertEquals("temp@900.0", row(hot, "jade.firstworks.kiln.temperature")[1]);
-        assertEquals("heat.firstworks.status.workable", row(hot, "jade.firstworks.workshop.item_temperature")[3]);
+        assertEquals("heat.firstworks.status.workable", row(hot, "jade.firstworks.kiln.item")[2]);
+        assertFalse(hot.lines.stream().anyMatch(line -> line[0].endsWith("item_temperature")));
         row(hot, "jade.firstworks.heat_protection");
         StationReadout locked = readHeat(KILN, true, true, 0);
         row(locked, "heat.firstworks.locked");

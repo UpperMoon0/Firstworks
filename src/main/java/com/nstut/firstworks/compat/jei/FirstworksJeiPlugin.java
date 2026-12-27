@@ -98,7 +98,8 @@ public final class FirstworksJeiPlugin implements IModPlugin {
         for (var part : java.util.List.of(ModItems.CRUCIBLE_FURNACE.get(), ModItems.CRUCIBLE.get(),
                 ModItems.CAST_COPPER_BILLET.get(), ModItems.BELLOWS.get(), ModItems.TUYERE.get(),
                 ModItems.CASTING_MOLD.get(), ModItems.POURING_SPOUT.get(), ModItems.CASTING_CHANNEL.get())) {
-            registration.addIngredientInfo(part, Component.translatable("jei.firstworks.foundry"));
+            registration.addIngredientInfo(part, Component.translatable(
+                    "jei.firstworks.foundry.info." + BuiltInRegistries.ITEM.getKey(part).getPath()));
         }
         registration.addIngredientInfo(ModItems.RAW_OCHRE.get(),
                 Component.translatable("jei.firstworks.raw_ochre.obtain"));

@@ -60,7 +60,7 @@ Resin scars attach to horizontal faces of blocks in `firstworks:resin_trees`. A 
 
 Use **Hafting Compound** for the Stone Hammer, Copper Hammer and Copper Knife. Use **Rope** for the Basket, Loom and Bellows. A Barrel accepts Crude Cordage or Rope, so you can ret fibre before spinning your first Twine.
 
-The Copper Spindle uses a fastener. The Copper Hammer and backported copper tools and sword use both a fastener and Hafting Compound. Backported armor uses plates and fasteners. Versions with native copper equipment keep their existing recipes.
+The Copper Spindle uses one fastener. The Copper Hammer and backported tools and sword use one fastener and Hafting Compound. Backported armor uses plates and fasteners.
 
 **Gold is casting-only.** Put Raw Gold, Gold Ore, Deepslate Gold Ore or Nether Gold Ore in the Crucible. Use Bellows to reach 1064°C. Each piece melts directly into 144 mB of molten gold. Pour into an Ingot Mold and collect one Gold Ingot after four seconds.
 

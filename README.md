@@ -27,7 +27,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 ## Core Features & Mechanics
 
 ### 🪵 Primitive Barrel Processing
-- **In-World Crafting**: Craft Barrels from matching planks and slabs across every vanilla wood family.
+- Build a Barrel with matching planks and slabs around Crude Cordage or Rope. Any vanilla wood family works.
 - **Dual Fluid Stores**: Separate input and output fluid stores share a 4000 mB capacity, preventing recipe contamination.
 - Open barrels accept NeoForge fluid containers, including BucketLib Wooden and Ceramic Buckets and compatible modded fluids. Containers retain their own restrictions and returned items. Manual use fills input and drains output first from any face; sealed lids and automation face rules remain. Firstworks clay buckets remain water/tannin-only; Water Bottles add 250 mB. Jade lists each stored fluid and amount; rejected transfers show a recovery hint. Creative extraction returns a filled container.
 - **Container vs ingredient**: Ordinary use transfers fluid even if a container matches a datapack barrel recipe. Sneak-use a matching fluid-capable ingredient to insert it instead; on open barrels an offhand container takes priority over empty-mainhand lid/output actions. Using a sealed barrel opens it without transferring anything.
@@ -46,36 +46,34 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - **Pack-Friendly Trees & Tools**: Public resin-tree and tapping-tool tags allow packs to add compatible woods and tools without code.
 - **Hafting Compound**: Mix Resin and Twine with Charcoal Powder or Ground Ochre to attach tool heads to handles.
 - **Primitive Knives**: Flint, Bone, and Copper Knives support fibre harvesting, hide processing, and early crafting.
-- Seal **Raw Iron** in a Barrel with 250 mB of water per piece for 30 seconds. On 1.12.2 and 1.16.5, use Iron Ore. Each piece yields one **Washed Iron** and has an independent 25% chance of one Raw Ochre. Open the barrel and collect both together. Washed Iron smelts like ordinary iron ore in the Crucible. You can still smelt the original ore directly in the Crucible.
+- Seal **Raw Iron** in a Barrel with 250 mB of water per piece for 30 seconds. On 1.12.2 and 1.16.5, use Iron Ore. Each piece yields one **Washed Iron** and has an independent 25% chance of one Raw Ochre. Open the barrel and collect both together.
 - **Cordage & Bindings**: Hand-twist Plant Fibre into Crude Cordage; progressively stronger bindings gate tool construction.
 
 ### 🧱 Clay, Refractory & Masonry Work
 - **Wooden Brick Mold**: Keep clay in hand and right-click to load, press twice, then collect the unfired brick. The next click loads another piece of clay.
-- **Pottery Wheel**: Shape data-driven workshop recipes directly in-world, including refractory crucibles, air pipes, and casting molds. The top plate supports 1/2/3-item primary-input batch placement by hit radius.
+- **Pottery Wheel** — Sneak-place clay on the center, middle ring or rim to load one, two or three pieces. Turn the wheel with an empty hand.
 - **Campfire firing** — Fire ceramics and refractory parts, dry tanned hides and make lime on a campfire. A furnace speeds up these processes after copper.
 - **Refractory Chain**: Produce grog, refractory clay, refractory bricks, fired crucibles, air pipes, and reusable casting molds for primitive metallurgy.
 - **Wet Mortar**: Mix sand and water in sealed Barrels to create wet mortar for structural brick construction.
 
 ### 🔨 Primitive Copper Workshop
-- **Smelter and Crucible** — Make your first billet with ordinary fuel. Anneal and forge it into an ingot.
-- **Metal casting** — Use copper-gated Bellows to melt billets. Pour through branching Casting Channels into reusable Ingot Molds.
-- **Annealing**: Anneal cast billets on a campfire. Heat the annealed billet in a lit Kiln and forge an ingot. Forge the ingot into a Copper Plate, then forge the plate into eight Copper Fasteners. Surround one fastener with eight stone crafting materials to unlock the vanilla furnace.
-- **Stone Anvil**: Manually work annealed billets with a hammer into vanilla Copper Ingots. A Stone Hammer lasts 192 strikes and a Copper Hammer lasts 384.
+- [Smelting and casting](#smelting-and-casting) covers the first billet, forging, air supply and molds.
+- Surround one Copper Fastener with eight stone crafting materials to unlock the furnace.
+- A Stone Hammer lasts 192 strikes and a Copper Hammer lasts 384.
 - **Copper Shears** work like iron shears and last 128 uses. Craft them with two diagonal Copper Ingots and one Copper Fastener.
-- **Downstream Copper**: Forge plates for armor and fasteners for joints. A Copper Knife takes an ingot, Hafting Compound and a stick.
+- A Copper Knife takes an ingot, Hafting Compound and a stick.
 - **Pack Control** — By default, `enablePrimitiveCopperProgression` replaces the winning `minecraft:furnace` recipe with the fastener recipe and removes the six vanilla copper smelting and blasting IDs. Switch it off to retain pack recipes at those IDs. Disable `enableMasonryProgression` to retain vanilla brick recipes instead of requiring mortar-bound brick blocks. Molds, firing and wet mortar stay available either way. Reload datapacks or restart after changing either setting. Existing furnaces keep working. [Recipe IDs and migration](docs/PACKMAKERS.md#primitive-progression-and-integration)
 
 ### 🪨 Quern Workstation
 - **Bulk Milling**: Load grain, minerals, pigments, or pack-defined ingredients into the central feed eye.
-- **Manual Cranking**: Right-click with an empty hand to turn the crank; work per crank is configurable.
-- **Hand Operated**: Item insertion and output extraction can be automated, but processing itself remains manual.
+- Turn the crank with an empty hand. Packs can change the work per turn. Hoppers can load and unload the Quern.
 - **Recipe Priority**: Data-driven Quern recipes support explicit priority for intentional overlap handling.
 - **Flour & Dough**: Mill wheat into Flour (`#c:flours/wheat`), knead it into Wheat Dough (`#c:doughs/wheat`), then bake or craft it into early foods.
 
 ### 🥣 Mortar & Pestle
-- Hold the Mortar and Pestle in your main hand and the ingredient batch in your offhand. Tap use to pound and hold use to grind, following the recipe stages. A mortar lasts 128 completed handheld batches. Sneak-use places the station. Picking it back up preserves its wear.
+- Hold the Mortar and Pestle in your main hand and the ingredient batch in your offhand. Tap use to pound and hold use to grind, following the recipe stages. A mortar lasts 128 completed handheld batches. Release to pause. Sneak-use places the mortar for center and rim controls. Picking it back up preserves its wear.
 
-The Quern accepts all five standard Mortar & Pestle ingredients. It also mills wheat into flour. Turn the crank by hand after loading the batch.
+The Quern mills wheat and accepts every standard mortar ingredient.
 
 | Ingredient | Mortar & Pestle | Quern | Default cranks |
 | --- | --- | --- | --- |
@@ -87,7 +85,7 @@ The Quern accepts all five standard Mortar & Pestle ingredients. It also mills w
 
 The work HUD shows the ingredient, result and Use control above the hotbar. Follow the bar for held work and the segments for individual actions. It appears for spindles, handheld and placed mortars, brick molds, querns, pottery wheels and stone anvils. Blocked pickups briefly show the hot item and the tongs you need. If your tongs are full, the prompt suggests swapping or unloading them. Set `workHud=false` in the client configuration to hide the panel and keep short action bar warnings. Set your preferred tap duration with `mortarTapPreference` in the client configuration. Zero uses the server default.
 
-- Grind raw ochre into pigment with the Mortar (one raw → two ground, two crushes and 48 grind ticks) or Quern (four raw → eight ground, 60 work / 12 default cranks). Each Ground Ochre can also be crafted into one Red Dye.
+- Crushing Raw Ochre twice and grinding for 48 ticks produces pigment. Each Ground Ochre makes one Red Dye.
 - Mix one Ground Ochre with Resin and Twine for **three Hafting Compound**. The charcoal powder recipe still makes two. Surround one charcoal with eight Ground Ochre to recover one Washed Iron. Washed Iron cannot be washed again.
 
 ### 🔥 Earthen Charcoal Mounds
@@ -116,9 +114,6 @@ The work HUD shows the ingredient, result and Use control above the hotbar. Foll
 ## Workstation controls and heat
 
 - **Stone Anvil:** heat a workpiece in the fueled Kiln, transfer it to the anvil, then follow the recipe's center/edge/horn actions. A cooled piece keeps its progress and can be reheated. Custom smashing recipes retain their simple hammer behavior.
-- **Mortar and Pestle:** tap use to pound, hold use to grind while holding ingredients in your offhand. Releasing pauses work; there is no autonomous finish timer. Sneak-use places the legacy station, which retains its center/rim controls.
-- **Loom:** hold Use on the shuttle and guide it across for the recipe's required crossings.
-- **Smelter** — Fire and sparks follow the fuel timer. The Crucible above holds the charge.
 
 See [packmaker documentation](docs/PACKMAKERS.md#0015-workstation-interactions) for optional recipe metadata and compatibility behavior.
 
@@ -133,9 +128,9 @@ Kilns and Smelters require player ignition: load fuel, then right-click with Fli
 5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
 6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Collect the ingots after four seconds. If copper solidifies below 1030°C, reheat it to 1085°C.
 
-Use **Hafting Compound** for the Stone Hammer, Copper Hammer and Copper Knife. Use **Rope** for the Basket, Loom and Bellows. A Barrel accepts Crude Cordage or Rope, so you can ret fibre before spinning your first Twine.
+Use **Hafting Compound** for the Stone Hammer and Copper Knife. The Basket, Loom and Bellows use **Rope**.
 
-The Copper Spindle uses a fastener. The Copper Hammer and backported copper tools and sword use both a fastener and Hafting Compound. Backported armor uses plates and fasteners. Versions with native copper equipment keep their existing recipes.
+The Copper Spindle uses one fastener. The Copper Hammer and backported tools and sword use one fastener and Hafting Compound. Backported armor uses plates and fasteners.
 
 **Gold is casting-only.** Put Raw Gold, Gold Ore, Deepslate Gold Ore or Nether Gold Ore in the Crucible. Use Bellows to reach 1064°C. Each piece melts directly into 144 mB of molten gold. Pour into an Ingot Mold and collect one Gold Ingot after four seconds.
 
@@ -143,11 +138,11 @@ The Copper Spindle uses a fastener. The Copper Hammer and backported copper tool
 
 **Moving molten metal** requires an iron bucket. Close the spout and add matching billets or gold ore while the metal is hot. Seven portions make 1008 mB. Filling a bucket takes 1000 mB and leaves 8 mB in the Crucible. Use the filled bucket on another Crucible to empty it. A clay bucket breaks on contact with molten metal.
 
-**Copper equipment** fills the gap between bone or flint and iron. On versions without vanilla copper equipment, craft a copper sword, pickaxe, axe, shovel, hoe and four armor pieces. The tools last 220 uses and mine the same blocks as stone tools. Versions with vanilla copper equipment keep their native set.
+**Copper equipment** fills the gap between bone or flint and iron. On versions without vanilla copper equipment, craft a copper sword, pickaxe, axe, shovel, hoe and four armor pieces. The tools last 220 uses and mine the same blocks as stone tools.
 
-Point the Bellows nozzle at a Smelter or at an **Air Pipe**. Place more Air Pipes face to face to turn corners, climb walls or split a line. Several Bellows can feed the same line. Sneak while placing a pipe against an interactive block. Break a pipe to disconnect that branch and recover the Air Pipe.
+Place more Air Pipes face to face to turn corners, climb walls or split a line. Several Bellows can feed the same line. Sneak while placing a pipe against an interactive block. Break a pipe to disconnect that branch and recover the Air Pipe.
 
-Light the furnaces first. Use the Bellows with an empty hand. One stroke replenishes one eligible furnace, prioritizing the lowest air reserve and then the shortest route. A blocked line costs no food. Only loaded pipes carry air.
+Use the Bellows with an empty hand. One stroke replenishes one eligible furnace, prioritizing the lowest air reserve and then the shortest route. A blocked line costs no food. Only loaded pipes carry air.
 
 Both stations burn fuel continuously using native Minecraft furnace durations, independently of recipes. Lit fires consume queued fuel when the timer expires; cold refills require ignition. Bellows affect the Smelter temperature ceiling only: 30 seconds at 1150°C followed by 15 seconds of decay to 800°C. Current heat is clamped to the falling ceiling. Billets melt at 1085°C. Successful blows cost one food point with a one-second cooldown; creative mode is exempt.
 

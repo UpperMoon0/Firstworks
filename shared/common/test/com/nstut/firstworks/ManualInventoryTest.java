@@ -37,11 +37,11 @@ public class ManualInventoryTest {
         view.lines.clear();
         view.pottery(slots, true, true, true, null, stack -> 900);
         view.manual(slots, "pottery_wheel", 1);
-        assertEquals("jade.firstworks.workshop.item_temperature", view.lines.get(0)[0]);
-        assertEquals("example:fired", view.lines.get(0)[1]);
+        assertEquals("jade.firstworks.workshop.hot_result", view.lines.get(0)[0]);
+        assertEquals("example:fired", view.lines.get(0)[2]);
         assertEquals("heat.firstworks.locked", view.lines.get(1)[0]);
-        assertEquals("jade.firstworks.workshop.protected", view.lines.get(2)[0]);
-        assertEquals("jade.firstworks.workshop.collect", view.lines.get(3)[0]);
+        assertEquals("jade.firstworks.workshop.protected_collect", view.lines.get(2)[0]);
+        assertEquals(3, view.lines.size());
     }
 
     @Test public void potteryRefusedCollectionKeepsBatchAndProgress() {

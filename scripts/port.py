@@ -1190,6 +1190,8 @@ final class Materials {{
         if key.startswith("jei.firstworks."):
             # Legacy JEI reads escaped line breaks in single-line .lang entries.
             names[key] = text.replace("\n", "\\n") if legacy else text
+    # Wheel placement is also a JEI hover hint on legacy clients without Jade.
+    names["jade.firstworks.workshop.batch"] = lang["jade.firstworks.workshop.batch"]
     names["jade.firstworks.workshop.progress"] = lang["jade.firstworks.workshop.progress"]
     if legacy:
         write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith(('container.', 'itemGroup.', 'item.firstworks.tree_bark_named', 'color.firstworks.', 'tooltip.', 'message.', 'heat.', 'jade.', 'jei.', 'hint.', 'hud.', 'action.', 'subtitles.')) else '.name'}={v}\n" for k, v in names.items()))

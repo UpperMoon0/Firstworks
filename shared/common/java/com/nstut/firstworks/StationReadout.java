@@ -6,10 +6,13 @@ import java.util.List;
 /** Server-derived station information. Translations are resolved by the receiving client. */
 final class StationReadout {
     final List<String[]> lines = new ArrayList<>();
+    private boolean outputShown;
 
     static float progress(String[] fields) {
         String key = fields[0];
         try {
+            if (fields.length == 4 && key.endsWith("_tank"))
+                return fraction(Float.parseFloat(fields[2]), Float.parseFloat(fields[3]));
             if (fields.length == 3 && (key.endsWith(".remaining") || key.endsWith(".processing") || key.endsWith(".bellows.air_reserve")))
                 return fraction(Float.parseFloat(fields[2]), 1);
             if (fields.length == 3 && (key.endsWith(".progress") || key.endsWith(".stroke")
@@ -108,17 +111,28 @@ final class StationReadout {
 
     <S> void barrel(BarrelInventory<S> slots, boolean sealed) {
         BarrelProcess tank = slots.process;
-        line("barrel.fluid_capacity", BarrelProcess.CAPACITY - tank.freeSpace(), BarrelProcess.CAPACITY);
-        if (tank.other > 0) line("barrel.input_fluid", tank.otherId, tank.other);
-        if (tank.water > 0) line("barrel.input_fluid", "minecraft:water", tank.water);
-        if (tank.tannin > 0) line("barrel.input_fluid", "firstworks:tannin_solution", tank.tannin);
-        if (tank.brewed > 0) line("barrel.output_fluid", tank.outputId, tank.brewed);
-        if (!sealed && tank.freeSpace() < BarrelProcess.CAPACITY) line("barrel.drain_hint");
+        int total = BarrelProcess.CAPACITY - tank.freeSpace();
+        int stores = (tank.other > 0 ? 1 : 0) + (tank.water > 0 ? 1 : 0)
+                + (tank.tannin > 0 ? 1 : 0) + (tank.brewed > 0 ? 1 : 0);
+        if (stores == 1) {
+            String fluid = tank.brewed > 0 ? tank.outputId : tank.other > 0 ? tank.otherId
+                    : tank.water > 0 ? "minecraft:water" : "firstworks:tannin_solution";
+            line(tank.brewed > 0 ? "barrel.output_tank" : "barrel.input_tank",
+                    "fluid@" + fluid, total, BarrelProcess.CAPACITY);
+        } else {
+            line("barrel.fluid_capacity", total, BarrelProcess.CAPACITY);
+            if (tank.other > 0) line("barrel.input_fluid", tank.otherId, tank.other);
+            if (tank.water > 0) line("barrel.input_fluid", "minecraft:water", tank.water);
+            if (tank.tannin > 0) line("barrel.input_fluid", "firstworks:tannin_solution", tank.tannin);
+            if (tank.brewed > 0) line("barrel.output_fluid", tank.outputId, tank.brewed);
+            if (!sealed && tank.brewed > 0) line("barrel.drain_hint");
+        }
         boolean loaded = items(slots);
         if (slots.count(slots.byproduct) > 0) {
             line("workshop.ready", slots.count(slots.byproduct), slots.id(slots.byproduct));
             return;
         }
+        if (slots.count(slots.output) > 0) return;
         if (tank.cancelled) {
             line("barrel.cancelled");
             return;
@@ -159,7 +173,7 @@ final class StationReadout {
         boolean brick = station.equals("brick_mold");
         boolean quern = station.equals("quern");
         if (slots.count(slots.output) > 0) {
-            line("workshop.collect", slots.count(slots.output), slots.id(slots.output));
+            if (!outputShown) line("workshop.collect", slots.count(slots.output), slots.id(slots.output));
             return;
         }
         if (slots.cancelled) {
@@ -171,7 +185,8 @@ final class StationReadout {
         int count = slots.count(slots.input);
         ManualRecipe recipe = slots.readyRecipe(station);
         if (count == 0) {
-            line(mortar ? "mortar.empty" : brick ? "brick_mold.empty" : quern ? "quern.empty" : "workshop.empty");
+            line(mortar ? "mortar.empty" : brick ? "brick_mold.empty" : quern ? "quern.empty"
+                    : station.equals("pottery_wheel") ? "workshop.batch" : "workshop.empty");
         } else if (recipe == null) {
             ManualRecipe offered = mortar ? slots.smallest(station, slots.input) : slots.offered(station, slots.input);
             if (brick && offered != null) line("brick_mold.filling", count, offered.required);
@@ -191,10 +206,7 @@ final class StationReadout {
             if (quern) line("quern.progress", 100L * slots.progress / Math.max(1, recipe.work));
             else line("workshop.progress", slots.progress, recipe.work);
         }
-        if (station.equals("pottery_wheel")) {
-            line("workshop.pottery_action");
-            line("workshop.batch");
-        }
+        if (station.equals("pottery_wheel") && recipe != null && count > 0) line("workshop.pottery_action");
     }
 
     void mortar(ManualRecipe recipe, int progress, boolean grinding) {
@@ -223,9 +235,8 @@ final class StationReadout {
     void mound(boolean sealed, int count, long ticks, int expected) {
         line("charcoal_mound.title");
         line("charcoal_mound.logs", count);
-        line(sealed ? "charcoal_mound.carbonizing" : "charcoal_mound.waiting_seal");
         long seconds = (ticks + 19) / 20;
-        line("charcoal_mound.remaining", String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60),
+        line(sealed ? "charcoal_mound.carbonizing.remaining" : "charcoal_mound.seal.remaining", String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60),
                 1 - fraction(ticks, sealed ? PortSettings.active.charcoalCarbonizeDuration : PortSettings.active.charcoalSealWindow));
         if (sealed) line("charcoal_mound.expected_yield", expected);
     }
@@ -255,7 +266,7 @@ final class StationReadout {
         double degrees = loaded ? slots.heat(stack, now) : 20;
         boolean blocked = kiln && loaded && (locked || !capacity);
         PortSettings settings = PortSettings.active;
-        if (kiln && !blocked) line("kiln.temperature", "temp@" + degrees, "temp@" + slots.maximum(stack));
+        if (kiln && loaded && !blocked) line("kiln.temperature", "temp@" + degrees, "temp@" + slots.maximum(stack));
         if (!forge && !kiln) {
             double limit = com.nstut.firstworks.content.workshop.ThermalModel.boostedCeiling(
                     settings.crucibleBaseTemperature, settings.crucibleBoostTemperature, slots.boost, settings.bellowsDecayTicks);
@@ -271,9 +282,9 @@ final class StationReadout {
         double pickup = slots.count(next) == 0 ? 20 : slots.heat(next, now);
         ManualRecipe thermal = heatable && anvil == null ? slots.previewForge(stack) : anvil;
         boolean separate = pickup(slots, stack, next, degrees, pickup, thermal, heatable, locked,
-                protectedPlayer, output || kiln || forge);
+                protectedPlayer, output || kiln || forge, kiln && !blocked);
         if (output) {
-            line("workshop.collect", slots.count(slots.output), slots.id(slots.output));
+            if (!outputShown) line("workshop.collect", slots.count(slots.output), slots.id(slots.output));
             return;
         }
         if (slots.cancelled) hint("cancelled");
@@ -317,22 +328,27 @@ final class StationReadout {
         S visible = output ? slots.output : slots.input;
         S next = !output && slots.count(slots.catalyst) > 0 ? slots.catalyst : visible;
         pickup(slots, visible, next, temperature.applyAsDouble(visible), temperature.applyAsDouble(next),
-                thermal, heatable, locked, protectedPlayer, output);
+                thermal, heatable, locked, protectedPlayer, output, false);
     }
 
     private <S> boolean pickup(ProcessingSlots<S> slots, S stack, S next, double degrees, double pickup,
                                ManualRecipe thermal, boolean heatable, boolean locked, boolean protectedPlayer,
-                               boolean showSafe) {
+                               boolean showSafe, boolean kilnMeter) {
         if (heatable) {
             String state = new HeatReadout(slots.id(stack), thermal, degrees, 0, 20).state;
-            line("workshop.item_temperature", slots.id(stack), "temp@" + degrees, "heat.firstworks.status." + state);
+            outputShown = slots.count(slots.output) > 0;
+            if (outputShown && kilnMeter) line("kiln.output", slots.count(stack), slots.id(stack), "heat.firstworks.status." + state);
+            else if (outputShown) line("workshop.hot_result", slots.count(stack), slots.id(stack), "temp@" + degrees, "heat.firstworks.status." + state);
+            else if (kilnMeter) line("kiln.item", slots.id(stack), "heat.firstworks.status." + state);
+            else line("workshop.item_temperature", slots.id(stack), "temp@" + degrees, "heat.firstworks.status." + state);
         }
         if (locked) add("heat.firstworks.locked");
         PortSettings settings = PortSettings.active;
         boolean hot = slots.count(next) > 0 && settings.requireHeatProtection && settings.requireTongsForPickup && pickup >= settings.hotHandlingThresholdCelsius;
         boolean separate = next != stack && slots.count(next) > 0 && (hot || heatable);
         if (separate) line("workshop.collect_next", slots.id(next), "temp@" + pickup);
-        if (hot) line(protectedPlayer ? "workshop.protected" : "heat_protection");
+        if (hot && protectedPlayer && outputShown) line("workshop.protected_collect");
+        else if (hot) line(protectedPlayer ? "workshop.protected" : "heat_protection");
         else if (heatable && showSafe) line("workshop.safe");
         return separate;
     }
