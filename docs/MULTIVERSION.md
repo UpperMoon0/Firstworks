@@ -65,10 +65,7 @@ For NeoForge 1.21.1, run `sh gradlew runGameTestServer` from the root on JDK 21.
 
 ## Layout and scope
 
-Following [OpenUI-MC](https://github.com/UpperMoon0/OpenUI-MC/tree/17bb72160f4bee3a8647c25abef8aa8e3c7749b0),
-keep incompatible Gradle plugins in isolated builds. Firstworks retains its
-1.21.1 source tree, test fixtures, artifact name and Jenkins entry point at the
-root. All six builds read the same version from the root project.
+The root project builds NeoForge 1.21.1. Each other target has its own Gradle wrapper so incompatible plugins stay isolated. All six builds read the same version from the root project.
 
 The five ports register materials, ceramics, water barrels, looms, plaster blocks, four manual stations, a spindle, bone and flint tools, a fire starter and primitive tongs. The two 26.x builds
 share Java under `shared/neoforge`. Forge has separate adapters for MCP, the
@@ -87,7 +84,7 @@ Test the first furnace from a fresh world. Fire molded clay bricks on a campfire
 
 For charcoal, surround four connected logs with dirt except for one face. Use an igniter on the exposed log. Seal the opening within 1,200 ticks, then wait 6,000 ticks. Check for three charcoal, or one after an early shell breach.
 
-Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Keep saves separate between targets. All five ports work without Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. Dedicated server restarts and simultaneous player checks use the [loopback harness](../scripts/dedicated.py). Physical input and visual inspection still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Keep saves separate between targets. All five ports work without Patchouli. The Field Guide uses optional Patchouli on Forge and NeoForge 26.1.2. The 26.2 port uses a written book. Dedicated server restarts and simultaneous player checks use the [loopback harness](../scripts/dedicated.py). Check physical input and rendering in a client. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
 All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. See the survival routes below, including craftable wood substitutes where the tree is absent. The table below shows the 1.12.2 recipe IDs. From 1.16.5 onward, the base recipe accepts any item in the corresponding binding tag. Separate `_from_crude_cordage` variants only exist on 1.12.2. Both hammers and the Copper Knife require Hafting Compound.
 
@@ -198,8 +195,7 @@ The ports send held-use updates to the server and expose loom inventory automati
 
 ## Source checks
 
-Vanilla reference [MC-Modding-Src at 01087a39](https://github.com/UpperMoon0/MC-Modding-Src/tree/01087a3908d6e14c43de4ecc39cf1d4f5025a8bb)
-was inspected per version. No vanilla source is bundled.
+The loader adapters use the following Minecraft APIs.
 
 - 1.12.2 uses `item/Item` and `item/crafting/ShapelessRecipes`, with onItemRightClick,
   the Forge onUsingTick hook and object ingredients. The Forge recipe directory is under assets.
