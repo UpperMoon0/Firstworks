@@ -17,6 +17,31 @@ class PrimitiveResourcesTest {
     }
 
     @Test
+    void wornCopperHasContinuousPanelsAndAnOpenVisor() throws IOException {
+        Path dir = Path.of("src/main/resources/assets/firstworks/textures/models/armor");
+        var outer = javax.imageio.ImageIO.read(dir.resolve("copper_layer_1.png").toFile());
+        var inner = javax.imageio.ImageIO.read(dir.resolve("copper_layer_2.png").toFile());
+        for (var layer : List.of(outer, inner)) {
+            assertEquals(64, layer.getWidth());
+            assertEquals(32, layer.getHeight());
+        }
+        // Helmet sides and crown, chest and sleeves, boot soles, trouser legs and waist.
+        for (int y = 0; y < 32; y++) {
+            for (int x = 0; x < 64; x++) {
+                boolean visor = y >= 11 && y < 16 && x >= 9 && x < 15;
+                boolean helmet = y < 8 ? x >= 8 && x < 24 : y < 16 && x < 32;
+                boolean torso = y >= 20 && x >= 16 && x < 56;
+                boolean caps = y >= 16 && y < 20 && (x >= 8 && x < 12 || x >= 20 && x < 36 || x >= 44 && x < 52);
+                boolean boots = y >= 27 && x < 16;
+                if (helmet || torso || caps || boots)
+                    assertEquals(visor ? 0 : 255, outer.getRGB(x, y) >>> 24, "Outer layer at " + x + "," + y);
+                if (y >= 20 && x < 16 || y >= 29 && x < 40)
+                    assertEquals(255, inner.getRGB(x, y) >>> 24, "Leggings at " + x + "," + y);
+            }
+        }
+    }
+
+    @Test
     void fluidNamesAndBuckets() throws IOException {
         var english = json("assets/firstworks/lang/en_us");
         for (String key : List.of("fluid.firstworks.tannin_solution", "block.firstworks.tannin_solution",

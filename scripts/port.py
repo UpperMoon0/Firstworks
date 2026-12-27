@@ -1161,7 +1161,7 @@ final class Materials {{
     for metal in ("iron", "gold", "copper"):
         key = "fluid.firstworks.molten_" + metal
         names[key] = lang[key]
-    for tile in ("crucible_ceramic", "work_copper", "molten_copper", "molten_iron", "molten_gold", "smelter_brick", "refractory_face"):
+    for tile in ("work_copper", "molten_copper", "molten_iron", "molten_gold", "smelter_brick", "refractory_face"):
         path = f"textures/block/{tile}.png"
         shutil.copyfile(ASSETS / path, assets / path)
     for model in (ASSETS / "models/block").glob("foundry_*.json"):

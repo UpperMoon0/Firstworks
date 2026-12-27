@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/block",
-  "textures": {"clay": "firstworks:block/crucible_ceramic", "band": "firstworks:block/tuyere_band", "brick": "firstworks:block/smelter_brick", "fluid": "firstworks:block/molten_copper", "particle": "firstworks:block/smelter_brick"},
+  "textures": {"clay": "firstworks:block/refractory_face", "band": "firstworks:block/tuyere_band", "brick": "firstworks:block/smelter_brick", "fluid": "firstworks:block/molten_copper", "particle": "firstworks:block/smelter_brick"},
   "elements": [
     {"from": [1, 0, 1], "to": [15, 2, 15], "faces": {"down": {"texture": "#band"}, "up": {"texture": "#band"}, "north": {"texture": "#band"}, "south": {"texture": "#band"}, "east": {"texture": "#band"}, "west": {"texture": "#band"}}},
     {"from": [1, 2, 1], "to": [5, 9, 15], "faces": {"down": {"texture": "#brick"}, "up": {"texture": "#brick"}, "north": {"texture": "#brick"}, "south": {"texture": "#brick"}, "east": {"texture": "#brick"}, "west": {"texture": "#brick"}}},
