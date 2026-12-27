@@ -1,3 +1,10 @@
+## 0.0.22
+
+- The Field Guide now explains which iron input to wash, how much water to use and the 25% chance of getting Raw Ochre per piece.
+- On NeoForge 26.2, both guides include the Copper Spindle and Copper Tongs in their own chapters. The written guide keeps short recipe endings together and returns you to the relevant contents page.
+- Corrected copper equipment, Bellows and optional integration advice across builds. The guide now distinguishes live recipes from bundled instructions and removes unsupported furnace timings on Forge 1.12.2.
+- Clarified guide customization and integration support for pack makers.
+
 ## 0.0.21
 
 - Firstworks now runs without Patchouli on NeoForge 1.21.1. Craft a Book with Plant Fibre to get a readable Field Guide on every supported build.
