@@ -34,7 +34,7 @@ Primitive Flint, Bone and Copper Knives support fibre gathering and hide work.
 
 Use a Resin Tap on supported trees to create a resin scar directly on the trunk. The scar visibly matures through multiple growth states and can be harvested repeatedly once ready.
 
-Public resin-tree and tapping-tool tags let modpacks add third-party trees or tools without code. Resin feeds Hafting Compound and stronger primitive bindings.
+Public resin-tree and tapping-tool tags let modpacks add third-party trees or tools without code. Mix Resin and Twine with Charcoal Powder or Ground Ochre for Hafting Compound.
 
 ## Pottery, refractory ceramics, and masonry
 
@@ -57,10 +57,14 @@ Craft **Primitive Tongs** from two sticks and one Twine before you start. Upgrad
 
 1. Build a **Smelter** with seven refractory bricks. Place a fired **Crucible** on top. Load coal or charcoal into the base and light it.
 2. Add three Raw Copper or three matching copper ore blocks to the Crucible. After 12 seconds at 750°C or hotter, collect the Crude Copper Billet with tongs.
-3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. Reheat the ingot and forge eight Copper Fasteners.
+3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. At 500°C or hotter, use Flatten, Draw, Flatten to make a Copper Plate. Return it to the anvil with tongs and use Flatten, Draw, Bend for eight Copper Fasteners.
 4. Spend two fasteners on **Bellows**. Point them directly at the Smelter or connect them with **Air Pipes**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
 5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
 6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Collect the ingots after four seconds. If copper solidifies below 1030°C, reheat it to 1085°C.
+
+Use **Hafting Compound** for the Stone Hammer, Copper Hammer and Copper Knife. Use **Rope** for the Basket, Loom and Bellows. A Barrel accepts Crude Cordage or Rope, so you can ret fibre before spinning your first Twine.
+
+The Copper Spindle uses a fastener. The Copper Hammer and backported copper tools and sword use both a fastener and Hafting Compound. Backported armor uses plates and fasteners. Versions with native copper equipment keep their existing recipes.
 
 **Gold is casting-only.** Put Raw Gold, Gold Ore, Deepslate Gold Ore or Nether Gold Ore in the Crucible. Use Bellows to reach 1064°C. Each piece melts directly into 144 mB of molten gold. Pour into an Ingot Mold and collect one Gold Ingot after four seconds.
 

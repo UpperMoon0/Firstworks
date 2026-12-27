@@ -63,12 +63,14 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             recipe = new ManualRecipe(station, item, HeatData.BATCH, "firstworks:cast_copper_billet", 1, 0, HeatData.WORK);
             recipe.catalyst = "firstworks:casting_mold";
             recipe.minimum = HeatData.MINIMUM;
-        } else if (station.equals("stone_anvil") && (item.equals(HeatData.INGOT) || item.equals("firstworks:annealed_copper_billet"))) {
-            boolean billet = !item.equals(HeatData.INGOT);
-            recipe = new ManualRecipe(station, item, 1, billet ? HeatData.INGOT : "firstworks:copper_fasteners",
-                    billet ? 1 : HeatData.FASTENERS, 0, 1);
+        } else if (station.equals("stone_anvil") && (item.equals(HeatData.INGOT)
+                || item.equals("firstworks:annealed_copper_billet") || item.equals("firstworks:copper_plate"))) {
+            boolean billet = item.equals("firstworks:annealed_copper_billet");
+            boolean plate = item.equals("firstworks:copper_plate");
+            String result = billet ? HeatData.INGOT : plate ? "firstworks:copper_fasteners" : "firstworks:copper_plate";
+            recipe = new ManualRecipe(station, item, 1, result, plate ? HeatData.FASTENERS : 1, 0, 1);
             recipe.shape = ForgeShape.BILLET;
-            recipe.actions = billet ? HeatData.INGOT_ACTIONS : HeatData.FASTENER_ACTIONS;
+            recipe.actions = billet ? HeatData.INGOT_ACTIONS : plate ? HeatData.FASTENER_ACTIONS : HeatData.PLATE_ACTIONS;
             recipe.minimum = 500;
             recipe.heatTicks = 3600;
         } else return null;

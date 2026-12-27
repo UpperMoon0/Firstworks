@@ -111,7 +111,9 @@ public class WoodFamilyTest {
         assertEquals("pack:slab", barrel.getAsJsonObject("key").getAsJsonObject("S").get("item").getAsString());
         assertEquals("pack:smoked_barrel", barrel.getAsJsonObject("result").get("item").getAsString());
         JsonObject loom = wood.recipe("pack:smoked_loom", true, true);
-        assertEquals("P P", loom.getAsJsonArray("pattern").get(0).getAsString());
+        assertEquals("firstworks:primitive_bindings", barrel.getAsJsonObject("key").getAsJsonObject("R").get("tag").getAsString());
+        assertEquals("firstworks:rope", loom.getAsJsonObject("key").get("R").getAsString());
+        assertEquals("PRP", loom.getAsJsonArray("pattern").get(0).getAsString());
         assertEquals("minecraft:oak_planks", loom.getAsJsonObject("key").get("P").getAsString());
         assertEquals("pack:smoked_loom", loom.getAsJsonObject("result").get("id").getAsString());
     }

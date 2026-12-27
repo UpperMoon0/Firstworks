@@ -78,6 +78,7 @@ public final class ModItems {
     public static final DeferredHolder<Item, Item> CLEAN_WOOL = ITEMS.register(
             "clean_wool", () -> new ColoredFleeceItem(new Item.Properties()));
     public static final DeferredHolder<Item, Item> BASKET = blockItem("basket", ModBlocks.BASKET);
+    public static final DeferredHolder<Item, Item> COPPER_PLATE = simple("copper_plate");
     public static final DeferredHolder<Item, Item> COPPER_FASTENERS = simple("copper_fasteners");
     public static final DeferredHolder<Item, Item> MORTAR_AND_PESTLE =
             ITEMS.register("mortar_and_pestle", () -> new com.nstut.firstworks.content.mortar.HandheldMortarItem(

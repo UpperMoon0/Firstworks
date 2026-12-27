@@ -49,6 +49,38 @@ public final class ProgressionGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void copperAssemblyAndBindings(GameTestHelper h) {
+        var level = h.getLevel();
+        var manager = level.getRecipeManager();
+        for (String name : List.of("stone_hammer", "copper_knife", "copper_axe", "copper_hoe", "copper_shovel",
+                "copper_pickaxe", "copper_sword", "copper_hammer", "copper_spindle", "copper_chestplate",
+                "copper_leggings", "copper_helmet", "copper_boots", "bellows", "loom", "basket", "barrel")) {
+            var holder = manager.byKey(Firstworks.id(name)).orElseThrow();
+            var recipe = (ShapedRecipe) holder.value();
+            var grid = new ArrayList<ItemStack>();
+            for (var ingredient : recipe.getIngredients())
+                grid.add(ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.getItems()[0].copy());
+            var input = CraftingInput.of(recipe.getWidth(), recipe.getHeight(), grid);
+            var matches = manager.getRecipesFor(RecipeType.CRAFTING, input, level);
+            h.assertTrue(matches.size() == 1 && matches.get(0).id().equals(holder.id()), "Ambiguous recipe " + name);
+            for (int i = 0; i < grid.size(); i++) {
+                var stack = grid.get(i);
+                if (stack.isEmpty()) continue;
+                Item wrong = stack.is(ModItems.HAFTING_COMPOUND.get()) ? ModItems.ROPE.get()
+                        : stack.is(ModItems.ROPE.get()) ? ModItems.HAFTING_COMPOUND.get()
+                        : stack.is(ModItems.COPPER_PLATE.get()) ? Items.COPPER_INGOT
+                        : stack.is(ModItems.COPPER_FASTENERS.get()) ? Items.AIR : null;
+                if (wrong == null) continue;
+                var altered = new ArrayList<>(grid);
+                altered.set(i, new ItemStack(wrong));
+                var invalid = CraftingInput.of(recipe.getWidth(), recipe.getHeight(), altered);
+                h.assertTrue(!recipe.matches(invalid, level), "Wrong material accepted in " + name);
+            }
+        }
+        h.succeed();
+    }
+
     // Check ingredient reachability in dependency order. Basic gathering, crafting table,
     // wood conversion, water, spider string and mining supply the repeatable inputs.
     private static void checkRoute(GameTestHelper h, RecipeManager manager, boolean copper) {
@@ -60,11 +92,11 @@ public final class ProgressionGameTests {
                 "brick_mold", "mold_unfired_clay_brick", "fire_clay_brick", "mortar_and_pestle_cobblestone",
                 "grind_grog", "refractory_clay", "mold_unfired_refractory_brick", "campfire_refractory_brick",
                 "pottery_wheel", "wheel_crucible", "wheel_casting_mold", "wheel_tuyere", "campfire_crucible",
-                "campfire_casting_mold", "campfire_tuyere", "crucible_furnace", "kiln", "stone_anvil", "stone_hammer",
-                "hand_spindle", "ret_plant_fibre", "spin_twine", "primitive_tongs", "recover_raw_hide",
+                "campfire_casting_mold", "campfire_tuyere", "crucible_furnace", "kiln", "stone_anvil", "resin_tap", "grind_charcoal",
+                "hand_spindle", "ret_plant_fibre", "spin_twine", "hafting_compound", "stone_hammer", "primitive_tongs", "recover_raw_hide",
                 "soak_raw_hide", "scraped_hide", "brew_tannin_solution", "tan_scraped_hide",
                 "campfire_leather_from_tannin_soaked_hide", "heavy_leather",
-                "campfire_anneal_copper", "anvil_work_copper", "copper_fasteners", "bellows", "casting_channel", "pouring_spout")) {
+                "campfire_anneal_copper", "anvil_work_copper", "copper_plate", "copper_fasteners", "bellows", "casting_channel", "pouring_spout")) {
             var id = path.contains(":") ? ResourceLocation.parse(path) : Firstworks.id(path);
             var recipe = manager.byKey(id).orElseThrow(() -> new AssertionError("Missing " + id)).value();
             var needs = new ArrayList<>(recipe.getIngredients());
@@ -86,6 +118,8 @@ public final class ProgressionGameTests {
             }
             var result = recipe.getResultItem(h.getLevel().registryAccess());
             if (!result.isEmpty()) available.add(result.getItem());
+            if (result.is(ModItems.RESIN_TAP.get())) available.add(ModItems.RESIN.get());
+            if (result.is(Items.CAMPFIRE)) available.add(Items.CHARCOAL); // Burn covered log piles.
             if (result.is(ModItems.FLINT_KNIFE.get())) available.add(ModItems.TREE_BARK.get());
             if (result.is(ModItems.FLINT_PICKAXE.get())) available.addAll(List.of(Items.COBBLESTONE, Items.COAL,
                     Items.SAND, Items.CLAY_BALL, Items.RAW_COPPER));

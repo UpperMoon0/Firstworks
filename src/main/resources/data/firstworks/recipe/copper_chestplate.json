@@ -2,13 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "C C",
+    "CFC",
     "CCC",
-    "CCC"
+    "CFC"
   ],
   "key": {
     "C": {
-      "item": "minecraft:copper_ingot"
+      "item": "firstworks:copper_plate"
+    },
+    "F": {
+      "item": "firstworks:copper_fasteners"
     }
   },
   "result": {

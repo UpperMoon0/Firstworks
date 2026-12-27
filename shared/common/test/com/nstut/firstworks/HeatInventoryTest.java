@@ -610,10 +610,15 @@ public class HeatInventoryTest {
         assertTrue(slots.insert(STONE_ANVIL, slots.take(), false));
         assertTrue(slots.strike("flatten", 4603));
         assertTrue(slots.strike("draw", 4604));
-        assertTrue(slots.strike("bend", 4605));
+        assertTrue(slots.strike("flatten", 4605));
+        assertEquals("firstworks:copper_plate", slots.next().item);
+        assertTrue(slots.insert(STONE_ANVIL, slots.take(), false));
+        assertTrue(slots.strike("flatten", 4606));
+        assertTrue(slots.strike("draw", 4607));
+        assertTrue(slots.strike("bend", 4608));
         assertEquals("firstworks:copper_fasteners", slots.output.item);
         assertEquals(8, slots.output.count);
-        assertEquals(1098.2, slots.heat(slots.output, 4605), 0.001);
+        assertEquals(1097.3, slots.heat(slots.output, 4608), 0.001);
         assertEquals(20, slots.heat(slots.output, 8205), 0);
     }
 

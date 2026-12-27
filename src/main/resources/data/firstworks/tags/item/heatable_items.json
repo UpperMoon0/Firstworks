@@ -3,6 +3,7 @@
   "values": [
     "firstworks:annealed_copper_billet",
     "firstworks:cast_iron_billet", "firstworks:cast_copper_billet",
+    "firstworks:copper_plate",
     "minecraft:copper_ingot"
   ]
 }

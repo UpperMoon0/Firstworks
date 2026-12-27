@@ -1,7 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "pattern": ["C", "B", "S"],
-  "key": {"C": {"item": "minecraft:copper_ingot"}, "B": {"tag": "firstworks:strong_bindings"}, "S": {"item": "minecraft:stick"}},
-  "result": {"id": "firstworks:copper_knife"}
+  "pattern": [
+    "C",
+    "B",
+    "S"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "B": {
+      "item": "firstworks:hafting_compound"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "firstworks:copper_knife"
+  }
 }

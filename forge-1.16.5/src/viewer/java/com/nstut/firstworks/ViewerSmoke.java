@@ -601,12 +601,13 @@ public final class ViewerSmoke {
                 throw new AssertionError("Wrong copper repair item");
             if (!"firstworks:cast_copper_billet".equals(ProcessRecipe.select(server.overworld(), "crucible_furnace", rawId, 3).result)
                     || !ingotId.equals(ProcessRecipe.select(server.overworld(), "stone_anvil", "firstworks:annealed_copper_billet", 1).result)
-                    || !"firstworks:copper_fasteners".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", ingotId, 1).result))
+                    || !"firstworks:copper_plate".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", ingotId, 1).result)
+                    || !"firstworks:copper_fasteners".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", "firstworks:copper_plate", 1).result))
                 throw new AssertionError("Copper processing provider mismatch");
             ResourceLocation key = new ResourceLocation("firstworks:copper_knife");
             java.util.List<net.minecraft.item.crafting.Ingredient> ingredients =
                     server.getRecipeManager().byKey(key).get().getIngredients();
-            for (ItemStack expected : new ItemStack[]{ingot, WorkshopItems.INSTANCE.create("firstworks:rope"),
+            for (ItemStack expected : new ItemStack[]{ingot,
                     WorkshopItems.INSTANCE.create("firstworks:hafting_compound")})
                 if (ingredients.stream().noneMatch(ingredient -> ingredient.test(expected)))
                     throw new AssertionError("Copper knife ingredient mismatch " + expected);

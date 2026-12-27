@@ -10,7 +10,7 @@ ASSETS = RESOURCES / "assets/firstworks"
 MATERIALS = """
 tree_bark raw_fleece clean_wool raw_hide soaked_hide scraped_hide tannin_soaked_hide plant_fibre crude_cordage
 unfired_clay_bucket unfired_clay_brick mortar retted_fibre twine rope cloth
-copper_fasteners charcoal_powder washed_iron raw_ochre ground_ochre flour dough resin
+copper_plate copper_fasteners charcoal_powder washed_iron raw_ochre ground_ochre flour dough resin
 hafting_compound grog refractory_clay unfired_refractory_brick refractory_brick
 heavy_leather cast_iron_billet cast_gold_billet cast_copper_billet annealed_copper_billet crushed_eggshells lime plaster
 """.split()
@@ -229,15 +229,20 @@ def generate_barrels(target, out, names, lang, recipes):
             })
         source = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
         if wood not in native_woods(target):
-            source["key"] = wood_key(wood, legacy)
+            source["key"].update(wood_key(wood, legacy))
         elif legacy:
             source["key"] = {"S": {"item": "minecraft:wooden_slab", "data": index},
                              "P": {"item": "minecraft:planks", "data": index}}
+        if legacy:
+            source["key"]["R"] = {"item": "firstworks:crude_cordage"}
         if modern:
-            source["key"] = {key: value["item"] for key, value in source["key"].items()}
+            source["key"] = {key: value.get("item") or "#" + value["tag"] for key, value in source["key"].items()}
         else:
             source["result"]["item"] = source["result"].pop("id")
         source.pop("category", None)
+        if legacy:
+            emit(recipes / f"{name}_from_crude_cordage.json", source)
+            source["key"]["R"] = {"item": "firstworks:rope"}
         emit(recipes / f"{name}.json", source)
         if not legacy:
             loot = read(RESOURCES / f"data/firstworks/loot_table/blocks/{name}.json")
@@ -365,6 +370,7 @@ def generate_looms(target, out, names, lang, recipes):
         elif legacy:
             craft["key"] = {"S": {"item": "minecraft:wooden_slab", "data": index},
                             "P": {"item": "minecraft:planks", "data": index}}
+        craft["key"]["R"] = {"item": "firstworks:rope"}
         if modern:
             craft["key"] = {key: value["item"] for key, value in craft["key"].items()}
         else:
@@ -944,12 +950,14 @@ def generate_heat(target, out):
     # Only the shared standalone test inventory uses the old combined furnace defaults.
     cast = {"input_count": 3, "work": 240, "required_temperature": 1085}
     ingot = read(recipes / "anvil_work_copper.json")
+    plate = read(recipes / "copper_plate.json")
     parts = read(recipes / "copper_fasteners.json")
     if (ingot["ingredient"] != {"item": "firstworks:annealed_copper_billet"}
-            or ingot["result"] != {"id": "minecraft:copper_ingot"} or parts["ingredient"] != {"item": "minecraft:copper_ingot"}
+            or ingot["result"] != {"id": "minecraft:copper_ingot"} or plate["ingredient"] != {"item": "minecraft:copper_ingot"}
+            or plate["result"] != {"id": "firstworks:copper_plate"} or parts["ingredient"] != {"item": "firstworks:copper_plate"}
             or parts["result"]["id"] != "firstworks:copper_fasteners"
             or any(r["forge"]["minimum_temperature"] != 500 or r["forge"]["heat_ticks"] != 3600
-                   or r.get("input_count", 1) != 1 for r in (ingot, parts))):
+                   or r.get("input_count", 1) != 1 for r in (ingot, plate, parts))):
         raise ValueError("Check the default copper processing rules")
     def sequence(recipe):
         return ", ".join(map(json.dumps, recipe["forge"]["actions"]))
@@ -964,6 +972,7 @@ final class HeatData {{
     static final int MINIMUM = {cast["required_temperature"]};
     static final int FASTENERS = {parts["result"]["count"]};
     static final String[] INGOT_ACTIONS = {{{sequence(ingot)}}};
+    static final String[] PLATE_ACTIONS = {{{sequence(plate)}}};
     static final String[] FASTENER_ACTIONS = {{{sequence(parts)}}};
 }}
 """)
@@ -1202,8 +1211,6 @@ final class Materials {{
         tag, variants = {
             "dough_from_water_bucket": ("c:flours/wheat", ("firstworks:flour",)),
             "dough_from_clay_water": ("c:flours/wheat", ("firstworks:flour",)),
-            **{tool: ("firstworks:strong_bindings", ("firstworks:rope", "firstworks:hafting_compound"))
-               for tool in (*gear[:5], "copper_knife", "stone_hammer", "copper_spindle", "copper_hammer", "bellows")},
             **{tool: ("firstworks:primitive_bindings", ("firstworks:rope", "firstworks:crude_cordage"))
                for tool in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)},
         }.get(name, (None, (None,)))

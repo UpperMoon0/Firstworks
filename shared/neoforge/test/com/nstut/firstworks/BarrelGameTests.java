@@ -137,7 +137,8 @@ public final class BarrelGameTests {
                     String air = "minecraft:air";
                     String head = material.equals("copper") ? "minecraft:copper_ingot" : "minecraft:" + material;
                     String binding = material.equals("copper") ? "hafting_compound" : "crude_cordage";
-                    for (String cord : new String[]{"firstworks:rope", "firstworks:" + binding})
+                    for (String cord : material.equals("copper") ? new String[]{"firstworks:hafting_compound"}
+                            : new String[]{"firstworks:rope", "firstworks:" + binding})
                         craft(helper, "firstworks:" + name, head, air, air, cord, air, air, "minecraft:stick", air, air);
                 }
             }
@@ -931,7 +932,7 @@ public final class BarrelGameTests {
         String string = "minecraft:string", twine = "firstworks:twine";
         craft(helper, "firstworks:rope", string, twine, "minecraft:rabbit_hide", air, air, air, air, air, air);
         craft(helper, "firstworks:hand_spindle", "minecraft:flint", cord, air, air, stick, air, air, air, air);
-        craft(helper, "firstworks:basket", stick, string, stick, twine, air, string, stick, twine, stick);
+        craft(helper, "firstworks:basket", stick, "firstworks:rope", stick, twine, air, string, stick, twine, stick);
         craft(helper, null, rock, rock, rock, rock, air, rock, rock, rock, rock);
         craft(helper, "minecraft:furnace", rock, rock, rock, rock, "firstworks:copper_fasteners", rock, rock, rock, rock);
         if (Boolean.getBoolean("firstworks.testSettings")) {

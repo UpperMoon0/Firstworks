@@ -1,10 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["SPS", "P P", "SPS"],
+  "pattern": ["SPS", "PRP", "SPS"],
   "key": {
     "S": { "item": "minecraft:spruce_slab" },
-    "P": { "item": "minecraft:spruce_planks" }
+    "P": { "item": "minecraft:spruce_planks" },
+    "R": { "tag": "firstworks:primitive_bindings" }
   },
   "result": { "id": "firstworks:spruce_barrel" }
 }

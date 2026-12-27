@@ -91,7 +91,7 @@ public final class ContinuousFireGameTests {
         h.succeed();
     }
 
-    @GameTest(template="empty", timeoutTicks=30)
+    @GameTest(template="empty", timeoutTicks=50)
     public static void fastenersRequireHeatedAnvilForging(GameTestHelper h) {
         h.setBlock(new BlockPos(3,1,3),ModBlocks.STONE_ANVIL.get());
         WorkshopBlockEntity anvil=h.getBlockEntity(new BlockPos(3,1,3));
@@ -103,6 +103,18 @@ public final class ContinuousFireGameTests {
         h.assertTrue(anvil.forge(player,"flatten"),"Hot copper failed first action");
         h.runAtTickTime(6,()->h.assertTrue(anvil.forge(player,"draw"),"Draw failed"));
         h.runAtTickTime(12,()->{
+            h.assertTrue(anvil.forge(player,"flatten"),"Plate failed");
+            var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+            player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+            h.assertTrue(anvil.takeOutput(player), "Collect hot plate");
+            var plate = com.nstut.firstworks.content.workshop.TongsItem.held(player.getOffhandItem());
+            h.assertTrue(plate.is(ModItems.COPPER_PLATE.get()) && plate.getCount() == 1, "Wrong plate");
+            h.assertTrue(anvil.insertCarried(plate), "Cannot reinsert plate");
+            com.nstut.firstworks.content.workshop.TongsItem.release(player, InteractionHand.OFF_HAND, plate);
+        });
+        h.runAtTickTime(18,()->h.assertTrue(anvil.forge(player,"flatten"),"Plate lost heat"));
+        h.runAtTickTime(24,()->h.assertTrue(anvil.forge(player,"draw"),"Draw plate failed"));
+        h.runAtTickTime(30,()->{
             h.assertTrue(anvil.forge(player,"bend"),"Bend failed");
             h.assertTrue(anvil.getInput().isEmpty() && anvil.getOutput().is(ModItems.COPPER_FASTENERS.get()) && anvil.getOutput().getCount()==8,"Fastener forging produced wrong output");
             h.succeed();

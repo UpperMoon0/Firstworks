@@ -1,10 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["P P", "SPS", "P P"],
+  "pattern": ["PRP", "SPS", "P P"],
   "key": {
     "P": { "item": "minecraft:mangrove_planks" },
-    "S": { "item": "minecraft:mangrove_slab" }
+    "S": { "item": "minecraft:mangrove_slab" },
+    "R": { "item": "firstworks:rope" }
   },
   "result": { "id": "firstworks:mangrove_loom" }
 }

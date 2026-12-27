@@ -38,7 +38,7 @@ abstract class FirstworksVariantBuilder extends BlockBuilder {
 
     protected abstract JsonObject createRecipe();
 
-    protected JsonObject shapedRecipe(String[] pattern) {
+    protected JsonObject shapedRecipe(String[] pattern, boolean loom) {
         JsonObject recipe = new JsonObject();
         recipe.addProperty("type", "minecraft:crafting_shaped");
         recipe.addProperty("category", "misc");
@@ -50,6 +50,9 @@ abstract class FirstworksVariantBuilder extends BlockBuilder {
         JsonObject key = new JsonObject();
         key.add("P", ingredient(planks));
         key.add("S", ingredient(slab));
+        JsonObject binding = new JsonObject();
+        binding.addProperty(loom ? "item" : "tag", loom ? "firstworks:rope" : "firstworks:primitive_bindings");
+        key.add("R", binding);
         recipe.add("key", key);
 
         JsonObject result = new JsonObject();

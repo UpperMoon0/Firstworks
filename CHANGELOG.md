@@ -1,6 +1,9 @@
 ## 0.0.20
 
 - Place a Crucible on a lit Smelter to make your first copper billet without Bellows. Existing Crucible Furnaces become Smelters.
+- Forge a hot Copper Ingot into a Copper Plate. Use plates for backported armor or forge a plate into eight Copper Fasteners.
+- Hafting Compound secures hammer heads and copper blades. Rope binds Baskets, Looms and Bellows. Barrels accept Rope or Crude Cordage.
+- Copper Spindles, Copper Hammers and backported copper equipment use fasteners. Existing vanilla recipe gates are unchanged.
 - Craft Bellows with two Copper Fasteners. Melt billets and pour directly into Ingot Molds or through branching Casting Channels. Control the spout by hand or with redstone.
 - Spouts pour over the lip into a channel or mold below. Place a channel or mold directly in front for a level connection. Mold inlets and flowing branches follow the layout.
 - Unfired crucibles and molds match their fired shapes and use custom clay textures. Stone placement, impacts, footsteps and breaking have new sounds.

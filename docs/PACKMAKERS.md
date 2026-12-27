@@ -146,11 +146,11 @@ Firstworks exposes data-driven tags for extensible pack integration. Below are t
 | :--- | :--- | :--- |
 | `#firstworks:primitive_knives` | `firstworks:bone_knife`, `firstworks:flint_knife`, `firstworks:copper_knife` | Tools recognized for hide scraping, guaranteed fibre harvesting, and other primitive knife interactions. |
 | `#firstworks:primitive_bindings` | `firstworks:crude_cordage`, `firstworks:rope` | Items accepted as bindings for wooden, stone, bone, and flint tools. |
-| `#firstworks:strong_bindings` | `firstworks:rope`, `firstworks:hafting_compound` | Strong binding role used by higher-tier tools and Stone/Copper workshop recipes. |
+| `#firstworks:strong_bindings` | `firstworks:rope`, `firstworks:hafting_compound` | Used by the existing optional vanilla metal tool rewrite. Firstworks hafted tools require Hafting Compound directly. |
 | `#firstworks:resin_tapping_tools` | `firstworks:resin_tap` | Additional tools accepted for renewable resin tapping; primitive knives are accepted separately. |
 | `#firstworks:hammers` | `firstworks:stone_hammer`, `firstworks:copper_hammer` | Hammer-role tools that advance Stone Anvil work. |
 | `#firstworks:refractory_materials` | `firstworks:grog`, `firstworks:refractory_clay`, `firstworks:refractory_brick` | Shared refractory-material classification for workshop extension. |
-| `#firstworks:primitive_copper` | `firstworks:cast_copper_billet`, `firstworks:annealed_copper_billet`, `minecraft:copper_ingot`, `firstworks:copper_fasteners`, `firstworks:copper_knife` | Firstworks primitive-copper chain and products that precede mature metallurgy. |
+| `#firstworks:primitive_copper` | `firstworks:cast_copper_billet`, `firstworks:annealed_copper_billet`, `minecraft:copper_ingot`, `firstworks:copper_plate`, `firstworks:copper_fasteners`, `firstworks:copper_knife` | Firstworks primitive-copper chain and products that precede mature metallurgy. |
 | `#firstworks:workstation_igniters` | `firstworks:fire_starter`, `minecraft:flint_and_steel`, `minecraft:fire_charge` | Ignition fallback for items without NeoForge `FIRESTARTER_LIGHT`. Damageable items cost one durability; other items cost one item on successful ignition. |
 | `#firstworks:crucible_furnace_fuels` | `minecraft:coal`, `minecraft:charcoal` | Legacy compatibility tag. Fuel acceptance now follows native furnace burn values. |
 | `#firstworks:charcoal_igniters` | `firstworks:fire_starter`, `minecraft:flint_and_steel` | Items capable of igniting charcoal mounds. |
@@ -160,7 +160,7 @@ Firstworks exposes data-driven tags for extensible pack integration. Below are t
 | `#firstworks:looms` | All loom item variants | Item classification for loom workstations. |
 | `#firstworks:wooden_looms` | The eleven bundled loom items | Separate item tag with the same shipped members as `#firstworks:looms`. |
 | `#firstworks:heat_protection` | `firstworks:primitive_tongs`, `firstworks:copper_tongs` | Offhand protection or tagged armor for [hot handling](#cooling-and-hot-handling-0017). |
-| `#firstworks:heatable_items` | Both copper billets and `minecraft:copper_ingot` | Additional items eligible for heating. |
+| `#firstworks:heatable_items` | Copper billets, the iron billet, `firstworks:copper_plate` and `minecraft:copper_ingot` | Additional items eligible for heating. |
 | `#firstworks:lime_sources/mineral` | `minecraft:calcite` | Mineral lime source. |
 | `#firstworks:lime_sources/large_shell` | `minecraft:nautilus_shell` | Large shell lime source. |
 | `#firstworks:lime_sources/small_shell` | Empty | Add small shells for [lime production](#carbonate-inputs). |
@@ -978,7 +978,7 @@ The copper switch removes `minecraft:copper_ingot_from_smelting_*` and `minecraf
 
 1. Mine coal or make charcoal in a sealed mound. Craft a campfire with either fuel, sticks and logs. Use a Brick Mold and campfire for bricks, grind one brick into grog in the Mortar and Pestle, then mix grog with clay. Use the mold for refractory bricks and the Pottery Wheel for the crucible, air pipe and casting mold. Fire these parts on the campfire.
 2. Fire a clay bucket on the campfire. Mix sand and water in a sealed barrel for Kiln mortar. Lime is available for plaster at this stage. Brew bark and water for tannin. For an alternative to animal hides, seal eight rotten flesh with 1000 mB water for 6000 ticks (`firstworks:recover_raw_hide`). Soak, scrape and tan the resulting Raw Hide. Dry the tanned hide on the campfire, then treat leather with tannin for heavy leather for Bellows.
-3. Place a Crucible on a lit Smelter and charge it with three matching copper ores or Raw Copper. Collect the billet, anneal it on a campfire, heat it in a Kiln and forge it into an ingot. Forge eight fasteners to unlock Bellows and the furnace.
+3. Place a Crucible on a lit Smelter and charge it with three matching copper ores or Raw Copper. Collect the billet, anneal it on a campfire, heat it in a Kiln and forge it into an ingot. Forge an ingot into a plate with the `firstworks:copper_plate` workshop recipe. Forge the plate into eight fasteners with `firstworks:copper_fasteners` to unlock Bellows and the furnace.
 
 ### Fluid casting
 

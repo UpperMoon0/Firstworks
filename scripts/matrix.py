@@ -244,7 +244,7 @@ def check_jar(path, target, release, version):
             for folder in ("processing", "cooking"):
                 base = f"{assets}/{folder}"
                 index = json.loads(jar.read(f"{base}/index.json"))
-                if len(index) != (27 if folder == "cooking" else 29) or len(set(index)) != len(index):
+                if len(index) != (27 if folder == "cooking" else 30) or len(set(index)) != len(index):
                     raise ValueError(f"Invalid Firstworks {folder} index")
                 for name in index:
                     json.loads(jar.read(f"{base}/{name}.json"))
@@ -254,10 +254,9 @@ def check_jar(path, target, release, version):
         else:
             jar.getinfo(f"{directory}/fire_clay_bucket.json")
             jar.getinfo(f"{directory}/fire_clay_bucket_from_smelting.json")
-        copper = ("copper_knife", "copper_knife_from_hafting_compound")
         secondary = [name + "_from_crude_cordage" for name in ("standing_torch", "resin_tap", "hand_spindle", "fire_starter", *TIERED)]
-        extra = (*secondary, copper[1], "stone_hammer_from_hafting_compound", "copper_hammer_from_hafting_compound", "copper_spindle_from_hafting_compound") if old else ()
-        for name in (*RECIPES, *extra, copper[0], "basket"):
+        extra = secondary if old else ()
+        for name in (*RECIPES, *extra, "copper_knife", "basket"):
             recipe = json.loads(jar.read(f"{directory}/{name}.json"))
             output = recipe["result"]["id" if modern else "item"]
             if output != "firstworks:" + name.split("_from_")[0]:

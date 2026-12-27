@@ -3,7 +3,7 @@
   "category": "equipment",
   "pattern": [
     "CCC",
-    " B ",
+    " BF",
     " S "
   ],
   "key": {
@@ -11,10 +11,13 @@
       "item": "minecraft:stick"
     },
     "B": {
-      "tag": "firstworks:strong_bindings"
+      "item": "firstworks:hafting_compound"
     },
     "C": {
       "item": "minecraft:copper_ingot"
+    },
+    "F": {
+      "item": "firstworks:copper_fasteners"
     }
   },
   "result": {

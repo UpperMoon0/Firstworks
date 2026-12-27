@@ -263,7 +263,7 @@ public class ProcessDisplayTest {
                 }
             }
         }
-        assertEquals(29, count);
+        assertEquals(30, count);
         Set<String> bundled = new HashSet<>(Arrays.asList(ProcessDisplay.STATIONS));
         assertTrue(bundled.remove("crucible_furnace")); // remains available to custom workshop recipes
         assertEquals(bundled, stations);

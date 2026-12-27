@@ -3,12 +3,15 @@
   "category": "equipment",
   "pattern": [
     "CCC",
-    "C C",
-    "C C"
+    "CFC",
+    "CFC"
   ],
   "key": {
     "C": {
-      "item": "minecraft:copper_ingot"
+      "item": "firstworks:copper_plate"
+    },
+    "F": {
+      "item": "firstworks:copper_fasteners"
     }
   },
   "result": {

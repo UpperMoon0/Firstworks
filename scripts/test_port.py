@@ -272,14 +272,12 @@ class PortTest(unittest.TestCase):
             if target == "forge-1.12.2":
                 self.assertEqual(recovery["key"]["C"], {"item": "minecraft:coal", "data": 1})
             cooking = 0 if target == "forge-1.12.2" else 27
-            self.assertEqual(len(recipes), (83 if target == "forge-1.12.2" else 82) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
+            self.assertEqual(len(recipes), (84 if target == "forge-1.12.2" else 83) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
             for name in (*tools, *gear, *metal, "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs", "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "basket", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
                 variants = [("", "firstworks:rope")]
-                if name in (*gear[:5], "copper_knife", "copper_spindle", "copper_hammer"):
-                    variants.append(("_from_hafting_compound", "firstworks:hafting_compound"))
-                elif name in (*tools, "fire_starter", "bone_knife", "flint_knife", "hand_spindle"):
+                if name in (*tools, "fire_starter", "bone_knife", "flint_knife", "hand_spindle"):
                     variants.append(("_from_crude_cordage", "firstworks:crude_cordage"))
                 if target != "forge-1.12.2":
                     variants = [("", None)]
@@ -405,12 +403,18 @@ class PortTest(unittest.TestCase):
                 name = "barrel" if wood == "oak" else wood + "_barrel"
                 with self.subTest(target=target, wood=wood):
                     recipe = port.read(path / f"{name}.json")
-                    self.assertEqual(recipe["pattern"], ["SPS", "P P", "SPS"])
+                    self.assertEqual(recipe["pattern"], ["SPS", "PRP", "SPS"])
+                    self.assertEqual(recipe["key"]["R"], {"item": "firstworks:rope"} if legacy else
+                                     "#firstworks:primitive_bindings" if modern else {"tag": "firstworks:primitive_bindings"})
+                    if legacy:
+                        alt = port.read(path / f"{name}_from_crude_cordage.json")
+                        self.assertEqual(alt["result"], recipe["result"])
+                        self.assertEqual(alt["key"]["R"], {"item": "firstworks:crude_cordage"})
                     self.assertEqual(recipe["result"]["id" if modern else "item"], "firstworks:" + name)
                     for key, kind in (("S", "slab"), ("P", "planks")):
                         expected = "minecraft:" + wood + "_" + kind
                         if wood not in port.native_woods(target):
-                            self.assertEqual(recipe["key"], port.wood_key(wood, legacy))
+                            self.assertEqual(recipe["key"][key], port.wood_key(wood, legacy)[key])
                         elif legacy:
                             item = "minecraft:wooden_slab" if kind == "slab" else "minecraft:planks"
                             self.assertEqual(recipe["key"][key], {"item": item, "data": index})

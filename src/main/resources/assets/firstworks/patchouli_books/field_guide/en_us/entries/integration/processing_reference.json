@@ -176,8 +176,13 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Copper Plate",
+      "text": "Stone Anvil. Heat one Copper Ingot to at least 500°C. Flatten, Draw, Flatten with a hammer to forge one Copper Plate. Use it for armor or forge it again for fasteners."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Copper Fasteners",
-      "text": "Stone Anvil. Input: 1 Copper Ingot. Heat to at least 500°C, then Flatten > Draw > Bend with a Stone Hammer. Output: 8 Copper Fasteners. Cooling duration: 3600 ticks from maximum temperature to ambient."
+      "text": "Stone Anvil. Input: 1 Copper Plate. Heat to at least 500°C, then Flatten > Draw > Bend with a Stone Hammer. Output: 8 Copper Fasteners. Cooling duration: 3600 ticks from maximum temperature to ambient."
     },
     {
       "type": "patchouli:text",

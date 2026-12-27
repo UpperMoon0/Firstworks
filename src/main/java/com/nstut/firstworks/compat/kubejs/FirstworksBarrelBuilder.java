@@ -58,7 +58,7 @@ public final class FirstworksBarrelBuilder extends FirstworksVariantBuilder {
 
     @Override
     protected JsonObject createRecipe() {
-        return shapedRecipe(new String[]{"SPS", "P P", "SPS"});
+        return shapedRecipe(new String[]{"SPS", "PRP", "SPS"}, false);
     }
 
     private static JsonObject part(String sealed, ResourceLocation model) {

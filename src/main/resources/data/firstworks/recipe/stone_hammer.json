@@ -1,7 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "pattern": ["SSS", " B ", " H "],
-  "key": {"H": {"item": "minecraft:stick"}, "S": {"tag": "minecraft:stone_crafting_materials"}, "B": {"tag": "firstworks:strong_bindings"}},
-  "result": {"id": "firstworks:stone_hammer"}
+  "pattern": [
+    "SSS",
+    " B ",
+    " H "
+  ],
+  "key": {
+    "H": {
+      "item": "minecraft:stick"
+    },
+    "S": {
+      "tag": "minecraft:stone_crafting_materials"
+    },
+    "B": {
+      "item": "firstworks:hafting_compound"
+    }
+  },
+  "result": {
+    "id": "firstworks:stone_hammer"
+  }
 }

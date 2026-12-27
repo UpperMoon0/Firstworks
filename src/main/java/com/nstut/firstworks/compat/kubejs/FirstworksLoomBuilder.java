@@ -53,7 +53,7 @@ public final class FirstworksLoomBuilder extends FirstworksVariantBuilder {
 
     @Override
     protected JsonObject createRecipe() {
-        return shapedRecipe(new String[]{"P P", "SPS", "P P"});
+        return shapedRecipe(new String[]{"PRP", "SPS", "P P"}, true);
     }
 
     private static JsonObject variant(ResourceLocation model, int rotation) {

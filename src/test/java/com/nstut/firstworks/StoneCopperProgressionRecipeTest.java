@@ -16,17 +16,19 @@ public class StoneCopperProgressionRecipeTest {
     @Test
     public void vanillaCopperIngotsMakeFastenersAndRetainedTools() throws Exception {
         String fasteners = resource("data/firstworks/recipe/copper_fasteners.json");
-        assertTrue(fasteners.contains("minecraft:copper_ingot"));
+        assertTrue(fasteners.contains("firstworks:copper_plate"));
+        assertTrue(resource("data/firstworks/recipe/copper_plate.json").contains("minecraft:copper_ingot"));
 
         for (String tool : new String[]{"copper_spindle", "copper_hammer", "copper_shears"}) {
             String recipe = resource("data/firstworks/recipe/" + tool + ".json");
             assertTrue(recipe.contains("minecraft:copper_ingot") && recipe.contains("firstworks:" + tool));
-            if (!tool.equals("copper_shears")) assertTrue(recipe.contains("firstworks:strong_bindings"));
+            assertTrue(recipe.contains("firstworks:copper_fasteners"));
+            assertTrue(tool.equals("copper_hammer") == recipe.contains("firstworks:hafting_compound"));
         }
 
         String knife = resource("data/firstworks/recipe/copper_knife.json");
         assertTrue(knife.contains("minecraft:copper_ingot"));
-        assertTrue(knife.contains("firstworks:strong_bindings"));
+        assertTrue(knife.contains("firstworks:hafting_compound"));
     }
 
     @Test
@@ -45,7 +47,10 @@ public class StoneCopperProgressionRecipeTest {
         for (String part : new String[]{"pickaxe", "axe", "shovel", "hoe", "sword", "helmet", "chestplate", "leggings", "boots"}) {
             String id = "copper_" + part;
             String spec = resource("data/firstworks/recipe/" + id + ".json");
-            assertTrue(spec.contains("minecraft:copper_ingot") && spec.contains("firstworks:" + id));
+            boolean armor = java.util.Set.of("helmet", "chestplate", "leggings", "boots").contains(part);
+            assertTrue(spec.contains(armor ? "firstworks:copper_plate" : "minecraft:copper_ingot"));
+            assertTrue(spec.contains("firstworks:copper_fasteners") && spec.contains("firstworks:" + id));
+            assertTrue(armor != spec.contains("firstworks:hafting_compound"));
             assertTrue(resource("assets/firstworks/models/item/" + id + ".json").contains("firstworks:item/" + id));
         }
         assertFalse(Files.exists(Path.of("src/main/resources/data/firstworks/recipe/copper_bucket.json")));
@@ -97,7 +102,7 @@ public class StoneCopperProgressionRecipeTest {
     public void bellowsRequiresFastenersAfterFirstCopper() throws Exception {
         String bellows = resource("data/firstworks/recipe/bellows.json");
         assertTrue(bellows.contains("firstworks:heavy_leather"));
-        assertTrue(bellows.contains("firstworks:strong_bindings"));
+        assertTrue(bellows.contains("firstworks:rope"));
         assertTrue(bellows.contains("firstworks:copper_fasteners"));
     }
     @Test

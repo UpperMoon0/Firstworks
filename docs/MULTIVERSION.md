@@ -11,7 +11,7 @@ Forge 1.12.2 and 1.16.5 use Firstworks copper ore, raw copper and copper ingots.
 On Forge 1.12.2 and 1.16.5, use [firstworks.properties](firstworks.properties) in the config folder. Restart the client and server with matching settings. No copper mod is required.
 
 - Set `generateCopperOre=false` to stop new Firstworks veins. Existing ore still drops raw copper and all items remain registered.
-- Set `copperIngotItem` to the other mod's ingot ID to remove the Firstworks ingot. Forging, fasteners, knife crafting and repair use the selected ingot.
+- Set `copperIngotItem` to the other mod's ingot ID to remove the Firstworks ingot. Plate forging, knife crafting and repair use the selected ingot.
 - Set `rawCopperItem` to the other mod's raw copper ID to remove both Firstworks raw copper and ore, including generation. The crucible accepts three of the selected item.
 
 Leave either ID blank to keep that Firstworks item. Use exact registry IDs such as `example:copper_ingot`, replacing the example with the installed mod's ID. The selected item keeps its own model and texture. Forge 1.12.2 items that share an ID across metadata variants are unsupported. A missing or invalid provider stops startup.
@@ -80,19 +80,19 @@ English names, models, textures and native recipes under `build/generated/port/`
 Edit the source resources or the allowlist in the script, never the generated files.
 Rope and baskets accept mixed string ingredients. Packs can extend `c:strings`
 on datapack versions or use the Forge `string` ore dictionary on 1.12.2.
-Forge 1.16.5 and 1.20.1 also include `forge:string`. The spindle accepts rope
+Forge 1.16.5 and 1.20.1 also include `forge:string`. A basket also needs a rope handle. The Hand Spindle accepts rope
 or crude cordage. The spinning model advances one frame every two use ticks.
 
 ## Testing the ports
 
-Test the first furnace from a fresh world. Fire molded clay bricks on a campfire, grind brick into grog and fire refractory parts. Stoke the crucible furnace with an adjacent bellows pointing into it. Cast three raw copper with a reusable mold and collect hot output with offhand tongs. Anneal the billet on a campfire, heat it in the kiln and use a stone hammer on the anvil. Flatten at the center, draw on the surrounding face, bend on the horn and flatten again. Repeat the first three actions on an ingot to make eight fasteners. Put one in the center of the furnace recipe.
+Test the first furnace from a fresh world. Fire molded clay bricks on a campfire, grind brick into grog and fire refractory parts. Place a crucible above a lit smelter. Smelt three raw copper into a billet and collect hot output with offhand tongs. Anneal the billet on a campfire, heat it in the kiln and use a stone hammer on the anvil. Flatten at the center, draw on the surrounding face, bend on the horn and flatten again. Flatten, draw and flatten a hot ingot into a plate. Flatten, draw and bend the plate into eight fasteners. Put one in the center of the furnace recipe.
 
 For charcoal, surround four connected logs with dirt except for one face. Use a fire starter on the exposed log. Seal the opening within 1,200 ticks, then wait 6,000 ticks. Check for three charcoal, or one after an early shell breach.
 
 
 Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Keep saves separate between targets. All five ports work without Patchouli. The field guide uses Patchouli when installed on the four targets with a verified artifact. The 26.2 port uses a written book. The [validation record](validation/PR50.md) lists tested integrations and limitations. Dedicated server restarts and simultaneous player checks use the [loopback harness](../scripts/dedicated.py). Physical input and visual inspection still need coverage. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
-All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. See the survival routes below, including craftable wood substitutes where the tree is absent. The table below shows the 1.12.2 recipe IDs. From 1.16.5 onward, the base recipe accepts any item in the corresponding binding tag. The separate `_from_crude_cordage` and `_from_hafting_compound` variants only exist on 1.12.2.
+All five ports share the [material IDs](../scripts/port.py) under the `firstworks` namespace. See the survival routes below, including craftable wood substitutes where the tree is absent. The table below shows the 1.12.2 recipe IDs. From 1.16.5 onward, the base recipe accepts any item in the corresponding binding tag. Separate `_from_crude_cordage` variants only exist on 1.12.2. Both hammers and the Copper Knife require Hafting Compound.
 
 On 26.1.2 and 26.2, the metal binding switch also covers copper axes, hoes, pickaxes, shovels and swords. These recipes retain the vanilla material tags. Spears keep their vanilla recipes. Cake accepts all eggs in `#minecraft:eggs`. From 1.16.5 onward, bottled and bucket dough recipes use `#c:flours/wheat` and bread cooking uses `#c:doughs/wheat`.
 

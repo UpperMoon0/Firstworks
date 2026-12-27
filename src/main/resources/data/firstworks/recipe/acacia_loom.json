@@ -1,10 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["P P", "SPS", "P P"],
+  "pattern": ["PRP", "SPS", "P P"],
   "key": {
     "P": { "item": "minecraft:acacia_planks" },
-    "S": { "item": "minecraft:acacia_slab" }
+    "S": { "item": "minecraft:acacia_slab" },
+    "R": { "item": "firstworks:rope" }
   },
   "result": { "id": "firstworks:acacia_loom" }
 }

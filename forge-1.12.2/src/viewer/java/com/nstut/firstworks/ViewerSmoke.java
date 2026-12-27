@@ -523,10 +523,10 @@ public final class ViewerSmoke {
         for (String kind : new String[]{"barrel", "loom"}) {
             ResourceLocation id = new ResourceLocation("firstworks", wood + "_" + kind);
             net.minecraft.inventory.InventoryCrafting grid = new net.minecraft.inventory.InventoryCrafting(player.inventoryContainer, 3, 3);
-            String pattern = kind.equals("barrel") ? "SPSP PSPS" : "P PSPSP P";
+            String pattern = kind.equals("barrel") ? "SPSPRPSPS" : "PRPSPSP P";
             for (int i = 0; i < pattern.length(); i++) {
                 char c = pattern.charAt(i);
-                if (c != ' ') grid.setInventorySlotContents(i, (c == 'P' ? plank : slab).copy());
+                if (c != ' ') grid.setInventorySlotContents(i, c == 'R' ? WorkshopItems.INSTANCE.create("firstworks:rope") : (c == 'P' ? plank : slab).copy());
             }
             net.minecraft.item.crafting.IRecipe recipe = net.minecraft.item.crafting.CraftingManager.getRecipe(id);
             if (!recipe.matches(grid, player.world) || !id.equals(recipe.getCraftingResult(grid).getItem().getRegistryName()))
@@ -553,13 +553,12 @@ public final class ViewerSmoke {
                 throw new AssertionError("Wrong copper repair item");
             if (!"firstworks:cast_copper_billet".equals(LegacyProcesses.active.select("crucible_furnace", rawId, 3).result)
                     || !ingotId.equals(LegacyProcesses.active.select("stone_anvil", "firstworks:annealed_copper_billet", 1).result)
-                    || !"firstworks:copper_fasteners".equals(LegacyProcesses.active.select("stone_anvil", ingotId, 1).result))
+                    || !"firstworks:copper_plate".equals(LegacyProcesses.active.select("stone_anvil", ingotId, 1).result)
+                    || !"firstworks:copper_fasteners".equals(LegacyProcesses.active.select("stone_anvil", "firstworks:copper_plate", 1).result))
                 throw new AssertionError("Copper processing provider mismatch");
-            for (String suffix : new String[]{"", "_from_hafting_compound"}) {
-                ResourceLocation key = new ResourceLocation("firstworks:copper_knife" + suffix);
-                if (!ForgeRegistries.RECIPES.getValue(key).getIngredients().stream().anyMatch(ingredient -> ingredient.apply(ingot)))
-                    throw new AssertionError("Copper knife provider mismatch");
-            }
+            ResourceLocation key = new ResourceLocation("firstworks:copper_knife");
+            if (!ForgeRegistries.RECIPES.getValue(key).getIngredients().stream().anyMatch(ingredient -> ingredient.apply(ingot)))
+                throw new AssertionError("Copper knife provider mismatch");
             System.out.println("FIRSTWORKS_COPPER_PROVIDER_PASS");
         }
         net.minecraft.entity.player.EntityPlayerMP player = server.getPlayerList().getPlayers().get(0);
