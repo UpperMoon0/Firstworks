@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Ochre",
-      "text": "Wash iron in a sealed Barrel for a chance of Raw Ochre. Grind it in a Mortar or Quern for pigment. Use Ground Ochre for Hafting Compound, iron recovery or Red Dye."
+      "text": "Seal Raw Iron in a Barrel with 250 mB of water per piece for 30 seconds. Each piece has a 25% chance of yielding Raw Ochre. Grind it in a Mortar or Quern for pigment. Use Ground Ochre for Hafting Compound, iron recovery or Red Dye."
     }
   ]
 }

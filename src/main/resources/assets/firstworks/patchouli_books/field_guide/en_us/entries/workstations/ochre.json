@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Iron Washing",
-      "text": "Seal iron in a Barrel with 250 mB of water per piece for 30 seconds. Each piece yields one Washed Iron and has a 25% chance of Raw Ochre. Collect both together. Smelt Washed Iron in a Crucible. Washing is optional."
+      "text": "Seal Raw Iron in a Barrel with 250 mB of water per piece for 30 seconds. Each piece yields one Washed Iron and has a 25% chance of Raw Ochre. Collect both together. Smelt Washed Iron in a Crucible. Washing is optional."
     },
     {
       "type": "patchouli:text",

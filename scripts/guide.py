@@ -1,5 +1,6 @@
 """Package the field guide for the book loader available on each target."""
 import json
+import re
 import textwrap
 from pathlib import Path
 
@@ -33,7 +34,7 @@ def title(item):
     return name.replace("_", " ").title()
 
 
-def describe(recipe):
+def describe(recipe, *, show_duration=True):
     result = recipe["result"]
     rows = [f"{result.get('count', 1)} {title(result)}"]
     if "pattern" in recipe:
@@ -42,7 +43,9 @@ def describe(recipe):
     elif "ingredients" in recipe:
         rows.extend(title(item) for item in recipe["ingredients"])
     elif "ingredient" in recipe:
-        rows.extend([title(recipe["ingredient"]), f"{recipe['cookingtime']} ticks"])
+        rows.append(title(recipe["ingredient"]))
+        if show_duration:
+            rows.append(f"{recipe['cookingtime']} ticks")
     return "\n".join(rows)
 
 
@@ -63,6 +66,9 @@ def native_book(entries, recipes):
             if "images" in page:
                 continue
             text = page.get("text", "").replace("$(br2)", "\n\n")
+            if page.get("title") == "Using This Guide":
+                text = ("Use visible station parts to work or collect items. Sneak to retrieve unfinished material. "
+                        "This book describes bundled recipes. Check JEI and server settings for pack changes.")
             heading = page.get("title", entry["name"])
             if "recipe" in page:
                 name = page["recipe"].split(":")[-1]
@@ -148,9 +154,6 @@ def port_text(page, old, native, legacy, modern):
         if not legacy:
             hud += " Optional Jade shows station requirements, heat and air reserves."
         return loader + " Craft it with a Book and Plant Fibre." + hud
-    if native and heading == "Using This Guide":
-        return ("Use visible station parts to work or collect items. Sneak to retrieve unfinished material. "
-                "This book describes bundled recipes. Check JEI and server settings for pack changes.")
     if modern and heading == "Tool Families":
         return ("Use Crude Cordage or Rope for bone and flint tools. Use Hafting Compound for hammers "
                 "and the Copper Knife. Copper, iron, gold and diamond tools and swords need a fastener "
@@ -165,12 +168,16 @@ def port_text(page, old, native, legacy, modern):
     if modern:
         text = text.replace(" Keep plates for armor.", "")
     if legacy:
+        text = text.replace("Crafting and smelting pages resolve live recipes.",
+                            "Crafting pages resolve live recipes. Furnace instructions describe bundled defaults.")
+        # Forge registers furnace recipes without a per-recipe duration. Campfires retain theirs.
+        text = re.sub(r"furnace (?:for (?!200 ticks)\d+ ticks|\(\d+ s\))", "furnace", text)
         text = text.replace(" Jade lists input and output fluid names and mB separately.", "")
         text = text.replace("Jade shows current/max temperature; ", "")
         text = text.replace("Check Jade at the anvil", "Check JEI for the forging recipe")
         text = text.replace("item tooltips, Jade, and JEI", "item tooltips and JEI")
     if old:
-        text = text.replace("Wash raw iron", "Wash iron ore")
+        text = text.replace("Seal Raw Iron", "Seal Iron Ore")
         text = text.replace("Raw Gold or gold ore", "gold ore").replace("Raw Iron and iron ores", "Iron ores")
     return text
 
@@ -222,7 +229,17 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
         if path.stem == "crafting_reference":
             for family in ("resin", "cinnabar", "sulfur"):
                 entry["pages"].append({"type": "patchouli:crafting", "recipe": f"firstworks:mortar_bound_{family}_bricks"})
-        for page in entry["pages"]:
+        source_pages = entry["pages"]
+        if native:
+            # Patchouli can stack two recipes. Both 26.2 readers use one per page.
+            source_pages = []
+            for original_page in entry["pages"]:
+                page = original_page.copy()
+                second = page.pop("recipe2", None)
+                source_pages.append(page)
+                if second:
+                    source_pages.append({"type": page["type"], "recipe": second})
+        for page in source_pages:
             if old:
                 # Calcite starts in 1.17. Packs can supply a mineral, but the default
                 # empty tag disables its recipe even when a recipe file exists.
@@ -254,7 +271,7 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
                     spec = read(source / f"data/firstworks/recipe/{name}.json")
                     if spec["ingredient"].get("tag", "").startswith("firstworks:lime_sources/"):
                         continue
-                    page = {"type": "patchouli:text", "title": "Furnace", "text": describe(spec)}
+                    page = {"type": "patchouli:text", "title": "Furnace", "text": describe(spec, show_duration=False)}
                 elif not (recipes / (name + ".json")).is_file():
                     continue
             if legacy:
@@ -275,6 +292,9 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
         plain = read(source / "data/firstworks/recipe/field_guide_plain.json")
         book = plain["result"]["components"]["minecraft:written_book_content"]
         book["pages"] = [json.loads(page) for page in book["pages"]]
+        if old:
+            for page in book["pages"]:
+                page["text"] = page["text"].replace("Seal Raw Iron", "Seal Iron Ore")
         if legacy:
             for page in book["pages"]:
                 if page["text"].startswith("Pack settings\n"):

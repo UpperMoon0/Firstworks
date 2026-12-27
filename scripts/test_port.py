@@ -234,6 +234,14 @@ class PortTest(unittest.TestCase):
                 self.assertEqual(plain[key], [{"type": prefix + ":not", "value": recipe[key][0]}])
                 self.assertEqual(plain["ingredients"], recipe["ingredients"])
                 self.assertEqual(plain["result"]["id" if modern else "item"], "minecraft:written_book")
+                if not target.endswith("26.2"):
+                    contents = (plain["result"]["components"]["minecraft:written_book_content"] if modern
+                                else plain["result"]["nbt"])
+                    washing = " ".join((page if modern else json.loads(page))["text"]
+                                       for page in contents["pages"])
+                    ore = "Iron Ore" if legacy or target.endswith("1.16.5") else "Raw Iron"
+                    self.assertIn(f"Seal {ore} in", washing)
+                    self.assertIn("25% chance", washing)
                 if not modern:
                     for page in plain["result"]["nbt"]["pages"]:
                         self.assertTrue(json.loads(page)["text"])
@@ -271,6 +279,18 @@ class PortTest(unittest.TestCase):
                     self.assertNotIn("Keep plates for armor", (guide / "copper.md").read_text(encoding="utf8"))
                     self.assertIn("Copper, iron, gold", (guide / "tools.md").read_text(encoding="utf8"))
                     self.assertNotIn("KubeJS", index)
+                    for topic, pair in (("hand_spindle", ("hand_spindle", "copper_spindle")),
+                                        ("heat", ("primitive_tongs", "copper_tongs"))):
+                        body = (guide / (topic + ".md")).read_text(encoding="utf8")
+                        for item in pair:
+                            self.assertIn(f'<Recipe id="firstworks:{item}" />', body)
+                            heading = item.replace("_", " ").title()
+                            self.assertGreaterEqual(sum(p["text"].startswith(heading + "\n")
+                                                        for p in pages), 2, item)
+                    first_steps = (guide / "first_steps.md").read_text(encoding="utf8")
+                    self.assertIn("Crafting and smelting pages resolve live recipes", first_steps)
+                    self.assertIn("Processing-reference pages describe bundled defaults", first_steps)
+                    self.assertIn("This book describes bundled recipes", " ".join(text.split()))
                     self.assertNotIn("resolve live", text)
                     self.assertNotIn(".toml", text)
                     self.assertNotIn(r"\n", text)
@@ -298,6 +318,13 @@ class PortTest(unittest.TestCase):
                 self.assertEqual(len(entries), 36)
                 text = " ".join(page.get("text", "") for entry in entries for page in port.read(entry)["pages"])
                 if legacy:
+                    self.assertIn("Furnace instructions describe bundled defaults.", text)
+                    self.assertNotIn("Crafting and smelting pages resolve live", text)
+                    self.assertNotRegex(text, r"furnace (?:for (?:140|360|600) ticks|\(18 s\))")
+                    for entry in entries:
+                        for page in port.read(entry)["pages"]:
+                            if page.get("title") == "Furnace":
+                                self.assertNotIn("ticks", page["text"])
                     self.assertNotIn("Jade", json.dumps(plain))
                     for entry in entries:
                         self.assertNotIn("Jade", json.dumps(port.read(entry)), entry)
