@@ -853,6 +853,13 @@ public final class WorkshopBlockEntity extends BlockEntity {
             if (stackInSlot(slot).isEmpty()) continue;
             ItemStack dropped = previewExtraction(slot, worldPosition);
             clearSlot(slot);
+            // Vanilla container drops split large stacks, invalidating a batch's saved forge progress.
+            if (dropped.has(ModDataComponents.FORGE_PROGRESS.get())) {
+                var entity = new net.minecraft.world.entity.item.ItemEntity(level, worldPosition.getX() + 0.5,
+                        worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, dropped);
+                level.addFreshEntity(entity);
+                continue;
+            }
             Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5,
                     worldPosition.getZ() + 0.5, dropped);
         }

@@ -27,6 +27,34 @@ import java.util.Objects;
 @PrefixGameTestTemplate(false)
 public final class CoolingGameTests {
     @GameTest(template = "empty")
+    public static void breakingKilnDropsOneCompleteForgeBatch(GameTestHelper h) {
+        h.setBlock(POS, ModBlocks.KILN.get());
+        WorkshopBlockEntity kiln = h.getBlockEntity(POS);
+        var level = h.getLevel();
+        var pos = h.absolutePos(POS);
+        var batch = new ItemStack(Items.IRON_NUGGET, 64);
+        var progress = new ForgeProgress("firstworks:large_batch", "draw,flatten", 1, 64);
+        batch.set(ModDataComponents.FORGE_PROGRESS.get(), progress);
+        ItemHeat.setTemperature(batch, level, 800, 3600);
+        var saved = kiln.saveWithoutMetadata(level.registryAccess());
+        saved.put("Input", batch.save(level.registryAccess()));
+        kiln.loadWithComponents(saved, level.registryAccess());
+        level.destroyBlock(pos, false);
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1),
+                entity -> entity.getItem().is(Items.IRON_NUGGET));
+        h.assertTrue(drops.size() == 1, "Breaking the kiln split the forged batch");
+        var dropped = drops.getFirst().getItem();
+        h.assertTrue(dropped.getCount() == 64 && progress.equals(dropped.get(ModDataComponents.FORGE_PROGRESS.get())),
+                "Kiln drop lost batch size or progress");
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
+        drops.getFirst().playerTouch(player);
+        h.assertTrue(TongsItem.held(player.getMainHandItem()).getCount() == 64 && drops.getFirst().isRemoved(),
+                "Tongs could not recover the complete batch");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void loadedTongsSurviveRepairs(GameTestHelper helper) {
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         var recipe = new net.minecraft.world.item.crafting.RepairItemRecipe(net.minecraft.world.item.crafting.CraftingBookCategory.MISC);
