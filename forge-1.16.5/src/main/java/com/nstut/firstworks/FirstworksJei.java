@@ -331,18 +331,19 @@ public final class FirstworksJei implements IModPlugin {
         }
 
         @Override public List<net.minecraft.util.text.ITextComponent> getTooltipStrings(CastRow row, double x, double y) {
-            return FoundryDisplay.overMetrics(y) ? java.util.Collections.singletonList(new net.minecraft.util.text.StringTextComponent(row.label()))
+            return FoundryDisplay.showHint(row.page, x, y) ? java.util.Collections.singletonList(new net.minecraft.util.text.StringTextComponent(row.label()))
                     : java.util.Collections.emptyList();
         }
         @Override public void setRecipe(IRecipeLayout layout, CastRow row, IIngredients ingredients) {
+            int y = FoundryDisplay.slotY(row.page) - 1;
             int index = 0;
-            if (!row.input.isEmpty()) layout.getItemStacks().init(index++, true, 7, 5);
+            if (!row.input.isEmpty()) layout.getItemStacks().init(index++, true, 7, y);
             for (int j = 0; j < row.stations.size(); j++)
-                layout.getItemStacks().init(index++, true, FoundryDisplay.stationX(row.stations.size(), j) - 1, 5);
-            if (!row.output.isEmpty()) layout.getItemStacks().init(index, false, 143, 5);
+                layout.getItemStacks().init(index++, true, FoundryDisplay.stationX(row.stations.size(), j) - 1, y);
+            if (!row.output.isEmpty()) layout.getItemStacks().init(index, false, 143, y);
             layout.getItemStacks().set(ingredients);
             if (row.page.fluid != null) {
-                layout.getFluidStacks().init(0, row.page.fluidIn, FoundryDisplay.fluidX(row.page), 6, 16, 16,
+                layout.getFluidStacks().init(0, row.page.fluidIn, FoundryDisplay.fluidX(row.page), y + 1, 16, 16,
                         row.page.amount, false, null);
                 layout.getFluidStacks().set(ingredients);
             }

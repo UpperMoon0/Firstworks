@@ -118,7 +118,7 @@ final class ProcessDisplay {
         if (COOLING.equals(station)) return 66;
         if ("mortar_and_pestle".equals(station)) return 52;
         if ("stone_anvil".equals(station)) return 108;
-        return requirements(station).length == 0 ? 56 : 90;
+        return requirements(station).length == 0 ? 56 : 76;
     }
 
     boolean itemOutput() {
@@ -242,14 +242,8 @@ final class ProcessDisplay {
         if (barrel != null && barrel.byproduct != null) {
             draw.line("->", 64, 8);
             String chance = barrel.chanceLabel();
-            draw.line(chance, (barrel.produced > 0 ? 89 : 112) - measure.applyAsInt(chance) / 2, 30);
+            if (!"100%".equals(chance)) draw.line(chance, (barrel.produced > 0 ? 89 : 112) - measure.applyAsInt(chance) / 2, 30);
         } else if (!KILN.equals(station)) draw.line("->", 80, 8);
-        if (reusable) draw.line("NC", 42, 20);
-        for (Requirement role : requirements(station)) {
-            if (role == Requirement.HAMMER) continue;
-            String label = text.translate("jei.firstworks.workshop.label." + role.nameKey());
-            draw.line(label, role.x + 8 - measure.applyAsInt(label) / 2, 77);
-        }
         String first = detail, second = instruction;
         RecipeSymbol primary = RecipeSymbol.TURN;
         RecipeSymbol secondary = null;

@@ -18,45 +18,41 @@ public final class FoundryDisplay {
         return page.output == null ? 144 : 114;
     }
 
-    public static boolean overMetrics(double y) {
-        return y >= 29 && y < 43;
+    public static int slotY(Foundry.Page page) {
+        return page.smelting() || "cast".equals(page.action) ? 6 : 15;
+    }
+
+    public static boolean showHint(Foundry.Page page, double x, double y) {
+        if (slotY(page) == 6) return y >= 29 && y < 43;
+        return y >= 17 && y < 30 && (x >= 55 && x < 70 || x >= 97 && x < 109);
     }
 
     public interface Text { void draw(String value, int x, int y); }
 
-    private static void arrow(RecipeSymbol.Fill fill, int x, int end) {
+    private static void arrow(RecipeSymbol.Fill fill, int x, int end, int y) {
         int color = 0xff777777;
-        fill.rect(x, 13, end - 4, 16, color);
-        for (int i = 0; i < 5; i++) fill.rect(end - i, 14 - i, end - i + 1, 15 + i, color);
+        fill.rect(x, y - 1, end - 4, y + 2, color);
+        for (int i = 0; i < 5; i++) fill.rect(end - i, y - i, end - i + 1, y + 1 + i, color);
     }
 
     public static void draw(Foundry.Page page, int stations, String temperature, ToIntFunction<String> width,
                             Text text, RecipeSymbol.Fill fill) {
         boolean filling = "fill".equals(page.action);
         boolean emptying = "empty".equals(page.action);
-        arrow(fill, filling ? 56 : 30, stationX(stations, 0) - 6);
-        arrow(fill, stationX(stations, stations - 1) + 21, emptying ? 108 : 136);
+        int y = slotY(page) + 8;
+        arrow(fill, filling ? 56 : 30, stationX(stations, 0) - 6, y);
+        arrow(fill, stationX(stations, stations - 1) + 21, emptying ? 108 : 136, y);
         if (filling || emptying) {
             int x = filling ? 30 : 137;
-            fill.rect(x - 3, 14, x + 4, 15, 0xff545454);
-            fill.rect(x, 11, x + 1, 18, 0xff545454);
+            fill.rect(x - 3, y, x + 4, y + 1, 0xff545454);
+            fill.rect(x, y - 3, x + 1, y + 4, 0xff545454);
+            return;
         }
         String value = page.smelting() ? temperature : "";
         if ("cast".equals(page.action)) value = java.math.BigDecimal.valueOf(page.ticks)
                 .divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString() + " s";
-        String volume = page.fluid == null ? "" : page.amount + " mB";
-        int total = value.isEmpty() ? 0 : 12 + width.applyAsInt(value);
-        if (!volume.isEmpty()) total += (total > 0 ? 14 : 0) + 12 + width.applyAsInt(volume);
-        int x = (168 - total) / 2;
-        if (!value.isEmpty()) {
-            RecipeSymbol symbol = page.smelting() ? RecipeSymbol.FLAME : RecipeSymbol.COOL;
-            symbol.draw(fill, x, 31);
-            text.draw(value, x + 12, 32);
-            x += 26 + width.applyAsInt(value);
-        }
-        if (!volume.isEmpty()) {
-            (emptying || "cast".equals(page.action) ? RecipeSymbol.POUR : RecipeSymbol.DROP).draw(fill, x, 31);
-            text.draw(volume, x + 12, 32);
-        }
+        int x = (168 - 12 - width.applyAsInt(value)) / 2;
+        (page.smelting() ? RecipeSymbol.FLAME : RecipeSymbol.COOL).draw(fill, x, 31);
+        text.draw(value, x + 12, 32);
     }
 }

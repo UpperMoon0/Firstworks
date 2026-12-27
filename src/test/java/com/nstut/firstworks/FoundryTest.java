@@ -102,7 +102,10 @@ class FoundryTest {
                 assertTrue(x >= 0 && x < right && right <= 168 && y >= 0 && y < bottom && bottom <= 46);
             });
             assertEquals(page.smelting(), labels.contains("1125°C"));
-            assertEquals(page.fluid != null, labels.contains(page.amount + " mB"));
+            assertTrue(labels.stream().noneMatch(label -> label.contains("mB")));
+            boolean transfer = page.action.equals("empty") || page.action.equals("fill");
+            assertEquals(transfer, labels.isEmpty());
+            assertEquals(transfer ? 15 : 6, FoundryDisplay.slotY(page));
             assertEquals(page.action.equals("cast"), labels.stream().anyMatch(label -> label.endsWith(" s")));
             if (page.fluidIn && page.input != null) assertTrue(FoundryDisplay.fluidX(page) >= 28);
             if (!page.fluidIn && page.output != null && page.fluid != null) assertTrue(FoundryDisplay.fluidX(page) <= 120);

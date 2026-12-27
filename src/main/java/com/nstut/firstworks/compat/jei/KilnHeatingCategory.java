@@ -24,7 +24,7 @@ public final class KilnHeatingCategory implements IRecipeCategory<ItemStack> {
     @Override public Component getTitle() { return Component.translatable("block.firstworks.kiln"); }
     @Override public IDrawable getIcon() { return icon; }
     @Override public int getWidth() { return 170; }
-    @Override public int getHeight() { return 110; }
+    @Override public int getHeight() { return 94; }
     @Override public void setRecipe(IRecipeLayoutBuilder builder, ItemStack item, IFocusGroup focus) {
         builder.addSlot(RecipeIngredientRole.INPUT, 35, 5).setStandardSlotBackground().addItemStack(item.copyWithCount(1));
         builder.addSlot(RecipeIngredientRole.INPUT, 35, 45).setStandardSlotBackground()
@@ -40,13 +40,10 @@ public final class KilnHeatingCategory implements IRecipeCategory<ItemStack> {
     private void drawProcess(ItemStack item, GuiGraphics graphics) {
         WorkshopRecipeCategory.drawFuelFlame(graphics);
         var unit = com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get();
-        var font = Minecraft.getInstance().font;
-        WorkshopRecipeCategory.drawSlotLabel(graphics, "fuel", 43, 65);
-        WorkshopRecipeCategory.drawSlotLabel(graphics, "igniter", 99, 65);
         RecipeMetric.draw(graphics, RecipeSymbol.HEAT, Component.translatable("jei.firstworks.kiln.maximum",
-                unit.format(com.nstut.firstworks.content.workshop.HeatTemperature.maximum(item))), getWidth(), 81);
+                unit.format(com.nstut.firstworks.content.workshop.HeatTemperature.maximum(item))), getWidth(), 65);
         RecipeMetric.draw(graphics, RecipeSymbol.TIME, Component.translatable("jei.firstworks.kiln.heat_time",
                 unit.format(com.nstut.firstworks.content.workshop.ThermalModel.AMBIENT),
-                WorkshopRecipeCategory.seconds(com.nstut.firstworks.FirstworksConfig.KILN_HEATING_TICKS.get())), getWidth(), 93);
+                WorkshopRecipeCategory.seconds(com.nstut.firstworks.FirstworksConfig.KILN_HEATING_TICKS.get())), getWidth(), 77);
     }
 }

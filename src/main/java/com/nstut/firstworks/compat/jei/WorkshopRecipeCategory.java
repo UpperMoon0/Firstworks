@@ -37,7 +37,7 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
     @Override public RecipeType<WorkshopRecipe> getRecipeType() { return recipeType; }
     @Override public Component getTitle() { return stationName(station); }
     @Override public int getWidth() { return WorkshopRecipe.POTTERY_WHEEL.equals(station) ? 150 : 170; }
-    @Override public int getHeight() { return WorkshopRecipe.STONE_ANVIL.equals(station) ? 72 : WorkshopRecipe.CRUCIBLE_FURNACE.equals(station) ? 110 : 44; }
+    @Override public int getHeight() { return WorkshopRecipe.STONE_ANVIL.equals(station) ? 72 : WorkshopRecipe.CRUCIBLE_FURNACE.equals(station) ? 94 : 44; }
     @Override public IDrawable getIcon() { return icon; }
 
     @Override
@@ -102,12 +102,6 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
                 .addRichTooltipCallback((slot, lines) -> lines.add(Component.translatable("jei.firstworks.workshop.igniter")));
     }
 
-    static void drawSlotLabel(GuiGraphics graphics, String role, int centerX, int y) {
-        var font = Minecraft.getInstance().font;
-        var label = Component.translatable("jei.firstworks.workshop.label." + role);
-        graphics.drawString(font, label, centerX - font.width(label) / 2, y, 0xFF606060, false);
-    }
-
     static void drawFuelFlame(GuiGraphics graphics) {
         graphics.blitSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("container/furnace/lit_progress"), 36, 26, 14, 14);
     }
@@ -139,17 +133,7 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
     }
 
     private static void markReusable(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot) {
-        slot.setOverlay(new IDrawable() {
-            @Override public int getWidth() { return 16; }
-            @Override public int getHeight() { return 16; }
-            @Override public void draw(GuiGraphics graphics, int x, int y) {
-                graphics.pose().pushPose();
-                graphics.pose().translate(x + 10, y - 2, 200);
-                graphics.pose().scale(0.5F, 0.5F, 1);
-                graphics.drawString(Minecraft.getInstance().font, "NC", 0, 0, 0xFFFFFFFF, true);
-                graphics.pose().popPose();
-            }
-        }, 0, 0).addRichTooltipCallback((view, lines) ->
+        slot.addRichTooltipCallback((view, lines) ->
                 lines.add(Component.translatable("jei.firstworks.workshop.not_consumed")));
     }
 
@@ -170,11 +154,6 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
         arrow.draw(graphics, crucible ? 105 : WorkshopRecipe.POTTERY_WHEEL.equals(recipe.station()) ? 68 : 99, 5);
         if (crucible) drawFuelFlame(graphics);
         var font = Minecraft.getInstance().font;
-        if (crucible) {
-            drawSlotLabel(graphics, "fuel", 43, 65);
-            drawSlotLabel(graphics, "bellows", 83, 65);
-            drawSlotLabel(graphics, "igniter", 143, 65);
-        }
         if (WorkshopRecipe.STONE_ANVIL.equals(recipe.station())) {
             if (recipe.forge().isEmpty()) {
                 RecipeMetric.draw(graphics, RecipeSymbol.HAMMER, Component.translatable(
@@ -202,10 +181,10 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
                     "jei.firstworks.workshop.manual_actions", recipe.requiredWork()), getWidth(), 29);
         } else {
             RecipeMetric.draw(graphics, RecipeSymbol.TIME, Component.translatable(
-                    "jei.firstworks.duration", seconds(recipe.requiredWork())), getWidth(), 81);
+                    "jei.firstworks.duration", seconds(recipe.requiredWork())), getWidth(), 65);
             RecipeMetric.draw(graphics, RecipeSymbol.HEAT, Component.translatable("jei.firstworks.workshop.temperature",
                             com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get().format(recipe.requiredTemperature())),
-                    getWidth(), 93);
+                    getWidth(), 77);
         }
     }
 

@@ -84,8 +84,7 @@ public final class BarrelRecipeCategory implements IRecipeCategory<BarrelRecipe>
         }
         if (!recipe.byproduct().isEmpty()) {
             builder.addSlot(RecipeIngredientRole.OUTPUT, hasOutputFluid ? 131 : 108, 5)
-                    .setStandardSlotBackground().addItemStack(recipe.byproduct())
-                    .addRichTooltipCallback((slot, tooltip) -> tooltip.add(Component.literal(chance(recipe))));
+                    .setStandardSlotBackground().addItemStack(recipe.byproduct());
         }
         if (!recipe.result().isEmpty()) {
             IRecipeSlotBuilder outputItem = builder.addSlot(RecipeIngredientRole.OUTPUT, hasOutputFluid ? 108 : 85, 5)
@@ -108,7 +107,7 @@ public final class BarrelRecipeCategory implements IRecipeCategory<BarrelRecipe>
     @Override
     public void draw(BarrelRecipe recipe, IRecipeSlotsView slots, GuiGraphics graphics,
             double mouseX, double mouseY) {
-        if (!recipe.byproduct().isEmpty()) {
+        if (!recipe.byproduct().isEmpty() && recipe.byproductChance() < 1) {
             var font = net.minecraft.client.Minecraft.getInstance().font;
             String chance = chance(recipe);
             graphics.drawString(font, chance, (recipe.outputFluidAmount() > 0 ? 139 : 116) - font.width(chance) / 2, 28, 0xff404040, false);

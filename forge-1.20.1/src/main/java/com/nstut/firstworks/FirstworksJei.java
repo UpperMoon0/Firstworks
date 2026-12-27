@@ -294,15 +294,16 @@ public final class FirstworksJei implements IModPlugin {
         @Override public Component getTitle() { return Component.translatable("jei.firstworks." + id); }
         @Override public void setRecipe(IRecipeLayoutBuilder layout, CastRow row, IFocusGroup focus) {
             Foundry.Page page = row.page;
-            if (!row.input.isEmpty()) layout.addSlot(RecipeIngredientRole.INPUT, 8, 6)
+            int y = FoundryDisplay.slotY(page);
+            if (!row.input.isEmpty()) layout.addSlot(RecipeIngredientRole.INPUT, 8, y)
                     .setStandardSlotBackground().addItemStack(row.input);
-            if (!row.output.isEmpty()) layout.addSlot(RecipeIngredientRole.OUTPUT, 144, 6)
+            if (!row.output.isEmpty()) layout.addSlot(RecipeIngredientRole.OUTPUT, 144, y)
                     .setOutputSlotBackground().addItemStack(row.output);
             for (int j = 0; j < row.stations.size(); j++)
-                layout.addSlot(RecipeIngredientRole.CATALYST, FoundryDisplay.stationX(row.stations.size(), j), 6)
+                layout.addSlot(RecipeIngredientRole.CATALYST, FoundryDisplay.stationX(row.stations.size(), j), y)
                         .setStandardSlotBackground().addItemStack(row.stations.get(j));
             if (page.fluid != null) layout.addSlot(page.fluidIn ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT,
-                    FoundryDisplay.fluidX(page), 6).setStandardSlotBackground()
+                    FoundryDisplay.fluidX(page), y).setStandardSlotBackground()
                     .setFluidRenderer(page.amount, false, 16, 16).addFluidStack(BarrelFluids.resolve(page.fluid), page.amount);
         }
         @Override public void draw(CastRow row, IRecipeSlotsView slots, net.minecraft.client.gui.GuiGraphics gui,
@@ -314,7 +315,7 @@ public final class FirstworksJei implements IModPlugin {
 
         @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip, CastRow row,
                                          IRecipeSlotsView slots, double x, double y) {
-            if (FoundryDisplay.overMetrics(y)) tooltip.add(Component.literal(row.label()));
+            if (FoundryDisplay.showHint(row.page, x, y)) tooltip.add(Component.literal(row.label()));
         }
     }
 }
