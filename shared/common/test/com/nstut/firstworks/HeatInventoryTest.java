@@ -212,6 +212,7 @@ public class HeatInventoryTest {
     }
 
     static final class Stack {
+        boolean fasteners;
         String item;
         int count, steps, maximum;
         double degrees;
@@ -301,11 +302,22 @@ public class HeatInventoryTest {
         @Override ManualRecipe castingRecipe(Stack stack) {
             return selectedCast == null ? super.castingRecipe(stack) : selectedCast;
         }
-        @Override ManualRecipe anvilRecipe(Stack stack) {
+        @Override ManualRecipe anvilRecipe(Stack stack, String action) {
             if (catalystRequired && mold.count == 0) return null;
             if (stack.item.equals("example:smash"))
                 return new ManualRecipe("stone_anvil", stack.item, 1, "example:dust", 1, 0, 2);
-            return super.anvilRecipe(stack);
+            ManualRecipe base = super.anvilRecipe(stack, action);
+            if (base == null || !stack.item.equals(HeatData.INGOT)) return base;
+            ManualRecipe parts = new ManualRecipe("stone_anvil", stack.item, 1, "firstworks:copper_fasteners",
+                    HeatData.FASTENERS, 0, 1);
+            base.recipeId = "firstworks:copper_plate";
+            parts.recipeId = "firstworks:copper_fasteners";
+            parts.shape = base.shape;
+            parts.minimum = base.minimum;
+            parts.heatTicks = base.heatTicks;
+            parts.actions = HeatData.FASTENER_ACTIONS;
+            if (stack.steps > 0) return stack.fasteners ? parts : base;
+            return parts.preferredForStrike(base, 1, action) ? parts : base;
         }
         @Override boolean catalyst(String station, String item) {
             return catalystRequired && item.equals(HeatData.INGOT) || item.equals("example:dual") || item.equals("example:both") || super.catalyst(station, item);
@@ -338,7 +350,7 @@ public class HeatInventoryTest {
             target.time = now;
         }
         int worked(Stack stack) { return stack.steps; }
-        void remember(Stack stack, ManualRecipe recipe, int steps) { stack.steps = steps; }
+        void remember(Stack stack, ManualRecipe recipe, int steps) { stack.steps = steps; stack.fasteners = recipe.actions == HeatData.FASTENER_ACTIONS; }
         void eraseHeat(Stack stack, boolean cold) { stack.degrees = 20; }
     };
 
@@ -612,9 +624,13 @@ public class HeatInventoryTest {
         assertTrue(slots.strike("draw", 4604));
         assertTrue(slots.strike("flatten", 4605));
         assertEquals("firstworks:copper_plate", slots.next().item);
-        assertTrue(slots.insert(STONE_ANVIL, slots.take(), false));
-        assertTrue(slots.strike("flatten", 4606));
-        assertTrue(slots.strike("draw", 4607));
+        assertFalse(slots.insert(STONE_ANVIL, slots.take(), false));
+        Stack fresh = new Stack(HeatData.INGOT, 1);
+        slots.heat(fresh, 1100, 4599);
+        assertTrue(slots.insert(STONE_ANVIL, fresh, false));
+        assertTrue(slots.strike("draw", 4606));
+        assertFalse(slots.strike("draw", 4607));
+        assertTrue(slots.strike("flatten", 4607));
         assertTrue(slots.strike("bend", 4608));
         assertEquals("firstworks:copper_fasteners", slots.output.item);
         assertEquals(8, slots.output.count);
@@ -739,8 +755,13 @@ public class HeatInventoryTest {
     @Test public void jadeAnvilShowsChoiceCountAndMarksTheCurrentStepAcrossRows() {
         slots.input = slots.create(HeatData.INGOT, 1);
         StationReadout view = readHeat(STONE_ANVIL, false, false, 3);
-        assertEquals("3", row(view, "jade.firstworks.anvil.auto_selected")[2]);
-        assertEquals("=" + HeatData.FASTENER_ACTIONS[0], row(view, "jade.firstworks.anvil.sequence")[1]);
+        assertTrue(view.lines.stream().anyMatch(r -> java.util.Arrays.equals(r, new String[]{
+                "jade.firstworks.anvil.opening", "action.firstworks.flatten", "firstworks:copper_plate"})));
+        assertTrue(view.lines.stream().anyMatch(r -> java.util.Arrays.equals(r, new String[]{
+                "jade.firstworks.anvil.opening", "action.firstworks.draw", "firstworks:copper_fasteners"})));
+        slots.input.steps = 1;
+        view = readHeat(STONE_ANVIL, false, false, 1);
+        assertEquals("=" + HeatData.PLATE_ACTIONS[1], row(view, "jade.firstworks.anvil.sequence")[2]);
         view.lines.clear();
         view.sequence(new String[]{"draw", "bend", "bend", "draw", "flatten", "draw"}, 4);
         assertArrayEquals(new String[]{"jade.firstworks.anvil.sequence", "+draw", "+bend", "+bend", "+draw"}, view.lines.get(0));

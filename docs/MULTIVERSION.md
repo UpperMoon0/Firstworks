@@ -85,7 +85,7 @@ or crude cordage. The spinning model advances one frame every two use ticks.
 
 ## Testing the ports
 
-Test the first furnace from a fresh world. Fire molded clay bricks on a campfire, grind brick into grog and fire refractory parts. Place a crucible above a lit smelter. Smelt three raw copper into a billet and collect hot output with offhand tongs. Anneal the billet on a campfire, heat it in the kiln and use a stone hammer on the anvil. Flatten at the center, draw on the surrounding face, bend on the horn and flatten again. Flatten, draw and flatten a hot ingot into a plate. Flatten, draw and bend the plate into eight fasteners. Put one in the center of the furnace recipe.
+Test the first furnace from a fresh world. Fire molded clay bricks on a campfire, grind brick into grog and fire refractory parts. Place a crucible above a lit smelter. Smelt three raw copper into a billet and collect hot output with offhand tongs. Anneal the billet on a campfire, heat it in the kiln and use a stone hammer on the anvil. Flatten at the center, draw on the surrounding face, bend on the horn and flatten again. Flatten, draw and flatten a hot ingot into a plate. For eight fasteners, draw, flatten and bend a hot ingot. Put one in the center of the furnace recipe.
 
 For charcoal, surround four connected logs with dirt except for one face. Use a fire starter on the exposed log. Seal the opening within 1,200 ticks, then wait 6,000 ticks. Check for three charcoal, or one after an early shell breach.
 
@@ -168,7 +168,7 @@ Use water buckets or rain to fill the open barrel up to 4,000 mB. Insert one ing
 | 1 Raw Hide | 250 mB | 2,400 | 1 Soaked Hide |
 | 4 matching Tree Bark | 1,000 mB | 6,000 | 1,000 mB Tannin Solution |
 
-Strip oak or other supported logs with an axe. The 1.12.2 port adds stripped logs because vanilla has no stripping interaction. Scrape a Soaked Hide with a primitive knife in the crafting grid. Empty the brewed tannin into a metal or clay bucket, then pour it into a barrel with an empty input tank. Each Scraped Hide uses 250 mB of tannin. Two Leather use 500 mB to make one Heavy Leather. Both recipes take 12,000 sealed ticks. A plain water bottle adds 250 mB of water and returns glass. The output tank drains first and shares the 4,000 mB limit with the input.
+Strip oak or other supported logs with an axe. The 1.12.2 port adds stripped logs because vanilla has no stripping interaction. Scrape a Soaked Hide with a primitive knife in the crafting grid. Empty the brewed tannin into a metal or clay bucket, then pour it into a barrel with an empty input tank. Each Scraped Hide uses 250 mB of tannin. Rub two Leather with one Ground Ochre, then use 500 mB of tannin for one Heavy Leather. Both recipes take 12,000 sealed ticks. A plain water bottle adds 250 mB of water and returns glass. The output tank drains first and shares the 4,000 mB limit with the input.
 
 Baskets have nine slots and comparator output. Test them with an item in the final slot before breaking or reloading the world.
 

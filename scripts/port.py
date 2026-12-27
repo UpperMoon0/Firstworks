@@ -12,13 +12,15 @@ tree_bark raw_fleece clean_wool raw_hide soaked_hide scraped_hide tannin_soaked_
 unfired_clay_bucket unfired_clay_cup clay_cup unfired_clay_brick mortar retted_fibre twine rope cloth
 copper_plate copper_fasteners charcoal_powder washed_iron raw_ochre ground_ochre flour dough resin
 hafting_compound grog refractory_clay unfired_refractory_brick refractory_brick
-heavy_leather cast_iron_billet cast_gold_billet cast_copper_billet annealed_copper_billet crushed_eggshells lime plaster
+ochred_leather heavy_leather cast_iron_billet cast_gold_billet cast_copper_billet annealed_copper_billet crushed_eggshells lime plaster
 """.split()
 CERAMICS = ("casting_channel", "pouring_spout", "unfired_crucible", "crucible", "unfired_tuyere", "tuyere", "unfired_casting_mold", "casting_mold")
 BUCKETS = ("molten_copper_bucket", "molten_iron_bucket", "molten_gold_bucket", "clay_bucket", "water_clay_bucket", "tannin_clay_bucket", "tannin_solution_bucket")
 STATIONS = ("brick_mold", "pottery_wheel", "mortar_and_pestle", "quern")
 THERMAL = ("kiln", "crucible_furnace", "stone_anvil", "bellows")
-EXTRA_CRAFTS = ("ochre_hafting_compound", "casting_channel", "pouring_spout", *STATIONS, *THERMAL, "basket", "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
+PLASTER_COLORS = "orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black".split()
+DYED_PLASTER = tuple(color + "_plaster_block" for color in PLASTER_COLORS)
+EXTRA_CRAFTS = (*DYED_PLASTER, "ochred_leather", "ochre_hafting_compound", "casting_channel", "pouring_spout", *STATIONS, *THERMAL, "basket", "plaster_block", "plaster_from_block", "mortar_and_pestle_cobblestone", "mortar_bound_brick_block", "red_dye_from_ochre", "unfired_clay_bucket", "plaster",
                 "dough_from_water_bucket", "dough_from_clay_water")
 COPPER_GEAR = tuple("copper_" + part for part in (
     "pickaxe", "axe", "shovel", "hoe", "sword", "helmet", "chestplate", "leggings", "boots"))
@@ -280,7 +282,7 @@ def generate_simple_blocks(target, out, names, lang):
     modern = "neoforge-26." in target
     assets = out / "resources/assets/firstworks"
     names["container.firstworks.basket"] = lang["container.firstworks.basket"]
-    for name in ("plaster_block", "basket", "standing_torch"):
+    for name in ("plaster_block", *DYED_PLASTER, "basket", "standing_torch"):
         names[("tile." if legacy else "block.") + "firstworks." + name] = lang["block.firstworks." + name]
         for folder in ("models/item", "models/block", "blockstates"):
             path = f"{folder}/{name}.json"
@@ -326,11 +328,12 @@ def generate_simple_blocks(target, out, names, lang):
     if not legacy:
         path = "data/firstworks/tags/block/resin_trees.json"
         emit(out / "resources" / (path if modern else path.replace("/block/", "/blocks/")), read(RESOURCES / path))
-    texture = "textures/block/plaster_block.png"
-    (assets / texture).parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(ASSETS / texture, assets / texture)
+    for name in ("plaster_block", *DYED_PLASTER):
+        texture = f"textures/block/{name}.png"
+        (assets / texture).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ASSETS / texture, assets / texture)
     if not legacy and not target.endswith("1.16.5"):
-        available = set(STATIONS) | set(THERMAL) | {"plaster_block", "basket", "standing_torch", "resin_tap", "tuyere", "crucible", "casting_mold", "casting_channel", "pouring_spout"}
+        available = set(STATIONS) | set(THERMAL) | {"plaster_block", *DYED_PLASTER, "basket", "standing_torch", "resin_tap", "tuyere", "crucible", "casting_mold", "casting_channel", "pouring_spout"}
         for wood in woods_for(target):
             for base in ("barrel", "loom"):
                 available.add(base if wood == "oak" else wood + "_" + base)
@@ -614,6 +617,7 @@ def generate_stations(target, out, names, lang):
     write(out / "java/com/nstut/firstworks/ManualData.java", f"""package com.nstut.firstworks;
 
 final class ManualData {{
+    static final String[] DYED_PLASTER = {{{", ".join(map(json.dumps, DYED_PLASTER))}}};
     static final String[] BLOCKS = {{{ids}}};
     static final ManualRecipe[] RECIPES = {{
         {entries}
@@ -768,6 +772,8 @@ def generate_progression(target, out, resources, modern):
         return {"item": item}
 
     def shaped(name, rows, ingredients, result=None, count=1):
+        if len({len(row) for row in rows}) != 1:
+            raise ValueError(f"Inconsistent crafting grid width for {name}: {rows}")
         keys = {}
         for symbol, item in ingredients.items():
             if legacy:
@@ -788,8 +794,14 @@ def generate_progression(target, out, resources, modern):
         for tool, rows in (("pickaxe", ["MMM", "BS ", " S "]), ("axe", ["MM ", "MSB", " S "]),
                            ("shovel", [" M", "BS", " S"]), ("hoe", ["MM", "BS", " S"]),
                            ("sword", [" M", " M", "BS"])):
-            shaped(tier + "_" + tool, rows, {"M": material, "B": "#firstworks:" + binding + "_bindings",
-                                             "S": "minecraft:stick"})
+            keys = {"M": material, "B": "#firstworks:" + binding + "_bindings", "S": "minecraft:stick"}
+            if binding == "strong":
+                keys["F"] = "firstworks:copper_fasteners"
+                rows = ["BSF" if row.rstrip() == "BS" else row.ljust(3) for row in rows]
+                if tool == "axe":
+                    rows[2] = " SF"
+            shaped(tier + "_" + tool, rows, keys)
+    shaped("shears", [" I", "IF"], {"I": "minecraft:iron_ingot", "F": "firstworks:copper_fasteners"})
     shaped("furnace", ["###", "#F#", "###"], {"#": "#minecraft:stone_crafting_materials", "F": "firstworks:copper_fasteners"})
     shaped("leather", ["##", "##"], {"#": "minecraft:rabbit_hide"}, "firstworks:raw_hide")
     shaped("bread", ["###"], {"#": "#c:doughs/wheat"})
@@ -963,7 +975,7 @@ def generate_heat(target, out):
     parts = read(recipes / "copper_fasteners.json")
     if (ingot["ingredient"] != {"item": "firstworks:annealed_copper_billet"}
             or ingot["result"] != {"id": "minecraft:copper_ingot"} or plate["ingredient"] != {"item": "minecraft:copper_ingot"}
-            or plate["result"] != {"id": "firstworks:copper_plate"} or parts["ingredient"] != {"item": "firstworks:copper_plate"}
+            or plate["result"] != {"id": "firstworks:copper_plate"} or parts["ingredient"] != {"item": "minecraft:copper_ingot"}
             or parts["result"]["id"] != "firstworks:copper_fasteners"
             or any(r["forge"]["minimum_temperature"] != 500 or r["forge"]["heat_ticks"] != 3600
                    or r.get("input_count", 1) != 1 for r in (ingot, plate, parts))):
@@ -1256,6 +1268,8 @@ final class Materials {{
                                 "data": 32767}
                     return "#" + key if modern else entry
                 item = replacement if entry == {"tag": tag} else entry["item"]
+                if legacy and name in DYED_PLASTER and item.endswith("_dye"):
+                    return {"item": "minecraft:dye", "data": 14 - PLASTER_COLORS.index(item[10:-4])}
                 if legacy and item == "minecraft:charcoal":
                     return {"item": "minecraft:coal", "data": 1}
                 if item == "minecraft:copper_ingot" and not native_copper(target):

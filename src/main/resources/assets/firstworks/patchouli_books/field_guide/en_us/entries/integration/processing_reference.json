@@ -66,6 +66,21 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Grind Grog From Clay Bucket",
+      "text": "Empty Clay Bucket → Grog$(br2)Crush ×3 · Grind 2 s"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Grind Grog From Clay Cup",
+      "text": "Fired Clay Cup → Grog$(br2)Crush ×3 · Grind 2 s"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Grind Grog From Flower Pot",
+      "text": "Flower Pot → Grog$(br2)Crush ×3 · Grind 2 s"
+    },
+    {
+      "type": "patchouli:text",
       "title": "Grind Grog",
       "text": "Brick → Grog$(br2)Crush ×3 · Grind 2 s"
     },
@@ -77,7 +92,7 @@
     {
       "type": "patchouli:text",
       "title": "Heavy Leather",
-      "text": "2× Leather + 500 mB Tannin Solution → Heavy Leather$(br2)Sealed · 10 min"
+      "text": "2× Ochre-Rubbed Leather + 500 mB Tannin Solution → Heavy Leather$(br2)Sealed · 10 min"
     },
     {
       "type": "patchouli:text",
@@ -108,6 +123,21 @@
       "type": "patchouli:text",
       "title": "Quern Eggshells",
       "text": "4× Eggs → 2× Crushed Eggshells$(br2)25 work"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Grog From Clay Bucket",
+      "text": "Empty Clay Bucket → 2× Grog$(br2)40 work"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Grog From Clay Cup",
+      "text": "Fired Clay Cup → 2× Grog$(br2)40 work"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Grog From Flower Pot",
+      "text": "Flower Pot → 2× Grog$(br2)40 work"
     },
     {
       "type": "patchouli:text",
@@ -192,7 +222,7 @@
     {
       "type": "patchouli:text",
       "title": "Copper Fasteners",
-      "text": "Copper Plate → 8 Copper Fasteners. At 500°C or hotter, use Flatten, Draw, Bend on the Stone Anvil. Cooling from maximum heat takes 3 minutes."
+      "text": "Copper Ingot → 8 Copper Fasteners. At 500°C or hotter, use Draw, Flatten, Bend on the Stone Anvil. Cooling from maximum heat takes 3 minutes."
     },
     {
       "type": "patchouli:text",

@@ -362,7 +362,7 @@ public class BarrelInventoryTest {
 
     @Test public void heavyLeatherUsesTwoLeatherAndHalfABucket() {
         assertTrue(slots.process.fillTannin(1000));
-        Stack leather = slots.create("minecraft:leather", 5);
+        Stack leather = slots.create("firstworks:ochred_leather", 5);
         while (leather.size > 0) assertTrue(slots.insert(leather, false));
         for (int i = 0; i < 12000; i++) slots.tick(true);
         assertEquals(1, slots.input.size);

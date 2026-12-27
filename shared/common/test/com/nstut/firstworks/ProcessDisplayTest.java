@@ -247,7 +247,7 @@ public class ProcessDisplayTest {
         ProcessDisplay display = new ProcessDisplay(new ProcessSpec("workshop_processing", data), "minecraft:copper_ingot");
         ProcessDisplay.Text text = (key, args) -> key.substring(key.lastIndexOf('.') + 1);
         assertTrue(display.hover(text, 10, 5).isEmpty());
-        assertEquals(Arrays.asList("1. flatten > 2. draw > 3. bend > 4. bend", "5. draw"), display.hover(text, 10, 55));
+        assertEquals(Arrays.asList("1. draw > 2. flatten > 3. bend > 4. bend", "5. draw"), display.hover(text, 10, 55));
     }
 
     @Test public void everyReferenceProcessHasAStationAndOutput() throws Exception {
@@ -277,7 +277,7 @@ public class ProcessDisplayTest {
                 }
             }
         }
-        assertEquals(31, count);
+        assertEquals(37, count);
         Set<String> bundled = new HashSet<>(Arrays.asList(ProcessDisplay.STATIONS));
         assertTrue(bundled.remove("crucible_furnace")); // remains available to custom workshop recipes
         assertEquals(bundled, stations);

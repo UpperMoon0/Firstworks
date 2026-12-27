@@ -64,13 +64,12 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             recipe.catalyst = "firstworks:casting_mold";
             recipe.minimum = HeatData.MINIMUM;
         } else if (station.equals("stone_anvil") && (item.equals(HeatData.INGOT)
-                || item.equals("firstworks:annealed_copper_billet") || item.equals("firstworks:copper_plate"))) {
+                || item.equals("firstworks:annealed_copper_billet"))) {
             boolean billet = item.equals("firstworks:annealed_copper_billet");
-            boolean plate = item.equals("firstworks:copper_plate");
-            String result = billet ? HeatData.INGOT : plate ? "firstworks:copper_fasteners" : "firstworks:copper_plate";
-            recipe = new ManualRecipe(station, item, 1, result, plate ? HeatData.FASTENERS : 1, 0, 1);
+            String result = billet ? HeatData.INGOT : "firstworks:copper_plate";
+            recipe = new ManualRecipe(station, item, 1, result, 1, 0, 1);
             recipe.shape = ForgeShape.BILLET;
-            recipe.actions = billet ? HeatData.INGOT_ACTIONS : plate ? HeatData.FASTENER_ACTIONS : HeatData.PLATE_ACTIONS;
+            recipe.actions = billet ? HeatData.INGOT_ACTIONS : HeatData.PLATE_ACTIONS;
             recipe.minimum = 500;
             recipe.heatTicks = 3600;
         } else return null;
@@ -102,6 +101,10 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     ManualRecipe previewForge(S stack) { return offered("stone_anvil", stack); }
 
     ManualRecipe anvilRecipe(S stack) {
+        return anvilRecipe(stack, null);
+    }
+
+    ManualRecipe anvilRecipe(S stack, String action) {
         return recipe("stone_anvil", id(stack));
     }
 
@@ -308,7 +311,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         Object[] none = {};
         if (count(output) > 0) return text.apply("hint.firstworks.collect", none);
         if (count(input) == 0) return text.apply("jade.firstworks.workshop.empty", none);
-        ManualRecipe recipe = anvilRecipe(input);
+        ManualRecipe recipe = anvilRecipe(input, action);
         if (recipe == null) recipe = smallest("stone_anvil", input);
         if (recipe == null) return text.apply("hint.firstworks.unsupported", none);
         if (!validAnvilCount(recipe))
@@ -335,7 +338,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
 
     boolean strike(String action, long now) {
         if (lastStrike == now || count(output) > 0 || count(input) == 0) return false;
-        ManualRecipe recipe = anvilRecipe(input);
+        ManualRecipe recipe = anvilRecipe(input, action);
         if (recipe == null || !validAnvilCount(recipe)
                 || !hasCatalyst(recipe)
                 || worked(input) != 0 && !matchesProgress(input, recipe)

@@ -280,7 +280,7 @@ def check_jar(path, target, release, version):
             for folder in ("processing", "cooking"):
                 base = f"{assets}/{folder}"
                 index = json.loads(jar.read(f"{base}/index.json"))
-                if len(index) != (29 if folder == "cooking" else 31) or len(set(index)) != len(index):
+                if len(index) != (29 if folder == "cooking" else 37) or len(set(index)) != len(index):
                     raise ValueError(f"Invalid Firstworks {folder} index")
                 for name in index:
                     json.loads(jar.read(f"{base}/{name}.json"))

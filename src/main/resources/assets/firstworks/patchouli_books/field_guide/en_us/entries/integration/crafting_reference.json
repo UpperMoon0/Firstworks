@@ -6,6 +6,10 @@
   "pages": [
     {
       "type": "patchouli:crafting",
+      "recipe": "firstworks:ochred_leather"
+    },
+    {
+      "type": "patchouli:crafting",
       "recipe": "firstworks:red_dye_from_ochre"
     },
     {
@@ -239,6 +243,66 @@
     {
       "type": "patchouli:crafting",
       "recipe": "firstworks:plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:orange_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:magenta_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:light_blue_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:yellow_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:lime_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:pink_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:gray_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:light_gray_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:cyan_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:purple_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:blue_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:brown_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:green_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:red_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:black_plaster_block"
     },
     {
       "type": "patchouli:crafting",

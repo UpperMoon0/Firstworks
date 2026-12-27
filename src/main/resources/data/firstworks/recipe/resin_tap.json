@@ -2,10 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " S",
+    "HS",
     "TC"
   ],
   "key": {
+    "H": {"item": "firstworks:heavy_leather"},
     "S": {
       "item": "minecraft:stick"
     },

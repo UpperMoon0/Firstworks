@@ -102,8 +102,25 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         data.putInt(PROGRESS, workshop.getProgress());
         data.putInt(STOKE, workshop.getStokeTicks());
         data.putBoolean(RUNNING, workshop.isRunning());
-        if (WorkshopRecipe.STONE_ANVIL.equals(workshop.station()))
-            data.putInt("RecipeChoices", workshop.getMatchingRecipeCount());
+        if (WorkshopRecipe.STONE_ANVIL.equals(workshop.station())) {
+            int choices = workshop.getMatchingRecipeCount();
+            data.putInt("RecipeChoices", choices);
+            if (choices > 1 && workshop.getProgress() == 0) {
+                ListTag openings = new ListTag();
+                for (String action : java.util.List.of("flatten", "draw", "bend")) {
+                    workshop.anvilRecipe(action).map(h -> h.value())
+                            .filter(r -> r.forge().filter(f -> f.actions().getFirst().equals(action)).isPresent())
+                            .ifPresent(r -> {
+                                CompoundTag option = new CompoundTag();
+                                option.putString("Action", action);
+                                option.putString(RESULT, r.result().getDescriptionId());
+                                JadeVisual.put(option, "Result", r.result());
+                                openings.add(option);
+                            });
+                }
+                if (openings.size() > 1) data.put("Openings", openings);
+            }
+        }
         active.ifPresent(holder -> {
             JadeVisual.put(data, "Result", holder.value().result());
             data.putInt("FWCountIn", holder.value().inputCount());
@@ -207,6 +224,17 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         }
 
         if (WorkshopRecipe.STONE_ANVIL.equals(station)) {
+            if (data.contains("Openings")) {
+                var openings = data.getList("Openings", Tag.TAG_COMPOUND);
+                for (int i = 0; i < openings.size(); i++) {
+                    var option = openings.getCompound(i);
+                    JadeVisual.row(tooltip, option.getString("FWIconResult"),
+                            Component.translatable("jade.firstworks.anvil.opening",
+                                    Component.translatable("action.firstworks." + option.getString("Action")),
+                                    Component.translatable(option.getString(RESULT))));
+                }
+                return;
+            }
             var result = Component.translatable(data.getString(RESULT)).withStyle(ChatFormatting.GOLD);
             JadeVisual.row(tooltip, data.getString("FWIconResult"), data.getInt("RecipeChoices") > 1
                     ? Component.translatable("jade.firstworks.anvil.auto_selected", result, data.getInt("RecipeChoices"))

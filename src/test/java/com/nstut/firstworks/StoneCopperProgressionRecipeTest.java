@@ -16,7 +16,7 @@ public class StoneCopperProgressionRecipeTest {
     @Test
     public void vanillaCopperIngotsMakeFastenersAndRetainedTools() throws Exception {
         String fasteners = resource("data/firstworks/recipe/copper_fasteners.json");
-        assertTrue(fasteners.contains("firstworks:copper_plate"));
+        assertTrue(fasteners.contains("minecraft:copper_ingot"));
         assertTrue(resource("data/firstworks/recipe/copper_plate.json").contains("minecraft:copper_ingot"));
 
         for (String tool : new String[]{"copper_spindle", "copper_hammer", "copper_shears"}) {

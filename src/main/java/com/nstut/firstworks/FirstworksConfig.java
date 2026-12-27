@@ -19,7 +19,7 @@ public final class FirstworksConfig {
             .define("addAnimalBoneDrops", true);
 
     public static final ModConfigSpec.BooleanValue BIND_VANILLA_TOOL_RECIPES = BUILDER
-            .comment("Require fibre bindings in vanilla wooden and stone tools, and rope in vanilla metal and diamond tools.",
+            .comment("Require fibre bindings in vanilla wooden and stone tools, and strong bindings plus copper fasteners in vanilla metal and diamond tools.",
                     "Disable this to retain vanilla tool recipes while keeping the Firstworks cordage materials available.",
                     "Changing this option requires a datapack reload or game restart.")
             .define("bindVanillaToolRecipes", true);
@@ -27,7 +27,7 @@ public final class FirstworksConfig {
             .comment("Require #firstworks:primitive_bindings for vanilla wooden and stone tools.")
             .define("bindPrimitiveVanillaTools", true);
     public static final ModConfigSpec.BooleanValue BIND_METAL_VANILLA_TOOLS = BUILDER
-            .comment("Require #firstworks:strong_bindings for vanilla iron, gold, and diamond tools.")
+            .comment("Require a Copper Fastener and #firstworks:strong_bindings for vanilla iron, gold, and diamond tools. Iron shears require only the fastener alongside the ingots.")
             .define("bindMetalVanillaTools", true);
 
     public static final ModConfigSpec.BooleanValue ENABLE_TEXTILE_PROGRESSION = BUILDER

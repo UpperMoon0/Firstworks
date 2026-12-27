@@ -53,7 +53,27 @@ public final class ProgressionGameTests {
     public static void copperAssemblyAndBindings(GameTestHelper h) {
         var level = h.getLevel();
         var manager = level.getRecipeManager();
-        for (String name : List.of("stone_hammer", "copper_knife", "copper_axe", "copper_hoe", "copper_shovel",
+        var shears = manager.byKey(ResourceLocation.withDefaultNamespace("shears")).orElseThrow().value();
+        h.assertTrue(shears.getIngredients().stream().filter(i -> i.test(new ItemStack(ModItems.COPPER_FASTENERS.get()))).count() == 1,
+                "Expected one fastener in iron shears");
+        for (String tier : List.of("iron", "golden", "diamond")) {
+            for (String tool : List.of("pickaxe", "axe", "shovel", "hoe", "sword")) {
+                var id = ResourceLocation.withDefaultNamespace(tier + "_" + tool);
+                var shaped = (ShapedRecipe) manager.byKey(id).orElseThrow().value();
+                var grid = new ArrayList<ItemStack>();
+                for (var ingredient : shaped.getIngredients())
+                    grid.add(ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.getItems()[0].copy());
+                var input = CraftingInput.of(shaped.getWidth(), shaped.getHeight(), grid);
+                var matches = manager.getRecipesFor(RecipeType.CRAFTING, input, level);
+                h.assertTrue(matches.size() == 1 && matches.getFirst().id().equals(id), "Ambiguous recipe " + id);
+                h.assertTrue(grid.stream().filter(s -> s.is(ModItems.COPPER_FASTENERS.get())).count() == 1,
+                        "Expected one fastener for " + id);
+                grid.replaceAll(s -> s.is(ModItems.COPPER_FASTENERS.get()) ? ItemStack.EMPTY : s);
+                h.assertTrue(!shaped.matches(CraftingInput.of(shaped.getWidth(), shaped.getHeight(), grid), level),
+                        "Fastener optional for " + id);
+            }
+        }
+        for (String name : List.of("pottery_wheel", "resin_tap", "stone_hammer", "copper_knife", "copper_axe", "copper_hoe", "copper_shovel",
                 "copper_pickaxe", "copper_sword", "copper_hammer", "copper_spindle", "copper_chestplate",
                 "copper_leggings", "copper_helmet", "copper_boots", "bellows", "loom", "basket", "barrel")) {
             var holder = manager.byKey(Firstworks.id(name)).orElseThrow();
@@ -70,6 +90,7 @@ public final class ProgressionGameTests {
                 Item wrong = stack.is(ModItems.HAFTING_COMPOUND.get()) ? ModItems.ROPE.get()
                         : stack.is(ModItems.ROPE.get()) ? ModItems.HAFTING_COMPOUND.get()
                         : stack.is(ModItems.COPPER_PLATE.get()) ? Items.COPPER_INGOT
+                        : stack.is(ModItems.HEAVY_LEATHER.get()) ? Items.LEATHER
                         : stack.is(ModItems.COPPER_FASTENERS.get()) ? Items.AIR : null;
                 if (wrong == null) continue;
                 var altered = new ArrayList<>(grid);
@@ -91,11 +112,12 @@ public final class ProgressionGameTests {
                 "minecraft:campfire", "barrel", "unfired_clay_bucket", "fire_clay_bucket", "mix_mortar",
                 "brick_mold", "mold_unfired_clay_brick", "fire_clay_brick", "mortar_and_pestle_cobblestone",
                 "grind_grog", "refractory_clay", "mold_unfired_refractory_brick", "campfire_refractory_brick",
+                "recover_raw_hide",
+                "soak_raw_hide", "scraped_hide", "brew_tannin_solution", "tan_scraped_hide",
+                "campfire_leather_from_tannin_soaked_hide", "wash_iron", "grind_ochre", "ochred_leather", "heavy_leather",
                 "pottery_wheel", "wheel_crucible", "wheel_casting_mold", "wheel_tuyere", "campfire_crucible",
                 "campfire_casting_mold", "campfire_tuyere", "crucible_furnace", "kiln", "stone_anvil", "wheel_clay_cup", "fire_clay_cup", "grind_charcoal",
-                "hand_spindle", "ret_plant_fibre", "spin_twine", "resin_tap", "hafting_compound", "stone_hammer", "primitive_tongs", "recover_raw_hide",
-                "soak_raw_hide", "scraped_hide", "brew_tannin_solution", "tan_scraped_hide",
-                "campfire_leather_from_tannin_soaked_hide", "heavy_leather",
+                "hand_spindle", "ret_plant_fibre", "spin_twine", "resin_tap", "hafting_compound", "stone_hammer", "primitive_tongs",
                 "campfire_anneal_copper", "anvil_work_copper", "copper_plate", "copper_fasteners", "bellows", "casting_channel", "pouring_spout")) {
             var id = path.contains(":") ? ResourceLocation.parse(path) : Firstworks.id(path);
             var recipe = manager.byKey(id).orElseThrow(() -> new AssertionError("Missing " + id)).value();
@@ -118,11 +140,12 @@ public final class ProgressionGameTests {
             }
             var result = recipe.getResultItem(h.getLevel().registryAccess());
             if (!result.isEmpty()) available.add(result.getItem());
+            if (result.is(ModItems.WASHED_IRON.get())) available.add(ModItems.RAW_OCHRE.get());
             if (result.is(ModItems.RESIN_TAP.get())) available.add(ModItems.RESIN.get());
             if (result.is(Items.CAMPFIRE)) available.add(Items.CHARCOAL); // Burn covered log piles.
             if (result.is(ModItems.FLINT_KNIFE.get())) available.add(ModItems.TREE_BARK.get());
             if (result.is(ModItems.FLINT_PICKAXE.get())) available.addAll(List.of(Items.COBBLESTONE, Items.COAL,
-                    Items.SAND, Items.CLAY_BALL, Items.RAW_COPPER));
+                    Items.SAND, Items.CLAY_BALL, Items.RAW_IRON, Items.RAW_COPPER));
             if (available.containsAll(List.of(ModItems.CRUCIBLE.get(), ModItems.CRUCIBLE_FURNACE.get(),
                     Items.RAW_COPPER, Items.COAL)) && Foundry.SMELT <= 800)
                 available.add(ModItems.CAST_COPPER_BILLET.get());

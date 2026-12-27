@@ -74,6 +74,10 @@ public final class Firstworks {
         items.register("tuyere", () -> new BlockItem(tuyere.get(), CreativeGroup.properties()));
         Supplier<Block> plaster = blocks.register("plaster_block", () -> new Block(Block.Properties.copy(Blocks.STONE).sound(SoundBank.MASONRY).strength(.75F)));
         items.register("plaster_block", () -> new BlockItem(plaster.get(), CreativeGroup.properties()));
+        for (String name : ManualData.DYED_PLASTER) {
+            Supplier<Block> dyed = blocks.register(name, () -> new Block(Block.Properties.copy(Blocks.STONE).sound(SoundBank.MASONRY).strength(.75F)));
+            items.register(name, () -> new BlockItem(dyed.get(), CreativeGroup.properties()));
+        }
         blocks.register(FMLJavaModLoadingContext.get().getModEventBus());
         ScriptWood.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorkshopBarrel.register(FMLJavaModLoadingContext.get().getModEventBus(), items);

@@ -123,6 +123,14 @@ public final class BarrelGameTests {
         for (String recipe : new String[]{"plaster_block", "plaster_from_block"}) {
             helper.assertTrue(recipes.byKey(id(recipe)).isPresent(), recipe);
         }
+        for (String name : ManualData.DYED_PLASTER) {
+            var dyed = BuiltInRegistries.BLOCK.get(id(name));
+            helper.assertTrue(dyed.asItem() != Items.AIR, "missing plaster block");
+            helper.setBlock(pos, dyed);
+            helper.assertTrue(helper.getBlockState(pos).is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE),
+                    "plaster mining tag");
+            helper.assertTrue(recipes.byKey(id(name)).isPresent(), name);
+        }
         for (String name : ManualData.BLOCKS) {
             helper.assertTrue(recipes.byKey(id(name)).isPresent(), name);
             var block = BuiltInRegistries.BLOCK.get(id(name));
@@ -896,14 +904,17 @@ public final class BarrelGameTests {
             craft(helper, "minecraft:stone_pickaxe", rock, rock, rock, air, stick, air, air, stick, air);
             craft(helper, null, rock, rock, rock, cord, stick, air, air, stick, air);
             craft(helper, "minecraft:bread", wheat, wheat, wheat, air, air, air, air, air, air);
-            craft(helper, "minecraft:iron_pickaxe", iron, iron, iron, "firstworks:rope", stick, air, air, stick, air);
+            craft(helper, "minecraft:iron_pickaxe", iron, iron, iron, "firstworks:rope", stick, "firstworks:copper_fasteners", air, stick, air);
             helper.succeed();
             return;
         }
         craft(helper, null, rock, rock, rock, air, stick, air, air, stick, air);
         craft(helper, "minecraft:stone_pickaxe", rock, rock, rock, cord, stick, air, air, stick, air);
+        craft(helper, null, air, iron, air, iron, air, air, air, air, air);
+        craft(helper, "minecraft:shears", air, iron, air, iron, "firstworks:copper_fasteners", air, air, air, air);
+        craft(helper, null, iron, iron, iron, "firstworks:rope", stick, air, air, stick, air);
         craft(helper, null, iron, iron, iron, cord, stick, air, air, stick, air);
-        craft(helper, "minecraft:iron_pickaxe", iron, iron, iron, "firstworks:rope", stick, air, air, stick, air);
+        craft(helper, "minecraft:iron_pickaxe", iron, iron, iron, "firstworks:rope", stick, "firstworks:copper_fasteners", air, stick, air);
         craft(helper, null, wheat, wheat, wheat, air, air, air, air, air, air);
         craft(helper, "minecraft:bread", dough, dough, dough, air, air, air, air, air, air);
         craft(helper, "firstworks:dough", "minecraft:paper", "minecraft:paper", "minecraft:paper",

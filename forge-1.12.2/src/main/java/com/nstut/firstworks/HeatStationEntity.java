@@ -84,9 +84,9 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
                     mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
         }
         @Override ManualRecipe previewForge(ItemStack stack) { return LegacyProcesses.active.previewForge(stack); }
-        @Override ManualRecipe anvilRecipe(ItemStack stack) {
+        @Override ManualRecipe anvilRecipe(ItemStack stack, String action) {
             return LegacyProcesses.active.select("stone_anvil", id(stack), count(stack),
-                    mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
+                    mold.isEmpty() ? "" : id(mold), count(mold), stack, mold, false, action);
         }
         @Override boolean matchesProgress(ItemStack stack, ManualRecipe recipe) {
             if (!super.matchesProgress(stack, recipe)) return false;

@@ -601,8 +601,8 @@ public final class ViewerSmoke {
                 throw new AssertionError("Wrong copper repair item");
             if (!"firstworks:cast_copper_billet".equals(ProcessRecipe.select(server.overworld(), "crucible_furnace", rawId, 3).result)
                     || !ingotId.equals(ProcessRecipe.select(server.overworld(), "stone_anvil", "firstworks:annealed_copper_billet", 1).result)
-                    || !"firstworks:copper_plate".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", ingotId, 1).result)
-                    || !"firstworks:copper_fasteners".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", "firstworks:copper_plate", 1).result))
+                    || !"firstworks:copper_plate".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", ingotId, 1, "", 0, null, null, false, "flatten").result)
+                    || !"firstworks:copper_fasteners".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", ingotId, 1, "", 0, null, null, false, "draw").result))
                 throw new AssertionError("Copper processing provider mismatch");
             ResourceLocation key = new ResourceLocation("firstworks:copper_knife");
             java.util.List<net.minecraft.item.crafting.Ingredient> ingredients =

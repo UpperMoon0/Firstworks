@@ -50,21 +50,25 @@ For ticking Smelters, a cancelled start is latched until workshop state changes 
 ## Resin tapping
 Cut a horizontal face of a living log with a knife. A chain of tagged logs must reach natural leaves. Right-click a mature amber scar for one Resin. The cut then starts growing again.
 
-Shape one Clay Ball on the Pottery Wheel with four turns and fire it on a campfire or in a furnace. Combine the Fired Clay Cup with a Stick and Twine. Use the tap on the cut. A mature cut starts the cup with one Resin. Random ticks add Resin until the cup holds eight.
+Shape one Clay Ball on the Pottery Wheel with four turns and fire it on a campfire or in a furnace. Combine the Fired Clay Cup with a Stick, Twine and Heavy Leather. Use the tap on the cut. A mature cut starts the cup with one Resin. Random ticks add Resin until the cup holds eight.
 
 Right-click to collect any amount. Emptying a full cup always dries the cut. Smaller harvests can also dry it, with a chance of one in eight per unit collected. Use a knife on a dry tap to restart flow. Sneak-right-click to remove the assembly and recover its contents.
 
 ## Default primitive-copper contract
 1. Build a **Smelter** with seven refractory bricks and one Mortar in the top-center slot. Place a fired **Crucible** on top. Load coal or charcoal into the base and light it.
 2. Add three Raw Copper or three matching copper ore blocks to the Crucible. After 12 seconds at 750°C or hotter, collect the Crude Copper Billet with tongs.
-3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. At 500°C or hotter, use Flatten, Draw, Flatten to make a Copper Plate. Return it to the anvil with tongs and use Flatten, Draw, Bend for eight Copper Fasteners.
+3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. At 500°C or hotter, a Copper Ingot can become a Copper Plate (Flatten, Draw, Flatten) or eight Copper Fasteners (Draw, Flatten, Bend).
 4. Spend two fasteners on **Bellows**. Point them directly at the Smelter or connect them with **Air Pipes**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
 5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
 6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Collect the ingots after four seconds. If copper solidifies below 1030°C, reheat it to 1085°C.
 
 Use **Hafting Compound** for the Stone Hammer, Copper Hammer and Copper Knife. Use **Rope** for the Basket, Loom and Bellows. A Barrel accepts Crude Cordage or Rope, so you can ret fibre before spinning your first Twine.
 
-The Copper Spindle uses one fastener. The Copper Hammer and backported tools and sword use one fastener and Hafting Compound. Backported armor uses plates and fasteners.
+The Copper Spindle uses one fastener. The Copper Hammer and backported tools and sword use one fastener and Hafting Compound. Backported armor uses plates and fasteners. Iron, gold and diamond tools and swords each need one fastener alongside Rope or Hafting Compound. Iron shears use a fastener as their pivot.
+
+Rub two Leather with one Ground Ochre, then seal both pieces with 500 mB of Tannin Solution for ten minutes to make one Heavy Leather for the Pottery Wheel, Resin Tap or Bellows. Wash raw iron in a sealed Barrel for a chance of Raw Ochre and grind it into powder.
+
+Grind a Brick, Fired Clay Cup, empty Clay Bucket or Flower Pot for one Grog in a Mortar and Pestle or two in a Quern.
 
 **Gold is casting-only.** Put Raw Gold, Gold Ore, Deepslate Gold Ore or Nether Gold Ore in the Crucible. Use Bellows to reach 1064°C. Each piece melts directly into 144 mB of molten gold. Pour into an Ingot Mold and collect one Gold Ingot after four seconds.
 

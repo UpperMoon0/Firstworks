@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "Heavy Leather",
-      "text": "Seal two Leather with 500 mB Tannin Solution for 12000 ticks to make one Heavy Leather. This is required by Bellows. A bucket carries 1000 mB, while these barrel recipes consume smaller portions."
+      "text": "Wash raw iron for a chance of Raw Ochre. Grind it and rub one Ground Ochre into two Leather. Seal both pieces with 500 mB Tannin Solution for ten minutes to make one Heavy Leather for the Pottery Wheel, Resin Tap or Bellows."
     },
     {
       "type": "patchouli:smelting",

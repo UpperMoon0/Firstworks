@@ -113,6 +113,7 @@ public final class ModItems {
     public static final DeferredHolder<Item, Item> TUYERE = blockItem("tuyere", ModBlocks.TUYERE);
     public static final DeferredHolder<Item, Item> UNFIRED_CASTING_MOLD = simple("unfired_casting_mold");
     public static final DeferredHolder<Item, Item> CASTING_MOLD = blockItem("casting_mold", ModBlocks.CASTING_MOLD);
+    public static final DeferredHolder<Item, Item> OCHRED_LEATHER = simple("ochred_leather");
     public static final DeferredHolder<Item, Item> HEAVY_LEATHER = simple("heavy_leather");
     public static final DeferredHolder<Item, Item> STONE_HAMMER = ITEMS.register(
             "stone_hammer", () -> new Item(new Item.Properties().durability(192).stacksTo(1)));
@@ -140,6 +141,7 @@ public final class ModItems {
     public static final DeferredHolder<Item, Item> CRUSHED_EGGSHELLS = simple("crushed_eggshells");
     public static final DeferredHolder<Item, Item> LIME = simple("lime");
     public static final DeferredHolder<Item, Item> PLASTER = simple("plaster");
+    static { ModBlocks.DYED_PLASTER.forEach(ModItems::blockItem); }
     public static final DeferredHolder<Item, Item> PLASTER_BLOCK = blockItem("plaster_block", ModBlocks.PLASTER_BLOCK);
 
     // Tool tiers.

@@ -252,7 +252,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     public Component anvilHint(String action, boolean hammer) {
         if (!output.isEmpty()) return Component.translatable("hint.firstworks.collect");
         if (input.isEmpty()) return Component.translatable("jade.firstworks.workshop.empty");
-        var active = activeRecipe();
+        var active = anvilRecipe(action);
         if (active.isEmpty()) {
             var candidate = stationRecipes().filter(h -> h.value().ingredient().test(input))
                     .sorted(Comparator.comparingInt(h -> h.value().inputCount())).findFirst();
@@ -339,13 +339,13 @@ public final class WorkshopBlockEntity extends BlockEntity {
             ItemHeat.set(input, level, forgeHeat, capacity);
         }
         forgeHeat = 0;
-        storeForgeProgress();
+        storeForgeProgress(activeRecipe());
         sync();
     }
 
-    private void storeForgeProgress() {
+    private void storeForgeProgress(Optional<RecipeHolder<WorkshopRecipe>> selected) {
         if (!station().equals(WorkshopRecipe.STONE_ANVIL) || input.isEmpty() || progress <= 0) return;
-        activeRecipe().filter(h -> h.value().forge().isPresent()).ifPresent(h ->
+        selected.filter(h -> h.value().forge().isPresent()).ifPresent(h ->
                 input.set(ModDataComponents.FORGE_PROGRESS.get(), new ForgeProgress(h.id().toString(),
                         String.join(",", h.value().forge().get().actions()), progress, h.value().inputCount())));
     }
@@ -366,7 +366,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     public boolean forge(Player player, String action) {
         if (!(level instanceof ServerLevel server) || !station().equals(WorkshopRecipe.STONE_ANVIL)
                 || !hasHammer(player) || lastForgeTick == level.getGameTime()) return false;
-        var active = activeRecipe();
+        var active = anvilRecipe(action);
         if (active.isEmpty() || !output.isEmpty()) return false;
         var recipe = active.get().value();
         if (recipe.forge().isEmpty()) return work(player);
@@ -379,7 +379,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         lastForgeTick = level.getGameTime();
         lastForgeAction = action;
         progress++;
-        storeForgeProgress();
+        storeForgeProgress(active);
         actionSteps++;
         server.sendParticles(ParticleTypes.CRIT,
                 worldPosition.getX() + 0.5, worldPosition.getY() + 0.72, worldPosition.getZ() + 0.5,
@@ -476,6 +476,18 @@ public final class WorkshopBlockEntity extends BlockEntity {
             level.playSound(null, worldPosition, SoundBank.FINISH, SoundSource.BLOCKS, 0.22F, 1.65F);
         }
         sync();
+    }
+
+    // Opening strikes can distinguish otherwise equivalent forging recipes.
+    public Optional<RecipeHolder<WorkshopRecipe>> anvilRecipe(String action) {
+        var active = activeRecipe();
+        if (progress > 0 || active.isEmpty()) return active;
+        var first = active.get().value();
+        if (first.forge().isEmpty() || first.forge().get().actions().getFirst().equals(action)) return active;
+        return matchingRecipes().filter(h -> h.value().priority() == first.priority()
+                && h.value().inputCount() == first.inputCount() && h.value().hasCatalyst() == first.hasCatalyst()
+                && h.value().forge().filter(f -> f.actions().getFirst().equals(action)).isPresent())
+                .findFirst().or(() -> active);
     }
 
     public Optional<RecipeHolder<WorkshopRecipe>> activeRecipe() {

@@ -93,9 +93,9 @@ public final class HeatStationEntity extends VisibleStation {
                     mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
         }
         @Override ManualRecipe previewForge(ItemStack stack) { return ProcessRecipe.previewForge(level, stack); }
-        @Override ManualRecipe anvilRecipe(ItemStack stack) {
+        @Override ManualRecipe anvilRecipe(ItemStack stack, String action) {
             return ProcessRecipe.select(level, "stone_anvil", id(stack), count(stack),
-                    mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
+                    mold.isEmpty() ? "" : id(mold), count(mold), stack, mold, false, action);
         }
         @Override boolean matchesProgress(ItemStack stack, ManualRecipe recipe) {
             if (!super.matchesProgress(stack, recipe)) return false;

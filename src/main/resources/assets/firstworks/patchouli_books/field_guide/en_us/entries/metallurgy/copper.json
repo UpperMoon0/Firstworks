@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "Use Copper",
-      "text": "Heat a Copper Ingot to at least 500°C. On the Stone Anvil, Flatten, Draw, then Flatten again to form one Copper Plate. Keep plates for armor or use tongs to put the hot plate back on the anvil."
+      "text": "Heat a Copper Ingot to at least 500°C. On the Stone Anvil, Flatten, Draw, then Flatten again to form one Copper Plate. Keep plates for armor. Start with Draw instead to make fasteners."
     },
     {
       "type": "patchouli:smelting",
@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "Forge Fasteners",
-      "text": "With a Copper Plate at 500°C or hotter, Flatten, Draw, then Bend to make eight Copper Fasteners. Reheat in the Kiln if needed. Use two fasteners for Bellows or surround one with eight cobblestone for a Furnace."
+      "text": "With a Copper Ingot at 500°C or hotter, Draw, Flatten, then Bend to make eight Copper Fasteners. Reheat in the Kiln if needed. Use two fasteners for Bellows or surround one with eight cobblestone for a Furnace."
     },
     {
       "type": "patchouli:crafting",

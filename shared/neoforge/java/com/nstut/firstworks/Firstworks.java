@@ -63,6 +63,10 @@ public final class Firstworks {
         items.registerSimpleBlockItem("tuyere", blocks.registerBlock("tuyere", TuyereBlock::new));
         items.registerSimpleBlockItem("plaster_block", blocks.registerSimpleBlock("plaster_block",
                 () -> Block.Properties.ofFullCopy(Blocks.CALCITE).sound(SoundBank.MASONRY)));
+        for (String name : ManualData.DYED_PLASTER) {
+            items.registerSimpleBlockItem(name, blocks.registerSimpleBlock(name,
+                    () -> Block.Properties.ofFullCopy(Blocks.CALCITE).sound(SoundBank.MASONRY)));
+        }
         blocks.register(bus);
         WorkshopBarrel.register(bus, items);
         bus.addListener(StationItems::register);

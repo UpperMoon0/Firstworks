@@ -119,6 +119,7 @@ public final class Firstworks {
     static final TuyereBlock TUYERE = new TuyereBlock();
     static final CharcoalPile PILE = new CharcoalPile();
     private static final StandingTorch TORCH = new StandingTorch();
+    private static final java.util.List<Block> DYED_PLASTER = new java.util.ArrayList<>();
     private static final Block PLASTER = new Block(Material.ROCK) {{ setSoundType(SoundBank.MASONRY); }}.setHardness(.75F).setResistance(1.25F)
             .setTranslationKey("firstworks.plaster_block").setRegistryName("firstworks", "plaster_block");
 
@@ -130,6 +131,14 @@ public final class Firstworks {
 
     @SubscribeEvent
     public static void blocks(RegistryEvent.Register<Block> event) {
+        for (String name : ManualData.DYED_PLASTER) {
+            Block block = new Block(Material.ROCK) {{ setSoundType(SoundBank.MASONRY); }}
+                    .setHardness(.75F).setResistance(1.25F).setTranslationKey("firstworks." + name)
+                    .setRegistryName("firstworks", name);
+            block.setHarvestLevel("pickaxe", 0);
+            DYED_PLASTER.add(block);
+            event.getRegistry().register(block);
+        }
         PLASTER.setHarvestLevel("pickaxe", 0);
         event.getRegistry().register(PLASTER);
         if (CopperSupply.active.registers("copper_ore"))
@@ -160,6 +169,8 @@ public final class Firstworks {
         event.getRegistry().register(new ItemBlock(CAMPFIRE).setRegistryName(CAMPFIRE.getRegistryName()));
         event.getRegistry().register(new ItemBlock(PILE).setRegistryName(PILE.getRegistryName()));
         event.getRegistry().register(new ItemBlock(TORCH).setRegistryName(TORCH.getRegistryName()));
+        for (Block block : DYED_PLASTER)
+            event.getRegistry().register(new ItemBlock(block).setRegistryName(block.getRegistryName()));
         event.getRegistry().register(new ItemBlock(PLASTER).setRegistryName(PLASTER.getRegistryName()));
         for (String id : Materials.IDS) {
             if (!CopperSupply.active.registers(id)) continue;
@@ -264,6 +275,7 @@ public final class Firstworks {
             registerModels(HeatStation.NAMES);
             for (String wood : Materials.WOODS) registerModels(new String[]{"stripped_" + wood + "_log"});
             registerModels(new String[]{"basket"});
+            registerModels(ManualData.DYED_PLASTER);
             registerModels(new String[]{"plaster_block", "standing_torch", "campfire", "smoker", "charcoal_pile", "copper_ore", "copper_knife"});
             registerModels(Materials.MODEL_IDS);
         }

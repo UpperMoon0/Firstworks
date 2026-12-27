@@ -262,7 +262,7 @@ class PortTest(unittest.TestCase):
         for target, root in self.targets.items():
             package = root.parent / "java/com/nstut/firstworks"
             routes = (package / "Progression.java").read_text()
-            self.assertEqual(routes.count('REPLACE.put("'), 35 if target.startswith('neoforge') else 30)
+            self.assertEqual(routes.count('REPLACE.put("'), 36 if target.startswith('neoforge') else 31)
             if target.startswith('neoforge'):
                 self.assertIn('#minecraft:eggs', routes)
                 for tier in ("wooden", "stone", "iron", "gold", "diamond", "copper"):
@@ -273,7 +273,7 @@ class PortTest(unittest.TestCase):
             if target == "forge-1.12.2":
                 folder = root / "assets/firstworks/recipes/progression"
                 self.assertIn('"string_to_wool"', routes)
-                self.assertEqual(len(list(folder.glob("*.json"))), 30)
+                self.assertEqual(len(list(folder.glob("*.json"))), 31)
                 self.assertEqual(port.read(folder / "furnace.json")["key"]["F"], {"item": "firstworks:copper_fasteners"})
                 self.assertEqual(port.read(folder / "cookie.json")["key"]["X"], {"item": "minecraft:dye", "data": 3})
                 self.assertEqual(port.read(folder / "stone_pickaxe.json")["key"]["B"],
@@ -301,13 +301,34 @@ class PortTest(unittest.TestCase):
             self.assertEqual(wash["byproduct"]["id"], "firstworks:raw_ochre")
             self.assertEqual(wash["byproduct_chance"], 0.25)
             self.assertEqual(wash["result"]["id"], "firstworks:washed_iron")
+            legacy = target == "forge-1.12.2"
+            def process(name):
+                return port.read(root / f"assets/firstworks/processing/{name}.json") if legacy else recipes[name]
+
+            self.assertEqual(process("heavy_leather")["ingredient"]["item"], "firstworks:ochred_leather")
+            self.assertEqual(recipes["ochred_leather"]["result"]["count"], 2)
+            for station in ("resin_tap", "pottery_wheel"):
+                self.assertEqual(recipes[station]["key"]["H"], "firstworks:heavy_leather" if modern
+                                 else {"item": "firstworks:heavy_leather"})
+            for tool in ("grind", "quern"):
+                for part in ("clay_bucket", "clay_cup", "flower_pot"):
+                    spec = process(f"{tool}_grog_from_{part}")
+                    self.assertEqual(spec["result"]["id"], "firstworks:grog")
+                    self.assertEqual(spec["result"]["count"], 1 if tool == "grind" else 2)
+            self.assertEqual(len(port.DYED_PLASTER), 15)
+            for index, name in enumerate(port.DYED_PLASTER):
+                dye = "minecraft:" + name.removesuffix("_plaster_block") + "_dye"
+                self.assertEqual(recipes[name]["key"]["D"], {"item": "minecraft:dye", "data": 14 - index}
+                                 if legacy else dye if modern else {"item": dye})
+                self.assertEqual(recipes[name]["result"]["count"], 8)
+                self.assertTrue((root / f"assets/firstworks/textures/block/{name}.png").is_file())
             smelter = recipes["crucible_furnace"]
             self.assertEqual(smelter["pattern"], ["RMR", "R R", "RRR"], target)
             self.assertEqual(smelter["key"]["M"], "firstworks:mortar" if modern else {"item": "firstworks:mortar"}, target)
             self.assertEqual(recipes["ochre_hafting_compound"]["result"]["count"], 3)
             self.assertNotIn("recover_iron_from_ochre", recipes)
             cooking = 0 if target == "forge-1.12.2" else 29
-            self.assertEqual(len(recipes), (82 if target == "forge-1.12.2" else 83) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
+            self.assertEqual(len(recipes), (98 if target == "forge-1.12.2" else 105) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
             for name in (*tools, *gear, *metal, "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs", "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "basket", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")

@@ -308,6 +308,19 @@ final class StationReadout {
             return;
         }
         if (forge) {
+            if (choices > 1 && slots.worked(stack) == 0 && recipe.actions != null) {
+                java.util.List<ManualRecipe> openings = new java.util.ArrayList<>();
+                for (String action : new String[]{"flatten", "draw", "bend"}) {
+                    ManualRecipe option = slots.anvilRecipe(stack, action);
+                    if (option != null && option.actions != null && action.equals(option.actions[0]))
+                        openings.add(option);
+                }
+                if (openings.size() > 1) {
+                    for (ManualRecipe option : openings)
+                        line("anvil.opening", "action.firstworks." + option.actions[0], option.result);
+                    return;
+                }
+            }
             if (choices > 1) line("anvil.auto_selected", recipe.result, choices);
             else line("anvil.recipe", recipe.result);
             if (recipe.actions != null) {

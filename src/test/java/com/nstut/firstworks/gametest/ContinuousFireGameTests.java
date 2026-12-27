@@ -109,11 +109,12 @@ public final class ContinuousFireGameTests {
             h.assertTrue(anvil.takeOutput(player), "Collect hot plate");
             var plate = com.nstut.firstworks.content.workshop.TongsItem.held(player.getOffhandItem());
             h.assertTrue(plate.is(ModItems.COPPER_PLATE.get()) && plate.getCount() == 1, "Wrong plate");
-            h.assertTrue(anvil.insertCarried(plate), "Cannot reinsert plate");
-            com.nstut.firstworks.content.workshop.TongsItem.release(player, InteractionHand.OFF_HAND, plate);
+            h.assertTrue(!anvil.insertCarried(plate), "Plate still accepted for fasteners");
+            anvil.insert(new ItemStack(Items.COPPER_INGOT),false);
+            ItemHeat.set(anvil.getInput(),h.getLevel(),1200,1200);
         });
-        h.runAtTickTime(18,()->h.assertTrue(anvil.forge(player,"flatten"),"Plate lost heat"));
-        h.runAtTickTime(24,()->h.assertTrue(anvil.forge(player,"draw"),"Draw plate failed"));
+        h.runAtTickTime(18,()->h.assertTrue(anvil.forge(player,"draw"),"Cannot start fasteners"));
+        h.runAtTickTime(24,()->h.assertTrue(anvil.forge(player,"flatten"),"Flatten failed"));
         h.runAtTickTime(30,()->{
             h.assertTrue(anvil.forge(player,"bend"),"Bend failed");
             h.assertTrue(anvil.getInput().isEmpty() && anvil.getOutput().is(ModItems.COPPER_FASTENERS.get()) && anvil.getOutput().getCount()==8,"Fastener forging produced wrong output");

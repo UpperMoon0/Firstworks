@@ -62,6 +62,9 @@ public final class ToolBindingRecipes {
                     Items.STONE_PICKAXE, Items.STONE_AXE, Items.STONE_SHOVEL, Items.STONE_HOE, Items.STONE_SWORD);
         }
         if (bindMetal) {
+            replacements.put(vanilla("shears"), shapedMisc(Items.SHEARS, 1,
+                    Map.of('I', Ingredient.of(Items.IRON_INGOT),
+                            'F', Ingredient.of(ModItems.COPPER_FASTENERS.get())), " I", "IF"));
             addTier(replacements, "iron", Ingredient.of(Items.IRON_INGOT), rope,
                     Items.IRON_PICKAXE, Items.IRON_AXE, Items.IRON_SHOVEL, Items.IRON_HOE, Items.IRON_SWORD);
             addTier(replacements, "golden", Ingredient.of(Items.GOLD_INGOT), rope,
@@ -185,18 +188,21 @@ public final class ToolBindingRecipes {
 
     private static void addTier(Map<ResourceLocation, Recipe<?>> recipes, String tier, Ingredient material,
                                 Ingredient binding, Item pickaxe, Item axe, Item shovel, Item hoe, Item sword) {
-        recipes.put(vanilla(tier + "_pickaxe"), shaped(pickaxe, material, binding, "MMM", "BS ", " S "));
-        recipes.put(vanilla(tier + "_axe"), shaped(axe, material, binding, "MM ", "MSB", " S "));
-        recipes.put(vanilla(tier + "_shovel"), shaped(shovel, material, binding, " M ", "BS ", " S "));
-        recipes.put(vanilla(tier + "_hoe"), shaped(hoe, material, binding, "MM ", "BS ", " S "));
-        recipes.put(vanilla(tier + "_sword"), shaped(sword, material, binding, " M ", " M ", "BS "));
+        boolean metal = !tier.equals("wooden") && !tier.equals("stone");
+        String handle = metal ? "BSF" : "BS ";
+        recipes.put(vanilla(tier + "_pickaxe"), shaped(pickaxe, material, binding, "MMM", handle, " S "));
+        recipes.put(vanilla(tier + "_axe"), shaped(axe, material, binding, "MM ", "MSB", metal ? " SF" : " S "));
+        recipes.put(vanilla(tier + "_shovel"), shaped(shovel, material, binding, " M ", handle, " S "));
+        recipes.put(vanilla(tier + "_hoe"), shaped(hoe, material, binding, "MM ", handle, " S "));
+        recipes.put(vanilla(tier + "_sword"), shaped(sword, material, binding, " M ", " M ", handle));
     }
 
     private static ShapedRecipe shaped(Item result, Ingredient material, Ingredient binding, String... pattern) {
-        Map<Character, Ingredient> keys = Map.of(
-                'M', material,
-                'S', Ingredient.of(Items.STICK),
-                'B', binding);
+        Map<Character, Ingredient> keys = new java.util.HashMap<>();
+        keys.put('M', material);
+        keys.put('S', Ingredient.of(Items.STICK));
+        keys.put('B', binding);
+        if (String.join("", pattern).contains("F")) keys.put('F', Ingredient.of(ModItems.COPPER_FASTENERS.get()));
         return new ShapedRecipe("", CraftingBookCategory.EQUIPMENT,
                 ShapedRecipePattern.of(keys, pattern), new ItemStack(result));
     }

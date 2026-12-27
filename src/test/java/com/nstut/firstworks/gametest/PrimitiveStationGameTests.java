@@ -121,7 +121,7 @@ public final class PrimitiveStationGameTests {
             Block block = entry.get();
             if (block == ModBlocks.RESIN_SCAR.get() || block == ModBlocks.TANNIN_SOLUTION.get()
                     || block == ModBlocks.CHARCOAL_PILE.get() || block == ModBlocks.STANDING_TORCH.get()) continue;
-            boolean rock = stone.contains(block);
+            boolean rock = stone.contains(block) || entry.getId().getPath().endsWith("_plaster_block");
             h.setBlock(pos, block);
             var state = h.getBlockState(pos);
             h.assertTrue(state.is(rock ? BlockTags.MINEABLE_WITH_PICKAXE : BlockTags.MINEABLE_WITH_AXE), "Tag " + block);

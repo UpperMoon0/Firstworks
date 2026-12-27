@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "Tool Families",
-      "text": "Use Crude Cordage or Rope for bone and flint tools. Hafting Compound fixes both hammer heads and copper blades to their handles. Copper tools also need a fastener, except the knife. Use a fastener for the Copper Spindle, Tongs and Shears."
+      "text": "Use Crude Cordage or Rope for bone and flint tools. Hafting Compound fixes both hammer heads and copper blades to their handles. Copper tools also need a fastener, except the knife. Iron, gold and diamond tools and swords need a fastener plus Rope or Hafting Compound. Use a fastener for the Copper Spindle, Tongs and Shears."
     },
     {
       "type": "patchouli:crafting",

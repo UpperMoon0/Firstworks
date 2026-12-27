@@ -118,6 +118,16 @@ public final class ModBlocks {
             "plaster_block",
             () -> new Block(Block.Properties.ofFullCopy(Blocks.CALCITE).sound(SoundBank.MASONRY)));
 
+    static final java.util.Map<String, DeferredHolder<Block, Block>> DYED_PLASTER = new java.util.LinkedHashMap<>();
+    static {
+        for (var color : net.minecraft.world.item.DyeColor.values()) {
+            if (color == net.minecraft.world.item.DyeColor.WHITE) continue;
+            String name = color.getName() + "_plaster_block";
+            DYED_PLASTER.put(name, BLOCKS.register(name,
+                    () -> new Block(Block.Properties.ofFullCopy(Blocks.CALCITE).mapColor(color).sound(SoundBank.MASONRY))));
+        }
+    }
+
     public static final DeferredHolder<Block, BarrelBlock> BARREL = barrel("barrel");
     public static final DeferredHolder<Block, BarrelBlock> SPRUCE_BARREL = barrel("spruce_barrel");
     public static final DeferredHolder<Block, BarrelBlock> BIRCH_BARREL = barrel("birch_barrel");

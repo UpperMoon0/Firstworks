@@ -71,6 +71,13 @@ final class ManualRecipe {
         return ready != previous ? ready : preferredTo(other);
     }
 
+    boolean preferredForStrike(ManualRecipe other, int available, String action) {
+        if (action != null && other != null && priority == other.priority && required == other.required
+                && (catalyst == null) == (other.catalyst == null) && actions != null && other.actions != null
+                && action.equals(actions[0]) != action.equals(other.actions[0])) return action.equals(actions[0]);
+        return preferredTo(other, available);
+    }
+
     // The loom accepts partial loads. Preview the smallest batch until a recipe is affordable.
     boolean preferredTo(ManualRecipe other, int available) {
         if (other == null || !station.equals("loom")) return preferredTo(other);
