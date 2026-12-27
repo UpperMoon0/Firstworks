@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Furnace Construction",
-      "text": "Build a Smelter from seven refractory bricks. Set the fired Crucible on top. Use Air Pipes to carry air from Bellows and Ingot Molds to cast metal."
+      "text": "Build a Smelter from seven refractory bricks and one Mortar in the top-center slot. Set the fired Crucible on top. Use Air Pipes to carry air from Bellows and Ingot Molds to cast metal."
     },
     {
       "type": "patchouli:crafting",

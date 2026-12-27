@@ -267,6 +267,9 @@ class PortTest(unittest.TestCase):
             self.assertEqual(wash["byproduct"]["id"], "firstworks:raw_ochre")
             self.assertEqual(wash["byproduct_chance"], 0.25)
             self.assertEqual(wash["result"]["id"], "firstworks:washed_iron")
+            smelter = recipes["crucible_furnace"]
+            self.assertEqual(smelter["pattern"], ["RMR", "R R", "RRR"], target)
+            self.assertEqual(smelter["key"]["M"], "firstworks:mortar" if modern else {"item": "firstworks:mortar"}, target)
             self.assertEqual(recipes["ochre_hafting_compound"]["result"]["count"], 3)
             self.assertNotIn("recover_iron_from_ochre", recipes)
             cooking = 0 if target == "forge-1.12.2" else 27

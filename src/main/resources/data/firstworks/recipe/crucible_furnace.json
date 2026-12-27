@@ -2,11 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "R R",
+    "RMR",
     "R R",
     "RRR"
   ],
   "key": {
+    "M": {
+      "item": "firstworks:mortar"
+    },
     "R": {
       "item": "firstworks:refractory_brick"
     }

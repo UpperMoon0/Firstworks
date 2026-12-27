@@ -51,7 +51,7 @@ For ticking Smelters, a cancelled start is latched until workshop state changes 
 Resin scars attach to horizontal faces of blocks in `firstworks:resin_trees`. A tappable trunk must belong to a connected `firstworks:resin_trees` structure that reaches a `#minecraft:leaves` canopy, so isolated/player-placed logs are not renewable resin sources by themselves. Their four visible growth stages progress from a fresh cut to a resin-heavy ripe scar; only the ripe stage can be harvested. The scar remains attached to the tapped face and resets to its fresh visual state after harvesting.
 
 ## Default primitive-copper contract
-1. Build a **Smelter** with seven refractory bricks. Place a fired **Crucible** on top. Load coal or charcoal into the base and light it.
+1. Build a **Smelter** with seven refractory bricks and one Mortar in the top-center slot. Place a fired **Crucible** on top. Load coal or charcoal into the base and light it.
 2. Add three Raw Copper or three matching copper ore blocks to the Crucible. After 12 seconds at 750°C or hotter, collect the Crude Copper Billet with tongs.
 3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. At 500°C or hotter, use Flatten, Draw, Flatten to make a Copper Plate. Return it to the anvil with tongs and use Flatten, Draw, Bend for eight Copper Fasteners.
 4. Spend two fasteners on **Bellows**. Point them directly at the Smelter or connect them with **Air Pipes**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
