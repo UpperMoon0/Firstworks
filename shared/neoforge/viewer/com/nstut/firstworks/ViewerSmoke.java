@@ -502,16 +502,16 @@ public final class ViewerSmoke {
                     }
                     System.out.println("FIRSTWORKS_WOOD_ASSETS_PASS");
                 }
+                JadeProbe.check(fields -> JadePlugin.translate(fields).getString());
+                boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
+                        row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
+                        && row.input.getHoverName().getString().equals("Named input")
+                        && row.extra.getHoverName().getString().equals("Named catalyst"));
+                if (!namedPreview) throw new AssertionError("JEI lost named ingredient or catalyst");
                 java.nio.file.Files.writeString(java.nio.file.Path.of("viewer.result"), "PASS");
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
-            JadeProbe.check(fields -> JadePlugin.translate(fields).getString());
-            boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
-                    row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
-                    && row.input.getHoverName().getString().equals("Named input")
-                    && row.extra.getHoverName().getString().equals("Named catalyst"));
-            if (!namedPreview) throw new AssertionError("JEI lost named ingredient or catalyst");
             System.out.println("FIRSTWORKS_VIEWER_PASS");
             client.stop();
         } else if (!started && title != null && ticks > 120) {

@@ -1009,7 +1009,7 @@ JEI builds **Smelting** and **Casting** from the active foundry definitions. Kee
 | `molten_iron` | 1125°C | 1070°C | 100 ticks |
 | `molten_gold` | 1064°C | 1010°C | 80 ticks |
 
-Melting recipes accept one item per charge. Copper ore and the configured raw copper item, iron ores, raw and washed iron, and Ground Ochre already have fixed smelting steps. Use the resulting billet as your melting input. Firstworks rejects conflicting inputs at startup and reports the item ID.
+Melting recipes accept one item per charge. Crucibles store item IDs and reject modified inputs such as damaged, named or enchanted items before consuming them. Firstworks heat is allowed. A selected cooling treatment must finish before insertion. Copper ore and the configured raw copper item, iron ores, raw and washed iron, and Ground Ochre already have fixed smelting steps. Use the resulting billet as your melting input. Firstworks rejects conflicting inputs at startup and reports the item ID.
 
 Put a JSON array in `config/firstworks/foundry.json` and restart the game or server. Each entry defines one fluid and one mold result. Use registered IDs from the target version. The first example works with a water bucket. The second illustrates a modded material and needs those items and fluid installed.
 

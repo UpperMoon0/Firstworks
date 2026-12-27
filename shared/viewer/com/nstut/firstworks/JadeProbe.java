@@ -29,12 +29,28 @@ final class JadeProbe {
         expect(translate, "Water", "barrel.making_both", "minecraft:brick", "fluid@minecraft:water");
         expect(translate, "5 Charcoal", "charcoal_pile.stored", "5");
         expect(translate, "Smelter", "bellows.connected");
-        expect(translate, "3 s", "bellows.air_reserve", "3");
+        StationReadout air = new StationReadout();
+        Airflow.Tank pump = new Airflow.Tank();
+        pump.amount = 3;
+        air.network(new Airflow.Grid(), pump, true);
+        expectLine(translate, air, "bellows.air_reserve", "3 / " + PortSettings.active.bellowsCapacity + " mB");
+        expectLine(translate, air, "air.production", PortSettings.active.bellowsProduction + " mB / stroke");
         StationReadout view = new StationReadout();
         view.mound(true, 8, 1220, 6);
-        if (!translate.apply(view.lines.get(3)).contains("1:01") || !translate.apply(view.lines.get(4)).contains("6 Charcoal"))
-            throw new AssertionError("Charcoal countdown or expected yield missing");
+        expectLine(translate, view, "charcoal_mound.carbonizing.remaining", "1:01");
+        expectLine(translate, view, "charcoal_mound.expected_yield", "6 Charcoal");
         System.out.println("FIRSTWORKS_JADE_CLIENT_PASS");
+    }
+
+    private static void expectLine(Function<String[], String> translate, StationReadout view, String key, String expected) {
+        for (String[] fields : view.lines) {
+            if (fields[0].equals("jade.firstworks." + key)) {
+                String text = translate.apply(fields);
+                if (!text.contains(expected)) throw new AssertionError(key + " rendered as " + text);
+                return;
+            }
+        }
+        throw new AssertionError("Missing Jade line " + key);
     }
 
     private static void expect(Function<String[], String> translate, String expected, String... fields) {

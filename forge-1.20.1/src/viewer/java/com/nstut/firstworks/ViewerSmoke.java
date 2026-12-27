@@ -251,8 +251,10 @@ public final class ViewerSmoke {
                     }
                     return false;
                 }
-                if (!"jade.firstworks.charcoal_mound.logs".equals(info.lines.get(1)[0])
-                        || !"4".equals(info.lines.get(1)[1]) || !"2".equals(info.lines.get(4)[1])
+                if (info.lines.stream().noneMatch(row -> "jade.firstworks.charcoal_mound.logs".equals(row[0])
+                        && "4".equals(row[1]))
+                        || info.lines.stream().noneMatch(row -> "jade.firstworks.charcoal_mound.expected_yield".equals(row[0])
+                        && "2".equals(row[1]))
                         || MoundInfo.current(client.level, testPos.east()) != null)
                     throw new AssertionError("Wrong mound tooltip data");
                 System.out.println("FIRSTWORKS_MOUND_PACKET_PASS");
@@ -498,17 +500,17 @@ public final class ViewerSmoke {
                     }
                     System.out.println("FIRSTWORKS_WOOD_ASSETS_PASS");
                 }
+                JadeProbe.check(fields -> JadePlugin.translate(fields).getString());
+                boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
+                        row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
+                        && row.input.getHoverName().getString().equals("Named input")
+                        && row.extra.getHoverName().getString().equals("Named catalyst"));
+                if (!namedPreview) throw new AssertionError("JEI lost named ingredient or catalyst");
+                verifyLegacyStack();
                 java.nio.file.Files.writeString(java.nio.file.Path.of("viewer.result"), "PASS");
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
-            JadeProbe.check(fields -> JadePlugin.translate(fields).getString());
-            boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
-                    row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
-                    && row.input.getHoverName().getString().equals("Named input")
-                    && row.extra.getHoverName().getString().equals("Named catalyst"));
-            if (!namedPreview) throw new AssertionError("JEI lost named ingredient or catalyst");
-            verifyLegacyStack();
             System.out.println("FIRSTWORKS_VIEWER_PASS");
             finished = true;
             client.stop();

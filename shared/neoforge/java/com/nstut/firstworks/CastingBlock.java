@@ -259,6 +259,19 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
         return WorkshopItems.INSTANCE.create(id);
     }
 
+    // A solid charge stores only an item ID. Never strip user data or repair a tool on withdrawal.
+    private static boolean plainCharge(ItemStack input, String id) {
+        ItemStack a = input.copy();
+        ItemStack b = item(id);
+        if (HotItems.hasHeat(a)) HotItems.clear(a);
+        return ItemStack.isSameItemSameComponents(a, b);
+    }
+
+    private static Object fluidLabel(String id) {
+        if (!validFluid(id)) return id;
+        return new net.neoforged.neoforge.fluids.FluidStack(BarrelFluids.resolve(id), 1000).getHoverName();
+    }
+
     private static String bucketFluid(ItemStack held) {
         if (held.isEmpty()) return "";
         String id = WorkshopItems.INSTANCE.id(held);
@@ -322,8 +335,12 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
                     held.shrink(1);
                     give(player, new ItemStack(net.minecraft.world.item.Items.BUCKET));
                 }
+                hint(player, "fluid", tank.amount, fluidLabel(tank.fluid));
+            } else if (bucketId.equals(tank.fluid)) {
+                hint(player, "capacity", CAPACITY - tank.amount);
+            } else {
+                hint(player, "occupied");
             }
-            hint(player, "fluid", tank.amount, tank.fluid);
             return;
         }
         if (held.getItem() == net.minecraft.world.item.Items.BUCKET && tank.amount >= 1000 && !tank.frozen && validFluid(tank.fluid)) {
@@ -346,6 +363,14 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
         double degrees = access.temperature(pos);
         Recipe melt = Foundry.melting(id);
         if (raw || melt != null) {
+            if (Treatments.keepForMerge(input, true)) {
+                hint(player, "treatment");
+                return;
+            }
+            if (!plainCharge(input, id)) {
+                hint(player, "modified");
+                return;
+            }
             boolean remelt = n >= LIQUID && tank.canRemelt(melt, degrees);
             if (n != 0 && !remelt && !tank.item.equals(id)) { hint(player, "occupied"); return; }
             if (melt != null && (!access.valid(melt.fluid, melt.result)
@@ -391,7 +416,7 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
             give(player, result);
             return;
         }
-        if (n >= LIQUID) hint(player, tank.frozen ? "frozen" : "liquid", tank.amount, tank.fluid, (int) degrees);
+        if (n >= LIQUID) hint(player, tank.frozen ? "frozen" : "liquid", tank.amount, fluidLabel(tank.fluid), (int) degrees);
         else if (n >= SOLID) hint(player, "billet", units(n), (int) degrees);
         else if (!Foundry.oreBillet(tank.item).isEmpty()) hint(player, "ore", (int) degrees, Foundry.smeltTemperature(tank.item));
         else hint(player, "charge", units(n), (int) degrees);

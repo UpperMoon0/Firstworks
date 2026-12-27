@@ -248,8 +248,10 @@ public final class ViewerSmoke {
                     }
                     return false;
                 }
-                if (!"jade.firstworks.charcoal_mound.logs".equals(info.lines.get(1)[0])
-                        || !"4".equals(info.lines.get(1)[1]) || !"2".equals(info.lines.get(4)[1])
+                if (info.lines.stream().noneMatch(row -> "jade.firstworks.charcoal_mound.logs".equals(row[0])
+                        && "4".equals(row[1]))
+                        || info.lines.stream().noneMatch(row -> "jade.firstworks.charcoal_mound.expected_yield".equals(row[0])
+                        && "2".equals(row[1]))
                         || MoundInfo.current(client.level, testPos.east()) != null)
                     throw new AssertionError("Wrong mound tooltip data");
                 System.out.println("FIRSTWORKS_MOUND_PACKET_PASS");
@@ -521,19 +523,19 @@ public final class ViewerSmoke {
                 boolean grotto = Boolean.getBoolean("firstworks.testGrotto");
                 if (grotto && (!grottoRecipes || client.player == null || client.player.tickCount < 20))
                     throw new AssertionError("Grotto player session did not complete");
+                JadeProbe.check(fields -> JadePlugin.translate(fields).getString());
+                boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
+                        row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
+                        && row.input.getHoverName().getString().equals("Named input")
+                        && row.extra.getHoverName().getString().equals("Named catalyst"));
+                if (!namedPreview) throw new AssertionError("JEI lost named ingredient or catalyst");
+                verifyLegacyStack();
                 if (grotto) System.out.println("FIRSTWORKS_GROTTO_PLAYER_PASS");
                 java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"),
                         (grotto ? "GROTTO_PLAYER" : "PASS").getBytes(java.nio.charset.StandardCharsets.UTF_8));
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
-            JadeProbe.check(fields -> JadePlugin.translate(fields).getString());
-            boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
-                    row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
-                    && row.input.getHoverName().getString().equals("Named input")
-                    && row.extra.getHoverName().getString().equals("Named catalyst"));
-            if (!namedPreview) throw new AssertionError("JEI lost named ingredient or catalyst");
-            verifyLegacyStack();
             System.out.println("FIRSTWORKS_VIEWER_PASS");
             client.stop();
         } else if (!started && client.screen instanceof net.minecraft.client.gui.screen.MainMenuScreen && ticks > 120) {
@@ -602,7 +604,7 @@ public final class ViewerSmoke {
             if (!ingotId.equals(HeatData.INGOT) || !rawId.equals(HeatData.RAW)
                     || !PrimitiveTier.COPPER.getRepairIngredient().test(ingot))
                 throw new AssertionError("Wrong copper repair item");
-            if (!"firstworks:cast_copper_billet".equals(ProcessRecipe.select(server.overworld(), "crucible_furnace", rawId, 3).result)
+            if (!ViewerCategories.copperCharge(rawId, ingotId)
                     || !ingotId.equals(ProcessRecipe.select(server.overworld(), "stone_anvil", "firstworks:annealed_copper_billet", 1).result)
                     || !"firstworks:copper_plate".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", ingotId, 1, "", 0, null, null, false, "flatten").result)
                     || !"firstworks:copper_fasteners".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", ingotId, 1, "", 0, null, null, false, "draw").result))
@@ -646,7 +648,8 @@ public final class ViewerSmoke {
             ResourceLocation id = new ResourceLocation("firstworks", key);
             net.minecraft.inventory.CraftingInventory grid = new net.minecraft.inventory.CraftingInventory(player.inventoryMenu, 3, 3);
             ItemStack[] ingredients = key.equals("basket")
-                    ? new ItemStack[]{stick, twine, stick, string, ItemStack.EMPTY, twine, stick, string, stick}
+                    ? new ItemStack[]{stick, WorkshopItems.INSTANCE.create("firstworks:rope"), stick,
+                            string, ItemStack.EMPTY, twine, stick, string, stick}
                     : new ItemStack[]{string, twine, string};
             for (int slot = 0; slot < ingredients.length; slot++) grid.setItem(slot, ingredients[slot].copy());
             net.minecraft.item.crafting.ICraftingRecipe recipe = (net.minecraft.item.crafting.ICraftingRecipe)

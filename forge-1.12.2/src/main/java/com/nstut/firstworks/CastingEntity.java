@@ -4,11 +4,18 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.network.NetworkManager;
-import net.minecraft.item.ItemStack;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 
 public final class CastingEntity extends TileEntity {
     public Foundry.Tank contents = new Foundry.Tank();
+
+    @Override public boolean shouldRefresh(World world, BlockPos pos, IBlockState oldState, IBlockState newState) {
+        // Forge 1.12 otherwise discards the tank on every casting stage change.
+        return oldState.getBlock() != newState.getBlock();
+    }
 
     public void sync() {
         markDirty();

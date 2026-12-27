@@ -12,7 +12,7 @@ public final class ViewerProbe implements IModPlugin {
     @Override public void onRuntimeAvailable(IJeiRuntime runtime) {
         if (!Boolean.getBoolean("firstworks.testViewer")) return;
         var manager = runtime.getRecipeManager();
-        for (String station : ProcessDisplay.categories()) {
+        for (String station : ViewerCategories.required()) {
             var id = Identifier.parse("firstworks:" + station);
             var type = manager.getRecipeType(id).orElseThrow();
             long count = manager.createRecipeLookup(type).get().count();

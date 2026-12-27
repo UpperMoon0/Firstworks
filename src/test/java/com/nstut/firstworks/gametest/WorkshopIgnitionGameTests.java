@@ -199,6 +199,34 @@ public final class WorkshopIgnitionGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void crucibleRejectsModifiedChargesButAcceptsHeatedBillets(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 2);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        h.setBlock(pos, ModBlocks.CRUCIBLE.get());
+        var name = net.minecraft.core.component.DataComponents.CUSTOM_NAME;
+        ItemStack ore = new ItemStack(Items.RAW_GOLD);
+        ore.set(name, net.minecraft.network.chat.Component.literal("Prospector"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, ore);
+        h.useBlock(pos, player);
+        CastingEntity vessel = h.getBlockEntity(pos);
+        h.assertTrue(vessel.contents.item.isEmpty() && player.getMainHandItem().has(name)
+                && player.getMainHandItem().getCount() == 1, "Named ore was consumed or stripped");
+        ItemStack billet = new ItemStack(ModItems.CAST_IRON_BILLET.get());
+        ItemHeat.setTemperature(billet, h.getLevel(), 800, 3600);
+        var treatment = ModDataComponents.COOLING_TREATMENT.get();
+        billet.set(treatment, new CoolingTreatmentState("firstworks:air", "example:slow_cool", 300, false));
+        player.setItemInHand(InteractionHand.MAIN_HAND, billet);
+        h.useBlock(pos, player);
+        h.assertTrue(vessel.contents.item.isEmpty() && player.getMainHandItem().has(treatment),
+                "Crucible cleared an unfinished cooling treatment");
+        billet.set(treatment, new CoolingTreatmentState("firstworks:air", "", 20, false));
+        h.useBlock(pos, player);
+        h.assertTrue(vessel.contents.item.equals("firstworks:cast_iron_billet") && player.getMainHandItem().isEmpty(),
+                "Heat alone must not block a charge");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void waterSurvivesPickupAndRejectsMixing(GameTestHelper h) {
         var pos = new BlockPos(2, 2, 2);
         var player = h.makeMockPlayer(GameType.SURVIVAL);
