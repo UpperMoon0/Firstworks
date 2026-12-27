@@ -65,6 +65,8 @@ public final class CastingBlock extends net.minecraft.block.BlockContainer {
             boolean connected;
             if (part == SPOUT) {
                 connected = j == s.getValue(STAGE) % 4 && (next == CHANNEL || next == MOLD);
+            } else if (part == CRUCIBLE) {
+                connected = j < 4 && next == SPOUT && other.getValue(STAGE) % 4 == j;
             } else if (part == MOLD || part == CHANNEL) {
                 boolean inlet = next == SPOUT && j < 4 && other.getValue(STAGE) % 4 == (j + 2) % 4;
                 connected = j < 4 ? inlet || next == CHANNEL || (part == CHANNEL && next == MOLD)
@@ -92,7 +94,7 @@ public final class CastingBlock extends net.minecraft.block.BlockContainer {
     @Override public boolean isOpaqueCube(IBlockState state) { return false; }
     @Override public boolean isFullCube(IBlockState state) { return false; }
     @Override public IBlockState getActualState(IBlockState state, IBlockAccess level, BlockPos pos) {
-        if (part != CRUCIBLE) for (EnumFacing side : DIR) state = link(state, side, level.getBlockState(pos.offset(side)));
+        for (EnumFacing side : DIR) state = link(state, side, level.getBlockState(pos.offset(side)));
         return state;
     }
     @Override public IBlockState getStateForPlacement(World level, BlockPos pos, EnumFacing side,

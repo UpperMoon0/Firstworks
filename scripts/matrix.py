@@ -115,7 +115,7 @@ def check_jar(path, target, release, version):
                 jar.getinfo(f"{assets}/textures/{texture.split(':')[1]}.png")
         for tile in ("molten_iron", "molten_gold", "molten_copper", "work_copper", "smelter_brick", "refractory_face"):
             jar.getinfo(f"{assets}/textures/block/{tile}.png")
-        for part in ("arm", "casting_channel", "drain", "floor", "inventory", "open", "pouring_spout", "spout_bridge", "wall",
+        for part in ("arm", "casting_channel", "drain", "floor", "inventory", "open", "pouring_spout", "spout_bridge", "socket", "wall",
                      "crucible", "casting_mold", "mold_base", "mold_inlet_short", "mold_inlet_long", "mold_wall_short", "mold_wall_long"):
             textures = json.loads(jar.read(f"{assets}/models/block/foundry_{part}.json"))["textures"]
             if any(textures.get(key) != "firstworks:block/refractory_face" for key in ("particle", "clay")):

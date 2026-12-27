@@ -35,6 +35,29 @@ class FoundryTest {
         boolean valid(String fluid, String item) { return true; }
     }
 
+    @Test void crucibleSocketSpansExactlyTheWallInset() throws Exception {
+        var assets = Path.of("src/main/resources/assets/firstworks");
+        var models = assets.resolve("models/block");
+        var socket = com.google.gson.JsonParser.parseString(Files.readString(models.resolve("foundry_socket.json")))
+                .getAsJsonObject().getAsJsonArray("elements");
+        var wall = com.google.gson.JsonParser.parseString(Files.readString(models.resolve("foundry_crucible.json")))
+                .getAsJsonObject().getAsJsonArray("elements").get(1).getAsJsonObject().getAsJsonArray("from");
+        int y = 5;
+        for (var part : socket) {
+            var lo = part.getAsJsonObject().getAsJsonArray("from");
+            var hi = part.getAsJsonObject().getAsJsonArray("to");
+            assertEquals(5, lo.get(0).getAsInt());
+            assertEquals(11, hi.get(0).getAsInt());
+            assertEquals(y, lo.get(1).getAsInt());
+            y = hi.get(1).getAsInt();
+            assertEquals(0, lo.get(2).getAsDouble());
+            assertEquals(wall.get(2).getAsDouble(), hi.get(2).getAsDouble());
+            var faces = part.getAsJsonObject().getAsJsonObject("faces");
+            assertFalse(faces.has("north") || faces.has("south"), "Hidden contact faces can flicker");
+        }
+        assertEquals(10, y);
+    }
+
     @Test void connectedSpoutHasAClosedBackAndContinuousChannelFloor() throws Exception {
         var models = Path.of("src/main/resources/assets/firstworks/models/block");
         boolean[][][] solid = new boolean[16][16][16];

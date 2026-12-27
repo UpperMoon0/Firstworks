@@ -66,6 +66,8 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
             boolean connected;
             if (part == SPOUT) {
                 connected = j == s.getValue(STAGE) % 4 && (next == CHANNEL || next == MOLD);
+            } else if (part == CRUCIBLE) {
+                connected = j < 4 && next == SPOUT && other.getValue(STAGE) % 4 == j;
             } else if (part == MOLD || part == CHANNEL) {
                 boolean inlet = next == SPOUT && j < 4 && other.getValue(STAGE) % 4 == (j + 2) % 4;
                 connected = j < 4 ? inlet || next == CHANNEL || (part == CHANNEL && next == MOLD)
@@ -75,6 +77,25 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
             return s.setValue(LINK[j], connected);
         }
         return s;
+    }
+
+    // Saved states from before the socket was added have no horizontal crucible links.
+    // Check both load orders at chunk edges without loading the neighboring chunk.
+    static void refreshSockets(Level level, BlockPos pos, BlockState state) {
+        int part = kind(state);
+        if (part == SPOUT) {
+            pos = pos.relative(DIR[(state.getValue(STAGE) + 2) % 4]);
+            if (!level.hasChunkAt(pos)) return;
+            state = level.getBlockState(pos);
+        }
+        if (kind(state) != CRUCIBLE) return;
+        CastingBlock block = (CastingBlock) state.getBlock();
+        BlockState updated = state;
+        for (int j = 0; j < 4; j++) {
+            BlockPos neighbor = pos.relative(DIR[j]);
+            if (level.hasChunkAt(neighbor)) updated = block.link(updated, DIR[j], level.getBlockState(neighbor));
+        }
+        if (updated != state) level.setBlock(pos, updated, 2);
     }
 
     private static int facing(Direction side) {
@@ -89,7 +110,7 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = defaultBlockState();
         if (part == SPOUT) state = state.setValue(STAGE, facing(context.getClickedFace()));
-        if (part != CRUCIBLE) for (Direction side : DIR)
+        for (Direction side : DIR)
             state = link(state, side, context.getLevel().getBlockState(context.getClickedPos().relative(side)));
         return state;
     }
@@ -100,7 +121,14 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
     }
 
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (part == CRUCIBLE) return box(1, 0, 1, 15, 14, 15);
+        if (part == CRUCIBLE) {
+            VoxelShape shape = box(1, 0, 1, 15, 14, 15);
+            if (state.getValue(LINK[0])) shape = Shapes.or(shape, box(5, 5, 0, 11, 10, 1));
+            if (state.getValue(LINK[1])) shape = Shapes.or(shape, box(15, 5, 5, 16, 10, 11));
+            if (state.getValue(LINK[2])) shape = Shapes.or(shape, box(5, 5, 15, 11, 10, 16));
+            if (state.getValue(LINK[3])) shape = Shapes.or(shape, box(0, 5, 5, 1, 10, 11));
+            return shape;
+        }
         if (part == MOLD) return box(state.getValue(LINK[3]) ? 0 : 1, 0, state.getValue(LINK[0]) ? 0 : 2,
                 state.getValue(LINK[1]) ? 16 : 15, 5, state.getValue(LINK[2]) ? 16 : 14);
         if (part == SPOUT) {

@@ -13,6 +13,12 @@ public final class CastingEntity extends TileEntity {
     static java.util.function.Supplier<TileEntityType<CastingEntity>> TYPE;
     public CastingEntity() { super(TYPE.get()); }
 
+    @Override public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide())
+            CastingBlock.refreshSockets(level, worldPosition, getBlockState());
+    }
+
     public void sync() {
         setChanged();
         if (level == null) return;

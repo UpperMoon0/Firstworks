@@ -28,6 +28,29 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class WorkshopIgnitionGameTests {
     @GameTest(template = "empty")
+    public static void crucibleSocketsFollowAttachedSpouts(GameTestHelper h) {
+        var pos = new BlockPos(3, 2, 3);
+        h.setBlock(pos, ModBlocks.CRUCIBLE.get());
+        var taps = new BlockPos[]{pos.north(), pos.east(), pos.south(), pos.west()};
+        String[] sides = {"north", "east", "south", "west"};
+        var spout = ModBlocks.POURING_SPOUT.get().defaultBlockState();
+        for (int i = 0; i < 4; i++) {
+            h.setBlock(taps[i], spout.setValue(CastingBlock.STAGE, (i + 2) % 4));
+            h.assertTrue(!connected(h, pos, sides[i]), "Spout lip falsely connected to crucible");
+            for (int stage = i; stage < 16; stage += 4) {
+                h.setBlock(taps[i], spout.setValue(CastingBlock.STAGE, stage));
+                h.assertTrue(connected(h, pos, sides[i]), "Missing socket at spout stage " + stage);
+            }
+        }
+        for (int i = 0; i < 4; i++) {
+            h.assertTrue(connected(h, pos, sides[i]), "Other sockets disappeared");
+            h.setBlock(taps[i], Blocks.AIR);
+            h.assertTrue(!connected(h, pos, sides[i]), "Detached spout left a socket behind");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void castingConnectionsFollowOnlyTheOpenLip(GameTestHelper h) {
         var tap = new BlockPos(3, 2, 3);
         var spout = ModBlocks.POURING_SPOUT.get().defaultBlockState().setValue(CastingBlock.STAGE, 1);

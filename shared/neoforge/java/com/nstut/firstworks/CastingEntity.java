@@ -16,6 +16,12 @@ public final class CastingEntity extends BlockEntity {
         super(TYPE.get(), pos, state);
     }
 
+    @Override public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide())
+            CastingBlock.refreshSockets(level, worldPosition, getBlockState());
+    }
+
     public void sync() {
         setChanged();
         if (level == null) return;
