@@ -371,7 +371,10 @@ public final class FirstworksJei implements IModPlugin {
         }
 
         @Override public void drawInfo(Minecraft game, int width, int height, int mouseX, int mouseY) {
-            ResinDisplay.draw(cup, net.minecraft.client.gui.Gui::drawRect);
+            net.minecraft.server.MinecraftServer server = game.getIntegratedServer();
+            int speed = server == null ? ResinDisplay.DEFAULT_SPEED : server.getWorld(0).getGameRules().getInt("randomTickSpeed");
+            ResinDisplay.draw(cup, speed, TEXT::translate, game.fontRenderer::getStringWidth,
+                    (line, x, y) -> game.fontRenderer.drawString(line, x, y, 0x404040), net.minecraft.client.gui.Gui::drawRect);
         }
     }
 
@@ -381,7 +384,7 @@ public final class FirstworksJei implements IModPlugin {
         final IDrawable background;
         ResinCategory(IGuiHelper gui) {
             icon = gui.createDrawableIngredient(stack("firstworks:resin_tap", 1));
-            background = gui.createBlankDrawable(168, 32);
+            background = gui.createBlankDrawable(168, ResinDisplay.HEIGHT);
         }
         @Override public IDrawable getBackground() { return background; }
         @Override public String getTitle() { return TEXT.translate("jei.firstworks.resin_collection"); }

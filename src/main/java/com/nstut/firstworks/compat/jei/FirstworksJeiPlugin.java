@@ -1,6 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
 import com.nstut.firstworks.content.brick_mold.BrickMoldingRecipe;
+import com.nstut.firstworks.ResinDisplay;
 import com.nstut.firstworks.Firstworks;
 import com.nstut.firstworks.Foundry;
 import com.nstut.firstworks.FoundryDisplay;
@@ -349,7 +350,7 @@ public final class FirstworksJeiPlugin implements IModPlugin {
         ResinCategory(IGuiHelper gui) { icon = gui.createDrawableItemStack(stack("firstworks:resin_tap", 1)); }
         @Override public RecipeType<ResinRow> getRecipeType() { return type; }
         @Override public int getWidth() { return 168; }
-        @Override public int getHeight() { return 32; }
+        @Override public int getHeight() { return ResinDisplay.HEIGHT; }
         @Override public Component getTitle() { return Component.translatable("jei.firstworks.resin_collection"); }
         @Override public void setRecipe(IRecipeLayoutBuilder layout, ResinRow row, IFocusGroup focus) {
             layout.addSlot(RecipeIngredientRole.CATALYST, 8, 8).setStandardSlotBackground().addItemStacks(row.knives);
@@ -360,7 +361,12 @@ public final class FirstworksJeiPlugin implements IModPlugin {
         }
         @Override public void draw(ResinRow row, IRecipeSlotsView slots, net.minecraft.client.gui.GuiGraphics gui,
                                    double x, double y) {
-            com.nstut.firstworks.ResinDisplay.draw(row.cup, gui::fill);
+            net.minecraft.server.MinecraftServer server = net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
+            int speed = server == null ? ResinDisplay.DEFAULT_SPEED
+                    : server.getGameRules().getInt(net.minecraft.world.level.GameRules.RULE_RANDOMTICKING);
+            var font = net.minecraft.client.Minecraft.getInstance().font;
+            ResinDisplay.draw(row.cup, speed, net.minecraft.client.resources.language.I18n::get, font::width,
+                    (line, left, top) -> gui.drawString(font, line, left, top, 0xff404040, false), gui::fill);
         }
     }
 }

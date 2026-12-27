@@ -38,7 +38,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 final class ResinScar extends Block {
     static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
-    static final IntegerProperty AGE = IntegerProperty.create("age", 0, 3);
+    static final IntegerProperty AGE = IntegerProperty.create("age", 0, ResinCycle.SCAR_STAGES);
     private static Supplier<ResinScar> scar;
     static Supplier<Item> tap;
     static Supplier<ResinTap> collector;
@@ -124,14 +124,14 @@ final class ResinScar extends Block {
     @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!living(level, pos.relative(state.getValue(FACING)))) {
             level.removeBlock(pos, false);
-        } else if (state.getValue(AGE) < 3 && random.nextInt(3) == 0) {
+        } else if (state.getValue(AGE) < ResinCycle.SCAR_STAGES && random.nextInt(ResinCycle.GROWTH_DENOMINATOR) == 0) {
             level.setBlock(pos, state.setValue(AGE, state.getValue(AGE) + 1), 2);
         }
     }
 
     @Override public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
             Player player, BlockHitResult hit) {
-        if (state.getValue(AGE) < 3) return InteractionResult.PASS;
+        if (state.getValue(AGE) < ResinCycle.SCAR_STAGES) return InteractionResult.PASS;
         if (!level.isClientSide()) {
             if (!living(level, pos.relative(state.getValue(FACING)))) level.removeBlock(pos, false);
             else {

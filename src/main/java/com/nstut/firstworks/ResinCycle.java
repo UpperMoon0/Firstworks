@@ -2,6 +2,8 @@ package com.nstut.firstworks;
 
 /** Stored cup levels are 0..8. A dry cut has an empty cup and needs a fresh incision. */
 public final class ResinCycle {
+    public static final int SCAR_STAGES = 3;
+    public static final int GROWTH_DENOMINATOR = 3;
     public static final int CAPACITY = 8;
     public static final int DRY = CAPACITY + 1;
 

@@ -113,7 +113,7 @@ public final class ResinTap extends Block {
             return;
         }
         TileEntity tile = world.getTileEntity(pos);
-        if (tile instanceof Cup && ((Cup) tile).fill < ResinCycle.CAPACITY && random.nextInt(3) == 0) {
+        if (tile instanceof Cup && ((Cup) tile).fill < ResinCycle.CAPACITY && random.nextInt(ResinCycle.GROWTH_DENOMINATOR) == 0) {
             Cup cup = (Cup) tile;
             cup.set(cup.fill + 1);
             world.playSound(null, pos, SoundBank.RESIN_DRIP, SoundCategory.BLOCKS, .38F, .9F + random.nextFloat() * .2F);
@@ -150,7 +150,7 @@ public final class ResinTap extends Block {
             if (ResinScar.living(world, log) && world.setBlockState(pos, Firstworks.COLLECTOR.getDefaultState()
                     .withProperty(FACING, state.getValue(FACING)), 3)) {
                 if (!player.isCreative()) held.shrink(1);
-                if (state.getValue(ResinScar.AGE) == 3) ((Cup) world.getTileEntity(pos)).set(1);
+                if (state.getValue(ResinScar.AGE) == ResinCycle.SCAR_STAGES) ((Cup) world.getTileEntity(pos)).set(1);
                 world.playSound(null, pos, SoundBank.TAP_MOUNT, SoundCategory.BLOCKS, .8F, 1F);
             }
         } else if (player.isSneaking()) {

@@ -396,7 +396,7 @@ public final class FirstworksJei implements IModPlugin {
         final IDrawable background;
         ResinCategory(IGuiHelper gui) {
             icon = gui.createDrawableIngredient(stack("firstworks:resin_tap", 1));
-            background = gui.createBlankDrawable(168, 32);
+            background = gui.createBlankDrawable(168, ResinDisplay.HEIGHT);
         }
         @Override public IDrawable getBackground() { return background; }
         @Override public String getTitle() { return TEXT.translate("jei.firstworks.resin_collection"); }
@@ -404,7 +404,12 @@ public final class FirstworksJei implements IModPlugin {
         @Override public Class<? extends ResinRow> getRecipeClass() { return ResinRow.class; }
         @Override public void setIngredients(ResinRow row, IIngredients ingredients) { row.getIngredients(ingredients); }
         @Override public void draw(ResinRow row, com.mojang.blaze3d.matrix.MatrixStack matrix, double x, double y) {
-            ResinDisplay.draw(row.cup, (a, b, c, d, color) -> net.minecraft.client.gui.AbstractGui.fill(matrix, a, b, c, d, color));
+            net.minecraft.server.MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            int speed = server == null ? ResinDisplay.DEFAULT_SPEED
+                    : server.getGameRules().getInt(net.minecraft.world.GameRules.RULE_RANDOMTICKING);
+            net.minecraft.client.gui.FontRenderer font = Minecraft.getInstance().font;
+            ResinDisplay.draw(row.cup, speed, TEXT::translate, font::width,
+                    (line, left, top) -> font.draw(matrix, line, left, top, 0x404040), (a, b, c, d, color) -> net.minecraft.client.gui.AbstractGui.fill(matrix, a, b, c, d, color));
         }
         @Override public void setRecipe(IRecipeLayout layout, ResinRow row, IIngredients ingredients) {
             layout.getItemStacks().init(0, true, 7, 7);

@@ -39,7 +39,7 @@ final class ResinScar extends Block {
     private static final net.minecraft.tags.ITag.INamedTag<Block> TREES =
             BlockTags.createOptional(new net.minecraft.util.ResourceLocation("firstworks", "resin_trees"));
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    static final IntegerProperty AGE = IntegerProperty.create("age", 0, 3);
+    static final IntegerProperty AGE = IntegerProperty.create("age", 0, ResinCycle.SCAR_STAGES);
     private static Supplier<ResinScar> scar;
     static Supplier<Item> tap;
     static Supplier<ResinTap> collector;
@@ -123,14 +123,14 @@ final class ResinScar extends Block {
     @Override public void randomTick(BlockState state, ServerWorld level, BlockPos pos, Random random) {
         if (!living(level, pos.relative(state.getValue(FACING)))) {
             level.removeBlock(pos, false);
-        } else if (state.getValue(AGE) < 3 && random.nextInt(3) == 0) {
+        } else if (state.getValue(AGE) < ResinCycle.SCAR_STAGES && random.nextInt(ResinCycle.GROWTH_DENOMINATOR) == 0) {
             level.setBlock(pos, state.setValue(AGE, state.getValue(AGE) + 1), 2);
         }
     }
 
     @Override public ActionResultType use(BlockState state, World level, BlockPos pos,
             PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
-        if (state.getValue(AGE) < 3 || hand != Hand.MAIN_HAND) return ActionResultType.PASS;
+        if (state.getValue(AGE) < ResinCycle.SCAR_STAGES || hand != Hand.MAIN_HAND) return ActionResultType.PASS;
         if (!level.isClientSide()) {
             if (!living(level, pos.relative(state.getValue(FACING)))) level.removeBlock(pos, false);
             else {

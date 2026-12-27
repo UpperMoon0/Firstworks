@@ -64,7 +64,7 @@ public final class ResinTap extends Block {
         int fill = state.getValue(FILL);
         if (!ResinScar.living(level, pos.relative(state.getValue(FACING)))) {
             level.destroyBlock(pos, true);
-        } else if (fill < ResinCycle.CAPACITY && random.nextInt(3) == 0) {
+        } else if (fill < ResinCycle.CAPACITY && random.nextInt(ResinCycle.GROWTH_DENOMINATOR) == 0) {
             level.setBlock(pos, state.setValue(FILL, fill + 1), 2);
             level.playSound(null, pos, SoundBank.RESIN_DRIP, SoundSource.BLOCKS, .38F, .9F + random.nextFloat() * .2F);
         }
@@ -90,7 +90,7 @@ public final class ResinTap extends Block {
             HeatStationEntity.feedback(player, net.minecraft.network.chat.Component.translatable("hint.firstworks.resin.cut"));
         } else if (mount) {
             if (!ResinScar.living(level, pos.relative(state.getValue(FACING)))) return true;
-            int initial = state.getValue(ResinScar.AGE) == 3 ? 1 : 0;
+            int initial = state.getValue(ResinScar.AGE) == ResinCycle.SCAR_STAGES ? 1 : 0;
             BlockState mounted = ResinScar.collector.get().defaultBlockState()
                     .setValue(FACING, state.getValue(FACING)).setValue(FILL, initial);
             if (level.setBlock(pos, mounted, 3)) {

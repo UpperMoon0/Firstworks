@@ -32,7 +32,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 @Mod.EventBusSubscriber(modid = "firstworks")
 public final class ResinScar extends Block {
     static final PropertyDirection FACING = BlockHorizontal.FACING;
-    static final PropertyInteger AGE = PropertyInteger.create("age", 0, 3);
+    static final PropertyInteger AGE = PropertyInteger.create("age", 0, ResinCycle.SCAR_STAGES);
     static final Item TAP = new Item().setMaxStackSize(16);
 
     ResinScar() {
@@ -115,13 +115,13 @@ public final class ResinScar extends Block {
 
     @Override public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
         if (!living(world, pos.offset(state.getValue(FACING)))) world.setBlockToAir(pos);
-        else if (state.getValue(AGE) < 3 && random.nextInt(3) == 0)
+        else if (state.getValue(AGE) < ResinCycle.SCAR_STAGES && random.nextInt(ResinCycle.GROWTH_DENOMINATOR) == 0)
             world.setBlockState(pos, state.withProperty(AGE, state.getValue(AGE) + 1), 2);
     }
 
     @Override public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
             EnumHand hand, EnumFacing side, float x, float y, float z) {
-        if (state.getValue(AGE) < 3 || hand != EnumHand.MAIN_HAND) return false;
+        if (state.getValue(AGE) < ResinCycle.SCAR_STAGES || hand != EnumHand.MAIN_HAND) return false;
         if (!world.isRemote) {
             if (!living(world, pos.offset(state.getValue(FACING)))) world.setBlockToAir(pos);
             else {

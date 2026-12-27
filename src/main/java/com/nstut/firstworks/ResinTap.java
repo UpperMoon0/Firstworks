@@ -69,7 +69,7 @@ public final class ResinTap extends Block {
         int fill = state.getValue(FILL);
         if (!ResinScarBlock.hasLivingSupport(state, level, pos)) {
             level.destroyBlock(pos, true);
-        } else if (fill < ResinCycle.CAPACITY && random.nextInt(3) == 0) {
+        } else if (fill < ResinCycle.CAPACITY && random.nextInt(ResinCycle.GROWTH_DENOMINATOR) == 0) {
             level.setBlock(pos, state.setValue(FILL, fill + 1), 2);
             level.playSound(null, pos, SoundBank.RESIN_DRIP, SoundSource.BLOCKS, .38F, .9F + random.nextFloat() * .2F);
         }
@@ -95,7 +95,7 @@ public final class ResinTap extends Block {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable("hint.firstworks.resin.cut"), true);
         } else if (mount) {
             if (!ResinScarBlock.hasLivingSupport(state, level, pos)) return true;
-            int initial = state.getValue(ResinScarBlock.AGE) == 3 ? 1 : 0;
+            int initial = state.getValue(ResinScarBlock.AGE) == ResinCycle.SCAR_STAGES ? 1 : 0;
             BlockState mounted = ModBlocks.RESIN_TAP.get().defaultBlockState()
                     .setValue(FACING, state.getValue(FACING)).setValue(FILL, initial);
             if (level.setBlock(pos, mounted, 3)) {
