@@ -70,12 +70,25 @@ class FoundryTest {
             Rig r = new Rig();
             String ore = "minecraft:raw_" + metal;
             String fluid = "firstworks:molten_" + metal;
-            r.values.put(0, 3);
+            boolean gold = metal.equals("gold");
+            r.values.put(0, gold ? SOLID : 3);
             r.tank(0).item = ore;
             r.heat = SMELT;
             for (int j = 0; j < 5; j++) r.tick(0);
-            assertEquals(oreBillet(ore), r.tank(0).item);
-            assertTrue(rows.stream().anyMatch(row -> ore.equals(row.input) && row.count == 1 && row.output.equals(oreBillet(ore))));
+            if (gold) {
+                assertEquals(ore, r.tank(0).item);
+                assertEquals(0, r.tank(0).amount);
+                assertTrue(oreBillet(ore).isEmpty());
+                assertFalse(rows.stream().anyMatch(row -> OLD_GOLD_BILLET.equals(row.input) || OLD_GOLD_BILLET.equals(row.output)));
+                for (String input : new String[]{ore, "minecraft:gold_ore", "minecraft:deepslate_gold_ore", "minecraft:nether_gold_ore"}) {
+                    assertSame(casting(GOLD), melting(input));
+                    assertTrue(rows.stream().anyMatch(row -> input.equals(row.input) && "melt".equals(row.action)
+                            && GOLD.equals(row.fluid) && row.amount == 144 && row.temperature == 1064));
+                }
+            } else {
+                assertEquals(oreBillet(ore), r.tank(0).item);
+                assertTrue(rows.stream().anyMatch(row -> ore.equals(row.input) && row.count == 1 && row.output.equals(oreBillet(ore))));
+            }
             Recipe recipe = melting(r.tank(0).item);
             assertTrue(recipe.temperature > 800 && recipe.temperature <= 1150);
             r.heat = recipe.temperature;
@@ -88,11 +101,30 @@ class FoundryTest {
             r.tick(0);
             assertEquals("minecraft:" + metal + "_ingot", r.tank(1002).item);
             assertEquals(0, r.tank(0).amount);
-            assertEquals(4, rows.stream().filter(row -> fluid.equals(row.fluid)).count());
+            assertEquals(gold ? 7 : 4, rows.stream().filter(row -> fluid.equals(row.fluid)).count());
             assertTrue(vanillaCooking(metal + "_ingot_from_smelting_raw_" + metal));
             assertTrue(vanillaCooking(metal + "_ingot_from_blasting_deepslate_" + metal + "_ore"));
             assertFalse(vanillaCooking(metal + "_ingot_from_nuggets"));
         }
+    }
+
+    @Test void oldGoldChargesNeverBecomeCopperOrDuplicateOre() {
+        assertSame(casting(GOLD), melting(OLD_GOLD_BILLET));
+        for (int state = 3; state < SOLID; state++) {
+            Rig r = new Rig();
+            r.values.put(0, state);
+            r.tank(0).item = "minecraft:gold_ore";
+            assertEquals(0, afterTaking(r.tank(0).item, state));
+            r.heat = 1063;
+            r.tick(0);
+            assertEquals(SOLID, r.value(0));
+            assertEquals("minecraft:gold_ore", r.tank(0).item);
+            r.heat = 1064;
+            r.tick(0);
+            assertEquals(GOLD, r.tank(0).fluid);
+            assertEquals(144, r.tank(0).amount);
+        }
+        assertEquals(SOLID + 2, afterTaking("minecraft:gold_ore", SOLID + 3));
     }
 
     @Test void coldMetalAndBlockedPathsNeverWasteCopper() {

@@ -7,7 +7,7 @@ final class CreativeEntries {
     static final String ICON = "firstworks:barrel";
 
     static boolean includes(String id, boolean workshopVariant) {
-        return workshopVariant || id.startsWith("firstworks:");
+        return workshopVariant || id.startsWith("firstworks:") && !Foundry.OLD_GOLD_BILLET.equals(id);
     }
 
     static void appearances(String id, Consumer<String> add) {

@@ -5,6 +5,7 @@
 - Spouts pour over the lip into a channel or mold below. Place a channel or mold directly in front for a level connection. Mold inlets and flowing branches follow the layout.
 - Unfired crucibles and molds match their fired shapes and use custom clay textures. Stone placement, impacts, footsteps and breaking have new sounds.
 - Pack makers can add fluid casting recipes with custom melting and cooling settings. Fluids use their own texture and tint with optional glow.
+- Melt raw gold or gold ore directly in a Crucible at 1064°C and cast it into ingots. Gold skips the billet stage.
 - Wash iron in sealed Barrels for a chance of Raw Ochre. Knives leave normal block drops intact. Use Ground Ochre to stretch resin supplies or recover extra iron. Barrel recipes support an optional second item with a configurable chance.
 - Place Air Pipes to branch a line between several Bellows and Smelters, including vertical runs. Each stroke helps one lit furnace with the lowest air reserve.
 - Equipped tongs now pick up hot drops and workshop items in Creative mode without losing durability.

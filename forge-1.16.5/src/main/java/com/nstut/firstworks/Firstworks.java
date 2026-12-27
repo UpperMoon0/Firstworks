@@ -61,6 +61,7 @@ public final class Firstworks {
             if (id.equals("tree_bark")) items.register(id, BarkItem::new);
             else if (id.equals("raw_fleece") || id.equals("clean_wool"))
                 items.register(id, CreativeGroup.MaterialItem::new);
+            else if (id.equals("cast_gold_billet")) items.register(id, () -> new Item(new Item.Properties()));
             else items.register(id, () -> new Item(CreativeGroup.properties()));
         }
         DeferredRegister<Block> blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, "firstworks");

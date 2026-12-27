@@ -121,7 +121,7 @@ public final class FirstworksConfig {
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> ITEM_MAX_HEAT_CELSIUS = BUILDER
             .comment("Per-item maximum temperature, as namespace:item=degreesCelsius. Synced to clients. Last duplicate wins; supports modded item IDs.")
             .defineListAllowEmpty("itemMaxHeatCelsius", java.util.List.of(
-                    "firstworks:cast_iron_billet=1250", "firstworks:cast_gold_billet=1100",
+                    "firstworks:cast_iron_billet=1250",
                     "minecraft:copper_ingot=1100", "firstworks:cast_copper_billet=1100",
                     "firstworks:annealed_copper_billet=1100", "minecraft:iron_ingot=1250",
                     "minecraft:gold_ingot=1000"), com.nstut.firstworks.content.workshop.HeatTemperature::validOverride);

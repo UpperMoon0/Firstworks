@@ -890,7 +890,7 @@ Client config `heatTemperatureUnit` in `firstworks-client.toml` accepts `CELSIUS
 
 ### Unified temperature configuration
 
-The default `itemMaxHeatCelsius` list contains `minecraft:copper_ingot=1100`, `firstworks:cast_copper_billet=1100`, `firstworks:annealed_copper_billet=1100`, `firstworks:cast_iron_billet=1250`, `firstworks:cast_gold_billet=1100`, `minecraft:iron_ingot=1250` and `minecraft:gold_ingot=1000`. A maximum alone does not make an item heatable.
+The default `itemMaxHeatCelsius` list contains `minecraft:copper_ingot=1100`, `firstworks:cast_copper_billet=1100`, `firstworks:annealed_copper_billet=1100`, `firstworks:cast_iron_billet=1250`, `minecraft:iron_ingot=1250` and `minecraft:gold_ingot=1000`. A maximum alone does not make an item heatable.
 
 All gameplay temperatures use Celsius. Item HEAT components store absolute temperature, the cooling reference maximum, and world timestamp; legacy tick-only components remain readable. Workshop saves store TemperatureCelsius, BurnTicks, and bounded Bellows boost separately. Existing fires survive migration; old saves without temperature begin at ambient without losing recipe progress.
 
@@ -982,9 +982,9 @@ The copper switch removes `minecraft:copper_ingot_from_smelting_*` and `minecraf
 
 ### Fluid casting
 
-The Smelter keeps the save and registry ID `firstworks:crucible_furnace`. Its existing slots remain available to custom `workshop_processing` recipes and for retrieving old items. The bundled combined recipe is gone. Set a separate fired Crucible above the base. At 750°C, three pieces of copper or one piece of iron or gold produce a billet in 240 processing ticks. Set `enableMetalCastingProgression=false` to retain the vanilla iron and gold ore smelting and blasting recipes. This switch is independent of `enablePrimitiveCopperProgression`. Both default to true.
+The Smelter keeps the save and registry ID `firstworks:crucible_furnace`. Its existing slots remain available to custom `workshop_processing` recipes and for retrieving old items. The bundled combined recipe is gone. Set a separate fired Crucible above the base. At 750°C, three pieces of copper or one piece of iron produce a billet in 240 processing ticks. Gold skips the billet stage. Each Raw Gold, Gold Ore, Deepslate Gold Ore or Nether Gold Ore melts directly into 144 mB at 1064°C. Existing gold billets can still melt. Replacing the default `firstworks:molten_gold` recipe replaces these input aliases as well. Set `enableMetalCastingProgression=false` to retain the vanilla iron and gold ore smelting and blasting recipes. This switch is independent of `enablePrimitiveCopperProgression`. Both default to true.
 
-JEI builds **Smelting and casting** from the active foundry definitions. Keep client and server configurations identical. Built-in fluids use 144 mB per billet and per ingot. They have dedicated metal buckets for transferring 1000 mB between Crucibles. A hot Crucible can melt additional matching billets directly into its liquid. Clay buckets break without draining molten metal. The defaults below use gameplay temperatures chosen for the Smelter's 1150°C limit.
+JEI builds **Smelting and casting** from the active foundry definitions. Keep client and server configurations identical. Built-in fluids use 144 mB per billet or gold charge and per ingot. They have dedicated metal buckets for transferring 1000 mB between Crucibles. A hot Crucible can melt additional matching billets or gold charges directly into its liquid. Clay buckets break without draining molten metal. The defaults below use gameplay temperatures chosen for the Smelter's 1150°C limit.
 
 | Fluid in the firstworks namespace | Melt | Freeze | Mold cooling |
 | --- | ---: | ---: | ---: |

@@ -49,7 +49,7 @@ final class PortSettings {
     final int bellowsDecayTicks;
     final int bellowsCooldownTicks;
     final int bellowsFoodCost;
-    private static final String MAXIMA = "firstworks:cast_iron_billet=1250,firstworks:cast_gold_billet=1100,minecraft:copper_ingot=1100,firstworks:cast_copper_billet=1100,"
+    private static final String MAXIMA = "firstworks:cast_iron_billet=1250,minecraft:copper_ingot=1100,firstworks:cast_copper_billet=1100,"
             + "firstworks:annealed_copper_billet=1100,minecraft:iron_ingot=1250,minecraft:gold_ingot=1000";
     private final java.util.Map<String, Integer> itemMaxima = new java.util.HashMap<>();
     private final int defaultMaximum;

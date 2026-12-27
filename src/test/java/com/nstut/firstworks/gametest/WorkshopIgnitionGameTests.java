@@ -167,8 +167,32 @@ public final class WorkshopIgnitionGameTests {
         h.assertTrue(player.getInventory().countItem(Items.COPPER_INGOT) == 3
                 && target.contents.amount == 0 && second.contents.amount == 0, "Both casts should be collectible once");
 
-        h.useBlock(vessel.east(), player); // Close the tap before accumulating a bucket.
         player.getInventory().selected = 2;
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RAW_GOLD, 2));
+        h.useBlock(vessel, player);
+        h.useBlock(vessel, player);
+        h.assertTrue(player.getMainHandItem().isEmpty() && "minecraft:raw_gold".equals(pot.contents.item),
+                "Crucible must accept two pieces of raw gold as a direct melting charge");
+        process(h, vessel);
+        h.assertTrue(Foundry.GOLD.equals(pot.contents.fluid) && pot.contents.amount == 288,
+                "The previous copper stream must block gold until it clears");
+        // The test advances mold cooling manually. Advance the independent stream timers too.
+        process(h, vessel.east());
+        process(h, base.east());
+        process(h, base.east().south());
+        process(h, vessel);
+        h.assertTrue(pot.contents.amount == 0 && Foundry.GOLD.equals(target.contents.fluid)
+                && Foundry.GOLD.equals(second.contents.fluid), "Gold should melt into both molds without a billet");
+        for (int i = 0; i < 4; i++) {
+            process(h, mold);
+            process(h, mold.south());
+        }
+        h.useBlock(mold, player);
+        h.useBlock(mold.south(), player);
+        h.assertTrue(player.getInventory().countItem(Items.GOLD_INGOT) == 2, "Gold cast yield");
+
+        h.useBlock(vessel.east(), player); // Close the tap before accumulating a bucket.
+        player.getInventory().selected = 3;
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RAW_IRON));
         h.useBlock(vessel, player);
         for (int i = 0; i < 6; i++) process(h, vessel);

@@ -81,11 +81,20 @@ public final class Foundry {
     public static final String BILLET = "firstworks:cast_copper_billet";
     public static final String IRON = "firstworks:molten_iron", GOLD = "firstworks:molten_gold";
 
+    // Keep the old item loadable for existing saves, but never produce another gold billet.
+    public static final String OLD_GOLD_BILLET = "firstworks:cast_gold_billet";
+    private static final java.util.List<String> GOLD_ORES = java.util.Arrays.asList(
+            "minecraft:gold_ore", "minecraft:raw_gold", "minecraft:deepslate_gold_ore", "minecraft:nether_gold_ore");
+
+    public static int afterTaking(String item, int state) {
+        // Legacy pending gold and iron use a smelting progress state for a single ore.
+        if (state < SOLID && (GOLD_ORES.contains(item) || !oreBillet(item).isEmpty())) return 0;
+        return remove(state);
+    }
+
     public static String oreBillet(String id) {
         if (id.equals("firstworks:washed_iron") || id.equals("minecraft:raw_iron") || id.equals("minecraft:iron_ore") || id.equals("minecraft:deepslate_iron_ore"))
             return "firstworks:cast_iron_billet";
-        if (id.equals("minecraft:raw_gold") || id.equals("minecraft:gold_ore") || id.equals("minecraft:deepslate_gold_ore")
-                || id.equals("minecraft:nether_gold_ore")) return "firstworks:cast_gold_billet";
         return "";
     }
 
@@ -148,14 +157,18 @@ public final class Foundry {
     public static List<Page> pages(String rawCopper, String copperIngot) {
         List<Page> pages = new ArrayList<>();
         for (String ore : new String[]{rawCopper, "minecraft:copper_ore", "minecraft:deepslate_copper_ore",
-                "firstworks:copper_ore", "firstworks:washed_iron", "minecraft:raw_iron", "minecraft:iron_ore", "minecraft:deepslate_iron_ore",
-                "minecraft:raw_gold", "minecraft:gold_ore", "minecraft:deepslate_gold_ore", "minecraft:nether_gold_ore"}) {
+                "firstworks:copper_ore", "firstworks:washed_iron", "minecraft:raw_iron", "minecraft:iron_ore", "minecraft:deepslate_iron_ore"}) {
             String billet = oreBillet(ore);
             pages.add(new Page("smelt", ore, billet.isEmpty() ? 3 : 1, billet.isEmpty() ? BILLET : billet,
                     null, 0, false, SMELT, 0));
         }
         for (Recipe r : recipes()) {
-            if (r.input != null) pages.add(new Page("melt", r.input, 1, null, r.fluid, r.amount, false, r.temperature, 0));
+            if (r.input != null) {
+                for (String input : r == directGold ? GOLD_ORES : Collections.singletonList(r.input)) {
+                    if (melting(input) == r)
+                        pages.add(new Page("melt", input, 1, null, r.fluid, r.amount, false, r.temperature, 0));
+                }
+            }
             String output = "minecraft:copper_ingot".equals(r.result) ? copperIngot : r.result;
             pages.add(new Page("cast", null, 0, output, r.fluid, r.amount, true, 0, r.coolingTicks));
             if (metal(r.fluid)) {
@@ -183,13 +196,15 @@ public final class Foundry {
     }
 
     private static final Map<String, Recipe> fluids = new LinkedHashMap<>(), inputs = new HashMap<>();
+    private static Recipe directGold;
     static { defaults(); }
     private static void defaults() {
         fluids.clear();
         inputs.clear();
         // Gameplay thresholds fit the existing 800 / 1150 degree smelter.
         define(new Recipe(IRON, "firstworks:cast_iron_billet", "minecraft:iron_ingot", VOLUME, 1125, 1070, 100, true));
-        define(new Recipe(GOLD, "firstworks:cast_gold_billet", "minecraft:gold_ingot", VOLUME, 1064, 1010, 80, true));
+        directGold = new Recipe(GOLD, "minecraft:gold_ore", "minecraft:gold_ingot", VOLUME, 1064, 1010, 80, true);
+        define(directGold);
         define(new Recipe(COPPER, BILLET, "minecraft:copper_ingot", VOLUME, MELT, FREEZE, 80, true));
     }
     private static void define(Recipe r) {
@@ -218,7 +233,15 @@ public final class Foundry {
             }
         } catch (Exception ex) { throw new IllegalArgumentException("Invalid " + path, ex); }
     }
-    public static Recipe melting(String item) { return inputs.get(item); }
+    public static Recipe melting(String item) {
+        Recipe explicit = inputs.get(item);
+        if (explicit != null) return explicit;
+        if (casting(GOLD) == directGold && (OLD_GOLD_BILLET.equals(item) || GOLD_ORES.contains(item)))
+            return directGold;
+        return null;
+    }
+
+    public static boolean directGoldInput(String item) { return melting(item) == directGold; }
     public static Recipe casting(String fluid) { return fluids.get(fluid); }
     public static boolean glowing(String fluid) {
         Recipe r = casting(fluid);
@@ -497,6 +520,12 @@ public final class Foundry {
                 case CRUCIBLE:
                     if (state < 3 && t.amount == 0) return;
                     double celsius = temperature(p);
+                    if (state >= 3 && state < SOLID && GOLD_ORES.contains(t.item)) {
+                        // A pre-update smelt in progress still represents one gold ore.
+                        state = SOLID;
+                        replace(p, state);
+                        sync(p);
+                    }
                     if (state >= 3 && state < SOLID && celsius >= SMELT) {
                         state++;
                         if (state == SOLID) {

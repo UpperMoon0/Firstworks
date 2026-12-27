@@ -29,6 +29,7 @@ public final class ModCreativeTabs {
                         var firstworksItems = new HashSet<Item>();
                         ModItems.ITEMS.getEntries().forEach(itemHolder -> {
                             Item item = itemHolder.get();
+                            if (item == ModItems.CAST_GOLD_BILLET.get()) return;
                             firstworksItems.add(item);
                             if (item == ModItems.TREE_BARK.get()) {
                                 List.of("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo", "crimson", "warped")

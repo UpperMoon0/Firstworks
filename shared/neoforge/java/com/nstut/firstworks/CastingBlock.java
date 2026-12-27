@@ -243,7 +243,7 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
     }
 
     private static void take(Access access, BlockPos pos, Tank tank, int state) {
-        int next = Foundry.oreBillet(tank.item).isEmpty() ? Foundry.remove(state) : 0;
+        int next = Foundry.afterTaking(tank.item, state);
         if (next == 0) tank.item = "";
         access.replace(pos, next);
         access.sync(pos);
