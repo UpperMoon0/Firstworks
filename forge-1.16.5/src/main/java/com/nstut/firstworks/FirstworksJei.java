@@ -25,6 +25,17 @@ public final class FirstworksJei implements IModPlugin {
     @Override public ResourceLocation getPluginUid() { return new ResourceLocation("firstworks", "workshops"); }
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
+        IGuiHelper foundryGui = registration.getJeiHelpers().getGuiHelper();
+        compression = new CastCategory(foundryGui, "air_compression", null);
+        airHeating = new CastCategory(foundryGui, "air_heating", null);
+        smelting = new CastCategory(foundryGui, "smelting", "crucible_furnace");
+        casting = new CastCategory(foundryGui, "casting", "casting_mold");
+        resin = new ResinCategory(foundryGui);
+        registration.addRecipeCategories(resin);
+        registration.addRecipeCategories(compression);
+        registration.addRecipeCategories(airHeating);
+        registration.addRecipeCategories(smelting);
+        registration.addRecipeCategories(casting);
         categories.clear();
         for (String station : ProcessDisplay.categories()) {
             Category category = new Category(station, registration.getJeiHelpers().getGuiHelper());
@@ -124,6 +135,44 @@ public final class FirstworksJei implements IModPlugin {
     }
 
     @Override public void registerRecipes(IRecipeRegistration registration) {
+        List<CastRow> strokes = new java.util.ArrayList<>();
+        List<CastRow> stages = new java.util.ArrayList<>();
+        List<CastRow> heats = new java.util.ArrayList<>();
+        List<CastRow> pours = new java.util.ArrayList<>();
+        for (Foundry.Page page : Foundry.displayPages(HeatData.RAW, HeatData.INGOT,
+                PortSettings.active.bellowsProduction,
+                PortSettings.active.crucibleBaseTemperature,
+                PortSettings.active.crucibleBoostTemperature,
+                PortSettings.active.airUseLow,
+                PortSettings.active.airUseMedium,
+                PortSettings.active.airUseHigh,
+                PortSettings.active.crucibleHeatingRate)) {
+            CastRow row = new CastRow(page);
+            if (!row.available()) continue;
+            if (page.compression()) strokes.add(row);
+            else if (page.airHeating()) stages.add(row);
+            else if (page.smelting()) heats.add(row);
+            else pours.add(row);
+        }
+        List<ItemStack> logs = new java.util.ArrayList<>();
+        List<ItemStack> knives = new java.util.ArrayList<>();
+        for (net.minecraft.block.Block log : net.minecraftforge.registries.ForgeRegistries.BLOCKS) {
+            if (ResinScar.tree(log.defaultBlockState()) && !new ItemStack(log).isEmpty()) logs.add(new ItemStack(log));
+        }
+        for (net.minecraft.item.Item item : net.minecraftforge.registries.ForgeRegistries.ITEMS) {
+            ItemStack tool = new ItemStack(item);
+            if (WorkshopItems.INSTANCE.knife(tool) || WorkshopItems.tagged(tool, "resin_tapping_tools")
+                    && tool.getItem() != ResinScar.tap.get()) knives.add(tool);
+        }
+        if (PortSettings.active.enableResinScarring && !logs.isEmpty() && !knives.isEmpty()) {
+            List<ResinRow> harvests = java.util.Arrays.asList(
+                    new ResinRow(logs, knives, false), new ResinRow(logs, knives, true));
+            registration.addRecipes(harvests, resin.getUid());
+        }
+        registration.addRecipes(strokes, compression.getUid());
+        registration.addRecipes(stages, airHeating.getUid());
+        registration.addRecipes(heats, smelting.getUid());
+        registration.addRecipes(pours, casting.getUid());
         ProcessDisplay.pages(PortSettings.active, (item, key, args) ->
                 registration.addIngredientInfo(stack(item, 1),
                         VanillaTypes.ITEM, new net.minecraft.util.text.TranslationTextComponent(key, args)));
@@ -137,6 +186,14 @@ public final class FirstworksJei implements IModPlugin {
     }
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        registration.addRecipeCatalyst(stack("firstworks:bellows", 1), compression.getUid());
+        registration.addRecipeCatalyst(stack("firstworks:crucible_furnace", 1), airHeating.getUid());
+        registration.addRecipeCatalyst(stack("firstworks:tuyere", 1), airHeating.getUid());
+        registration.addRecipeCatalyst(stack("firstworks:bellows", 1), airHeating.getUid());
+        for (String id : FoundryDisplay.SMELTING)
+            registration.addRecipeCatalyst(stack("firstworks:" + id, 1), smelting.getUid());
+        for (String id : FoundryDisplay.CASTING)
+            registration.addRecipeCatalyst(stack("firstworks:" + id, 1), casting.getUid());
         for (Category category : categories)
             for (String block : catalysts(category.station))
                 registration.addRecipeCatalyst(stack(block, 1), category.getUid());
@@ -161,8 +218,13 @@ public final class FirstworksJei implements IModPlugin {
             for (ProcessDisplay.Requirement role : ProcessDisplay.requirements(data.station))
                 inputs.add(tools.choices.get(role));
             ingredients.setInputLists(VanillaTypes.ITEM, inputs);
-            if (!output.isEmpty()) ingredients.setOutputLists(VanillaTypes.ITEM,
-                    java.util.Collections.singletonList(data.choices(true, output, FirstworksJei::variant)));
+            if (!output.isEmpty()) {
+                List<List<ItemStack>> results = new ArrayList<>();
+                results.add(data.choices(true, output, FirstworksJei::variant));
+                if (data.barrel != null && data.barrel.byproduct != null)
+                    results.add(java.util.Collections.singletonList(stack(data.barrel.byproduct, data.barrel.bonusCount)));
+                ingredients.setOutputLists(VanillaTypes.ITEM, results);
+            }
             if (data.barrel != null) {
                 List<net.minecraftforge.fluids.FluidStack> choices = new ArrayList<>();
                 for (net.minecraft.fluid.Fluid fluid : data.fluids(net.minecraftforge.registries.ForgeRegistries.FLUIDS, BarrelFluids::id))
@@ -199,7 +261,8 @@ public final class FirstworksJei implements IModPlugin {
         @Override public void setIngredients(Row row, IIngredients ingredients) { row.getIngredients(ingredients); }
         @Override public void draw(Row row, com.mojang.blaze3d.matrix.MatrixStack matrix, double x, double y) {
             row.data.draw(TEXT, Minecraft.getInstance().font::width,
-                    (line, left, top) -> Minecraft.getInstance().font.draw(matrix, line, left, top, 0x404040));
+                    (line, left, top) -> Minecraft.getInstance().font.draw(matrix, line, left, top, 0x404040),
+                    (a, b, c, d, color) -> net.minecraft.client.gui.AbstractGui.fill(matrix, a, b, c, d, color));
         }
 
         @Override public List<net.minecraft.util.text.ITextComponent> getTooltipStrings(Row row, double x, double y) {
@@ -213,6 +276,8 @@ public final class FirstworksJei implements IModPlugin {
             if (!row.extra.isEmpty()) layout.getItemStacks().init(1, true, 40, 3);
             if (!row.output.isEmpty()) layout.getItemStacks().init(2, false, 132, 3);
             if (row.data.barrel != null) {
+                if (row.data.barrel.byproduct != null)
+                    layout.getItemStacks().init(8, false, row.data.barrel.produced > 0 ? 81 : 104, 3);
                 layout.getFluidStacks().init(0, true, 41, 4, 16, 16, row.data.barrel.fluidCost, false, null);
                 if (row.data.barrel.produced > 0)
                     layout.getFluidStacks().init(1, false, row.output.isEmpty() ? 133 : 105, 4, 16, 16,
@@ -239,6 +304,144 @@ public final class FirstworksJei implements IModPlugin {
                     layout.getItemStacks().set(2, ingredients.getOutputs(VanillaTypes.ITEM).get(0).get(color));
                 }
             }
+        }
+    }
+
+    private ResinCategory resin;
+    private CastCategory smelting, casting, compression, airHeating;
+
+    private static final class CastRow {
+        final Foundry.Page page;
+        final ItemStack input, output;
+        final List<ItemStack> stations = new java.util.ArrayList<>();
+        CastRow(Foundry.Page page) {
+            this.page = page;
+            input = stack(page.input, page.count);
+            output = stack(page.output, 1);
+            for (String id : page.stations(PortSettings.active.crucibleBaseTemperature)) stations.add(stack("firstworks:" + id, 1));
+        }
+
+        boolean available() {
+            return (page.input == null || !input.isEmpty()) && (page.output == null || !output.isEmpty())
+                    && (page.fluid == null || BarrelFluids.resolve(page.fluid) != null);
+        }
+
+        String temperature() {
+            if (page.compression()) return TEXT.translate("jei.firstworks.pump_once");
+            return page.smelting() || page.airHeating() ? PortSettings.active.heatTemperatureUnit.format(page.temperature) : "";
+        }
+
+        String label() {
+            String key = "jei.firstworks.foundry." + page.action;
+            return TEXT.translate(key);
+        }
+        public void getIngredients(IIngredients ingredients) {
+            List<ItemStack> items = new ArrayList<>();
+            if (!input.isEmpty()) items.add(input);
+            items.addAll(stations);
+            ingredients.setInputs(VanillaTypes.ITEM, items);
+            if (!output.isEmpty()) ingredients.setOutput(VanillaTypes.ITEM, output);
+            if (page.fluid != null) {
+                net.minecraftforge.fluids.FluidStack liquid = new net.minecraftforge.fluids.FluidStack(
+                        BarrelFluids.resolve(page.fluid), page.amount);
+                if (page.fluidIn) ingredients.setInput(VanillaTypes.FLUID, liquid);
+                else ingredients.setOutput(VanillaTypes.FLUID, liquid);
+            }
+        }
+    }
+
+    private static final class CastCategory implements IRecipeCategory<CastRow> {
+        final IDrawable icon;
+        final IDrawable background;
+        final String id;
+
+        CastCategory(IGuiHelper gui, String id, String item) {
+            this.id = id;
+            icon = item == null ? gui.drawableBuilder(new ResourceLocation("firstworks", "textures/gui/" + id + ".png"), 0, 0, 16, 16)
+                    .setTextureSize(16, 16).build() : gui.createDrawableIngredient(stack("firstworks:" + item, 1));
+            background = gui.createBlankDrawable(168, 46);
+        }
+        @Override public IDrawable getIcon() { return icon; }
+        @Override public IDrawable getBackground() { return background; }
+        @Override public String getTitle() { return TEXT.translate("jei.firstworks." + id); }
+        @Override public ResourceLocation getUid() { return new ResourceLocation("firstworks", id); }
+        @Override public Class<? extends CastRow> getRecipeClass() { return CastRow.class; }
+        @Override public void setIngredients(CastRow row, IIngredients ingredients) { row.getIngredients(ingredients); }
+        @Override public void draw(CastRow row, com.mojang.blaze3d.matrix.MatrixStack matrix, double x, double y) {
+            net.minecraft.client.gui.FontRenderer font = Minecraft.getInstance().font;
+            FoundryDisplay.draw(row.page, row.stations.size(), row.temperature(), font::width,
+                    (line, left, top) -> font.draw(matrix, line, left, top, 0x404040), (a, b, c, d, color) -> net.minecraft.client.gui.AbstractGui.fill(matrix, a, b, c, d, color));
+        }
+
+        @Override public List<net.minecraft.util.text.ITextComponent> getTooltipStrings(CastRow row, double x, double y) {
+            return FoundryDisplay.showHint(row.page, x, y) ? java.util.Collections.singletonList(new net.minecraft.util.text.StringTextComponent(row.label()))
+                    : java.util.Collections.emptyList();
+        }
+        @Override public void setRecipe(IRecipeLayout layout, CastRow row, IIngredients ingredients) {
+            int y = FoundryDisplay.slotY(row.page) - 1;
+            int index = 0;
+            if (!row.input.isEmpty()) layout.getItemStacks().init(index++, true, 7, y);
+            for (int j = 0; j < row.stations.size(); j++)
+                layout.getItemStacks().init(index++, true, FoundryDisplay.stationX(row.page, row.stations.size(), j) - 1, y);
+            if (!row.output.isEmpty()) layout.getItemStacks().init(index, false, 143, y);
+            layout.getItemStacks().set(ingredients);
+            if (row.page.fluid != null) {
+                layout.getFluidStacks().init(0, row.page.fluidIn, FoundryDisplay.fluidX(row.page), y + 1, 16, 16,
+                        row.page.amount, false, null);
+                layout.getFluidStacks().set(ingredients);
+            }
+        }
+    }
+
+    private static final class ResinRow {
+        final List<ItemStack> logs, knives;
+        final boolean cup;
+
+        ResinRow(List<ItemStack> logs, List<ItemStack> knives, boolean cup) {
+            this.logs = logs;
+            this.knives = knives;
+            this.cup = cup;
+        }
+
+        ItemStack output() { return stack("firstworks:resin", cup ? ResinCycle.CAPACITY : 1); }
+
+        public void getIngredients(IIngredients ingredients) {
+            List<List<ItemStack>> inputs = new java.util.ArrayList<>();
+            inputs.add(knives);
+            inputs.add(logs);
+            if (cup) inputs.add(java.util.Collections.singletonList(stack("firstworks:resin_tap", 1)));
+            ingredients.setInputLists(VanillaTypes.ITEM, inputs);
+            ingredients.setOutput(VanillaTypes.ITEM, output());
+        }
+    }
+
+    private static final class ResinCategory implements IRecipeCategory<ResinRow> {
+        final IDrawable icon;
+        @Override public IDrawable getIcon() { return icon; }
+        final IDrawable background;
+        ResinCategory(IGuiHelper gui) {
+            icon = gui.createDrawableIngredient(stack("firstworks:resin_tap", 1));
+            background = gui.createBlankDrawable(168, ResinDisplay.HEIGHT);
+        }
+        @Override public IDrawable getBackground() { return background; }
+        @Override public String getTitle() { return TEXT.translate("jei.firstworks.resin_collection"); }
+        @Override public ResourceLocation getUid() { return new ResourceLocation("firstworks", "resin_collection"); }
+        @Override public Class<? extends ResinRow> getRecipeClass() { return ResinRow.class; }
+        @Override public void setIngredients(ResinRow row, IIngredients ingredients) { row.getIngredients(ingredients); }
+        @Override public void draw(ResinRow row, com.mojang.blaze3d.matrix.MatrixStack matrix, double x, double y) {
+            net.minecraft.server.MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            int speed = server == null ? ResinDisplay.DEFAULT_SPEED
+                    : server.getGameRules().getInt(net.minecraft.world.GameRules.RULE_RANDOMTICKING);
+            net.minecraft.client.gui.FontRenderer font = Minecraft.getInstance().font;
+            ResinDisplay.draw(row.cup, speed, TEXT::translate, font::width,
+                    (line, left, top) -> font.draw(matrix, line, left, top, 0x404040), (a, b, c, d, color) -> net.minecraft.client.gui.AbstractGui.fill(matrix, a, b, c, d, color));
+        }
+        @Override public void setRecipe(IRecipeLayout layout, ResinRow row, IIngredients ingredients) {
+            layout.getItemStacks().init(0, true, 7, 7);
+            layout.getItemStacks().init(1, true, 49, 7);
+            if (row.cup) layout.getItemStacks().init(2, true, 86, 7);
+            layout.getItemStacks().init(row.cup ? 3 : 2, false, 147, 7);
+            layout.getItemStacks().set(ingredients);
         }
     }
 }

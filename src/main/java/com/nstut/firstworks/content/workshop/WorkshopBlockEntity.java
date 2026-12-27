@@ -1,5 +1,9 @@
 package com.nstut.firstworks.content.workshop;
 
+import com.nstut.firstworks.Airflow;
+import com.nstut.firstworks.TuyereBlock;
+import com.nstut.firstworks.SoundBank;
+
 import net.minecraft.core.particles.ParticleTypes;
 import com.nstut.firstworks.registry.ModDataComponents;
 import com.nstut.firstworks.FirstworksConfig;
@@ -16,7 +20,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Containers;
@@ -48,12 +51,12 @@ public final class WorkshopBlockEntity extends BlockEntity {
     private ItemStack fuel = ItemStack.EMPTY;
     private ItemStack output = ItemStack.EMPTY;
     private int progress;
-    private int stokeTicks;
+    public final Airflow.Tank air = new Airflow.Tank();
+    { air.changed = this::setChanged; }
     private int forgeHeat; // Legacy block-owned heat, imported once into the workpiece.
     private int burnTicks;
     private boolean ignited;
     private double temperatureCelsius = ThermalModel.AMBIENT;
-    private long lastBellowsTick = Long.MIN_VALUE;
     private double heatRemainder;
     private boolean importItemState;
     private long lastForgeTick = Long.MIN_VALUE;
@@ -109,16 +112,16 @@ public final class WorkshopBlockEntity extends BlockEntity {
         workshop.updateHeatLight();
         boolean burning = workshop.heated() && workshop.tickFire();
         boolean stokeExpired = false;
-        if (workshop.stokeTicks > 0) {
-            workshop.stokeTicks--;
-            stokeExpired = workshop.stokeTicks == 0;
-        }
-
         if (workshop.station().equals(WorkshopRecipe.CRUCIBLE_FURNACE)) {
+            if (burning && !level.isClientSide) TuyereBlock.supply(level, pos, workshop.air);
             double ceiling = workshop.getMaxTemperature();
-            workshop.temperatureCelsius = burning
-                    ? ThermalModel.approach(workshop.temperatureCelsius, ceiling, FirstworksConfig.CRUCIBLE_HEATING_RATE.get())
-                    : ThermalModel.cool(Math.min(workshop.temperatureCelsius, ceiling), 1, FirstworksConfig.STATION_COOLING_RATE.get());
+            if (burning && workshop.air.amount > 0) {
+                workshop.air.consume(workshop.airDemand());
+                stokeExpired = workshop.air.amount == 0;
+            }
+            workshop.temperatureCelsius = !burning || workshop.temperatureCelsius > ceiling
+                    ? Math.max(burning ? ceiling : 20, ThermalModel.cool(workshop.temperatureCelsius, 1, FirstworksConfig.STATION_COOLING_RATE.get()))
+                    : ThermalModel.approach(workshop.temperatureCelsius, ceiling, FirstworksConfig.CRUCIBLE_HEATING_RATE.get());
             workshop.setChanged();
             if (level.getGameTime() % 5 == 0) workshop.sync();
         }
@@ -154,7 +157,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
             }
             workshop.running = true;
             started = true;
-            level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.55F, 0.85F);
+            level.playSound(null, pos, SoundBank.CAST, SoundSource.BLOCKS, 0.55F, 0.85F);
         }
 
         workshop.progress++;
@@ -173,36 +176,22 @@ public final class WorkshopBlockEntity extends BlockEntity {
     public boolean ignite() {
         if (level == null || level.isClientSide || !needsIgnition()) return false;
         if (!consumeFuel()) return false;
-        level.playSound(null, worldPosition, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, worldPosition, SoundBank.IGNITE, SoundSource.BLOCKS, 1.0F, 1.0F);
         sync();
         return true;
     }
 
-    public boolean stoke(int ticks) {
-        if (!station().equals(WorkshopRecipe.CRUCIBLE_FURNACE)) {
-            return false;
-        }
+    public int airDemand() {
+        return Airflow.demand(temperatureCelsius, FirstworksConfig.CRUCIBLE_BASE_TEMPERATURE.get(),
+                FirstworksConfig.CRUCIBLE_BOOST_TEMPERATURE.get(), FirstworksConfig.AIR_USE_LOW.get(),
+                FirstworksConfig.AIR_USE_MEDIUM.get(), FirstworksConfig.AIR_USE_HIGH.get());
+    }
+
+    /** Scripting compatibility. The supplied quantity is now mB. */
+    public boolean stoke(int amount) {
+        if (!station().equals(WorkshopRecipe.CRUCIBLE_FURNACE) || amount <= 0) return false;
         processCancelled = false;
-        stokeTicks = Math.min(FirstworksConfig.BELLOWS_HOLD_TICKS.get() + FirstworksConfig.BELLOWS_DECAY_TICKS.get(), Math.max(1, ticks));
-        sync();
-        return true;
-    }
-
-    public boolean blowBellows(Player player) {
-        if (level == null || level.isClientSide || !station().equals(WorkshopRecipe.CRUCIBLE_FURNACE) || !isHot()) return false;
-        long now = level.getGameTime();
-        if (lastBellowsTick != Long.MIN_VALUE && now - lastBellowsTick < FirstworksConfig.BELLOWS_COOLDOWN_TICKS.get()) return false;
-        int cost = FirstworksConfig.BELLOWS_FOOD_COST.get();
-        if (!player.hasInfiniteMaterials() && player.getFoodData().getFoodLevel() < cost) return false;
-        int duration = FirstworksConfig.BELLOWS_HOLD_TICKS.get() + FirstworksConfig.BELLOWS_DECAY_TICKS.get();
-        if (stokeTicks >= duration) return false;
-        stoke(duration);
-        lastBellowsTick = now;
-        if (!player.hasInfiniteMaterials()) {
-            var food = player.getFoodData();
-            food.setFoodLevel(food.getFoodLevel() - cost);
-            food.setSaturation(Math.min(food.getSaturationLevel(), food.getFoodLevel()));
-        }
+        air.set(Math.min(FirstworksConfig.SMELTER_AIR_CAPACITY.get(), amount));
         sync();
         return true;
     }
@@ -215,8 +204,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         if (station().equals(WorkshopRecipe.KILN) || station().equals(WorkshopRecipe.STONE_ANVIL))
             return HeatTemperature.maximum(input.isEmpty() ? output : input);
         double base = FirstworksConfig.CRUCIBLE_BASE_TEMPERATURE.get();
-        return ThermalModel.boostedCeiling(base, Math.max(base, FirstworksConfig.CRUCIBLE_BOOST_TEMPERATURE.get()),
-                stokeTicks, FirstworksConfig.BELLOWS_DECAY_TICKS.get());
+        return !air.canSupply(airDemand()) ? base : Math.max(base, FirstworksConfig.CRUCIBLE_BOOST_TEMPERATURE.get());
     }
 
     private void migrateLegacyForgeProgress() {
@@ -251,7 +239,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     public Component anvilHint(String action, boolean hammer) {
         if (!output.isEmpty()) return Component.translatable("hint.firstworks.collect");
         if (input.isEmpty()) return Component.translatable("jade.firstworks.workshop.empty");
-        var active = activeRecipe();
+        var active = anvilRecipe(action);
         if (active.isEmpty()) {
             var candidate = stationRecipes().filter(h -> h.value().ingredient().test(input))
                     .sorted(Comparator.comparingInt(h -> h.value().inputCount())).findFirst();
@@ -286,8 +274,9 @@ public final class WorkshopBlockEntity extends BlockEntity {
             if (capacity > 0 && !CoolingTreatmentState.blocksReheating(input)) {
                 double maximum = HeatTemperature.maximum(input);
                 double rate = (maximum - ThermalModel.AMBIENT) / (FirstworksConfig.KILN_HEATING_TICKS.get() * (double) input.getCount());
-                ItemHeat.setTemperature(input, level, ThermalModel.approach(ItemHeat.celsius(input, level), maximum,
-                        rate + ItemHeat.coolingRate(input)), capacity);
+                // Heating replaces this tick's cooling. Refunding a full cooling tick can overshoot at ambient.
+                double previous = ItemHeat.celsiusAt(input, level, level.getGameTime() - 1);
+                ItemHeat.setTemperature(input, level, ThermalModel.approach(previous, maximum, rate), capacity);
             }
             setChanged();
         }
@@ -338,13 +327,13 @@ public final class WorkshopBlockEntity extends BlockEntity {
             ItemHeat.set(input, level, forgeHeat, capacity);
         }
         forgeHeat = 0;
-        storeForgeProgress();
+        storeForgeProgress(activeRecipe());
         sync();
     }
 
-    private void storeForgeProgress() {
+    private void storeForgeProgress(Optional<RecipeHolder<WorkshopRecipe>> selected) {
         if (!station().equals(WorkshopRecipe.STONE_ANVIL) || input.isEmpty() || progress <= 0) return;
-        activeRecipe().filter(h -> h.value().forge().isPresent()).ifPresent(h ->
+        selected.filter(h -> h.value().forge().isPresent()).ifPresent(h ->
                 input.set(ModDataComponents.FORGE_PROGRESS.get(), new ForgeProgress(h.id().toString(),
                         String.join(",", h.value().forge().get().actions()), progress, h.value().inputCount())));
     }
@@ -359,13 +348,13 @@ public final class WorkshopBlockEntity extends BlockEntity {
     public int getBurnTicks() { return burnTicks; }
 
     private static boolean hasHammer(Player player) {
-        return player.getMainHandItem().is(ModTags.HAMMERS) || player.getOffhandItem().is(ModTags.HAMMERS);
+        return ModTags.hammer(player.getMainHandItem()) || ModTags.hammer(player.getOffhandItem());
     }
 
     public boolean forge(Player player, String action) {
         if (!(level instanceof ServerLevel server) || !station().equals(WorkshopRecipe.STONE_ANVIL)
                 || !hasHammer(player) || lastForgeTick == level.getGameTime()) return false;
-        var active = activeRecipe();
+        var active = anvilRecipe(action);
         if (active.isEmpty() || !output.isEmpty()) return false;
         var recipe = active.get().value();
         if (recipe.forge().isEmpty()) return work(player);
@@ -378,12 +367,12 @@ public final class WorkshopBlockEntity extends BlockEntity {
         lastForgeTick = level.getGameTime();
         lastForgeAction = action;
         progress++;
-        storeForgeProgress();
+        storeForgeProgress(active);
         actionSteps++;
         server.sendParticles(ParticleTypes.CRIT,
                 worldPosition.getX() + 0.5, worldPosition.getY() + 0.72, worldPosition.getZ() + 0.5,
                 3, 0.12, 0.02, 0.12, 0.02);
-        level.playSound(null, worldPosition, SoundEvents.ANVIL_HIT, SoundSource.BLOCKS, 0.45F,
+        level.playSound(null, worldPosition, SoundBank.HAMMER, SoundSource.BLOCKS, 0.45F,
                 action.equals("draw") ? 1.5F : action.equals("bend") ? 0.85F : 1.15F);
         if (progress >= recipe.requiredWork()) complete(active.get());
         else sync();
@@ -414,7 +403,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         actionSteps++;
         if (level != null) {
             level.playSound(null, worldPosition,
-                    station.equals(WorkshopRecipe.POTTERY_WHEEL) ? SoundEvents.BRUSH_GENERIC : SoundEvents.ANVIL_HIT,
+                    station.equals(WorkshopRecipe.POTTERY_WHEEL) ? SoundBank.WHEEL : SoundBank.HAMMER,
                     SoundSource.BLOCKS, 0.45F, station.equals(WorkshopRecipe.POTTERY_WHEEL) ? 1.15F : 1.35F);
         }
         if (progress >= holder.get().value().work()) {
@@ -472,9 +461,21 @@ public final class WorkshopBlockEntity extends BlockEntity {
                     eventInput, eventCatalyst, output);
         }
         if (level != null) {
-            level.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.22F, 1.65F);
+            level.playSound(null, worldPosition, SoundBank.FINISH, SoundSource.BLOCKS, 0.22F, 1.65F);
         }
         sync();
+    }
+
+    // Opening strikes can distinguish otherwise equivalent forging recipes.
+    public Optional<RecipeHolder<WorkshopRecipe>> anvilRecipe(String action) {
+        var active = activeRecipe();
+        if (progress > 0 || active.isEmpty()) return active;
+        var first = active.get().value();
+        if (first.forge().isEmpty() || first.forge().get().actions().getFirst().equals(action)) return active;
+        return matchingRecipes().filter(h -> h.value().priority() == first.priority()
+                && h.value().inputCount() == first.inputCount() && h.value().hasCatalyst() == first.hasCatalyst()
+                && h.value().forge().filter(f -> f.actions().getFirst().equals(action)).isPresent())
+                .findFirst().or(() -> active);
     }
 
     public Optional<RecipeHolder<WorkshopRecipe>> activeRecipe() {
@@ -646,6 +647,18 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return preferredPlayerInsertionSlot(stack) >= 0;
     }
 
+    /** Tongs may only discharge a worked batch atomically into an empty valid anvil or kiln. */
+    public boolean insertCarried(ItemStack held) {
+        var forged = held.get(ModDataComponents.FORGE_PROGRESS.get());
+        if (forged == null) return held.getCount() == 1 && insert(held, false);
+        if (held.getCount() != forged.batchSize() || held.getCount() > held.getMaxStackSize()
+                || !input.isEmpty() || !output.isEmpty()
+                || !(station().equals(WorkshopRecipe.STONE_ANVIL) || station().equals(WorkshopRecipe.KILN))
+                || !canInsertInput(held) || (station().equals(WorkshopRecipe.STONE_ANVIL)
+                        && stationRecipes().noneMatch(recipe -> forged.matches(recipe, held)))) return false;
+        return insert(held, false);
+    }
+
     public boolean insert(ItemStack held, boolean creative) {
         int slot = preferredPlayerInsertionSlot(held);
         if (slot == INPUT_SLOT && (station().equals(WorkshopRecipe.STONE_ANVIL) || station().equals(WorkshopRecipe.KILN))
@@ -799,11 +812,21 @@ public final class WorkshopBlockEntity extends BlockEntity {
         ItemStack candidate = stackInSlot(slot);
         if (candidate.isEmpty()) return false;
         if (!HeatProtection.allow(player, candidate, InteractionHand.MAIN_HAND)) return true;
-        ItemStack delivered = previewExtraction(slot, player.blockPosition());
-        if (!canCollect(player, delivered)) return true;
-        clearSlot(slot);
-        player.getInventory().placeItemBackInInventory(delivered);
-        HeatProtection.wearTongs(player, candidate, InteractionHand.MAIN_HAND);
+        var tongHand = TongsItem.equipped(player);
+        if (tongHand != null && HeatProtection.hot(ItemHeat.celsius(candidate, level))) {
+            int count = TongsItem.workpieceCount(candidate);
+            if (count > candidate.getCount()) return true;
+            ItemStack delivered = CoolingSystem.carried(candidate.copyWithCount(count), level,
+                    player.blockPosition(), ignored -> count);
+            if (!TongsItem.capture(player, tongHand, delivered)) return true;
+            candidate.shrink(count);
+            if (candidate.isEmpty()) clearSlot(slot);
+        } else {
+            ItemStack delivered = previewExtraction(slot, player.blockPosition());
+            if (!canCollect(player, delivered)) return true;
+            clearSlot(slot);
+            player.getInventory().placeItemBackInInventory(delivered);
+        }
         if (slot != OUTPUT_SLOT) {
             forgeHeat = 0;
             lastForgeAction = "";
@@ -830,6 +853,13 @@ public final class WorkshopBlockEntity extends BlockEntity {
             if (stackInSlot(slot).isEmpty()) continue;
             ItemStack dropped = previewExtraction(slot, worldPosition);
             clearSlot(slot);
+            // Vanilla container drops split large stacks, invalidating a batch's saved forge progress.
+            if (dropped.has(ModDataComponents.FORGE_PROGRESS.get())) {
+                var entity = new net.minecraft.world.entity.item.ItemEntity(level, worldPosition.getX() + 0.5,
+                        worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, dropped);
+                level.addFreshEntity(entity);
+                continue;
+            }
             Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5,
                     worldPosition.getZ() + 0.5, dropped);
         }
@@ -847,8 +877,11 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return progress;
     }
 
-    public int getStokeTicks() {
-        return stokeTicks;
+    public int getAirAmount() { return air.amount; }
+    /** @deprecated Use getAirAmount() for stored mB. */
+    @Deprecated public int getStokeTicks() {
+        return Math.max(0, (20 * air.amount - air.fraction) / Math.max(1, airDemand() > 0
+                ? airDemand() : FirstworksConfig.AIR_USE_HIGH.get()));
     }
 
     public ItemStack getInput() {
@@ -915,12 +948,12 @@ public final class WorkshopBlockEntity extends BlockEntity {
         tag.put("Fuel", fuel.saveOptional(regs));
         tag.put("Output", output.saveOptional(regs));
         tag.putInt("Progress", progress);
-        tag.putInt("StokeTicks", stokeTicks);
+        tag.putInt("Air", air.amount);
+        tag.putInt("AirFraction", air.fraction);
         tag.putInt("ForgeHeat", forgeHeat);
         tag.putInt("BurnTicks", burnTicks);
         tag.putBoolean("FuelBurnVersion", true);
         tag.putDouble("TemperatureCelsius", temperatureCelsius);
-        tag.putLong("LastBellowsTick", lastBellowsTick);
         tag.putBoolean("Ignited", ignited);
         tag.putDouble("HeatRemainder", heatRemainder);
         tag.putBoolean("ItemHeatVersion", !importItemState);
@@ -940,10 +973,9 @@ public final class WorkshopBlockEntity extends BlockEntity {
         fuel = ItemStack.parseOptional(regs, tag.getCompound("Fuel"));
         output = ItemStack.parseOptional(regs, tag.getCompound("Output"));
         progress = tag.getInt("Progress");
-        stokeTicks = Math.max(0, tag.getInt("StokeTicks"));
+        air.restore(tag.getInt("Air"), tag.getInt("AirFraction"), FirstworksConfig.SMELTER_AIR_CAPACITY.get());
         temperatureCelsius = tag.contains("TemperatureCelsius")
                 ? Mth.clamp(tag.getDouble("TemperatureCelsius"), ThermalModel.AMBIENT, 5000) : ThermalModel.AMBIENT;
-        lastBellowsTick = tag.contains("LastBellowsTick") ? tag.getLong("LastBellowsTick") : Long.MIN_VALUE;
         boolean hasModernForgeState = tag.contains("ForgeHeat") || tag.contains("LastForgeTick")
                 || tag.contains("LastForgeAction");
         forgeHeat = Math.max(0, tag.getInt("ForgeHeat"));
@@ -957,7 +989,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         importItemState |= legacyForgeProgressPending;
         running = tag.getBoolean("Running");
         // Preserve an already-paid legacy crucible batch, but never light reserve fuel on load.
-        ignited = tag.contains("Ignited") ? tag.getBoolean("Ignited") : running && stokeTicks > 0;
+        ignited = tag.contains("Ignited") ? tag.getBoolean("Ignited") : running && (air.amount > 0 || tag.getInt("StokeTicks") > 0);
         if (station().equals(WorkshopRecipe.CRUCIBLE_FURNACE) && !tag.getBoolean("FuelBurnVersion")
                 && running && ignited && burnTicks == 0) {
             // Old saves paid one charcoal per batch. Preserve that paid fire without consuming reserve fuel.

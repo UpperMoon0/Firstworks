@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Press a Brick",
-      "text": "Use one Clay Ball on the empty mold. Right-click twice with either hand to press, then use an empty hand to collect one Unfired Clay Brick. One Refractory Clay follows the same two-press process for an Unfired Refractory Brick."
+      "text": "Keep the clay in hand. Use once to load, twice to press and once more to collect. The next click starts another brick. Only loading consumes clay. Refractory Clay works the same way."
     },
     {
       "type": "patchouli:text",

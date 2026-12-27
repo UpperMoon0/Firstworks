@@ -14,10 +14,10 @@ final class WoodProbe {
         for (String kind : new String[]{"barrel", "loom"}) {
             ResourceLocation id = new ResourceLocation("firstworks", wood + "_" + kind);
             net.minecraft.inventory.CraftingInventory grid = new net.minecraft.inventory.CraftingInventory(menu, 3, 3);
-            String pattern = kind.equals("barrel") ? "SPSP PSPS" : "P PSPSP P";
+            String pattern = kind.equals("barrel") ? "SPSPRPSPS" : "PRPSPSP P";
             for (int i = 0; i < pattern.length(); i++) {
                 char c = pattern.charAt(i);
-                if (c != ' ') grid.setItem(i, (c == 'P' ? plank : slab).copy());
+                if (c != ' ') grid.setItem(i, c == 'R' ? WorkshopItems.INSTANCE.create("firstworks:rope") : (c == 'P' ? plank : slab).copy());
             }
             net.minecraft.item.crafting.ICraftingRecipe recipe = (net.minecraft.item.crafting.ICraftingRecipe)
                     level.getServer().getRecipeManager().byKey(id).get();

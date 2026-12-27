@@ -32,15 +32,15 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 @Mod.EventBusSubscriber(modid = "firstworks")
 public final class ResinScar extends Block {
     static final PropertyDirection FACING = BlockHorizontal.FACING;
-    static final PropertyInteger AGE = PropertyInteger.create("age", 0, 3);
-    static final Item TAP = new Item().setMaxStackSize(1).setMaxDamage(95);
+    static final PropertyInteger AGE = PropertyInteger.create("age", 0, ResinCycle.SCAR_STAGES);
+    static final Item TAP = new Item().setMaxStackSize(16);
 
     ResinScar() {
         super(Material.CIRCUITS);
         setRegistryName("firstworks", "resin_scar");
         setTranslationKey("firstworks.resin_scar");
         setHardness(0);
-        setSoundType(net.minecraft.block.SoundType.SLIME);
+        setSoundType(SoundBank.STICKY);
         setTickRandomly(true);
         setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH).withProperty(AGE, 0));
     }
@@ -53,7 +53,7 @@ public final class ResinScar extends Block {
         return getDefaultState().withProperty(FACING, EnumFacing.byHorizontalIndex(meta & 3)).withProperty(AGE, meta >> 2 & 3);
     }
 
-    private static boolean tree(IBlockState state) {
+    static boolean tree(IBlockState state) {
         if (state.getBlock() == Blocks.LOG) {
             BlockPlanks.EnumType wood = state.getValue(BlockOldLog.VARIANT);
             return wood == BlockPlanks.EnumType.SPRUCE || wood == BlockPlanks.EnumType.JUNGLE;
@@ -63,7 +63,7 @@ public final class ResinScar extends Block {
         return path.equals("stripped_jungle_log") || path.equals("stripped_spruce_log");
     }
 
-    private static boolean living(World world, BlockPos origin) {
+    static boolean living(World world, BlockPos origin) {
         return ResinSupport.living(origin, EnumFacing.values(), BlockPos::offset,
                 pos -> world.isBlockLoaded(pos) && tree(world.getBlockState(pos)), pos -> {
                     if (!world.isBlockLoaded(pos)) return false;
@@ -74,8 +74,10 @@ public final class ResinScar extends Block {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void tapTree(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getUseBlock() == Event.Result.DENY || event.getUseItem() == Event.Result.DENY) return;
+        if (ResinTap.interact(event) || !PortSettings.active.enableResinScarring) return;
         ItemStack held = event.getItemStack();
-        if (event.getUseItem() == Event.Result.DENY || (!WorkshopItems.tagged(held, "resin_tapping_tools") && !WorkshopItems.INSTANCE.knife(held))) return;
+        if (!WorkshopItems.tagged(held, "resin_tapping_tools") && !WorkshopItems.INSTANCE.knife(held)) return;
         EnumFacing face = event.getFace();
         World world = event.getWorld();
         if (face == null || face.getAxis() == EnumFacing.Axis.Y || !living(world, event.getPos())) return;
@@ -88,7 +90,7 @@ public final class ResinScar extends Block {
         if (!world.isRemote && world.setBlockState(pos, Firstworks.SCAR.getDefaultState()
                 .withProperty(FACING, face.getOpposite()), 2)) {
             // This version predates the axe-strip and honey-block sound events.
-            world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_WOOD_HIT,
+            world.playSound(null, pos, SoundBank.BARK,
                     net.minecraft.util.SoundCategory.BLOCKS, .55F, 1.25F);
             held.damageItem(1, player);
         }
@@ -113,19 +115,19 @@ public final class ResinScar extends Block {
 
     @Override public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
         if (!living(world, pos.offset(state.getValue(FACING)))) world.setBlockToAir(pos);
-        else if (state.getValue(AGE) < 3 && random.nextInt(3) == 0)
+        else if (state.getValue(AGE) < ResinCycle.SCAR_STAGES && random.nextInt(ResinCycle.GROWTH_DENOMINATOR) == 0)
             world.setBlockState(pos, state.withProperty(AGE, state.getValue(AGE) + 1), 2);
     }
 
     @Override public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
             EnumHand hand, EnumFacing side, float x, float y, float z) {
-        if (state.getValue(AGE) < 3 || hand != EnumHand.MAIN_HAND) return false;
+        if (state.getValue(AGE) < ResinCycle.SCAR_STAGES || hand != EnumHand.MAIN_HAND) return false;
         if (!world.isRemote) {
             if (!living(world, pos.offset(state.getValue(FACING)))) world.setBlockToAir(pos);
             else {
                 spawnAsEntity(world, pos, WorkshopItems.INSTANCE.create("firstworks:resin"));
                 world.setBlockState(pos, state.withProperty(AGE, 0), 2);
-                world.playSound(null, pos, net.minecraft.init.SoundEvents.BLOCK_SLIME_HIT,
+                world.playSound(null, pos, SoundBank.RESIN,
                         net.minecraft.util.SoundCategory.BLOCKS, .55F, 1.2F);
             }
         }

@@ -5,7 +5,6 @@ import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -14,20 +13,20 @@ import net.minecraft.world.level.Level;
 final class StationEffects {
     private static SoundEvent sound(StationCue.Sound cue) {
         switch (cue) {
-            case WOOL_PLACE: return SoundEvents.WOOL_PLACE;
-            case UI_LOOM_SELECT_PATTERN: return SoundEvents.UI_LOOM_SELECT_PATTERN;
-            case ITEM_PICKUP: return SoundEvents.ITEM_PICKUP;
-            case GRAVEL_PLACE: return SoundEvents.GRAVEL_PLACE;
-            case MUD_HIT: return SoundEvents.MUD_HIT;
-            case STONE_PLACE: return SoundEvents.STONE_PLACE;
-            case GRINDSTONE_USE: return SoundEvents.GRINDSTONE_USE;
-            case STONE_HIT: return SoundEvents.STONE_HIT;
-            case PLAYER_LEVELUP: return SoundEvents.PLAYER_LEVELUP;
-            case BRUSH_GENERIC: return SoundEvents.BRUSH_GENERIC;
-            case FLINTANDSTEEL_USE: return SoundEvents.FLINTANDSTEEL_USE;
-            case FIRECHARGE_USE: return SoundEvents.FIRECHARGE_USE;
-            case ANVIL_HIT: return SoundEvents.ANVIL_HIT;
-            case WIND_CHARGE_BURST: return SoundEvents.WIND_CHARGE_BURST.value();
+            case WOOL_PLACE: return SoundBank.CLOTH;
+            case UI_LOOM_SELECT_PATTERN: return SoundBank.SHUTTLE;
+            case ITEM_PICKUP: return SoundBank.COLLECT;
+            case GRAVEL_PLACE: return SoundBank.LOAD_CLAY;
+            case MUD_HIT: return SoundBank.CLAY;
+            case STONE_PLACE: return SoundBank.STONE;
+            case GRINDSTONE_USE: return SoundBank.GRIND;
+            case STONE_HIT: return SoundBank.POUND;
+            case PLAYER_LEVELUP: return SoundBank.FINISH;
+            case BRUSH_GENERIC: return SoundBank.WHEEL;
+            case FLINTANDSTEEL_USE: return SoundBank.IGNITE;
+            case FIRECHARGE_USE: return SoundBank.CAST;
+            case ANVIL_HIT: return SoundBank.HAMMER;
+            case WIND_CHARGE_BURST: return SoundBank.BELLOWS;
             default: throw new AssertionError(cue);
         }
     }
@@ -36,7 +35,7 @@ final class StationEffects {
         if (!(level instanceof ServerLevel)) return;
         ServerLevel server = (ServerLevel) level;
         float pitch = cue.pitch + (cue == StationCue.CRANK ? level.getRandom().nextFloat() * .1F : 0);
-        level.playSound(null, pos, sound(cue.sound), SoundSource.BLOCKS, cue.volume, pitch);
+        level.playSound(null, pos, cue == StationCue.CRANK ? SoundBank.QUERN : sound(cue.sound), SoundSource.BLOCKS, cue.volume, pitch);
         net.minecraft.core.Direction facing = cue == StationCue.BELLOWS
                 ? level.getBlockState(pos).getValue(HeatStation.FACING) : null;
         cue.particles((type, x, y, z, n, dx, dy, dz, speed) -> {

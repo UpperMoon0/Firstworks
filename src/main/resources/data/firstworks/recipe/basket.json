@@ -1,10 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["STS", "T T", "STS"],
+  "pattern": [
+    "SRS",
+    "T T",
+    "STS"
+  ],
   "key": {
-    "S": { "item": "minecraft:stick" },
-    "T": { "tag": "c:strings" }
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "T": {
+      "tag": "c:strings"
+    },
+    "R": {
+      "item": "firstworks:rope"
+    }
   },
-  "result": { "id": "firstworks:basket" }
+  "result": {
+    "id": "firstworks:basket"
+  }
 }

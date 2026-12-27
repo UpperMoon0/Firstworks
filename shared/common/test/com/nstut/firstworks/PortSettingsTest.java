@@ -5,6 +5,33 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class PortSettingsTest {
+    @Test public void optionalFeaturesDefaultOnAndCanBeDisabledIndependently() {
+        Properties values = new Properties();
+        PortSettings defaults = new PortSettings(values);
+        assertTrue(defaults.enableBarkDrops && defaults.enablePlantFibreDrops
+                && defaults.enableResinScarring && defaults.enableAirAutomation);
+        values.setProperty("enableBarkDrops", "false");
+        PortSettings bark = new PortSettings(values);
+        assertFalse(bark.enableBarkDrops);
+        assertTrue(bark.enablePlantFibreDrops && bark.enableResinScarring && bark.enableAirAutomation);
+        values.setProperty("enablePlantFibreDrops", "false");
+        values.setProperty("enableResinScarring", "false");
+        values.setProperty("enableAirAutomation", "false");
+        values.setProperty("bellowsFoodCost", "0");
+        PortSettings off = new PortSettings(values);
+        assertFalse(off.enablePlantFibreDrops || off.enableResinScarring || off.enableAirAutomation);
+        assertEquals(0, off.bellowsFoodCost);
+    }
+
+    @Test public void mortarThresholdDefaultAndBoundaries() {
+        Properties values = new Properties();
+        assertEquals(6, new PortSettings(values).mortarTapTicks);
+        for (int ticks : new int[]{1, 10, 20}) {
+            values.setProperty("mortarTapTicks", Integer.toString(ticks));
+            assertEquals(ticks, new PortSettings(values).mortarTapTicks);
+        }
+    }
+
     @Test public void gatesKeepWinningRecipesAndOnlyDisableMatchingRoutes() {
         Properties p = new Properties();
         p.setProperty("bindPrimitiveVanillaTools", "false");
@@ -13,8 +40,10 @@ public class PortSettingsTest {
         PortSettings settings = new PortSettings(p);
         assertFalse(settings.changeVanilla("wooden_axe"));
         assertTrue(settings.changeVanilla("iron_axe"));
-        assertFalse(settings.changeVanilla("brick_from_blasting"));
         assertFalse(settings.changeVanilla("bread"));
+        for (String id : Progression.MASONRY.vanilla) assertFalse(id, settings.changeVanilla(id));
+        for (String id : Progression.MASONRY.bound) assertTrue(id, settings.disabledRecipe(id));
+        assertFalse(settings.disabledRecipe("mortar_bound_custom"));
         assertTrue(settings.disabledRecipe("mortar_bound_brick_block"));
         assertFalse(settings.disabledRecipe("wash_raw_fleece"));
         p.setProperty("enableTextileProgression", "false");
@@ -44,7 +73,7 @@ public class PortSettingsTest {
     @Test public void invalidValuesCannotDisableSafeguards() {
         for (String entry : new String[]{"rainFillAmount=0", "charcoalMinLogs=65", "charcoalMaxLogs=257",
                 "rainFillsBarrels=maybe", "stationCoolingRate=NaN", "plantFibreHandChance=Infinity",
-                "quernManualWorkPerCrank=1.5", "bellowsFoodCost=21", "bellowsDecayTicks=0"}) {
+                "quernManualWorkPerCrank=1.5", "mortarTapTicks=0", "mortarTapTicks=21", "bellowsFoodCost=21", "airUseHigh=0"}) {
             String[] pair = entry.split("=");
             Properties p = new Properties();
             p.setProperty(pair[0], pair[1]);

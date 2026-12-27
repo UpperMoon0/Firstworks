@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "Keep the Support",
-      "text": "The torch cannot remain floating after its support is removed. It provides light but is not itself a kiln/crucible igniter."
+      "text": "The torch cannot remain floating after its support is removed. It provides light but is not itself a Kiln or Smelter igniter."
     },
     {
       "type": "patchouli:crafting",

@@ -1,6 +1,7 @@
 {
   "values": [
     "minecraft:shears",
+    "firstworks:copper_shears",
     "minecraft:wooden_hoe",
     "firstworks:flint_knife"
   ]

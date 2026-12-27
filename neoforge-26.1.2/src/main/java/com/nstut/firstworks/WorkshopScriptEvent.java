@@ -78,7 +78,8 @@ public final class WorkshopScriptEvent implements KubeEvent {
     public Object getLoom() { return owner; }
     public Object getPlayer() { return owner; }
     public Object getMold() { return owner; }
-    public Object getMortar() { return owner; }
+    public boolean isHandheld() { return owner instanceof net.minecraft.world.entity.player.Player; }
+    public Object getMortar() { return isHandheld() ? null : owner; }
     public Object getQuern() { return owner; }
     public Object getWorkshop() { return owner; }
 }

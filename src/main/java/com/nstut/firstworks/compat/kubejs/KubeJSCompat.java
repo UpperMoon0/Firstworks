@@ -82,6 +82,18 @@ public final class KubeJSCompat {
                 new MortarGrindingKubeEvent(level, mortar, recipeId, recipe, input, result));
     }
 
+    public static boolean fireHandheldMortarStarting(ServerLevel level, Player player, ResourceLocation recipeId,
+            MortarGrindingRecipe recipe, ItemStack input, ItemStack result) {
+        return FirstworksKubeEvents.MORTAR_GRINDING_STARTING.post(ScriptType.SERVER,
+                new MortarGrindingKubeEvent(level, player, recipeId, recipe, input, result)).interruptFalse();
+    }
+
+    public static void fireHandheldMortarCompleted(ServerLevel level, Player player, ResourceLocation recipeId,
+            MortarGrindingRecipe recipe, ItemStack input, ItemStack result) {
+        FirstworksKubeEvents.MORTAR_GRINDING_COMPLETED.post(ScriptType.SERVER,
+                new MortarGrindingKubeEvent(level, player, recipeId, recipe, input, result));
+    }
+
     public static boolean fireQuernGrindingStarting(ServerLevel level, QuernBlockEntity quern,
             ResourceLocation recipeId, QuernGrindingRecipe recipe, ItemStack input, ItemStack result) {
         return FirstworksKubeEvents.QUERN_GRINDING_STARTING.post(ScriptType.SERVER,

@@ -13,6 +13,7 @@ import net.minecraftforge.fml.common.IWorldGenerator;
 
 final class CopperOre extends BlockOre {
     CopperOre() {
+        setSoundType(SoundBank.MASONRY);
         setRegistryName("firstworks", "copper_ore");
         setTranslationKey("firstworks.copper_ore");
         setHarvestLevel("pickaxe", 1);

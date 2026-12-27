@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "amber": "firstworks:block/resin_tap_amber",
+    "particle": "firstworks:block/resin_tap_cup"
+  },
+  "elements": [
+    {"from": [5, 3, 2], "to": [11, 3.75, 8], "faces": {"up": {"texture": "#amber", "uv": [0, 0, 6, 6]}}}
+  ]
+}

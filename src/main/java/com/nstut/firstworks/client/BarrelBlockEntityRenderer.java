@@ -44,6 +44,10 @@ public final class BarrelBlockEntityRenderer implements BlockEntityRenderer<Barr
 
         ItemStack input = barrel.getIngredient();
         ItemStack output = barrel.getOutput();
+        if (!barrel.getByproduct().isEmpty()) {
+            if (output.isEmpty()) output = barrel.getByproduct();
+            else input = barrel.getByproduct();
+        }
         if (!input.isEmpty() && !output.isEmpty()) {
             renderItem(barrel, input, 0.37F, Math.min(surface + 0.035F, 0.86F), 0.5F,
                     poseStack, buffers, packedLight, packedOverlay);

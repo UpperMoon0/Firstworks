@@ -53,8 +53,12 @@ public final class ScriptWood {
             Ingredient planks = ingredient(family.planks, meta[0]);
             Ingredient slab = ingredient(family.slab, meta[1]);
             NonNullList<Ingredient> parts = NonNullList.create();
-            for (char part : (key.getPath().endsWith("_loom") ? "P PSPSP P" : "SPSP PSPS").toCharArray())
-                parts.add(part == 'P' ? planks : part == 'S' ? slab : Ingredient.EMPTY);
+            boolean loom = key.getPath().endsWith("_loom");
+            ItemStack rope = WorkshopItems.INSTANCE.create("firstworks:rope");
+            Ingredient binding = loom ? Ingredient.fromStacks(rope)
+                    : Ingredient.fromStacks(rope, WorkshopItems.INSTANCE.create("firstworks:crude_cordage"));
+            for (char part : (loom ? "PRPSPSP P" : "SPSPRPSPS").toCharArray())
+                parts.add(part == 'P' ? planks : part == 'S' ? slab : part == 'R' ? binding : Ingredient.EMPTY);
             ItemStack result = new ItemStack(ForgeRegistries.ITEMS.getValue(key));
             event.getRegistry().register(new ShapedRecipes("", 3, 3, parts, result).setRegistryName(key));
         });

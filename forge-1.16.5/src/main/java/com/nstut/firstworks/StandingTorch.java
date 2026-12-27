@@ -3,7 +3,6 @@ package com.nstut.firstworks;
 import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.block.SoundType;
 import net.minecraft.block.TorchBlock;
 import net.minecraft.particles.ParticleTypes;
 import net.minecraft.util.math.BlockPos;
@@ -17,7 +16,7 @@ final class StandingTorch extends TorchBlock {
     private static final VoxelShape COLLISION = Block.box(6, 0, 6, 10, 16, 10);
 
     StandingTorch(Properties props) {
-        super(props.instabreak().lightLevel(state -> 14).sound(SoundType.WOOD), ParticleTypes.FLAME);
+        super(props.instabreak().lightLevel(state -> 14).sound(SoundBank.TIMBER), ParticleTypes.FLAME);
     }
 
     @Override public VoxelShape getShape(BlockState state, IBlockReader level, BlockPos pos, ISelectionContext context) {

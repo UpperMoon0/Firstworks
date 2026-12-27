@@ -1,7 +1,6 @@
 package com.nstut.firstworks;
 
 import net.minecraft.util.EnumParticleTypes;
-import net.minecraft.init.SoundEvents;
 import com.nstut.firstworks.CharcoalMounds.Material;
 import com.nstut.firstworks.CharcoalMounds.Pos;
 import com.nstut.firstworks.CharcoalMounds.Probe;
@@ -63,13 +62,13 @@ public final class MoundData extends WorldSavedData {
             public void sound(Pos p, CharcoalMounds.Sound cue, float volume, float pitch) {
                 net.minecraft.util.SoundEvent sound;
                 switch (cue) {
-                    case IGNITE: sound = SoundEvents.ITEM_FIRECHARGE_USE; break;
-                    case FIRE: sound = SoundEvents.BLOCK_FIRE_AMBIENT; break;
-                    case SEAL: sound = SoundEvents.ENTITY_GENERIC_EXTINGUISH_FIRE; break;
-                    case GRAVEL: sound = SoundEvents.BLOCK_GRAVEL_PLACE; break;
-                    case EXTINGUISH: sound = SoundEvents.BLOCK_FIRE_EXTINGUISH; break;
-                    case BREAK: sound = SoundEvents.BLOCK_WOOD_BREAK; break;
-                    case CRACKLE: sound = SoundEvents.BLOCK_FIRE_AMBIENT; break;
+                    case IGNITE: sound = SoundBank.IGNITE; break;
+                    case FIRE: sound = SoundBank.FIRE; break;
+                    case SEAL: sound = SoundBank.SMOTHER; break;
+                    case GRAVEL: sound = SoundBank.LOAD_CLAY; break;
+                    case EXTINGUISH: sound = SoundBank.QUENCH; break;
+                    case BREAK: sound = SoundBank.SPLINTER; break;
+                    case CRACKLE: sound = SoundBank.FIRE; break;
                     default: throw new AssertionError(cue);
                 }
                 level.playSound(null, block(p), sound, net.minecraft.util.SoundCategory.BLOCKS, volume, pitch);
@@ -106,7 +105,7 @@ public final class MoundData extends WorldSavedData {
     public static void onIgnite(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getWorld() instanceof WorldServer) || event.getFace() == null) return;
         ItemStack held = event.getItemStack();
-        if (!WorkshopItems.tagged(held, "charcoal_igniters")) return;
+        if (!WorkshopItems.tagged(held, "charcoal_igniters") && !(held.getItem() instanceof net.minecraft.item.ItemFlintAndSteel)) return;
         EntityPlayer player = event.getEntityPlayer();
         Probe result = ignite((WorldServer) event.getWorld(), event.getPos(), event.getFace());
         if (result == Probe.PASS) return;
@@ -116,8 +115,10 @@ public final class MoundData extends WorldSavedData {
             HeatStationEntity.feedback(player, new net.minecraft.util.text.TextComponentTranslation(result.key(), result.arguments()));
             return;
         }
-        if (!player.isCreative())
-            held.damageItem(1, player);
+        if (!player.isCreative()) {
+            if (held.isItemStackDamageable()) held.damageItem(1, player);
+            else held.shrink(1);
+        }
     }
 
     @SubscribeEvent

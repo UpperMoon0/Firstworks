@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
+      "item": "minecraft:stone"
+    },
+    "M": {
+      "item": "firstworks:mortar"
+    }
+  },
+  "pattern": [
+    " B ",
+    "BMB",
+    " B "
+  ],
+  "result": {
+    "id": "minecraft:stone_bricks",
+    "count": 4
+  }
+}

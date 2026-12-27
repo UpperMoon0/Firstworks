@@ -1,11 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "tools",
-  "pattern": [" F", "BS"],
+  "category": "equipment",
+  "pattern": [
+    "HS",
+    "TC"
+  ],
   "key": {
-    "F": {"item": "minecraft:flint"},
-    "B": {"tag": "firstworks:primitive_bindings"},
-    "S": {"item": "minecraft:stick"}
+    "H": {"item": "firstworks:heavy_leather"},
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "T": {
+      "item": "firstworks:twine"
+    },
+    "C": {
+      "item": "firstworks:clay_cup"
+    }
   },
-  "result": {"id": "firstworks:resin_tap"}
+  "result": {
+    "id": "firstworks:resin_tap"
+  }
 }

@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Wash Fleece",
-      "text": "Seal one Raw Fleece with 250 mB water for 600 ticks, or 30 seconds, to make one Clean Wool with the same colour. Sheep drops and shearing retain the original colour rather than producing uncoloured materials."
+      "text": "Seal one Raw Fleece with 250 mB water for 30 seconds to make one Clean Wool with the same colour. Sheep drops and shearing retain the original colour rather than producing uncoloured materials."
     },
     {
       "type": "patchouli:text",

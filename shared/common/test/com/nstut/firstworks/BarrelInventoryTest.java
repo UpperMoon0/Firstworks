@@ -88,7 +88,43 @@ public class BarrelInventoryTest {
     }
 
     private final List<String> eventPayloads = new ArrayList<>();
+    private int rolls;
+
+    @Test public void ironWashingRollsOncePerPieceAndCannotBeRepeated() {
+        BarrelRule wash = BarrelRule.find("minecraft:raw_iron");
+        if (wash == null) wash = BarrelRule.find("minecraft:iron_ore");
+        assertNotNull(wash);
+        assertEquals(0.25F, wash.bonusChance, 0);
+        assertEquals(250, wash.fluidCost);
+        slots.input = slots.create(wash.ingredient, 4);
+        assertTrue(slots.process.fill(1000));
+        for (int i = 0; i < wash.ticks - 1; i++) slots.tick(true);
+        assertEquals(0, rolls);
+        slots.tick(true);
+        assertEquals(4, rolls);
+        assertEquals("firstworks:washed_iron", slots.output.item);
+        assertEquals(4, slots.output.size);
+        assertEquals("firstworks:raw_ochre", slots.byproduct.item);
+        assertEquals(1, slots.byproduct.size);
+        assertEquals(0, slots.process.water);
+        assertNull(slots.find(slots.output.item));
+        assertTrue(slots.collect(false, returned::add));
+        assertEquals(2, returned.size());
+        assertFalse(slots.collect(false, returned::add));
+    }
+
+    @Test public void bonusCapacityLimitsBatchEvenWhenChanceIsLow() {
+        BarrelRule rule = new BarrelRule("example:input", 1, 1, BarrelRule.WATER,
+                "example:main", 2, 1, true, null, 0, true);
+        rule.byproduct = "example:bonus";
+        rule.bonusCount = 16;
+        rule.bonusChance = .01F;
+        slots.process.fill(1000);
+        assertEquals(4, slots.process.batches(true, rule, 64, slots.space(rule)));
+    }
+
     private final BarrelInventory<Stack> slots = new BarrelInventory<Stack>(new Stack("", 0, 0)) {
+        @Override float roll() { return rolls++ * .25F; }
         @Override boolean event(String action, boolean start, String id, Stack input, Stack result, Stack catalyst) {
             eventPayloads.add(start + "/" + eventFluid + "/" + eventFluidData + "/" + result.component);
             return false;
@@ -107,9 +143,7 @@ public class BarrelInventoryTest {
     @Test public void overlayReportsBothEmptyTanksAndStartsTimerBeforeFirstTick() {
         StationReadout view = new StationReadout();
         view.barrel(slots, true);
-        assertArrayEquals(new String[]{"jade.firstworks.barrel.input_fluid", "jade.firstworks.barrel.empty", "0"}, view.lines.get(1));
-        assertArrayEquals(new String[]{"jade.firstworks.barrel.output_fluid", "jade.firstworks.barrel.empty", "0"}, view.lines.get(2));
-        assertEquals("jade.firstworks.barrel.waiting", view.lines.get(3)[0]);
+        assertEquals("jade.firstworks.barrel.waiting", view.lines.get(1)[0]);
         slots.input = slots.create("minecraft:rotten_flesh", 8);
         slots.process.fill(1000);
         view.lines.clear();
@@ -129,12 +163,27 @@ public class BarrelInventoryTest {
         slots.process.cancelled = true;
         StationReadout view = new StationReadout();
         view.barrel(slots, true);
-        assertArrayEquals(new String[]{"jade.firstworks.barrel.fluid_capacity", "2500", "4000"}, view.lines.get(0));
-        assertArrayEquals(new String[]{"jade.firstworks.barrel.input_fluid", "minecraft:water", "2500"}, view.lines.get(1));
-        assertArrayEquals(new String[]{"jade.firstworks.barrel.output_fluid", "jade.firstworks.barrel.empty", "0"}, view.lines.get(2));
-        assertArrayEquals(new String[]{"jade.firstworks.barrel.cancelled"}, view.lines.get(3));
+        assertArrayEquals(new String[]{"jade.firstworks.barrel.input_tank", "fluid@minecraft:water", "2500", "4000"}, view.lines.get(0));
+        assertEquals(0.625f, StationReadout.progress(view.lines.get(0)), 0);
+        assertArrayEquals(new String[]{"jade.firstworks.barrel.cancelled"}, view.lines.get(1));
+        assertEquals(2, view.lines.size());
         assertEquals(2500, slots.process.water);
         assertTrue(slots.process.cancelled);
+    }
+
+    @Test public void jadeLabelsTheSharedBarrelCapacityOnce() {
+        StationReadout view = new StationReadout();
+        slots.process.fill(300);
+        slots.process.brewed = 1000;
+        view.barrel(slots, false);
+        assertEquals(1, view.lines.stream().filter(line -> StationReadout.storageMeter(line[0])).count());
+        assertArrayEquals(new String[]{"jade.firstworks.barrel.fluid_capacity", "1300", "4000"}, view.lines.get(0));
+        assertEquals("jade.firstworks.barrel.input_fluid", view.lines.get(1)[0]);
+        assertEquals("jade.firstworks.barrel.output_fluid", view.lines.get(2)[0]);
+        assertTrue(StationReadout.storageMeter("jade.firstworks.bellows.air_reserve"));
+        assertFalse(StationReadout.storageMeter("jade.firstworks.workshop.progress"));
+        assertNull(MaterialTips.key("firstworks:ground_ochre"));
+        assertNull(MaterialTips.key("firstworks:raw_ochre"));
     }
 
     @Test public void rejectionDistinguishesDataTypeSpaceAndEmptyStores() {
@@ -149,6 +198,20 @@ public class BarrelInventoryTest {
                 returned::add, () -> { throw new AssertionError(); }));
         assertEquals(1, bottle.size);
         assertTrue(returned.isEmpty());
+    }
+
+    @Test public void ordinaryUseCollectsBeforeLoadingMoreFibre() {
+        Stack fibre = slots.create("firstworks:plant_fibre", 3);
+        slots.output = slots.create("firstworks:retted_fibre", 4);
+        assertEquals(BarrelInventory.Use.COLLECT, slots.use(fibre, false, false, false, false, false,
+                returned::add, () -> BarrelInventory.Use.IGNORED));
+        assertEquals(3, fibre.size);
+        assertEquals(0, slots.input.size);
+        assertEquals(4, returned.get(0).size);
+        assertEquals(BarrelInventory.Use.INSERT, slots.use(fibre, false, false, false, false, false,
+                returned::add, () -> BarrelInventory.Use.IGNORED));
+        assertEquals(2, fibre.size);
+        assertEquals(1, returned.size());
     }
 
     @Test public void sneakInsertsDualPurposeItemAndOrdinaryUseHonorsRejection() {
@@ -314,7 +377,7 @@ public class BarrelInventoryTest {
 
     @Test public void heavyLeatherUsesTwoLeatherAndHalfABucket() {
         assertTrue(slots.process.fillTannin(1000));
-        Stack leather = slots.create("minecraft:leather", 5);
+        Stack leather = slots.create("firstworks:ochred_leather", 5);
         while (leather.size > 0) assertTrue(slots.insert(leather, false));
         for (int i = 0; i < 12000; i++) slots.tick(true);
         assertEquals(1, slots.input.size);

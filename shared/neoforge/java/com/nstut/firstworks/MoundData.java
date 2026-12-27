@@ -2,7 +2,6 @@ package com.nstut.firstworks;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
 import com.nstut.firstworks.CharcoalMounds.Material;
 import com.nstut.firstworks.CharcoalMounds.Pos;
 import com.nstut.firstworks.CharcoalMounds.Probe;
@@ -67,13 +66,13 @@ public final class MoundData extends SavedData {
             public void sound(Pos p, CharcoalMounds.Sound cue, float volume, float pitch) {
                 net.minecraft.sounds.SoundEvent sound;
                 switch (cue) {
-                    case IGNITE: sound = SoundEvents.FIRECHARGE_USE; break;
-                    case FIRE: sound = SoundEvents.FIRE_AMBIENT; break;
-                    case SEAL: sound = SoundEvents.GENERIC_EXTINGUISH_FIRE; break;
-                    case GRAVEL: sound = SoundEvents.GRAVEL_PLACE; break;
-                    case EXTINGUISH: sound = SoundEvents.FIRE_EXTINGUISH; break;
-                    case BREAK: sound = SoundEvents.WOOD_BREAK; break;
-                    case CRACKLE: sound = SoundEvents.CAMPFIRE_CRACKLE; break;
+                    case IGNITE: sound = SoundBank.IGNITE; break;
+                    case FIRE: sound = SoundBank.FIRE; break;
+                    case SEAL: sound = SoundBank.SMOTHER; break;
+                    case GRAVEL: sound = SoundBank.LOAD_CLAY; break;
+                    case EXTINGUISH: sound = SoundBank.QUENCH; break;
+                    case BREAK: sound = SoundBank.SPLINTER; break;
+                    case CRACKLE: sound = SoundBank.FIRE; break;
                     default: throw new AssertionError(cue);
                 }
                 level.playSound(null, block(p), sound, net.minecraft.sounds.SoundSource.BLOCKS, volume, pitch);
@@ -109,7 +108,7 @@ public final class MoundData extends SavedData {
     public static void onIgnite(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getLevel() instanceof ServerLevel) || event.getFace() == null) return;
         ItemStack held = event.getItemStack();
-        if (!WorkshopItems.tagged(held, "charcoal_igniters")) return;
+        if (!WorkshopItems.tagged(held, "charcoal_igniters") && !held.getItem().canPerformAction(held, net.neoforged.neoforge.common.ItemAbilities.FIRESTARTER_LIGHT)) return;
         Player player = event.getEntity();
         Probe result = ignite((ServerLevel) event.getLevel(), event.getPos(), event.getFace());
         if (result == Probe.PASS) return;
@@ -119,8 +118,10 @@ public final class MoundData extends SavedData {
             HeatStationEntity.feedback(player, net.minecraft.network.chat.Component.translatable(result.key(), result.arguments()));
             return;
         }
-        if (!player.hasInfiniteMaterials())
-            held.hurtAndBreak(1, player, event.getHand());
+        if (!player.hasInfiniteMaterials()) {
+            if (held.isDamageableItem()) held.hurtAndBreak(1, player, event.getHand());
+            else held.shrink(1);
+        }
     }
 
     public static void tick(LevelTickEvent.Post event) {

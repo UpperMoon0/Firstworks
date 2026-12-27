@@ -19,7 +19,7 @@ public enum CharcoalPileProvider implements IBlockComponentProvider {
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         if (accessor.getBlock() instanceof CharcoalPileBlock) {
             int amount = accessor.getBlockState().getValue(CharcoalPileBlock.AMOUNT);
-            tooltip.add(Component.translatable("jade.firstworks.charcoal_pile.stored", amount)
+            JadeVisual.row(tooltip, "minecraft:charcoal", Component.translatable("jade.firstworks.charcoal_pile.stored", amount)
                     .withStyle(ChatFormatting.GRAY));
         }
     }

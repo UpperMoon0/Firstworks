@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "Build and Reclaim",
-      "text": "Four Plaster form one Plaster Block. Craft the block back into four Plaster. This reversible building-material loop needs no powered processing machine."
+      "text": "Four Plaster make one White Plaster Block. Craft it back into four Plaster or place eight white blocks around a dye. Dyed blocks keep their color when mined."
     },
     {
       "type": "patchouli:smelting",

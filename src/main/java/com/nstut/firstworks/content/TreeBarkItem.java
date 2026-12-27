@@ -59,6 +59,7 @@ public final class TreeBarkItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        if (!com.nstut.firstworks.FirstworksConfig.ENABLE_BARK_DROPS.get()) return;
         tooltip.add(Component.translatable("tooltip.firstworks.tree_bark.obtain").withStyle(ChatFormatting.GRAY));
     }
 }

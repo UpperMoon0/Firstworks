@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
+import com.nstut.firstworks.RecipeSymbol;
+
 import com.nstut.firstworks.registry.ModItems;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -22,7 +24,7 @@ public final class KilnHeatingCategory implements IRecipeCategory<ItemStack> {
     @Override public Component getTitle() { return Component.translatable("block.firstworks.kiln"); }
     @Override public IDrawable getIcon() { return icon; }
     @Override public int getWidth() { return 170; }
-    @Override public int getHeight() { return 110; }
+    @Override public int getHeight() { return 94; }
     @Override public void setRecipe(IRecipeLayoutBuilder builder, ItemStack item, IFocusGroup focus) {
         builder.addSlot(RecipeIngredientRole.INPUT, 35, 5).setStandardSlotBackground().addItemStack(item.copyWithCount(1));
         builder.addSlot(RecipeIngredientRole.INPUT, 35, 45).setStandardSlotBackground()
@@ -33,18 +35,15 @@ public final class KilnHeatingCategory implements IRecipeCategory<ItemStack> {
     }
     @Override public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder,
             ItemStack item, IRecipeSlotsView slots, IFocusGroup focuses) {
-        WorkshopRecipeCategory.addProcessDisplay(builder, graphics -> drawProcess(item, graphics));
+        WorkshopRecipeCategory.addProcessDisplay(builder, getHeight(), graphics -> drawProcess(item, graphics));
     }
     private void drawProcess(ItemStack item, GuiGraphics graphics) {
         WorkshopRecipeCategory.drawFuelFlame(graphics);
         var unit = com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get();
-        var font = Minecraft.getInstance().font;
-        WorkshopRecipeCategory.drawSlotLabel(graphics, "fuel", 43, 65);
-        WorkshopRecipeCategory.drawSlotLabel(graphics, "igniter", 99, 65);
-        graphics.drawString(font, Component.translatable("jei.firstworks.kiln.maximum",
-                unit.format(com.nstut.firstworks.content.workshop.HeatTemperature.maximum(item))), 3, 81, 0xFF606060, false);
-        graphics.drawString(font, Component.translatable("jei.firstworks.kiln.heat_time",
+        RecipeMetric.draw(graphics, RecipeSymbol.HEAT, Component.translatable("jei.firstworks.kiln.maximum",
+                unit.format(com.nstut.firstworks.content.workshop.HeatTemperature.maximum(item))), getWidth(), 65);
+        RecipeMetric.draw(graphics, RecipeSymbol.TIME, Component.translatable("jei.firstworks.kiln.heat_time",
                 unit.format(com.nstut.firstworks.content.workshop.ThermalModel.AMBIENT),
-                WorkshopRecipeCategory.seconds(com.nstut.firstworks.FirstworksConfig.KILN_HEATING_TICKS.get())), 3, 93, 0xFF606060, false);
+                WorkshopRecipeCategory.seconds(com.nstut.firstworks.FirstworksConfig.KILN_HEATING_TICKS.get())), getWidth(), 77);
     }
 }

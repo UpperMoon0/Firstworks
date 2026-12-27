@@ -31,10 +31,14 @@ public enum BrickMoldProgressProvider implements IBlockComponentProvider, IServe
     @Override
     public void appendServerData(CompoundTag data, BlockAccessor accessor) {
         if (!(accessor.getBlockEntity() instanceof BrickMoldBlockEntity mold)) return;
+        JadeVisual.put(data, "In", mold.getInput());
+        JadeVisual.put(data, "Out", mold.getOutput());
         data.putInt(INPUT_COUNT, mold.getInput().getCount());
         data.putInt(REQUIRED_COUNT, mold.getRequiredInputCount());
         data.putInt(PRESS_PROGRESS, mold.getPressProgress());
         mold.getMatchingRecipe().ifPresent(holder -> {
+            JadeVisual.put(data, "Result", holder.value().result());
+            data.putInt("FWCountIn", holder.value().inputCount());
             data.putInt(REQUIRED_PRESSES, Math.max(1, holder.value().presses()));
             data.putString(RESULT, holder.value().result().getDescriptionId());
         });
@@ -49,7 +53,7 @@ public enum BrickMoldProgressProvider implements IBlockComponentProvider, IServe
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         CompoundTag data = accessor.getServerData();
         if (data.contains(OUTPUT)) {
-            tooltip.add(Component.translatable("hint.firstworks.collect"));
+            JadeVisual.ready(tooltip, data);
             return;
         }
         int loaded = data.getInt(INPUT_COUNT);
@@ -59,18 +63,18 @@ public enum BrickMoldProgressProvider implements IBlockComponentProvider, IServe
         }
         int required = Math.max(1, data.getInt(REQUIRED_COUNT));
         if (loaded < required || !data.contains(RESULT)) {
-            tooltip.add(Component.translatable("jade.firstworks.brick_mold.filling", loaded, required));
+            JadeVisual.meter(tooltip, loaded, required, JadeVisual.WORK,
+                    Component.translatable("jade.firstworks.brick_mold.filling", loaded, required));
             return;
         }
         int progress = data.getInt(PRESS_PROGRESS);
         int presses = Math.max(1, data.getInt(REQUIRED_PRESSES));
-        tooltip.add(Component.translatable("jade.firstworks.brick_mold.molding",
-                Component.translatable(data.getString(RESULT)).withStyle(ChatFormatting.GOLD)));
+        JadeVisual.recipe(tooltip, data);
         tooltip.add(IElementHelper.get().progress(
                 Mth.clamp((float) progress / presses, 0.0F, 1.0F),
                 Component.translatable("jade.firstworks.brick_mold.progress", progress, presses)
                         .withStyle(ChatFormatting.WHITE),
-                IElementHelper.get().progressStyle().color(0xFF302B27, 0xFF51463C).textColor(0xFFFFFFFF),
+                IElementHelper.get().progressStyle().color(JadeVisual.WORK).textColor(0xFFFFFFFF),
                 BoxStyle.getTransparent(), false).size(new Vec2(140, 12)));
     }
 

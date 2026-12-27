@@ -7,12 +7,12 @@
     {
       "type": "patchouli:text",
       "title": "Crush Then Grind",
-      "text": "Load a matching material. Empty-hand strikes at the bowl centre perform crushing; held Use on the inner bowl or rim performs grinding. Recipe stages must be followed in order. Clicks cannot substitute for a held grind stage."
+      "text": "Hold the mortar in your main hand and matching material in your offhand. Tap Use to pound; hold Use to grind. Check the preview above the hotbar. Follow each action prompt and its progress bar. A mortar lasts 128 handheld batches. Only finishing a batch costs durability."
     },
     {
       "type": "patchouli:text",
       "title": "Pause and Recover",
-      "text": "Releasing pauses grinding. Resume at the same stage later. Empty-hand use collects ready output; sneak-empty-hand use retrieves unfinished input. The visible pestle and fill follow the operation; there is no autonomous finish timer."
+      "text": "Releasing pauses grinding while both original stacks remain in your hands. Changing the inputs/tool, switching dimension or logging out resets hand progress; no material is consumed until completion. Sneak-use to place a legacy mortar. Placed mortars still work and can be emptied or broken safely."
     },
     {
       "type": "patchouli:text",

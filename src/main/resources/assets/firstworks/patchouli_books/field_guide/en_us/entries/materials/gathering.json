@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Ochre",
-      "text": "Break a block in #firstworks:ochre_sources with a primitive knife for one Raw Ochre instead of ordinary loot. Default sources are clay, coarse dirt, red sand and terracotta; packs may change the tag. The block is consumed and the knife costs one durability. Other tools give no ochre; Silk Touch follows normal harvesting. No world generation is added. Grind raw ochre with the Mortar or Quern."
+      "text": "Wash iron in a sealed Barrel for a chance of Raw Ochre. Grind it in a Mortar or Quern for pigment. Use Ground Ochre for Hafting Compound, iron recovery or Red Dye."
     }
   ]
 }

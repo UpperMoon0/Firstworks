@@ -1,0 +1,53 @@
+{
+  "parent": "firstworks:item/hand_spindle",
+  "overrides": [
+    {
+      "predicate": {
+        "firstworks:spinning": 0.125
+      },
+      "model": "firstworks:item/hand_spindle_spin_1"
+    },
+    {
+      "predicate": {
+        "firstworks:spinning": 0.25
+      },
+      "model": "firstworks:item/hand_spindle_spin_2"
+    },
+    {
+      "predicate": {
+        "firstworks:spinning": 0.375
+      },
+      "model": "firstworks:item/hand_spindle_spin_3"
+    },
+    {
+      "predicate": {
+        "firstworks:spinning": 0.5
+      },
+      "model": "firstworks:item/hand_spindle_spin_4"
+    },
+    {
+      "predicate": {
+        "firstworks:spinning": 0.625
+      },
+      "model": "firstworks:item/hand_spindle_spin_5"
+    },
+    {
+      "predicate": {
+        "firstworks:spinning": 0.75
+      },
+      "model": "firstworks:item/hand_spindle_spin_6"
+    },
+    {
+      "predicate": {
+        "firstworks:spinning": 0.875
+      },
+      "model": "firstworks:item/hand_spindle_spin_7"
+    },
+    {
+      "predicate": {
+        "firstworks:spinning": 1.0
+      },
+      "model": "firstworks:item/hand_spindle_spin_8"
+    }
+  ]
+}

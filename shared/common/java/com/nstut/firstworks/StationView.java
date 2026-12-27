@@ -80,7 +80,7 @@ class StationView {
             }
         }
         if (kind == HeatInventory.Station.CRUCIBLE_FURNACE && slots.burn > 0)
-            flags |= slots.boost >= 320 ? HIGH_AIR : slots.boost > 0 ? STOKED : BURNING;
+            flags |= slots.air.amount >= 100 ? HIGH_AIR : slots.air.amount > 0 ? STOKED : BURNING;
         if (!present && flags == 0 && catalyst.isEmpty()) return EMPTY;
         boolean forge = kind == HeatInventory.Station.STONE_ANVIL;
         ManualRecipe recipe = complete || !forge ? null : slots.anvilRecipe(stack);

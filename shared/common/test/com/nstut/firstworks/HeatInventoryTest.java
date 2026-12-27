@@ -5,6 +5,34 @@ import static org.junit.Assert.*;
 import static com.nstut.firstworks.HeatInventory.Station.*;
 
 public class HeatInventoryTest {
+    @Test public void carriedForgedBatchNeverFallsBackToCatalystFuelOrCrucible() {
+        Stack forged = new Stack(HeatData.INGOT, 1);
+        forged.steps = 1;
+        assertFalse(slots.insertCarried(CRUCIBLE_FURNACE, forged, true));
+        assertEquals(1, forged.count);
+        assertEquals(0, slots.input.count);
+        assertEquals(0, slots.mold.count);
+        assertEquals(0, slots.fuel.count);
+        slots.input = new Stack(HeatData.INGOT, 1);
+        assertFalse(slots.insertCarried(STONE_ANVIL, forged, true));
+        assertEquals(1, forged.count);
+        slots.input = new Stack("", 0);
+        assertTrue(slots.insertCarried(KILN, forged, true));
+        assertEquals(0, forged.count);
+        assertEquals(1, slots.input.count);
+        assertEquals(1, slots.input.steps);
+    }
+
+    @Test public void forgedGripUsesEncodedBatchSizeAndRejectsMalformedOrIncompleteWorkpieces() {
+        assertEquals(1, HeatInventory.workpieceCount("", 4));
+        assertEquals(2, HeatInventory.workpieceCount("pack:recipe/subpath/2/flatten,draw", 6));
+        assertEquals(0, HeatInventory.workpieceCount("pack:recipe/2/flatten,draw", 1));
+        assertEquals(0, HeatInventory.workpieceCount("pack:recipe/0/flatten", 5));
+        assertEquals(0, HeatInventory.workpieceCount("pack:recipe/not-a-number/flatten", 5));
+        assertEquals(0, HeatInventory.workpieceCount("pack:recipe/2/", 5));
+        assertEquals(0, HeatInventory.workpieceCount("broken", 5));
+    }
+
     @Test public void stagedForgingClampsToTheLastModelAndKeepsFallback() {
         String json = "{'station':'stone_anvil','ingredient':{'item':'minecraft:iron_ingot'},"
                 + "'result':{'id':'minecraft:iron_nugget'},'work':3,'forge':{'actions':['draw','bend','bend'],"
@@ -169,17 +197,30 @@ public class HeatInventoryTest {
 
     @Test public void bellowsReadoutDistinguishesMissingFurnaceFromEmptyReserve() {
         StationReadout view = new StationReadout();
-        view.bellows(null);
-        view.bellows(slots);
-        slots.boost = 21;
-        view.bellows(slots);
-        assertArrayEquals(new String[]{"jade.firstworks.bellows.disconnected"}, view.lines.get(0));
-        assertArrayEquals(new String[]{"jade.firstworks.bellows.connected"}, view.lines.get(1));
-        assertArrayEquals(new String[]{"jade.firstworks.bellows.air_reserve", "0"}, view.lines.get(2));
-        assertArrayEquals(new String[]{"jade.firstworks.bellows.air_reserve", "2"}, view.lines.get(4));
+        Airflow.Grid grid = new Airflow.Grid();
+        Airflow.Tank source = new Airflow.Tank();
+        view.network(grid, source, false);
+        assertEquals("jade.firstworks.bellows.disconnected", view.lines.get(1)[0]);
+        grid.pipes.add(new Airflow.Tank());
+        source.amount = 21;
+        view.network(grid, source, false);
+        String[] reserve = view.lines.get(2);
+        assertEquals("jade.firstworks.bellows.air_reserve", reserve[0]);
+        assertArrayEquals(new Object[]{"21", "500"}, StationReadout.arguments(reserve, id -> id, id -> id));
+        assertEquals(21f / 500, StationReadout.progress(reserve), 0.0001f);
+        assertEquals("jade.firstworks.air.production", view.lines.get(3)[0]);
+    }
+
+    private final Airflow.Tank pump = new Airflow.Tank();
+    private boolean blow(long now) {
+        if (slots.burn <= 0) return false;
+        Airflow.Grid grid = new Airflow.Grid();
+        grid.sinks.add(slots.air);
+        return grid.pump(pump, now, 20, 250, 500, 100, 250);
     }
 
     static final class Stack {
+        boolean fasteners;
         String item;
         int count, steps, maximum;
         double degrees;
@@ -232,6 +273,24 @@ public class HeatInventoryTest {
         assertEquals(2, slots.input.count);
     }
 
+    @Test public void kilnHeatsShortLivedWorkpiecesAtTheConfiguredRate() {
+        int ticks = PortSettings.active.kilnHeatingTicks;
+        for (int count : new int[]{1, 2}) {
+            slots.input = new Stack("example:fast_cooling", count);
+            if (count > 1) slots.input.steps = 1;
+            int duration = ticks * count;
+            slots.burn = duration + 1;
+            double range = slots.maximum(slots.input) - 20;
+            for (int i = 1; i <= duration; i++) {
+                slots.tick(KILN, i);
+                assertEquals(20 + range * i / duration, slots.heat(slots.input, i), 1e-6);
+            }
+            // Unloaded time still cools the batch before the next burning tick.
+            slots.tick(KILN, duration + 500);
+            assertEquals(20 + range / duration, slots.heat(slots.input, duration + 500), 1e-6);
+        }
+    }
+
     @Test public void kilnValidatesWorkpieceWithoutAnvilCatalyst() {
         catalystRequired = true;
         Stack unfinished = new Stack(HeatData.INGOT, 1);
@@ -269,11 +328,22 @@ public class HeatInventoryTest {
         @Override ManualRecipe castingRecipe(Stack stack) {
             return selectedCast == null ? super.castingRecipe(stack) : selectedCast;
         }
-        @Override ManualRecipe anvilRecipe(Stack stack) {
+        @Override ManualRecipe anvilRecipe(Stack stack, String action) {
             if (catalystRequired && mold.count == 0) return null;
             if (stack.item.equals("example:smash"))
                 return new ManualRecipe("stone_anvil", stack.item, 1, "example:dust", 1, 0, 2);
-            return super.anvilRecipe(stack);
+            ManualRecipe base = super.anvilRecipe(stack, action);
+            if (base == null || !stack.item.equals(HeatData.INGOT)) return base;
+            ManualRecipe parts = new ManualRecipe("stone_anvil", stack.item, 1, "firstworks:copper_fasteners",
+                    HeatData.FASTENERS, 0, 1);
+            base.recipeId = "firstworks:copper_plate";
+            parts.recipeId = "firstworks:copper_fasteners";
+            parts.shape = base.shape;
+            parts.minimum = base.minimum;
+            parts.heatTicks = base.heatTicks;
+            parts.actions = HeatData.FASTENER_ACTIONS;
+            if (stack.steps > 0) return stack.fasteners ? parts : base;
+            return parts.preferredForStrike(base, 1, action) ? parts : base;
         }
         @Override boolean catalyst(String station, String item) {
             return catalystRequired && item.equals(HeatData.INGOT) || item.equals("example:dual") || item.equals("example:both") || super.catalyst(station, item);
@@ -293,7 +363,12 @@ public class HeatInventoryTest {
         int duration(Stack stack) { return "coal".equals(stack.item) || "example:dual".equals(stack.item) ? 1600 : 0; }
         Stack remainder(Stack stack) { return create("", 0); }
         void drop(Stack stack) { fail("unexpected spill"); }
-        double heat(Stack stack, long now) { return cooled(stack.degrees, stack.time, now, maximum(stack)); }
+        @Override int capacity(Stack stack) {
+            return "example:fast_cooling".equals(stack.item) ? 300 : super.capacity(stack);
+        }
+        double heat(Stack stack, long now) {
+            return cooled(stack.degrees, stack.time, now, maximum(stack), capacity(stack));
+        }
         int maximum(Stack stack) { return stack.maximum == 0 ? PortSettings.active.maximum(stack.item) : stack.maximum; }
         void heat(Stack stack, double value, long now) {
             stack.maximum = PortSettings.active.maximum(stack.item);
@@ -306,7 +381,7 @@ public class HeatInventoryTest {
             target.time = now;
         }
         int worked(Stack stack) { return stack.steps; }
-        void remember(Stack stack, ManualRecipe recipe, int steps) { stack.steps = steps; }
+        void remember(Stack stack, ManualRecipe recipe, int steps) { stack.steps = steps; stack.fasteners = recipe.actions == HeatData.FASTENER_ACTIONS; }
         void eraseHeat(Stack stack, boolean cold) { stack.degrees = 20; }
     };
 
@@ -351,6 +426,17 @@ public class HeatInventoryTest {
         assertEquals(1, slots.input.count);
     }
 
+    @Test public void finishedOutputPrecedesLoadingMoreFuel() {
+        slots.output = new Stack("example:finished", 1);
+        Stack coal = new Stack("coal", 2);
+        assertEquals(HeatInventory.Use.COLLECT, slots.use(KILN, coal, false, false, false, false));
+        assertEquals(2, coal.count);
+        assertEquals(HeatInventory.Use.IGNITE_MAIN, slots.use(KILN, coal, false, false, true, false));
+        assertEquals(HeatInventory.Use.INSERTED, slots.use(KILN, coal, false, true, false, false));
+        assertEquals(1, coal.count);
+        assertEquals("example:finished", slots.take().item);
+    }
+
     @Test public void rejectedMainHandAllowsIgnitionOrDefaultCollection() {
         Stack unrelated = new Stack("example:unrelated", 2);
         slots.input = new Stack(HeatData.INGOT, 1);
@@ -379,11 +465,11 @@ public class HeatInventoryTest {
         assertFalse(slots.cancelled);
         undo.run();
         assertTrue(slots.cancelled);
-        assertFalse(slots.blow(1));
+        assertFalse(blow(1));
         assertTrue(slots.cancelled);
         slots.burn = 100;
-        assertTrue(slots.blow(2));
-        assertFalse(slots.cancelled);
+        assertTrue(blow(2));
+        assertTrue(slots.cancelled); // Passive air transfers must not retry a vetoed recipe.
     }
 
     @Test public void offhandHammerYieldsToInsertionAndOutput() {
@@ -457,7 +543,7 @@ public class HeatInventoryTest {
         assertFalse(slots.insert(STONE_ANVIL, coal, false));
         assertTrue(slots.insert(KILN, coal, false));
         assertTrue(slots.insert(KILN, coal, false));
-        assertFalse(slots.blow(0));
+        assertFalse(blow(0));
         assertTrue(slots.ignite());
         assertFalse(slots.ignite());
         for (int i = 1; i <= 1599; i++) slots.tick(KILN, i);
@@ -477,10 +563,10 @@ public class HeatInventoryTest {
         slots.burn = 5;
         assertTrue(StationView.thermal(KILN, slots, 0).smoking());
         for (int boost : new int[]{0, 1, 319, 320}) {
-            slots.boost = boost;
+            slots.air.amount = boost;
             StationView view = StationView.thermal(CRUCIBLE_FURNACE, slots, 0);
-            assertEquals(boost < 320 ? 2 : 1, view.flameChance());
-            assertEquals(boost == 0 ? 0 : boost < 320 ? 3 : 2, view.sparkChance());
+            assertEquals(boost < 100 ? 2 : 1, view.flameChance());
+            assertEquals(boost == 0 ? 0 : boost < 100 ? 3 : 2, view.sparkChance());
             assertEquals(0, view.parts(0, 0).length);
             java.util.List<StationCue.Particle> particles = new java.util.ArrayList<>();
             StationCue.ambient(view, n -> 0, () -> .5, (type, y, vx, vy, vz) -> particles.add(type));
@@ -512,32 +598,32 @@ public class HeatInventoryTest {
         assertTrue(StationCue.strike("flatten").pitch > StationCue.strike("bend").pitch);
     }
 
-    @Test public void bellowsDecayPausesCastingAndRemovalResetsWork() {
+    @Test public void airDepletionPausesCastingAndRemovalResetsWork() {
         slots.input = new Stack(HeatData.RAW, 6);
         slots.mold = new Stack("firstworks:casting_mold", 1);
         slots.burn = 3200;
         for (int i = 0; i < 800; i++) slots.tick(CRUCIBLE_FURNACE, i);
         assertEquals(800, slots.temperature, 0);
         assertEquals(0, slots.progress);
-        assertTrue(slots.blow(800));
-        assertFalse(slots.blow(801));
+        assertTrue(blow(800));
+        assertFalse(blow(801));
         for (int i = 800; i < 1084; i++) slots.tick(CRUCIBLE_FURNACE, i);
         assertEquals(0, slots.progress);
         slots.tick(CRUCIBLE_FURNACE, 1084);
         assertEquals(1, slots.progress);
-        slots.boost = 1;
+        slots.air.amount = 0;
         slots.tick(CRUCIBLE_FURNACE, 1085);
-        assertEquals(800, slots.temperature, 0);
+        assertEquals(1084.75, slots.temperature, 0);
         assertEquals(1, slots.progress);
-        assertTrue(slots.blow(1086));
+        assertTrue(blow(1086));
         for (int i = 1086; i < 1609; i++) slots.tick(CRUCIBLE_FURNACE, i);
         assertEquals(3, slots.input.count);
         assertEquals("firstworks:cast_copper_billet", slots.output.item);
         for (int i = 1609; i < 1860; i++) slots.tick(CRUCIBLE_FURNACE, i);
         assertEquals(3, slots.input.count);
         assertEquals(1, slots.take().count);
-        assertTrue(slots.blow(1860));
-        for (int i = 1860; i < 2180; i++) slots.tick(CRUCIBLE_FURNACE, i);
+        assertTrue(blow(1860));
+        for (int i = 1860; i < 1940; i++) slots.tick(CRUCIBLE_FURNACE, i);
         assertTrue(slots.progress > 0);
         assertEquals("firstworks:casting_mold", slots.take().item);
         assertEquals(0, slots.progress);
@@ -567,10 +653,19 @@ public class HeatInventoryTest {
         assertTrue(slots.insert(STONE_ANVIL, slots.take(), false));
         assertTrue(slots.strike("flatten", 4603));
         assertTrue(slots.strike("draw", 4604));
-        assertTrue(slots.strike("bend", 4605));
+        assertTrue(slots.strike("flatten", 4605));
+        assertEquals("firstworks:copper_plate", slots.next().item);
+        assertFalse(slots.insert(STONE_ANVIL, slots.take(), false));
+        Stack fresh = new Stack(HeatData.INGOT, 1);
+        slots.heat(fresh, 1100, 4599);
+        assertTrue(slots.insert(STONE_ANVIL, fresh, false));
+        assertTrue(slots.strike("draw", 4606));
+        assertFalse(slots.strike("draw", 4607));
+        assertTrue(slots.strike("flatten", 4607));
+        assertTrue(slots.strike("bend", 4608));
         assertEquals("firstworks:copper_fasteners", slots.output.item);
         assertEquals(8, slots.output.count);
-        assertEquals(1098.2, slots.heat(slots.output, 4605), 0.001);
+        assertEquals(1097.3, slots.heat(slots.output, 4608), 0.001);
         assertEquals(20, slots.heat(slots.output, 8205), 0);
     }
 
@@ -664,16 +759,33 @@ public class HeatInventoryTest {
                 .orElseThrow(() -> new AssertionError("Missing " + key));
     }
 
+    @Test public void smelterDistinguishesFuelFromRemaindersAndWorkpieces() {
+        StationReadout cold = readHeat(CRUCIBLE_FURNACE, false, false, 0);
+        row(cold, "jade.firstworks.workshop.needs_fuel");
+        assertFalse(cold.lines.stream().anyMatch(line -> line[0].endsWith(".empty")));
+        slots.fuel = slots.create("coal", 8);
+        StationReadout ready = readHeat(CRUCIBLE_FURNACE, false, false, 0);
+        row(ready, "hint.firstworks.workshop.ignite");
+        assertEquals("640", row(ready, "jade.firstworks.workshop.fuel_reserve")[1]);
+        slots.burn = 100;
+        slots.fuel = slots.create("minecraft:bucket", 1);
+        StationReadout spent = readHeat(CRUCIBLE_FURNACE, false, false, 0);
+        row(spent, "jade.firstworks.workshop.remainder");
+        assertEquals("5", row(spent, "jade.firstworks.workshop.fuel_reserve")[1]);
+        assertFalse(spent.lines.stream().anyMatch(line -> line[0].endsWith(".ignite")));
+    }
+
     @Test public void jadeUsesPickupOrderAndSavedHeatEvenWhenReheatingIsBlocked() {
         slots.fuel = slots.create("coal", 2);
         StationReadout empty = readHeat(KILN, false, false, 0);
-        assertEquals("2", row(empty, "jade.firstworks.workshop.fuel_reserve")[1]);
+        assertEquals("160", row(empty, "jade.firstworks.workshop.fuel_reserve")[1]);
         row(empty, "hint.firstworks.workshop.ignite");
         slots.input = slots.create(HeatData.INGOT, 1);
         slots.heat(slots.input, 900, 10);
         StationReadout hot = readHeat(KILN, false, false, 0);
         assertEquals("temp@900.0", row(hot, "jade.firstworks.kiln.temperature")[1]);
-        assertEquals("heat.firstworks.status.workable", row(hot, "jade.firstworks.workshop.item_temperature")[3]);
+        assertEquals("heat.firstworks.status.workable", row(hot, "jade.firstworks.kiln.item")[2]);
+        assertFalse(hot.lines.stream().anyMatch(line -> line[0].endsWith("item_temperature")));
         row(hot, "jade.firstworks.heat_protection");
         StationReadout locked = readHeat(KILN, true, true, 0);
         row(locked, "heat.firstworks.locked");
@@ -690,8 +802,13 @@ public class HeatInventoryTest {
     @Test public void jadeAnvilShowsChoiceCountAndMarksTheCurrentStepAcrossRows() {
         slots.input = slots.create(HeatData.INGOT, 1);
         StationReadout view = readHeat(STONE_ANVIL, false, false, 3);
-        assertEquals("3", row(view, "jade.firstworks.anvil.auto_selected")[2]);
-        assertEquals("=" + HeatData.FASTENER_ACTIONS[0], row(view, "jade.firstworks.anvil.sequence")[1]);
+        assertTrue(view.lines.stream().anyMatch(r -> java.util.Arrays.equals(r, new String[]{
+                "jade.firstworks.anvil.opening", "action.firstworks.flatten", "firstworks:copper_plate"})));
+        assertTrue(view.lines.stream().anyMatch(r -> java.util.Arrays.equals(r, new String[]{
+                "jade.firstworks.anvil.opening", "action.firstworks.draw", "firstworks:copper_fasteners"})));
+        slots.input.steps = 1;
+        view = readHeat(STONE_ANVIL, false, false, 1);
+        assertEquals("=" + HeatData.PLATE_ACTIONS[1], row(view, "jade.firstworks.anvil.sequence")[2]);
         view.lines.clear();
         view.sequence(new String[]{"draw", "bend", "bend", "draw", "flatten", "draw"}, 4);
         assertArrayEquals(new String[]{"jade.firstworks.anvil.sequence", "+draw", "+bend", "+bend", "+draw"}, view.lines.get(0));

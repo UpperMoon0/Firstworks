@@ -1,0 +1,22 @@
+{
+  "type": "firstworks:mortar_grinding",
+  "ingredient": {
+    "item": "firstworks:clay_cup"
+  },
+  "input_count": 1,
+  "result": {
+    "id": "firstworks:grog",
+    "count": 1
+  },
+  "duration": 40,
+  "processing": [
+    {
+      "action": "crush",
+      "count": 3
+    },
+    {
+      "action": "grind",
+      "duration": 40
+    }
+  ]
+}

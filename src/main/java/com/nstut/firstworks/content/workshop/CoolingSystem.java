@@ -1,5 +1,7 @@
 package com.nstut.firstworks.content.workshop;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.FirstworksConfig;
 import com.nstut.firstworks.registry.ModDataComponents;
 import com.nstut.firstworks.registry.ModRecipes;
@@ -7,7 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -145,7 +146,7 @@ public final class CoolingSystem {
         positions.put(pos.asLong(),now);
         server.sendParticles(ParticleTypes.CLOUD,pos.getX()+0.5,pos.getY()+0.7,pos.getZ()+0.5,3,0.15,0.15,0.15,0.01);
         if (bubbles) server.sendParticles(ParticleTypes.BUBBLE_POP,pos.getX()+0.5,pos.getY()+0.6,pos.getZ()+0.5,2,0.1,0.1,0.1,0.01);
-        level.playSound(null,pos,SoundEvents.FIRE_EXTINGUISH,SoundSource.BLOCKS,0.15f,1.6f);
+        level.playSound(null,pos,SoundBank.QUENCH,SoundSource.BLOCKS,0.15f,1.6f);
     }
     private CoolingSystem() {}
 }

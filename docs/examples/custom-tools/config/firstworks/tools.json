@@ -1,0 +1,18 @@
+[
+  {
+    "id": "ash_spindle",
+    "kind": "spindle",
+    "durability": 240,
+    "duration_scale": 0.8
+  },
+  {
+    "id": "slate_hammer",
+    "kind": "hammer",
+    "durability": 360
+  },
+  {
+    "id": "smith_tongs",
+    "kind": "tongs",
+    "durability": 256
+  }
+]

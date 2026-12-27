@@ -131,12 +131,15 @@ final class WoodFamily {
     JsonObject recipe(String block, boolean loom, boolean modern) {
         JsonObject json = property("type", "minecraft:crafting_shaped");
         JsonArray pattern = new JsonArray();
-        for (String row : loom ? new String[]{"P P", "SPS", "P P"} : new String[]{"SPS", "P P", "SPS"})
+        for (String row : loom ? new String[]{"PRP", "SPS", "P P"} : new String[]{"SPS", "PRP", "SPS"})
             pattern.add(new JsonPrimitive(row));
         json.add("pattern", pattern);
         JsonObject keys = new JsonObject();
         keys.add("P", modern ? new JsonPrimitive(planks) : property("item", planks));
         keys.add("S", modern ? new JsonPrimitive(slab) : property("item", slab));
+        keys.add("R", loom
+                ? (modern ? new JsonPrimitive("firstworks:rope") : property("item", "firstworks:rope"))
+                : (modern ? new JsonPrimitive("#firstworks:primitive_bindings") : property("tag", "firstworks:primitive_bindings")));
         json.add("key", keys);
         json.add("result", property(modern ? "id" : "item", block));
         return json;

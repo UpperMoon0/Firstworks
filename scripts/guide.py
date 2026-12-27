@@ -16,10 +16,21 @@ def emit(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
 
 
+NAMES = read(Path(__file__).resolve().parents[1] / "src/main/resources/assets/firstworks/lang/en_us.json")
+
+
 def title(item):
     if isinstance(item, dict):
         item = item.get("id") or item.get("item") or item["tag"]
-    return item.split(":")[-1].replace("_", " ").title()
+    name = item.split(":")[-1]
+    if item.startswith("firstworks:"):
+        for prefix in ("item", "block"):
+            label = NAMES.get(f"{prefix}.firstworks.{name}")
+            if label:
+                return label
+    if name == "tuyere" or name.endswith("_tuyere"):
+        name = name[:-len("tuyere")] + "air_pipe"
+    return name.replace("_", " ").title()
 
 
 def describe(recipe):
@@ -32,7 +43,7 @@ def describe(recipe):
         rows.extend(title(item) for item in recipe["ingredients"])
     elif "ingredient" in recipe:
         rows.extend([title(recipe["ingredient"]), f"{recipe['cookingtime']} ticks"])
-    return "\\n".join(rows)
+    return "\n".join(rows)
 
 
 def link(text, page):
@@ -48,25 +59,48 @@ def native_book(entries, recipes):
     for entry in entries:
         index.append((entry["name"], len(pages)))
         for page in entry["pages"]:
-            text = page.get("text", "")
+            text = page.get("text", "").replace("$(br2)", "\n\n")
             heading = page.get("title", entry["name"])
             if "recipe" in page:
                 name = page["recipe"].split(":")[-1]
                 spec = read(recipes / (name + ".json"))
-                heading = title(name)
+                if name == "field_guide":
+                    spec["result"] = {"id": ID}
+                heading = title(page["recipe"])
                 text = describe(spec) if "result" in spec else "See the workshop instructions for this recipe."
             lines = []
-            for line in (heading + "\\n\\n" + text).splitlines():
+            for line in (heading + "\n\n" + text).splitlines():
                 lines.extend(textwrap.wrap(line, width=17) or [""])
             for pos in range(0, len(lines), 11):
-                pages.append({"text": "\\n".join(lines[pos:pos + 11]) + "\\n\\n", "extra": [link("Contents", 1)]})
+                pages.append({"text": "\n".join(lines[pos:pos + 11]) + "\n\n", "extra": [link("Contents", 1)]})
     # Four entries per contents page leave room for long titles.
     contents = []
     count = (len(index) + 3) // 4
     for pos in range(0, len(index), 4):
-        extra = [link(name + "\\n", offset + count + 1) for name, offset in index[pos:pos + 4]]
-        contents.append({"text": "Firstworks\\n\\n", "extra": extra})
+        extra = [link(name + "\n", offset + count + 1) for name, offset in index[pos:pos + 4]]
+        contents.append({"text": "Firstworks\n\n", "extra": extra})
     return {"title": "Firstworks Field Guide", "author": "Firstworks", "resolved": True, "pages": contents + pages}
+
+
+def port_text(page, old, native):
+    heading = page.get("title")
+    if heading == "In-World Guidance":
+        loader = "The Field Guide is a vanilla written book." if native else "Install optional Patchouli to unlock the Field Guide."
+        return loader + " Craft it with a Book and Plant Fibre. Use the work HUD for controls and progress."
+    if native and heading == "Using This Guide":
+        return ("Use visible station parts to work or collect items. Sneak to retrieve unfinished material. "
+                "This book describes bundled recipes. Check JEI and server settings for pack changes.")
+    if heading == "Server Config":
+        return ("Edit config/firstworks.properties on both client and server. "
+                "Use matching gameplay settings and restart both sides after changes.")
+    if heading == "Client Config":
+        return ("In config/firstworks.properties, enable loomInputAssistance for automatic shuttle movement. "
+                "Set heatTemperatureUnit to CELSIUS, FAHRENHEIT or KELVIN to change the display.")
+    text = page["text"].replace("synchronized server settings", "config/firstworks.properties")
+    if old:
+        text = text.replace("Wash raw iron", "Wash iron ore")
+        text = text.replace("Raw Gold or gold ore", "gold ore").replace("Raw Iron and iron ores", "Iron ores")
+    return text
 
 
 def generate(target, source, assets, resources, recipes, legacy, modern):
@@ -101,7 +135,39 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
     for path in sorted(original.glob("entries/**/*.json")):
         entry = read(path)
         pages = []
+        if legacy and entry.get("icon") == "minecraft:charcoal":
+            entry["icon"] = "firstworks:charcoal_pile"
+        if path.stem == "crafting_reference":
+            for family in ("resin", "cinnabar", "sulfur"):
+                entry["pages"].append({"type": "patchouli:crafting", "recipe": f"firstworks:mortar_bound_{family}_bricks"})
         for page in entry["pages"]:
+            if old:
+                # Calcite starts in 1.17. Packs can supply a mineral, but the default
+                # empty tag disables its recipe even when a recipe file exists.
+                if page.get("recipe") == "firstworks:smelt_lime" or page.get("title") == "Campfire Lime":
+                    continue
+                if page.get("title") == "Burn Calcite":
+                    page["title"] = "Mix Plaster"
+                    page["text"] = ("Combine one Lime, one Sand and a Water Clay Bucket for four Plaster. "
+                                    "You get the empty bucket back.")
+                if page.get("title") == "Renewable Lime":
+                    page["text"] = ("Crush four eggs once and grind for 16 ticks in a Mortar and Pestle. "
+                                    "Fire the Crushed Eggshells for one Lime in a furnace (18 s) or on a campfire (54 s).")
+                    if not legacy:
+                        page["text"] += " A Nautilus Shell gives two Lime in the same time."
+                if legacy and page.get("title") == "Campfire Shell":
+                    continue
+            if page["type"] == "patchouli:image":
+                if native:  # Written books keep the adjacent instructions without the illustration.
+                    continue
+                for image in page["images"]:
+                    texture = image.removeprefix("firstworks:")
+                    (assets / texture).parent.mkdir(parents=True, exist_ok=True)
+                    (assets / texture).write_bytes((source / "assets/firstworks" / texture).read_bytes())
+            if native and page.get("title") == "KubeJS":
+                continue
+            if "text" in page:
+                page["text"] = port_text(page, old, native)
             if "recipe" in page:
                 name = page["recipe"].split(":")[-1]
                 if legacy and page["type"] == "patchouli:smelting":

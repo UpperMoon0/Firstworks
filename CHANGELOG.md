@@ -1,3 +1,41 @@
+## 0.0.20
+
+- Mortar now binds all available brick families. Cut finished bricks without extra mortar. Disable `enableMasonryProgression` to restore vanilla crafting and stonecutting.
+- Jade shows one shared Barrel capacity and one air reserve per block. Ochre recipe lists and ambient heat labels no longer crowd item tooltips.
+- Wash iron to make a billet at 750°C on fuel alone. Raw Iron and iron ores require 850°C and compressed air.
+- JEI separates Air Compression and Air-Assisted Heating from Smelting. Jade shows the combined burn time of active and queued furnace fuel.
+- Fire Charges can light Charcoal Mounds. Disposable igniters are consumed once on successful ignition.
+- Share compressed air across lit Smelters and store excess in Air Pipes and Bellows. Jade shows reserves and heating time. JEI shows production and consumption by heat stage.
+- Pack makers can independently disable Tree Bark drops, Plant Fibre drops, new resin scars and external air automation. Existing worlds start with empty air buffers.
+- Place a Crucible on a lit Smelter to make your first copper billet without Bellows. Existing Crucible Furnaces become Smelters.
+- Forge a hot Copper Ingot directly into a Copper Plate or eight Copper Fasteners. Iron shears and all iron, gold and diamond tools and swords now need one fastener each.
+- Rub two Leather with one Ground Ochre before tanning them into Heavy Leather. The Pottery Wheel and Resin Tap each need one Heavy Leather.
+- Dye white plaster blocks in batches of eight for all 16 colors.
+- Recycle fired clay cups, empty clay buckets and flower pots into Grog in a Mortar and Pestle or Quern.
+- Hafting Compound secures hammer heads and copper blades. Rope binds Baskets, Looms and Bellows. Barrels accept Rope or Crude Cordage.
+- Copper Spindles, Copper Hammers and backported copper equipment use fasteners.
+- Craft Bellows with two Copper Fasteners. Melt billets and pour directly into Ingot Molds or through branching Casting Channels. Control the spout by hand or with redstone.
+- Spouts pour over the lip into a channel or mold below. Place a channel or mold directly in front for a level connection. Mold inlets and flowing branches follow the layout.
+- Unfired crucibles and molds match their fired shapes and use custom clay textures. Stone placement, impacts, footsteps and breaking have new sounds.
+- Pack makers can add fluid casting recipes with custom melting and cooling settings. Fluids use their own texture and tint with optional glow.
+- Melt raw gold or gold ore directly in a Crucible at 1064°C and cast it into ingots. Gold skips the billet stage.
+- Mount a Resin Tap on a knife cut to collect up to eight Resin. Shape a cup on the Pottery Wheel, fire it, then bind it to a stick with Twine and Heavy Leather. Jade shows the fill level and JEI shows both collection methods.
+- Wash iron in sealed Barrels for a chance of Raw Ochre. Knives leave normal block drops intact. Use Ground Ochre to make Hafting Compound, Heavy Leather or red dye. Barrel recipes support an optional second item with a configurable chance.
+- Place Air Pipes to branch a line between several Bellows and Smelters, including vertical runs.
+- Equipped tongs now pick up hot drops and workshop items in Creative mode without losing durability.
+- Hear distinct sounds for grinding, spinning, forging, barrel use and other workshop actions. Charcoal Piles now have their own texture and crunch underfoot.
+- See ingredients, output, controls and work progress above the hotbar. The work HUD respects remapped Use controls and can be disabled.
+- Craft Copper Tongs for 192 transfers. Both Copper Tongs and Copper Shears require one Copper Fastener. Pale ash handles help distinguish wood from copper.
+- Pack makers can register spindles, hammers and tongs in config/firstworks/tools.json and provide 2D sprites or 3D models.
+- Spin fibre on a Hand Spindle or Copper Spindle. Both show yarn only while spinning. Copper takes 24 ticks instead of 32 for Twine and lasts 256 batches.
+- Work billets with a Copper Hammer that lasts twice as long as stone. Copper Shears give you an earlier pair of shears with 128 uses.
+- Watch the pestle move as you work. A Mortar and Pestle lasts 128 handheld batches. Pausing costs nothing, and placing and picking up the mortar keeps its wear.
+- Keep clay in hand to load, press and collect bricks. Right-click other workstations with the next ingredient to collect finished items first. Hot items still require protection.
+- Use the Mortar and Pestle by hand for small batches: tap to pound and hold to grind, using the same processing recipes. Preview the result and follow each stage above the hotbar. Choose a tap duration within the server's limits.
+- Mill every standard mortar ingredient at the Quern. Four eggs give two Crushed Eggshells, a bone gives four Bone Meal, and one charcoal gives three Charcoal Powder.
+- See the workpiece between the tong jaws as it cools. The tooltip warns about burns and the action bar explains failed transfers. Packs can tune pickup restrictions, burn damage and the time between burns independently.
+- Carry one hot workpiece inside each pair of Primitive Tongs. Hot items carried outside proper protection cause burns based on their temperature.
+
 ## 0.0.19
 
 - Firstworks 0.0.19 supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. Choose the file matching your loader and Minecraft version.

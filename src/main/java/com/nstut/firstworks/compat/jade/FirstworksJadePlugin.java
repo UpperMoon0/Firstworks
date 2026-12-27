@@ -32,11 +32,21 @@ public final class FirstworksJadePlugin implements IWailaPlugin {
         registration.registerBlockDataProvider(CharcoalMoundProvider.INSTANCE, Block.class);
         registration.registerBlockDataProvider(QuernProgressProvider.INSTANCE, QuernBlockEntity.class);
         registration.registerBlockDataProvider(WorkshopProgressProvider.INSTANCE, WorkshopBlockEntity.class);
+        registration.registerBlockDataProvider(BellowsAirProvider.INSTANCE, com.nstut.firstworks.AirPipeEntity.class);
         registration.registerBlockDataProvider(BellowsAirProvider.INSTANCE, BellowsBlockEntity.class);
     }
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
+        // Only replace Jade's generic tank if our own reserve meter was actually rendered.
+        registration.addTooltipCollectedCallback((box, accessor) -> {
+            var tooltip = box.getTooltip();
+            var meters = tooltip.get(JadeVisual.STORAGE);
+            if (meters != null && !meters.isEmpty())
+                tooltip.remove(snownee.jade.api.JadeIds.UNIVERSAL_FLUID_STORAGE);
+        });
+        registration.registerBlockComponent(ResinProvider.INSTANCE, com.nstut.firstworks.ResinTap.class);
+        registration.registerBlockComponent(ResinProvider.INSTANCE, com.nstut.firstworks.content.ResinScarBlock.class);
         registration.registerBlockComponent(BarrelProgressProvider.INSTANCE, BarrelBlock.class);
         registration.registerBlockComponent(LoomProgressProvider.INSTANCE, LoomBlock.class);
         registration.registerBlockComponent(BrickMoldProgressProvider.INSTANCE, BrickMoldBlock.class);
@@ -45,6 +55,7 @@ public final class FirstworksJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(CharcoalPileProvider.INSTANCE, CharcoalPileBlock.class);
         registration.registerBlockComponent(QuernProgressProvider.INSTANCE, QuernBlock.class);
         registration.registerBlockComponent(WorkshopProgressProvider.INSTANCE, WorkshopBlock.class);
+        registration.registerBlockComponent(BellowsAirProvider.INSTANCE, com.nstut.firstworks.TuyereBlock.class);
         registration.registerBlockComponent(BellowsAirProvider.INSTANCE, BellowsBlock.class);
     }
 }

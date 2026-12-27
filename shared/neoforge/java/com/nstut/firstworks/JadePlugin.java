@@ -18,10 +18,23 @@ public final class JadePlugin implements IWailaPlugin {
         registration.registerBlockDataProvider(provider, WorkshopBarrelEntity.class);
         registration.registerBlockDataProvider(provider, ManualStationEntity.class);
         registration.registerBlockDataProvider(provider, WeavingLoomEntity.class);
+        registration.registerBlockDataProvider(provider, AirPipeEntity.class);
         registration.registerBlockDataProvider(provider, HeatStationEntity.class);
     }
 
+    private static final Identifier STORAGE = Identifier.parse("firstworks:storage_meter");
+
     @Override public void registerClient(IWailaClientRegistration registration) {
+        // Only replace Jade's generic tank if our own reserve meter was actually rendered.
+        registration.addTooltipCollectedCallback((box, accessor) -> {
+            var tooltip = box.getTooltip();
+            var meters = tooltip.get(STORAGE);
+            if (meters != null && !meters.isEmpty())
+                tooltip.remove(snownee.jade.api.JadeIds.UNIVERSAL_FLUID_STORAGE);
+        });
+        ResinTooltip resin = new ResinTooltip();
+        registration.registerBlockComponent(resin, ResinScar.class);
+        registration.registerBlockComponent(resin, ResinTap.class);
         registration.registerBlockComponent(new MoundTooltip(), net.minecraft.world.level.block.Block.class);
         registration.registerBlockComponent(new SectionTooltip(JadeSection.BARREL_PROGRESS), WorkshopBarrel.class);
         registration.registerBlockComponent(new SectionTooltip(JadeSection.LOOM_PROGRESS), WeavingLoom.class);
@@ -29,10 +42,30 @@ public final class JadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(new SectionTooltip(JadeSection.BRICK_MOLD_PROGRESS), ManualStation.class);
         registration.registerBlockComponent(new SectionTooltip(JadeSection.MORTAR_PROGRESS), ManualStation.class);
         registration.registerBlockComponent(new SectionTooltip(JadeSection.QUERN_PROGRESS), ManualStation.class);
+        registration.registerBlockComponent(new SectionTooltip(JadeSection.BELLOWS_AIR), TuyereBlock.class);
         registration.registerBlockComponent(new SectionTooltip(JadeSection.BELLOWS_AIR), HeatStation.class);
         SectionTooltip workshop = new SectionTooltip(JadeSection.WORKSHOP_PROGRESS);
         registration.registerBlockComponent(workshop, ManualStation.class);
         registration.registerBlockComponent(workshop, HeatStation.class);
+    }
+
+    private static final class ResinTooltip implements IBlockComponentProvider {
+        @Override public Identifier getUid() { return Identifier.parse("firstworks:resin"); }
+
+        @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            var state = accessor.getBlockState();
+            boolean cup = state.getBlock() instanceof ResinTap;
+            int amount = cup ? state.getValue(ResinTap.FILL) : state.getValue(ResinScar.AGE);
+            int max = cup ? ResinCycle.CAPACITY : 3;
+            if (amount == ResinCycle.DRY) {
+                iconRow(tooltip, "firstworks:flint_knife", Component.translatable("hint.firstworks.resin.refresh"));
+            } else {
+                iconRow(tooltip, "firstworks:resin", Component.literal(cup ? amount + " / " + max : (amount * 100 / max) + "%"));
+                if (amount == max || cup && amount > 0) tooltip.append(Component.literal("  ").append(Component.translatable("hint.firstworks.resin.collect")).copy().withStyle(net.minecraft.ChatFormatting.GREEN));
+            }
+            if (!cup) iconRow(tooltip, "firstworks:resin_tap", Component.translatable("hint.firstworks.resin.mount"));
+            else if (accessor.getPlayer().isShiftKeyDown()) tooltip.add(Component.translatable("hint.firstworks.resin.remove"));
+        }
     }
 
     private static final class SectionTooltip implements IBlockComponentProvider {
@@ -91,12 +124,12 @@ public final class JadePlugin implements IWailaPlugin {
             String action = accessor.getHitResult().getDirection() == net.minecraft.core.Direction.UP
                     ? HeatInventory.action(accessor.getBlockState().getValue(HeatStation.FACING).toString(),
                             hit.x - pos.getX(), hit.y - pos.getY(), hit.z - pos.getZ()) : "none";
-            tooltip.add(Component.translatable("jade.firstworks.anvil.target",
+            iconRow(tooltip, "firstworks:stone_hammer", Component.translatable("jade.firstworks.anvil.target",
                     Component.translatable("action.firstworks." + action)).withStyle(ChatFormatting.YELLOW));
         }
         if (accessor.getBlock() instanceof CharcoalPile) {
-            tooltip.add(Component.translatable("jade.firstworks.charcoal_pile.stored",
-                    accessor.getBlockState().getValue(CharcoalPile.AMOUNT)));
+            addRow(tooltip, new String[]{"jade.firstworks.charcoal_pile.stored",
+                    String.valueOf(accessor.getBlockState().getValue(CharcoalPile.AMOUNT))});
             return;
         }
         appendRows(tooltip, accessor.getServerData(), "firstworksLine");
@@ -117,12 +150,25 @@ public final class JadePlugin implements IWailaPlugin {
         Component label = translate(fields);
         float progress = StationReadout.progress(fields);
         if (progress < 0) {
-            tooltip.add(label);
+            iconRow(tooltip, StationReadout.icon(fields), label);
             return;
         }
         var bar = new snownee.jade.api.view.ProgressView(snownee.jade.api.view.ProgressView.Part.of(progress),
                 label, snownee.jade.api.ui.JadeUI.progressStyle(), snownee.jade.api.ui.BoxStyle.transparent());
-        tooltip.add(snownee.jade.api.ui.JadeUI.progress(bar));
+        var meter = snownee.jade.api.ui.JadeUI.progress(bar);
+        if (StationReadout.storageMeter(fields[0])) meter.tag(STORAGE);
+        tooltip.add(meter);
+    }
+
+    private static void iconRow(ITooltip tooltip, String id, Component label) {
+        var icon = id.isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : WorkshopItems.INSTANCE.create(id);
+        if (icon.isEmpty()) {
+            tooltip.add(label);
+            return;
+        }
+        tooltip.add(snownee.jade.api.ui.JadeUI.smallItem(icon));
+        tooltip.append(snownee.jade.api.ui.JadeUI.spacer(3, 0));
+        tooltip.append(label);
     }
 
     static Component translate(String[] fields) {
@@ -179,6 +225,8 @@ public final class JadePlugin implements IWailaPlugin {
             }
             view.manual(slots, name, now);
         }
+        else if (entity instanceof AirPipeEntity)
+            view.network(TuyereBlock.network(entity.getLevel(), entity.getBlockPos()), null, false);
         else if (entity instanceof HeatStationEntity && entity.getBlockState().getBlock() instanceof HeatStation) {
             HeatInventory.Station kind = HeatStation.kind(entity.getBlockState());
             if (kind != null) {
@@ -191,13 +239,8 @@ public final class JadePlugin implements IWailaPlugin {
                         Treatments.locked(visible), HotItems.hasHeat(visible), choices);
             } else {
                 net.minecraft.core.BlockPos target = entity.getBlockPos().relative(entity.getBlockState().getValue(HeatStation.FACING));
-                HeatInventory<?> furnace = null;
-                if (entity.getLevel().hasChunkAt(target)
-                        && entity.getLevel().getBlockState(target).getBlock() instanceof HeatStation
-                        && HeatStation.kind(entity.getLevel().getBlockState(target)) == HeatInventory.Station.CRUCIBLE_FURNACE
-                        && entity.getLevel().getBlockEntity(target) instanceof HeatStationEntity)
-                    furnace = ((HeatStationEntity) entity.getLevel().getBlockEntity(target)).slots;
-                view.bellows(furnace);
+                view.network(TuyereBlock.network(entity.getLevel(), target), ((HeatStationEntity) entity).slots.air,
+                        AirPort.external(entity.getLevel(), target, entity.getBlockState().getValue(HeatStation.FACING).getOpposite()));
             }
         }
         int index = 0;

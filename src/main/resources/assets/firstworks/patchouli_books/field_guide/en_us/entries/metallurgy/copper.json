@@ -7,12 +7,12 @@
     {
       "type": "patchouli:text",
       "title": "Cast",
-      "text": "Load three Raw Copper, a reusable fired Casting Mold, and fuel. Ignite the Crucible Furnace and blow the Bellows to raise its ceiling from 800°C to 1150°C. At 1085°C or hotter, the cast takes 240 active ticks. Equip Primitive Tongs in your off-hand to collect the hot billet."
+      "text": "Place a Crucible above a Smelter. Light the fuel below and use three Raw Copper on the Crucible. At 750°C they become a Crude Copper Billet. Use tongs to collect it. Anneal, heat and forge your first ingot."
     },
     {
       "type": "patchouli:text",
       "title": "Anneal",
-      "text": "A hot Cast Copper Billet still needs annealing. The Stone Anvil requires an Annealed Copper Billet. Use a campfire for 420 ticks or a furnace for 140 ticks to make one. A Kiln only changes temperature."
+      "text": "A hot Crude Copper Billet still needs annealing. The Stone Anvil requires an Annealed Copper Billet. Use a campfire for 420 ticks or a furnace for 140 ticks to make one. A Kiln only changes temperature."
     },
     {
       "type": "patchouli:text",
@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "Use Copper",
-      "text": "Heat one Copper Ingot to at least 500°C in a Kiln, then forge Flatten, Draw, Bend on the Stone Anvil to make eight Copper Fasteners for the Quern and Furnace. Put one fastener in the center of eight cobblestone to craft a Furnace. Copper and strong bindings make a Copper Knife. Primitive copper progression normally removes vanilla copper smelting/blasting bypasses."
+      "text": "Heat a Copper Ingot to at least 500°C. On the Stone Anvil, Flatten, Draw, then Flatten again to form one Copper Plate. Keep plates for armor. Start with Draw instead to make fasteners."
     },
     {
       "type": "patchouli:smelting",
@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "Forge Fasteners",
-      "text": "Input: 1 Copper Ingot. Output: 8 Copper Fasteners. Heat the ingot until Workable, then use a Stone Hammer for Flatten > Draw > Bend on the Stone Anvil. This is a forging recipe, not a crafting-table recipe. Unfinished work can be reheated without losing completed actions."
+      "text": "With a Copper Ingot at 500°C or hotter, Draw, Flatten, then Bend to make eight Copper Fasteners. Reheat in the Kiln if needed. Use two fasteners for Bellows or surround one with eight cobblestone for a Furnace."
     },
     {
       "type": "patchouli:crafting",

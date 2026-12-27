@@ -66,17 +66,19 @@ public final class FirstworksGameTests {
                     new net.neoforged.neoforge.event.OnDatapackSyncEvent(level.getServer().getPlayerList(), null));
         }
         var manager = level.getRecipeManager();
-        for (var input : List.of(Items.RAW_COPPER, Items.COPPER_ORE, Items.DEEPSLATE_COPPER_ORE)) {
+        for (var input : List.of(Items.RAW_COPPER, Items.COPPER_ORE, Items.DEEPSLATE_COPPER_ORE,
+                Items.RAW_IRON, Items.IRON_ORE, Items.DEEPSLATE_IRON_ORE, Items.RAW_GOLD, Items.GOLD_ORE,
+                Items.DEEPSLATE_GOLD_ORE, Items.NETHER_GOLD_ORE)) {
             check(helper, campfire(helper, new ItemStack(input)).isEmpty(), "Campfire bypassed casting");
             var recipeInput = new net.minecraft.world.item.crafting.SingleRecipeInput(new ItemStack(input));
             check(helper, manager.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING,
-                    recipeInput, level).isEmpty(), "Copper still smelts directly in furnace");
+                    recipeInput, level).isEmpty(), input + " still smelts directly in furnace");
             check(helper, manager.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.BLASTING,
-                    recipeInput, level).isEmpty(), "Copper still smelts directly in blast furnace");
+                    recipeInput, level).isEmpty(), input + " still smelts directly in blast furnace");
         }
         check(helper, manager.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING,
-                new net.minecraft.world.item.crafting.SingleRecipeInput(new ItemStack(Items.RAW_IRON)), level).isPresent(),
-                "Unrelated iron smelting was removed");
+                new net.minecraft.world.item.crafting.SingleRecipeInput(new ItemStack(Items.SAND)), level).isPresent(),
+                "Unrelated glass smelting was removed");
         var grid = new java.util.ArrayList<>(java.util.Collections.nCopies(9, new ItemStack(Items.COBBLESTONE)));
         for (boolean gated : List.of(false, true)) {
             grid.set(4, gated ? new ItemStack(ModItems.COPPER_FASTENERS.get()) : ItemStack.EMPTY);
@@ -150,7 +152,7 @@ public final class FirstworksGameTests {
 
         check(helper, furnace.ignite(), "Crucible could not be lit");
         helper.useBlock(bellowsPos, player);
-        check(helper, furnace.getStokeTicks() > 0, "Bellows did not boost the adjacent Crucible Furnace");
+        check(helper, furnace.getAirAmount() > 0, "Bellows did not boost the adjacent Crucible Furnace");
         tickHeated(level, helper.absolutePos(furnacePos), furnace, 120);
         helper.useBlock(bellowsPos, player);
         tickHeated(level, helper.absolutePos(furnacePos), furnace, 120);
@@ -211,7 +213,7 @@ public final class FirstworksGameTests {
         furnace.insertFuel(new ItemStack(Items.CHARCOAL), false);
         furnace.ignite();
         helper.useBlock(bellowsPos, player);
-        check(helper, furnace.getStokeTicks() > 0,
+        check(helper, furnace.getAirAmount() > 0,
                 "Naturally placed Bellows did not stoke the furnace in front of its nozzle");
 
         helper.succeed();
@@ -352,7 +354,7 @@ public final class FirstworksGameTests {
             edgeFurnace.ignite();
             BlockHitResult bellowsHit = new BlockHitResult(Vec3.atCenterOf(edgeBellowsPos), Direction.UP, edgeBellowsPos, false);
             level.getBlockState(edgeBellowsPos).useWithoutItem(level, player, bellowsHit);
-            check(helper, edgeFurnace != null && edgeFurnace.getStokeTicks() > 0,
+            check(helper, edgeFurnace != null && edgeFurnace.getAirAmount() > 0,
                     "Bellows adjacency/interaction failed at Y=" + y);
 
             for (int i = 0; i < blocks.size(); i++) {

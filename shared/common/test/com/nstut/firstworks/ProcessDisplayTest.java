@@ -150,8 +150,11 @@ public class ProcessDisplayTest {
                 assertArrayEquals(new Object[]{5, 24, 25, "2m 5s", 83, 14}, args);
             } else assertEquals(0, args.length);
         });
-        assertEquals(new HashSet<>(Arrays.asList("firstworks:primitive_tongs", "firstworks:raw_ochre",
+        assertEquals(new HashSet<>(Arrays.asList("firstworks:primitive_tongs", "firstworks:copper_tongs", "firstworks:resin", "firstworks:resin_tap", "firstworks:raw_ochre",
                 "firstworks:tree_bark", "firstworks:plant_fibre", "firstworks:raw_fleece", "firstworks:kiln",
+                "firstworks:crucible_furnace", "firstworks:crucible", "firstworks:cast_copper_billet",
+                "firstworks:bellows", "firstworks:tuyere", "firstworks:casting_mold",
+                "firstworks:casting_channel", "firstworks:pouring_spout",
                 "minecraft:charcoal", "firstworks:charcoal_pile")), pages);
     }
 
@@ -211,9 +214,26 @@ public class ProcessDisplayTest {
         assertEquals("1652.09\u00b0F", ProcessDisplay.threshold(900.05, HeatReadout.Unit.FAHRENHEIT));
         assertEquals("1173.16K", ProcessDisplay.threshold(900.01, HeatReadout.Unit.KELVIN));
         java.util.List<String> lines = new java.util.ArrayList<>();
-        display.draw(text, String::length, (line, x, y) -> lines.add(line));
+        display.draw(text, String::length, (line, x, y) -> lines.add(line), (x, y, right, bottom, color) -> {
+            assertTrue(right > x && bottom > y);
+            if (y < 27) assertTrue(x >= 30 && right <= 39 && y >= 8 && bottom <= 17);
+            else assertTrue(x >= 3 && right <= 12 && bottom <= 60);
+        });
+        assertEquals(display.effects(text), display.hover(text, 32, 55));
         assertEquals("jei.firstworks.cooling.entry[900.05\u00b0C]", lines.get(1));
         assertEquals("jei.firstworks.cooling.finish[900.01\u00b0C]", lines.get(2));
+    }
+
+    @Test public void wheelKeepsPlacementOnHover() throws Exception {
+        try (Reader reader = Files.newBufferedReader(Paths.get(
+                "../src/main/resources/data/firstworks/recipe/wheel_tuyere.json"))) {
+            ProcessDisplay wheel = new ProcessDisplay(new ProcessSpec("workshop_processing",
+                    new Gson().fromJson(reader, JsonObject.class)), "firstworks:refractory_clay");
+            ProcessDisplay.Text text = (key, args) -> key;
+            assertTrue(wheel.hover(text, 10, 5).isEmpty());
+            assertEquals(Arrays.asList("jade.firstworks.workshop.batch"), wheel.hover(text, 10, 32));
+            assertEquals(44, ProcessDisplay.height(wheel.station));
+        }
     }
 
     @Test public void longForgeSequencesStayAvailableOnHover() throws Exception {
@@ -227,7 +247,7 @@ public class ProcessDisplayTest {
         ProcessDisplay display = new ProcessDisplay(new ProcessSpec("workshop_processing", data), "minecraft:copper_ingot");
         ProcessDisplay.Text text = (key, args) -> key.substring(key.lastIndexOf('.') + 1);
         assertTrue(display.hover(text, 10, 5).isEmpty());
-        assertEquals(Arrays.asList("1. flatten > 2. draw > 3. bend > 4. bend", "5. draw"), display.hover(text, 10, 55));
+        assertEquals(Arrays.asList("1. draw > 2. flatten > 3. bend > 4. bend", "5. draw"), display.hover(text, 10, 55));
     }
 
     @Test public void everyReferenceProcessHasAStationAndOutput() throws Exception {
@@ -257,8 +277,10 @@ public class ProcessDisplayTest {
                 }
             }
         }
-        assertEquals(26, count);
-        assertEquals(new HashSet<>(Arrays.asList(ProcessDisplay.STATIONS)), stations);
+        assertEquals(37, count);
+        Set<String> bundled = new HashSet<>(Arrays.asList(ProcessDisplay.STATIONS));
+        assertTrue(bundled.remove("crucible_furnace")); // remains available to custom workshop recipes
+        assertEquals(bundled, stations);
         assertEquals(11, ProcessDisplay.catalysts("barrel").length);
         assertEquals(11, ProcessDisplay.catalysts("loom").length);
     }

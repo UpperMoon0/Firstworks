@@ -6,7 +6,13 @@ import java.util.function.Consumer;
 abstract class BarrelInventory<S> extends ProcessingSlots<S> {
     final BarrelProcess process = new BarrelProcess();
 
-    BarrelInventory(S empty) { super(empty); }
+    S byproduct;
+
+    BarrelInventory(S empty) { super(empty); byproduct = empty; }
+
+    boolean hasOutput() { return count(output) > 0 || count(byproduct) > 0; }
+
+    float roll() { return java.util.concurrent.ThreadLocalRandom.current().nextFloat(); }
 
     String appearance(S stack) { return ""; }
 
@@ -18,7 +24,11 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
     }
 
     int space(BarrelRule rule) {
-        return rule.hasItem ? limit(decorate(create(rule.result, 1), rule.components)) : 0;
+        if (!rule.hasItem) return 0;
+        int max = limit(decorate(create(rule.result, 1), rule.components));
+        if (rule.byproduct == null) return max;
+        S bonus = create(rule.byproduct, 1);
+        return count(bonus) == 0 ? 0 : Math.min(max, limit(bonus) / rule.bonusCount * rule.yield);
     }
 
     BarrelRule current(boolean sealed) {
@@ -76,6 +86,7 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
         }
         Use result = transfer.get();
         if (result != Use.IGNORED) return result;
+        if (!sneak && hasOutput() && collect(false, give)) return Use.COLLECT;
         return insert(held, creative) ? Use.INSERT : Use.IGNORED;
     }
 
@@ -107,9 +118,15 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
         if (sneaking && count(input) > 0) {
             give.accept(copy(input, count(input)));
             consume(input, count(input));
-        } else if (count(output) > 0) {
-            give.accept(copy(output, count(output)));
-            consume(output, count(output));
+        } else if (hasOutput()) {
+            if (count(output) > 0) {
+                give.accept(copy(output, count(output)));
+                consume(output, count(output));
+            }
+            if (count(byproduct) > 0) {
+                give.accept(copy(byproduct, count(byproduct)));
+                consume(byproduct, count(byproduct));
+            }
         } else return false;
         process.progress = 0;
         return true;
@@ -147,7 +164,7 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
 
     boolean tick(boolean sealed) {
         if (process.cancelled) return false;
-        BarrelRule rule = count(output) == 0 && process.amount(false) > 0 ? current(sealed) : null;
+        BarrelRule rule = !hasOutput() && process.amount(false) > 0 ? current(sealed) : null;
         if (rule == null) {
             boolean changed = process.progress != 0;
             process.progress = 0;
@@ -172,6 +189,12 @@ abstract class BarrelInventory<S> extends ProcessingSlots<S> {
         int batches = process.tick(sealed, rule, count(input), space);
         if (batches > 0) {
             if (rule.hasItem) output = batchResult(rule, batches);
+            if (rule.byproduct != null) {
+                int amount = 0;
+                for (int i = 0; i < batches; i++)
+                    if (roll() < rule.bonusChance) amount += rule.bonusCount;
+                if (amount > 0) byproduct = create(rule.byproduct, amount);
+            }
             S consumed = copy(input, batches * rule.count);
             consume(input, batches * rule.count);
             barrelEvent(false, rule, consumed, output, fluid, data);

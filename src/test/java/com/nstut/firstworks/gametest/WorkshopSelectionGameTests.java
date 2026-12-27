@@ -55,6 +55,14 @@ public final class WorkshopSelectionGameTests {
         check(helper, wheel.work(player), "Pottery Wheel refused catalyst-specific recipe work");
         check(helper, wheel.getOutput().is(Items.DIAMOND),
                 "Pottery Wheel completed the wrong equal-batch workshop recipe");
+        var next = new ItemStack(Items.AMETHYST_SHARD, 2);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, next);
+        var at = wheel.getBlockPos();
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at),
+                net.minecraft.core.Direction.UP, at, false);
+        wheel.getBlockState().useItemOn(next, helper.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        check(helper, wheel.getOutput().isEmpty() && next.getCount() == 2
+                && player.getInventory().countItem(Items.DIAMOND) == 1, "Wheel loaded before collection");
 
         helper.succeed();
     }
@@ -114,7 +122,7 @@ public final class WorkshopSelectionGameTests {
         check(helper, cancelled.ignite(), "Explicit ignition failed");
 
         tickHeated(level, helper.absolutePos(cancelPos), cancelled, 1);
-        check(helper, cancelled.getStokeTicks() == 179,
+        check(helper, cancelled.getAirAmount() == 180,
                 "KubeJS workshop start listener did not execute exactly once on first start attempt");
         check(helper, cancelled.getProgress() == 0 && !cancelled.isRunning(),
                 "Cancelled KubeJS workshop start advanced progress or entered running state");
@@ -122,7 +130,7 @@ public final class WorkshopSelectionGameTests {
                 "Ignition did not pay for fire independently of cancelled recipe processing");
 
         tickHeated(level, helper.absolutePos(cancelPos), cancelled, 4);
-        check(helper, cancelled.getStokeTicks() == 175,
+        check(helper, cancelled.getAirAmount() == 180,
                 "Cancelled ticking workshop start retriggered instead of remaining latched");
         check(helper, cancelled.getProgress() == 0 && cancelled.getFuel().isEmpty(),
                 "Cancelled ticking workshop changed progress or fuel on later ticks");
@@ -142,13 +150,13 @@ public final class WorkshopSelectionGameTests {
         tickHeated(level, helper.absolutePos(completePos), completed, 1);
         check(helper, completed.getOutput().is(Items.EMERALD),
                 "KubeJS completion test recipe produced the wrong output");
-        check(helper, completed.getStokeTicks() == 196,
+        check(helper, completed.getAirAmount() == 197,
                 "KubeJS workshop completion listener did not fire exactly once");
 
         tickHeated(level, helper.absolutePos(completePos), completed, 1);
         check(helper, completed.getOutput().is(Items.EMERALD),
                 "Completed workshop output changed on the following tick");
-        check(helper, completed.getStokeTicks() == 195,
+        check(helper, completed.getAirAmount() == 197,
                 "KubeJS workshop completion listener fired more than once for one completion");
 
         helper.succeed();
@@ -251,18 +259,18 @@ public final class WorkshopSelectionGameTests {
         furnace.ignite();
         player.getFoodData().setFoodLevel(20);
         helper.useBlock(bellowsPos, player);
-        int firstPress = furnace.getStokeTicks();
-        check(helper, firstPress == 900,
+        int firstPress = furnace.getAirAmount();
+        check(helper, firstPress == 250,
                 "First Bellows press did not add one full airflow pulse");
 
         helper.useBlock(bellowsPos, player);
-        check(helper, furnace.getStokeTicks() == 900,
+        check(helper, furnace.getAirAmount() == 250,
                 "Cooldown press stacked the boost");
 
         for (int i = 0; i < 6; i++) {
             helper.useBlock(bellowsPos, player);
         }
-        check(helper, furnace.getStokeTicks() == 900,
+        check(helper, furnace.getAirAmount() == 250,
                 "Repeated clicks stacked Bellows boost duration");
 
         helper.succeed();

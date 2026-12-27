@@ -17,6 +17,7 @@ import org.lwjgl.opengl.GL11;
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = "firstworks", value = net.minecraftforge.fml.relauncher.Side.CLIENT)
 public final class HotModel extends BakedModelWrapper<IBakedModel> {
     private final int color;
+    private ItemStack workpiece = ItemStack.EMPTY;
 
     private HotModel(IBakedModel model, int color) {
         super(model);
@@ -42,17 +43,22 @@ public final class HotModel extends BakedModelWrapper<IBakedModel> {
             @Override public IBakedModel handleItemState(IBakedModel ignored, ItemStack stack,
                     net.minecraft.world.World world, net.minecraft.entity.EntityLivingBase entity) {
                 IBakedModel base = originalModel.getOverrides().handleItemState(originalModel, stack, world, entity);
-                if (base == null || !supported(base) || !HotItems.hasHeat(stack)) return base;
+                if (base == null || !supported(base)) return base;
+                ItemStack item = HotItems.payload(stack);
+                if (HotItems.tongs(item)) return base;
+                if (item.isEmpty() && !HotItems.hasHeat(stack)) return base;
                 net.minecraft.world.World clock = world != null ? world : Minecraft.getMinecraft().world;
                 if (clock == null) return base;
                 int tint = HeatColor.color(HotItems.heat(stack, clock.getTotalWorldTime()), HotItems.maximum(stack));
-                if (tint == 0) return base;
+                if (item.isEmpty() && tint == 0) return base;
                 // 1.12 has one batch per baked model. Only wrap the default renderer.
                 TileEntityItemStackRenderer renderer = stack.getItem().getTileEntityItemStackRenderer();
                 if (renderer == TileEntityItemStackRenderer.instance)
                     stack.getItem().setTileEntityItemStackRenderer(Emission.INSTANCE);
                 else if (renderer != Emission.INSTANCE) return base;
-                return new HotModel(base, tint);
+                HotModel result = new HotModel(base, tint);
+                result.workpiece = item;
+                return result;
             }
         };
     }
@@ -62,7 +68,7 @@ public final class HotModel extends BakedModelWrapper<IBakedModel> {
         return org.apache.commons.lang3.tuple.Pair.of(this, originalModel.handlePerspective(type).getRight());
     }
 
-    @Override public boolean isBuiltInRenderer() { return color != 0; }
+    @Override public boolean isBuiltInRenderer() { return !workpiece.isEmpty() || color != 0; }
 
     private static final class Emission extends TileEntityItemStackRenderer {
         static final Emission INSTANCE = new Emission();
@@ -80,10 +86,16 @@ public final class HotModel extends BakedModelWrapper<IBakedModel> {
             try {
                 GL11.glTranslatef(.5F, .5F, .5F);
                 client.getRenderItem().renderItem(stack, hot.originalModel);
+                if (!hot.workpiece.isEmpty()) {
+                    GL11.glTranslatef(0, .39F, 0);
+                    GL11.glScalef(.32F, .32F, .32F);
+                    client.getRenderItem().renderItem(hot.workpiece,
+                            client.getRenderItem().getItemModelWithOverrides(hot.workpiece, client.world, null));
+                }
             } finally {
                 GL11.glPopMatrix();
             }
-            hot.emit();
+            if (hot.color != 0) hot.emit();
         }
     }
 

@@ -251,8 +251,10 @@ public final class ViewerSmoke {
                     }
                     return false;
                 }
-                if (!"jade.firstworks.charcoal_mound.logs".equals(info.lines.get(1)[0])
-                        || !"4".equals(info.lines.get(1)[1]) || !"2".equals(info.lines.get(4)[1])
+                if (info.lines.stream().noneMatch(row -> "jade.firstworks.charcoal_mound.logs".equals(row[0])
+                        && "4".equals(row[1]))
+                        || info.lines.stream().noneMatch(row -> "jade.firstworks.charcoal_mound.expected_yield".equals(row[0])
+                        && "2".equals(row[1]))
                         || MoundInfo.current(client.level, testPos.east()) != null)
                     throw new AssertionError("Wrong mound tooltip data");
                 System.out.println("FIRSTWORKS_MOUND_PACKET_PASS");
@@ -330,9 +332,12 @@ public final class ViewerSmoke {
                     kiln.slots.input = WorkshopItems.INSTANCE.create(HeatData.INGOT);
                     HotItems.heat(kiln.slots.input, 900, level.getGameTime());
                 } else if (action == 1) {
-                    if (!furnace.slots.blow(0)) throw new AssertionError("Bellows rejected");
+                    Airflow.Grid airGrid = new Airflow.Grid();
+                    Airflow.Tank airPump = new Airflow.Tank();
+                    airGrid.sinks.add(furnace.slots.air);
+                    if (!airGrid.pump(airPump, 0, 20, 250, 500, 100, 250)) throw new AssertionError("Bellows rejected");
                     bellows.press();
-                    if (furnace.slots.blow(0)) throw new AssertionError("Cooldown ignored");
+                    if (airGrid.pump(airPump, 0, 20, 250, 500, 100, 250)) throw new AssertionError("Cooldown ignored");
                     loom.slots.activeRecipe = loom.slots.forStack(loom.slots.input).recipeId;
                     loom.slots.started = true;
                     loom.slots.passes = 1;
@@ -495,17 +500,17 @@ public final class ViewerSmoke {
                     }
                     System.out.println("FIRSTWORKS_WOOD_ASSETS_PASS");
                 }
+                JadeProbe.check(fields -> JadePlugin.translate(fields).getString());
+                boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
+                        row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
+                        && row.input.getHoverName().getString().equals("Named input")
+                        && row.extra.getHoverName().getString().equals("Named catalyst"));
+                if (!namedPreview) throw new AssertionError("JEI lost named ingredient or catalyst");
+                verifyLegacyStack();
                 java.nio.file.Files.writeString(java.nio.file.Path.of("viewer.result"), "PASS");
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
-            JadeProbe.check(fields -> JadePlugin.translate(fields).getString());
-            boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
-                    row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
-                    && row.input.getHoverName().getString().equals("Named input")
-                    && row.extra.getHoverName().getString().equals("Named catalyst"));
-            if (!namedPreview) throw new AssertionError("JEI lost named ingredient or catalyst");
-            verifyLegacyStack();
             System.out.println("FIRSTWORKS_VIEWER_PASS");
             finished = true;
             client.stop();

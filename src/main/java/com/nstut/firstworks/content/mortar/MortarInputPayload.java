@@ -15,7 +15,16 @@ public record MortarInputPayload(BlockPos pos, boolean held) implements CustomPa
             buffer -> new MortarInputPayload(buffer.readBlockPos(), buffer.readBoolean()));
     @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
+    public record Preference(int ticks) implements CustomPacketPayload {
+        static final Type<Preference> ID = new Type<>(Firstworks.id("mortar_preference"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Preference> CODEC = StreamCodec.of(
+                (buf, pref) -> buf.writeByte(pref.ticks), buf -> new Preference(buf.readUnsignedByte()));
+        @Override public Type<Preference> type() { return ID; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToServer(Preference.ID, Preference.CODEC, (pref, context) ->
+                com.nstut.firstworks.Handwork.prefer(context.player(), pref.ticks()));
         event.registrar("1").playToServer(TYPE, CODEC, (payload, context) -> {
             var player = context.player();
             if (!player.level().hasChunkAt(payload.pos) || !player.canInteractWithBlock(payload.pos, 0)) return;

@@ -26,6 +26,14 @@ final class ClayBucket extends BucketItem {
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (!filled) {
             var hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
+            if (hit.getType() == HitResult.Type.BLOCK && Fluids.LAVA.isSame(level.getFluidState(hit.getBlockPos()).getType())) {
+                if (!level.isClientSide) {
+                    if (!player.isCreative()) player.getItemInHand(hand).shrink(1);
+                    level.playSound(null, hit.getBlockPos(), com.nstut.firstworks.SoundBank.SHATTER, net.minecraft.sounds.SoundSource.BLOCKS, .85F, 1F);
+                    com.nstut.firstworks.CastingBlock.hint(player, "shattered");
+                }
+                return InteractionResultHolder.success(player.getItemInHand(hand));
+            }
             if (hit.getType() != HitResult.Type.BLOCK || (!Fluids.WATER.isSame(level.getFluidState(hit.getBlockPos()).getType())
                     && !Tannin.source.get().isSame(level.getFluidState(hit.getBlockPos()).getType()))) {
                 return InteractionResultHolder.fail(player.getItemInHand(hand));

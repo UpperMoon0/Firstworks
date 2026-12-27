@@ -1,8 +1,9 @@
 package com.nstut.firstworks.content.charcoal;
 
+import com.nstut.firstworks.SoundBank;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -72,7 +73,7 @@ public class CharcoalPileBlock extends Block {
                 if (!player.hasInfiniteMaterials()) {
                     stack.shrink(1);
                 }
-                level.playSound(null, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 0.8F, 0.8F);
+                level.playSound(null, pos, SoundBank.CHARCOAL, SoundSource.BLOCKS, 0.8F, 0.8F);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }

@@ -248,8 +248,10 @@ public final class ViewerSmoke {
                     }
                     return false;
                 }
-                if (!"jade.firstworks.charcoal_mound.logs".equals(info.lines.get(1)[0])
-                        || !"4".equals(info.lines.get(1)[1]) || !"2".equals(info.lines.get(4)[1])
+                if (info.lines.stream().noneMatch(row -> "jade.firstworks.charcoal_mound.logs".equals(row[0])
+                        && "4".equals(row[1]))
+                        || info.lines.stream().noneMatch(row -> "jade.firstworks.charcoal_mound.expected_yield".equals(row[0])
+                        && "2".equals(row[1]))
                         || MoundInfo.current(client.level, testPos.east()) != null)
                     throw new AssertionError("Wrong mound tooltip data");
                 System.out.println("FIRSTWORKS_MOUND_PACKET_PASS");
@@ -328,9 +330,12 @@ public final class ViewerSmoke {
                     kiln.slots.input = WorkshopItems.INSTANCE.create(HeatData.INGOT);
                     HotItems.heat(kiln.slots.input, 900, level.getGameTime());
                 } else if (action == 1) {
-                    if (!furnace.slots.blow(0)) throw new AssertionError("Bellows rejected");
+                    Airflow.Grid airGrid = new Airflow.Grid();
+                    Airflow.Tank airPump = new Airflow.Tank();
+                    airGrid.sinks.add(furnace.slots.air);
+                    if (!airGrid.pump(airPump, 0, 20, 250, 500, 100, 250)) throw new AssertionError("Bellows rejected");
                     bellows.press();
-                    if (furnace.slots.blow(0)) throw new AssertionError("Cooldown ignored");
+                    if (airGrid.pump(airPump, 0, 20, 250, 500, 100, 250)) throw new AssertionError("Cooldown ignored");
                     loom.slots.activeRecipe = loom.slots.forStack(loom.slots.input).recipeId;
                     loom.slots.started = true;
                     loom.slots.passes = 1;
@@ -518,19 +523,19 @@ public final class ViewerSmoke {
                 boolean grotto = Boolean.getBoolean("firstworks.testGrotto");
                 if (grotto && (!grottoRecipes || client.player == null || client.player.tickCount < 20))
                     throw new AssertionError("Grotto player session did not complete");
+                JadeProbe.check(fields -> JadePlugin.translate(fields).getString());
+                boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
+                        row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
+                        && row.input.getHoverName().getString().equals("Named input")
+                        && row.extra.getHoverName().getString().equals("Named catalyst"));
+                if (!namedPreview) throw new AssertionError("JEI lost named ingredient or catalyst");
+                verifyLegacyStack();
                 if (grotto) System.out.println("FIRSTWORKS_GROTTO_PLAYER_PASS");
                 java.nio.file.Files.write(java.nio.file.Paths.get("viewer.result"),
                         (grotto ? "GROTTO_PLAYER" : "PASS").getBytes(java.nio.charset.StandardCharsets.UTF_8));
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
-            JadeProbe.check(fields -> JadePlugin.translate(fields).getString());
-            boolean namedPreview = FirstworksJei.displays().stream().anyMatch(row ->
-                    row.data.station.equals("stone_anvil") && row.input.getCount() == 3 && row.extra.getCount() == 2
-                    && row.input.getHoverName().getString().equals("Named input")
-                    && row.extra.getHoverName().getString().equals("Named catalyst"));
-            if (!namedPreview) throw new AssertionError("JEI lost named ingredient or catalyst");
-            verifyLegacyStack();
             System.out.println("FIRSTWORKS_VIEWER_PASS");
             client.stop();
         } else if (!started && client.screen instanceof net.minecraft.client.gui.screen.MainMenuScreen && ticks > 120) {
@@ -587,7 +592,48 @@ public final class ViewerSmoke {
 
     private static volatile boolean grottoRecipes;
 
+    private static void checkTongsRepair(net.minecraft.entity.player.PlayerEntity player) {
+        net.minecraft.item.crafting.RepairItemRecipe recipe = new net.minecraft.item.crafting.RepairItemRecipe(new ResourceLocation("repair_item"));
+        for (int mask = 0; mask < 4; mask++) {
+            ItemStack left = WorkshopItems.INSTANCE.create("firstworks:primitive_tongs");
+            left.setDamageValue(40);
+            ItemStack right = left.copy();
+            if ((mask & 1) != 0) HotItems.savePayload(left, new ItemStack(Items.IRON_INGOT, 2));
+            if ((mask & 2) != 0) HotItems.savePayload(right, new ItemStack(Items.GOLD_INGOT));
+            net.minecraft.inventory.CraftingInventory grid = new net.minecraft.inventory.CraftingInventory(player.inventoryMenu, 2, 1);
+            grid.setItem(0, left);
+            grid.setItem(1, right);
+            java.util.List<ItemStack> rest = recipe.getRemainingItems(grid);
+            if (rest.get(0).getCount() != ((mask & 1) != 0 ? 2 : 0)
+                    || rest.get(1).getCount() != ((mask & 2) != 0 ? 1 : 0)
+                    || !rest.get(0).isEmpty() && rest.get(0).getItem() != Items.IRON_INGOT
+                    || !rest.get(1).isEmpty() && rest.get(1).getItem() != Items.GOLD_INGOT)
+                throw new AssertionError("Lost crafting workpiece " + mask);
+            for (net.minecraft.inventory.container.Container menu : new net.minecraft.inventory.container.Container[]{
+                    new net.minecraft.inventory.container.RepairContainer(1, player.inventory),
+                    new net.minecraft.inventory.container.GrindstoneContainer(2, player.inventory)}) {
+                net.minecraft.inventory.container.Container previous = player.containerMenu;
+                try {
+                    player.containerMenu = menu;
+                    ItemStack empty = left.copy();
+                    HotItems.savePayload(empty, ItemStack.EMPTY);
+                    menu.getSlot(0).set(empty.copy());
+                    menu.getSlot(1).set(empty.copy());
+                    if (menu.getSlot(2).getItem().isEmpty())
+                        throw new AssertionError("Missing empty tongs repair " + menu.getClass().getSimpleName());
+                    menu.getSlot(0).set(left.copy());
+                    menu.getSlot(1).set(right.copy());
+                    if (menu.getSlot(2).getItem().isEmpty() != (mask != 0))
+                        throw new AssertionError("Tongs repair " + menu.getClass().getSimpleName() + " " + mask);
+                } finally {
+                    player.containerMenu = previous;
+                }
+            }
+        }
+    }
+
     private static void checkSurvival(net.minecraft.server.MinecraftServer server) {
+        checkTongsRepair(server.getPlayerList().getPlayers().get(0));
         if (Boolean.getBoolean("firstworks.testCopper")) {
             if (CopperSupply.active.generateOre || ForgeRegistries.BLOCKS.containsKey(new ResourceLocation("firstworks:copper_ore")))
                 throw new AssertionError("Unexpected copper ore");
@@ -599,14 +645,15 @@ public final class ViewerSmoke {
             if (!ingotId.equals(HeatData.INGOT) || !rawId.equals(HeatData.RAW)
                     || !PrimitiveTier.COPPER.getRepairIngredient().test(ingot))
                 throw new AssertionError("Wrong copper repair item");
-            if (!"firstworks:cast_copper_billet".equals(ProcessRecipe.select(server.overworld(), "crucible_furnace", rawId, 3).result)
+            if (!ViewerCategories.copperCharge(rawId, ingotId)
                     || !ingotId.equals(ProcessRecipe.select(server.overworld(), "stone_anvil", "firstworks:annealed_copper_billet", 1).result)
-                    || !"firstworks:copper_fasteners".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", ingotId, 1).result))
+                    || !"firstworks:copper_plate".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", ingotId, 1, "", 0, null, null, false, "flatten").result)
+                    || !"firstworks:copper_fasteners".equals(ProcessRecipe.select(server.overworld(), "stone_anvil", ingotId, 1, "", 0, null, null, false, "draw").result))
                 throw new AssertionError("Copper processing provider mismatch");
             ResourceLocation key = new ResourceLocation("firstworks:copper_knife");
             java.util.List<net.minecraft.item.crafting.Ingredient> ingredients =
                     server.getRecipeManager().byKey(key).get().getIngredients();
-            for (ItemStack expected : new ItemStack[]{ingot, WorkshopItems.INSTANCE.create("firstworks:rope"),
+            for (ItemStack expected : new ItemStack[]{ingot,
                     WorkshopItems.INSTANCE.create("firstworks:hafting_compound")})
                 if (ingredients.stream().noneMatch(ingredient -> ingredient.test(expected)))
                     throw new AssertionError("Copper knife ingredient mismatch " + expected);
@@ -642,7 +689,8 @@ public final class ViewerSmoke {
             ResourceLocation id = new ResourceLocation("firstworks", key);
             net.minecraft.inventory.CraftingInventory grid = new net.minecraft.inventory.CraftingInventory(player.inventoryMenu, 3, 3);
             ItemStack[] ingredients = key.equals("basket")
-                    ? new ItemStack[]{stick, twine, stick, string, ItemStack.EMPTY, twine, stick, string, stick}
+                    ? new ItemStack[]{stick, WorkshopItems.INSTANCE.create("firstworks:rope"), stick,
+                            string, ItemStack.EMPTY, twine, stick, string, stick}
                     : new ItemStack[]{string, twine, string};
             for (int slot = 0; slot < ingredients.length; slot++) grid.setItem(slot, ingredients[slot].copy());
             net.minecraft.item.crafting.ICraftingRecipe recipe = (net.minecraft.item.crafting.ICraftingRecipe)

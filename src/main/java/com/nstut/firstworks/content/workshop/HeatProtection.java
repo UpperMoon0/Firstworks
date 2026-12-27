@@ -1,11 +1,8 @@
 package com.nstut.firstworks.content.workshop;
 
 import com.nstut.firstworks.FirstworksConfig;
-import com.nstut.firstworks.registry.ModItems;
 import com.nstut.firstworks.registry.ModTags;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import java.util.Map;
@@ -23,12 +20,20 @@ public final class HeatProtection {
     }
 
     public static boolean hazardous(double temperature) {
+        return FirstworksConfig.REQUIRE_TONGS_FOR_PICKUP.get() && hot(temperature);
+    }
+
+    public static boolean hot(double temperature) {
         return FirstworksConfig.REQUIRE_HEAT_PROTECTION.get()
                 && temperature >= FirstworksConfig.HOT_HANDLING_THRESHOLD.get();
     }
 
     public static boolean protectedByEquipment(Player player,InteractionHand hand) {
-        if (player.getItemInHand(otherHand(hand)).is(ModTags.HEAT_PROTECTION)) return true;
+        for (var h : InteractionHand.values()) {
+            var held = player.getItemInHand(h);
+            if (TongsItem.isTongs(held) && TongsItem.held(held).isEmpty()) return true;
+            if (h == otherHand(hand) && !TongsItem.isTongs(held) && held.is(ModTags.HEAT_PROTECTION)) return true;
+        }
         for (ItemStack armor : player.getArmorSlots()) if (armor.is(ModTags.HEAT_PROTECTION)) return true;
         return false;
     }
@@ -36,19 +41,10 @@ public final class HeatProtection {
         if (!requiresProtection(player, stack) || protectedByEquipment(player,hand)) return true;
         long now=player.level().getGameTime();
         if (!player.level().isClientSide && now-HINTS.getOrDefault(player,now-40)>=40) {
-            player.displayClientMessage(Component.translatable("hint.firstworks.heat_protection"),true);
+            com.nstut.firstworks.WorkDisplay.tooHot(player, stack);
             HINTS.put(player,now);
         }
         return false;
-    }
-
-    public static void wearTongs(Player player, ItemStack collected, InteractionHand hand) {
-        if (player.level().isClientSide || !requiresProtection(player, collected)) return;
-        var protectionHand = otherHand(hand);
-        var protection = player.getItemInHand(protectionHand);
-        if (protection.is(ModItems.PRIMITIVE_TONGS.get()) && protection.is(ModTags.HEAT_PROTECTION)) {
-            protection.hurtAndBreak(1, player, LivingEntity.getSlotForHand(protectionHand));
-        }
     }
 
     private HeatProtection() {}

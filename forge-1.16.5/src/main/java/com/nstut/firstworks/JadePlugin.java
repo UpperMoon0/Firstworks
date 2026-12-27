@@ -17,7 +17,11 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
     private static final java.util.EnumMap<JadeSection, net.minecraft.util.ResourceLocation> OPTIONS =
             new java.util.EnumMap<>(JadeSection.class);
 
+    private static final net.minecraft.util.ResourceLocation RESIN =
+            new net.minecraft.util.ResourceLocation("firstworks", "resin");
+
     @Override public void register(IRegistrar registration) {
+        registration.addConfig(RESIN, true);
         for (JadeSection section : JadeSection.values()) {
             net.minecraft.util.ResourceLocation key = new net.minecraft.util.ResourceLocation("firstworks", section.path);
             OPTIONS.put(section, key);
@@ -26,6 +30,7 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
         registration.registerBlockDataProvider(this, WorkshopBarrelEntity.class);
         registration.registerBlockDataProvider(this, ManualStationEntity.class);
         registration.registerBlockDataProvider(this, WeavingLoomEntity.class);
+        registration.registerBlockDataProvider(this, AirPipeEntity.class);
         registration.registerBlockDataProvider(this, HeatStationEntity.class);
         registration.registerComponentProvider(this, TooltipPosition.BODY, net.minecraft.block.Block.class);
     }
@@ -35,11 +40,23 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
     }
 
     @Override public void appendBody(java.util.List<ITextComponent> tooltip, IDataAccessor accessor, IPluginConfig config) {
+        if (config.get(RESIN, true) && (accessor.getBlock() instanceof ResinTap || accessor.getBlock() instanceof ResinScar)) {
+            boolean cup = accessor.getBlock() instanceof ResinTap;
+            int n = accessor.getBlockState().getValue(cup ? ResinTap.FILL : ResinScar.AGE);
+            if (n == ResinCycle.DRY) tooltip.add(new TranslationTextComponent("hint.firstworks.resin.refresh"));
+            else {
+                tooltip.add(new StringTextComponent(cup ? n + " / " + ResinCycle.CAPACITY : n * 100 / 3 + "%").withStyle(TextFormatting.GOLD));
+                if (cup ? n > 0 : n == 3) tooltip.add(new TranslationTextComponent("hint.firstworks.resin.collect"));
+            }
+            if (!cup) tooltip.add(new TranslationTextComponent("hint.firstworks.resin.mount"));
+            else if (accessor.getPlayer().isShiftKeyDown()) tooltip.add(new TranslationTextComponent("hint.firstworks.resin.remove"));
+            return;
+        }
         StationReadout mound = config.get(OPTIONS.get(JadeSection.CHARCOAL_MOUND), true)
                 ? MoundInfo.current(accessor.getWorld(), accessor.getPosition()) : null;
         if (mound != null) {
             for (String[] fields : mound.lines) {
-                tooltip.add(translate(fields));
+                addRow(tooltip, fields);
             }
         }
         JadeSection section;
@@ -47,6 +64,7 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
             section = JadeSection.manual(((ManualStation) accessor.getBlock()).name());
         else if (accessor.getBlock() instanceof HeatStation)
             section = JadeSection.heat(HeatStation.kind(accessor.getBlockState()));
+        else if (accessor.getBlock() instanceof TuyereBlock) section = JadeSection.BELLOWS_AIR;
         else if (accessor.getBlock() instanceof WorkshopBarrel) section = JadeSection.BARREL_PROGRESS;
         else if (accessor.getBlock() instanceof WeavingLoom) section = JadeSection.LOOM_PROGRESS;
         else if (accessor.getBlock() instanceof CharcoalPile) section = JadeSection.CHARCOAL_PILE;
@@ -59,12 +77,12 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
             String action = accessor.getSide() == net.minecraft.util.Direction.UP
                     ? HeatInventory.action(accessor.getBlockState().getValue(HeatStation.FACING).toString(),
                             hit.x - pos.getX(), hit.y - pos.getY(), hit.z - pos.getZ()) : "none";
-            tooltip.add(new TranslationTextComponent("jade.firstworks.anvil.target",
+            iconRow(tooltip, "firstworks:stone_hammer", new TranslationTextComponent("jade.firstworks.anvil.target",
                     new TranslationTextComponent("action.firstworks." + action)).withStyle(TextFormatting.YELLOW));
         }
         if (accessor.getBlock() instanceof CharcoalPile) {
-            tooltip.add(new TranslationTextComponent("jade.firstworks.charcoal_pile.stored",
-                    accessor.getBlockState().getValue(CharcoalPile.AMOUNT)));
+            addRow(tooltip, new String[]{"jade.firstworks.charcoal_pile.stored",
+                    String.valueOf(accessor.getBlockState().getValue(CharcoalPile.AMOUNT))});
             return;
         }
         CompoundNBT tag = accessor.getServerData();
@@ -74,8 +92,29 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
             String[] fields = row.split("\\|", -1);
             if (!fields[0].startsWith("jade.firstworks.") && !fields[0].startsWith("hint.firstworks.")
                     && !fields[0].equals("heat.firstworks.locked")) continue;
-            tooltip.add(translate(fields));
+            addRow(tooltip, fields);
         }
+    }
+
+    private static void addRow(java.util.List<ITextComponent> tooltip, String[] fields) {
+        ITextComponent label = translate(fields);
+        float progress = StationReadout.progress(fields);
+        if (progress < 0) {
+            iconRow(tooltip, StationReadout.icon(fields), label);
+            return;
+        }
+        int filled = Math.round(progress * 10);
+        ITextComponent bar = new StringTextComponent("||||||||||".substring(0, filled)).withStyle(
+                fields[0].endsWith(".temperature") ? TextFormatting.GOLD : TextFormatting.AQUA)
+                .append(new StringTextComponent("||||||||||".substring(filled)).withStyle(TextFormatting.DARK_GRAY));
+        tooltip.add(new StringTextComponent("").append(bar).append(" ").append(label));
+    }
+
+    private static void iconRow(java.util.List<ITextComponent> tooltip, String id, ITextComponent label) {
+        net.minecraft.item.ItemStack icon = id.isEmpty() ? net.minecraft.item.ItemStack.EMPTY : WorkshopItems.INSTANCE.create(id);
+        if (icon.isEmpty()) tooltip.add(label);
+        else tooltip.add(snownee.jade.Renderables.of(snownee.jade.Renderables.item(icon, 0.65f, 0),
+                snownee.jade.Renderables.spacer(3, 0), label));
     }
 
     static ITextComponent translate(String[] fields) {
@@ -132,6 +171,8 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
             }
             view.manual(slots, name, now);
         }
+        else if (entity instanceof AirPipeEntity)
+            view.network(TuyereBlock.network(entity.getLevel(), entity.getBlockPos()), null, false);
         else if (entity instanceof HeatStationEntity && entity.getBlockState().getBlock() instanceof HeatStation) {
             HeatInventory.Station kind = HeatStation.kind(entity.getBlockState());
             if (kind != null) {
@@ -144,13 +185,8 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
                         Treatments.locked(visible), HotItems.hasHeat(visible), choices);
             } else {
                 net.minecraft.util.math.BlockPos target = entity.getBlockPos().relative(entity.getBlockState().getValue(HeatStation.FACING));
-                HeatInventory<?> furnace = null;
-                if (entity.getLevel().hasChunkAt(target)
-                        && entity.getLevel().getBlockState(target).getBlock() instanceof HeatStation
-                        && HeatStation.kind(entity.getLevel().getBlockState(target)) == HeatInventory.Station.CRUCIBLE_FURNACE
-                        && entity.getLevel().getBlockEntity(target) instanceof HeatStationEntity)
-                    furnace = ((HeatStationEntity) entity.getLevel().getBlockEntity(target)).slots;
-                view.bellows(furnace);
+                view.network(TuyereBlock.network(entity.getLevel(), target), ((HeatStationEntity) entity).slots.air,
+                        AirPort.external(entity.getLevel(), target, entity.getBlockState().getValue(HeatStation.FACING).getOpposite()));
             }
         }
         int index = 0;

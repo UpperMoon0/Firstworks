@@ -1,5 +1,7 @@
 package com.nstut.firstworks.content.charcoal;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.registry.ModBlocks;
 import com.nstut.firstworks.registry.ModTags;
 import net.minecraft.core.BlockPos;
@@ -11,7 +13,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -133,8 +134,8 @@ public final class CharcoalMoundData extends SavedData {
         setDirty();
 
         // Diegetic feedback: firecharge sound + visible flame and smoke burst from opening
-        level.playSound(null, probe.opening(), SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.85F, 0.7F);
-        level.playSound(null, probe.opening(), SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, 0.7F, 0.9F);
+        level.playSound(null, probe.opening(), SoundBank.IGNITE, SoundSource.BLOCKS, 0.85F, 0.7F);
+        level.playSound(null, probe.opening(), SoundBank.FIRE, SoundSource.BLOCKS, 0.7F, 0.9F);
         level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
                 probe.opening().getX() + 0.5, probe.opening().getY() + 0.5, probe.opening().getZ() + 0.5,
                 10, 0.15, 0.15, 0.15, 0.02);
@@ -224,9 +225,9 @@ public final class CharcoalMoundData extends SavedData {
                 if (sealTime <= charge.deadline && level.getBlockState(sealPos).is(ModTags.CHARCOAL_SEALANTS)) {
                     charge.phase = Phase.CARBONIZING;
                     charge.deadline = level.getGameTime() + carbonizationTicks;
-                    level.playSound(null, charge.opening, SoundEvents.GENERIC_EXTINGUISH_FIRE,
+                    level.playSound(null, charge.opening, SoundBank.SMOTHER,
                             SoundSource.BLOCKS, 0.75F, 0.6F);
-                    level.playSound(null, charge.opening, SoundEvents.GRAVEL_PLACE,
+                    level.playSound(null, charge.opening, SoundBank.LOAD_CLAY,
                             SoundSource.BLOCKS, 0.8F, 0.65F);
                 } else if (level.getGameTime() >= charge.deadline) {
                     removeChargeFromIndex(charge);
@@ -254,8 +255,8 @@ public final class CharcoalMoundData extends SavedData {
                         }
                     } else if (charge.phase == Phase.CARBONIZING) {
                         // Dramatic breach feedback
-                        level.playSound(null, breachPos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 0.5F);
-                        level.playSound(null, breachPos, SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.BLOCKS, 0.8F, 0.6F);
+                        level.playSound(null, breachPos, SoundBank.QUENCH, SoundSource.BLOCKS, 1.0F, 0.5F);
+                        level.playSound(null, breachPos, SoundBank.SMOTHER, SoundSource.BLOCKS, 0.8F, 0.6F);
                         level.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE,
                                 breachPos.getX() + 0.5, breachPos.getY() + 0.8, breachPos.getZ() + 0.5,
                                 12, 0.25, 0.25, 0.25, 0.04);
@@ -299,9 +300,9 @@ public final class CharcoalMoundData extends SavedData {
                 if (level.getBlockState(charge.opening).is(ModTags.CHARCOAL_SEALANTS)) {
                     charge.phase = Phase.CARBONIZING;
                     charge.deadline = level.getGameTime() + carbonizationTicks;
-                    level.playSound(null, charge.opening, SoundEvents.GENERIC_EXTINGUISH_FIRE,
+                    level.playSound(null, charge.opening, SoundBank.SMOTHER,
                             SoundSource.BLOCKS, 0.75F, 0.6F);
-                    level.playSound(null, charge.opening, SoundEvents.GRAVEL_PLACE,
+                    level.playSound(null, charge.opening, SoundBank.LOAD_CLAY,
                             SoundSource.BLOCKS, 0.8F, 0.65F);
                     changed = true;
                 } else {
@@ -313,7 +314,7 @@ public final class CharcoalMoundData extends SavedData {
                             charge.opening.getX() + 0.5, charge.opening.getY() + 0.35, charge.opening.getZ() + 0.5,
                             1, 0.08, 0.08, 0.08, 0.005);
                     if (level.getGameTime() % 40L == 0L) {
-                        level.playSound(null, charge.opening, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 0.35F, 0.9F);
+                        level.playSound(null, charge.opening, SoundBank.FIRE, SoundSource.BLOCKS, 0.35F, 0.9F);
                     }
                 }
                 continue;
@@ -345,7 +346,7 @@ public final class CharcoalMoundData extends SavedData {
                                 1, 0.02, 0.02, 0.02, 0.005);
                     }
                     if (level.getGameTime() % 60L == 0L) {
-                        level.playSound(null, charge.opening, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 0.12F, 0.6F);
+                        level.playSound(null, charge.opening, SoundBank.FIRE, SoundSource.BLOCKS, 0.12F, 0.6F);
                     }
                 }
             }
@@ -449,8 +450,8 @@ public final class CharcoalMoundData extends SavedData {
                         3, 0.2, 0.2, 0.2, 0.01);
             }
         }
-        level.playSound(null, charge.opening, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.7F, 0.8F);
-        level.playSound(null, charge.opening, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 0.8F, 0.75F);
+        level.playSound(null, charge.opening, SoundBank.QUENCH, SoundSource.BLOCKS, 0.7F, 0.8F);
+        level.playSound(null, charge.opening, SoundBank.SPLINTER, SoundSource.BLOCKS, 0.8F, 0.75F);
     }
 
     @Override

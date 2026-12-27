@@ -30,7 +30,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 final class CopperOre extends Block {
     private CopperOre() {
-        super(Block.Properties.copy(Blocks.IRON_ORE).harvestTool(net.minecraftforge.common.ToolType.PICKAXE)
+        super(Block.Properties.copy(Blocks.IRON_ORE).sound(SoundBank.MASONRY).harvestTool(net.minecraftforge.common.ToolType.PICKAXE)
                 .harvestLevel(1).requiresCorrectToolForDrops());
     }
 

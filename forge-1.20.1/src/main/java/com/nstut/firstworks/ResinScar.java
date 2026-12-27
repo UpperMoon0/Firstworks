@@ -5,7 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -22,7 +21,6 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -41,9 +39,10 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 final class ResinScar extends Block {
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    static final IntegerProperty AGE = IntegerProperty.create("age", 0, 3);
+    static final IntegerProperty AGE = IntegerProperty.create("age", 0, ResinCycle.SCAR_STAGES);
     private static Supplier<ResinScar> scar;
-    private static Supplier<Item> tap;
+    static Supplier<Item> tap;
+    static Supplier<ResinTap> collector;
     private static final TagKey<Block> TREES = BlockTags.create(new ResourceLocation("firstworks", "resin_trees"));
 
     static void register(IEventBus bus, DeferredRegister<Item> items) {
@@ -51,13 +50,14 @@ final class ResinScar extends Block {
         scar = blocks.register("resin_scar", () -> new ResinScar(Properties.of()));
         Supplier<Block> torch = blocks.register("standing_torch", () -> new StandingTorch(Properties.of()));
         items.register("standing_torch", () -> new BlockItem(torch.get(), new Item.Properties()));
-        tap = items.register("resin_tap", () -> new Item(new Item.Properties().durability(96)));
+        collector = blocks.register("resin_tap", () -> new ResinTap(Properties.of()));
+        tap = items.register("resin_tap", () -> new Item(new Item.Properties().stacksTo(16)));
         blocks.register(bus);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, ResinScar::tapTree);
     }
 
     ResinScar(Properties props) {
-        super(props.instabreak().sound(SoundType.HONEY_BLOCK).randomTicks().noCollission()
+        super(props.instabreak().sound(SoundBank.STICKY).randomTicks().noCollission()
                 .noLootTable().pushReaction(PushReaction.DESTROY));
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(AGE, 0));
     }
@@ -66,11 +66,11 @@ final class ResinScar extends Block {
         builder.add(FACING, AGE);
     }
 
-    private static boolean tree(BlockState state) {
+    static boolean tree(BlockState state) {
         return state.is(TREES);
     }
 
-    private static boolean living(LevelReader level, BlockPos origin) {
+    static boolean living(LevelReader level, BlockPos origin) {
         return ResinSupport.living(origin, Direction.values(), BlockPos::relative,
                 pos -> level.hasChunkAt(pos) && tree(level.getBlockState(pos)), pos -> {
                     if (!level.hasChunkAt(pos)) return false;
@@ -81,6 +81,9 @@ final class ResinScar extends Block {
     }
 
     private static void tapTree(PlayerInteractEvent.RightClickBlock event) {
+        if (event.isCanceled() || event.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.DENY
+                || event.getUseItem() == net.minecraftforge.eventbus.api.Event.Result.DENY) return;
+        if (ResinTap.interact(event) || !PortSettings.active.enableResinScarring) return;
         ItemStack held = event.getItemStack();
         if (!WorkshopItems.tagged(held, "resin_tapping_tools") && !WorkshopItems.INSTANCE.knife(held)) return;
         Direction side = event.getFace();
@@ -94,7 +97,7 @@ final class ResinScar extends Block {
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (level.isClientSide()) return;
         if (level.setBlock(pos, scar.get().defaultBlockState().setValue(FACING, side.getOpposite()), 2)) {
-            level.playSound(null, pos, SoundEvents.AXE_STRIP, SoundSource.BLOCKS, .55F, 1.25F);
+            level.playSound(null, pos, SoundBank.BARK, SoundSource.BLOCKS, .55F, 1.25F);
             held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(event.getHand()));
         }
     }
@@ -121,20 +124,20 @@ final class ResinScar extends Block {
     @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!living(level, pos.relative(state.getValue(FACING)))) {
             level.removeBlock(pos, false);
-        } else if (state.getValue(AGE) < 3 && random.nextInt(3) == 0) {
+        } else if (state.getValue(AGE) < ResinCycle.SCAR_STAGES && random.nextInt(ResinCycle.GROWTH_DENOMINATOR) == 0) {
             level.setBlock(pos, state.setValue(AGE, state.getValue(AGE) + 1), 2);
         }
     }
 
     @Override public InteractionResult use(BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
-        if (state.getValue(AGE) < 3 || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (state.getValue(AGE) < ResinCycle.SCAR_STAGES || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!level.isClientSide()) {
             if (!living(level, pos.relative(state.getValue(FACING)))) level.removeBlock(pos, false);
             else {
                 Block.popResource(level, pos, WorkshopItems.INSTANCE.create("firstworks:resin"));
                 level.setBlock(pos, state.setValue(AGE, 0), 2);
-                level.playSound(null, pos, SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.BLOCKS, .55F, 1.2F);
+                level.playSound(null, pos, SoundBank.RESIN, SoundSource.BLOCKS, .55F, 1.2F);
             }
         }
         return InteractionResult.SUCCESS;

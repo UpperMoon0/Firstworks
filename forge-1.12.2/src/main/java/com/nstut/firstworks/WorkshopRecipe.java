@@ -19,8 +19,10 @@ public final class WorkshopRecipe extends IForgeRegistryEntry.Impl<IRecipe> impl
         net.minecraftforge.registries.IForgeRegistryModifiable<IRecipe> registry =
                 (net.minecraftforge.registries.IForgeRegistryModifiable<IRecipe>) event.getRegistry();
         PortSettings settings = PortSettings.active;
-        for (String name : new String[]{"fleece_dyeing", "wool_block", "textile_bed", "mortar_bound_brick_block"})
+        for (String name : new String[]{"fleece_dyeing", "wool_block", "textile_bed"})
             if (settings.disabledRecipe(name)) registry.remove(new net.minecraft.util.ResourceLocation("firstworks", name));
+        if (!settings.enableMasonryProgression)
+            for (String name : Progression.MASONRY.bound) registry.remove(new ResourceLocation("firstworks", name));
         for (String name : Progression.REPLACE.keySet()) {
             if (!settings.changeVanilla(name)) {
                 registry.remove(new net.minecraft.util.ResourceLocation("firstworks", "progression/" + name));

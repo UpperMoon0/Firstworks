@@ -1,10 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["SPS", "P P", "SPS"],
+  "pattern": ["SPS", "PRP", "SPS"],
   "key": {
     "S": { "item": "minecraft:dark_oak_slab" },
-    "P": { "item": "minecraft:dark_oak_planks" }
+    "P": { "item": "minecraft:dark_oak_planks" },
+    "R": { "tag": "firstworks:primitive_bindings" }
   },
   "result": { "id": "firstworks:dark_oak_barrel" }
 }

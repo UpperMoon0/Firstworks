@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " RF",
+    "RR "
+  ],
+  "key": {
+    "R": {
+      "item": "firstworks:refractory_brick"
+    },
+    "F": {
+      "item": "firstworks:copper_fasteners"
+    }
+  },
+  "result": {
+    "id": "firstworks:pouring_spout"
+  }
+}

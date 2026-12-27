@@ -25,6 +25,7 @@ final class BarkHarvest {
     }
 
     private static void strip(BlockEvent.BlockToolModificationEvent event) {
+        if (!PortSettings.active.enableBarkDrops) return;
         if (event.isSimulated() || event.getItemAbility() != ItemAbilities.AXE_STRIP) return;
         if (!(event.getLevel() instanceof ServerLevel)) return;
         ServerLevel level = (ServerLevel) event.getLevel();
@@ -44,6 +45,7 @@ final class BarkHarvest {
             String current = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString();
             String wood = WoodFamily.bark(original, current);
             if (wood == null) return;
+            if (!PortSettings.active.enableBarkDrops) return;
             ItemStack bark = WorkshopItems.INSTANCE.create("firstworks:tree_bark");
             bark.setCount(1 + level.getRandom().nextInt(3));
             CustomData.update(DataComponents.CUSTOM_DATA, bark, tag -> tag.putString("FirstworksWood", wood));

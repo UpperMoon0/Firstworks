@@ -7,17 +7,25 @@
     {
       "type": "patchouli:text",
       "title": "Batch Placement",
-      "text": "Use valid clay on the wheel. Sneak-place primary input on the top plate: centre loads one, middle two, outer ring three. This special placement targets primary input, rather than an optional recipe catalyst."
+      "text": "Sneak-place clay on the top surface. The center loads one piece, the middle ring two and the rim three. Add any catalyst separately."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "firstworks:textures/guide/pottery_wheel.png"
+      ],
+      "border": true,
+      "text": "Aim at the round plate in the middle. Place clay near its edge for a larger batch."
     },
     {
       "type": "patchouli:text",
       "title": "Shape by Hand",
-      "text": "Empty-hand use works the wheel or collects ready output. Sneak-empty-hand use retrieves stored material. The default Tuyere needs one Refractory Clay and six work; Casting Mold needs two and eight; Crucible needs three and eight."
+      "text": "Turn with an empty hand. Right-click to collect, even while holding clay. Sneak with an empty hand to recover unused material."
     },
     {
       "type": "patchouli:text",
       "title": "Fire the Parts",
-      "text": "Output ceramics are unfired. Fire them on a campfire or in a furnace before construction. The Kiln heats workpieces and cannot fire pottery. Packs can add workshop ingredients, catalysts, catalyst consumption, and work requirements."
+      "text": "Fire the shaped clay on a campfire or in a furnace. The Kiln only heats workpieces."
     },
     {
       "type": "patchouli:crafting",

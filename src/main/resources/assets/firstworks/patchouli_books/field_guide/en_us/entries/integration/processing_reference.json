@@ -6,213 +6,273 @@
   "pages": [
     {
       "type": "patchouli:text",
+      "title": "Fire Clay Cup",
+      "text": "Fire an Unfired Clay Cup on a campfire to make a Fired Clay Cup."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wheel Clay Cup",
+      "text": "Shape one Clay Ball on the Pottery Wheel with four turns to make an Unfired Clay Cup."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Anvil Work Copper",
-      "text": "Input: Annealed Copper Billet. Work: 8. Output: 1 Copper Ingot. Forge order: flatten > draw > bend > flatten."
+      "text": "Annealed Copper Billet → Copper Ingot. Hammer in order: Flatten, Draw, Bend, Flatten."
     },
     {
       "type": "patchouli:text",
-      "title": "Bread From Campfire Dough",
-      "text": "Input: Doughs/Wheat. Cooking time (ticks): 600. Output: 1 Bread."
+      "title": "Campfire Bread",
+      "text": "Wheat Dough → Bread$(br2)30 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Bread From Smoking Dough",
-      "text": "Input: Doughs/Wheat. Cooking time (ticks): 100. Output: 1 Bread."
+      "title": "Smoker Bread",
+      "text": "Wheat Dough → Bread$(br2)5 s"
     },
     {
       "type": "patchouli:text",
       "title": "Brew Tannin Solution",
-      "text": "Input: Tree Bark. Input count: 4. Fluid: Water. Fluid (mB): 1000. Produced fluid: Tannin Solution. Produced fluid (mB): 1000. Duration (ticks): 6000. Keep barrel sealed."
+      "text": "4× Tree Bark + 1000 mB Water → 1000 mB Tannin Solution$(br2)Sealed · 5 min"
     },
     {
       "type": "patchouli:text",
       "title": "Fire Clay Brick",
-      "text": "Input: Unfired Clay Brick. Cooking time (ticks): 400. Output: 1 Brick."
+      "text": "Unfired Clay Brick → Brick$(br2)20 s"
     },
     {
       "type": "patchouli:text",
       "title": "Fire Clay Bucket",
-      "text": "Input: Unfired Clay Bucket. Cooking time (ticks): 600. Output: 1 Clay Bucket."
+      "text": "Unfired Clay Bucket → Clay Bucket$(br2)30 s"
     },
     {
       "type": "patchouli:text",
       "title": "Fleece Dyeing",
-      "text": "This special crafting recipe preserves item colour or tool state. See the fleece, bedding, or tanning entry for its exact layout and requirements."
+      "text": "Combine one dye with up to eight Raw Fleece or up to eight Clean Wool of the same kind."
     },
     {
       "type": "patchouli:text",
       "title": "Furnace Cast Copper",
-      "text": "Crucible Furnace. Input: 3 Raw Copper and reusable Casting Mold. Requires 1085°C for 240 processing ticks. Base ceiling: 800°C; use Bellows for a temporary 1150°C ceiling. Fuel uses native furnace burn times across recipes."
+      "text": "Load three Raw Copper in the Crucible over a lit Smelter. At 750°C the charge becomes one Crude Copper Billet after 240 ticks. Use Bellows to melt billets at 1085°C."
     },
     {
       "type": "patchouli:text",
       "title": "Grind Bone",
-      "text": "Input: Bone. Duration (ticks): 32. Output: 3 Bone Meal. Stages: crush 2 strikes, grind 32 ticks."
+      "text": "Bone → 3× Bone Meal$(br2)Crush ×2 · Grind 1.6 s"
     },
     {
       "type": "patchouli:text",
       "title": "Grind Charcoal",
-      "text": "Input: Charcoal. Duration (ticks): 40. Output: 2 Charcoal Powder. Stages: crush 1 strikes, grind 40 ticks."
+      "text": "Charcoal → 2× Charcoal Powder$(br2)Crush ×1 · Grind 2 s"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Grind Clay Bucket",
+      "text": "Empty Clay Bucket → Grog$(br2)Crush ×3 · Grind 2 s"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Grind Clay Cup",
+      "text": "Fired Clay Cup → Grog$(br2)Crush ×3 · Grind 2 s"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Grind Flower Pot",
+      "text": "Flower Pot → Grog$(br2)Crush ×3 · Grind 2 s"
     },
     {
       "type": "patchouli:text",
       "title": "Grind Grog",
-      "text": "Input: Brick. Input count: 1. Duration (ticks): 40. Output: 1 Grog. Stages: crush 3 strikes, grind 40 ticks."
+      "text": "Brick → Grog$(br2)Crush ×3 · Grind 2 s"
     },
     {
       "type": "patchouli:text",
       "title": "Grind Ochre",
-      "text": "Input: Raw Ochre. Duration (ticks): 48. Output: 2 Ground Ochre. Stages: crush 2 strikes, grind 48 ticks."
+      "text": "Raw Ochre → 2× Ground Ochre$(br2)Crush ×2 · Grind 2.4 s"
     },
     {
       "type": "patchouli:text",
       "title": "Heavy Leather",
-      "text": "Input: Leather. Input count: 2. Fluid: Tannin Solution. Fluid (mB): 500. Duration (ticks): 12000. Output: 1 Heavy Leather. Keep barrel sealed."
+      "text": "2× Ochre-Rubbed Leather + 500 mB Tannin Solution → Heavy Leather$(br2)Sealed · 10 min"
     },
     {
       "type": "patchouli:text",
       "title": "Mix Mortar",
-      "text": "Input: Sand. Input count: 2. Fluid: Water. Fluid (mB): 250. Duration (ticks): 1200. Output: 4 Wet Mortar. Keep barrel sealed."
+      "text": "2× Sand + 250 mB Water → 4× Wet Mortar$(br2)Sealed · 1 min"
     },
     {
       "type": "patchouli:text",
-      "title": "Mold Unfired Clay Brick",
-      "text": "Input: Clay Ball. Input count: 1. Presses: 2. Output: 1 Unfired Clay Brick."
+      "title": "Mold Clay Brick",
+      "text": "Clay Ball → Unfired Clay Brick$(br2)2 presses"
     },
     {
       "type": "patchouli:text",
-      "title": "Mold Unfired Refractory Brick",
-      "text": "Input: Refractory Clay. Input count: 1. Presses: 2. Output: 1 Unfired Refractory Brick."
+      "title": "Mold Firebrick",
+      "text": "Refractory Clay → Unfired Refractory Brick$(br2)2 presses"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Bone",
+      "text": "Bone → 4× Bone Meal$(br2)30 work"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Charcoal",
+      "text": "Charcoal → 3× Charcoal Powder$(br2)35 work"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Eggshells",
+      "text": "4× Eggs → 2× Crushed Eggshells$(br2)25 work"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Clay Bucket",
+      "text": "Empty Clay Bucket → 2× Grog$(br2)40 work"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Clay Cup",
+      "text": "Fired Clay Cup → 2× Grog$(br2)40 work"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quern Flower Pot",
+      "text": "Flower Pot → 2× Grog$(br2)40 work"
     },
     {
       "type": "patchouli:text",
       "title": "Quern Grog",
-      "text": "Input: Brick. Input count: 1. Work: 40. Output: 2 Grog."
+      "text": "Brick → 2× Grog$(br2)40 work"
     },
     {
       "type": "patchouli:text",
       "title": "Quern Ochre",
-      "text": "Input: Raw Ochre. Input count: 4. Work: 60. Output: 8 Ground Ochre."
+      "text": "4× Raw Ochre → 8× Ground Ochre$(br2)60 work"
     },
     {
       "type": "patchouli:text",
       "title": "Quern Wheat Flour",
-      "text": "Input: Wheat. Input count: 4. Work: 60. Output: 4 Flour."
+      "text": "4× Wheat → 4× Flour$(br2)60 work"
     },
     {
       "type": "patchouli:text",
       "title": "Ret Plant Fibre",
-      "text": "Input: Plant Fibre. Input count: 4. Fluid: Water. Fluid (mB): 250. Duration (ticks): 1200. Output: 4 Retted Fibre. Keep barrel sealed."
+      "text": "4× Plant Fibre + 250 mB Water → 4× Retted Fibre$(br2)Sealed · 1 min"
     },
     {
       "type": "patchouli:text",
       "title": "Scraped Hide",
-      "text": "This special crafting recipe preserves item colour or tool state. See the fleece, bedding, or tanning entry for its exact layout and requirements."
+      "text": "Craft a Soaked Hide with a primitive knife. The knife loses durability."
     },
     {
       "type": "patchouli:text",
       "title": "Soak Raw Hide",
-      "text": "Input: Raw Hides. Fluid: Water. Fluid (mB): 250. Duration (ticks): 2400. Output: 1 Soaked Hide. Keep barrel sealed."
+      "text": "Raw Hides + 250 mB Water → Soaked Hide$(br2)Sealed · 2 min"
     },
     {
       "type": "patchouli:text",
       "title": "Spin Twine",
-      "text": "Input: Retted Fibre. Input count: 2. Duration (ticks): 32. Output: 2 Twine."
+      "text": "2× Retted Fibre → 2× Twine$(br2)1.6 s"
     },
     {
       "type": "patchouli:text",
       "title": "Tan Scraped Hide",
-      "text": "Input: Scraped Hide. Fluid: Tannin Solution. Fluid (mB): 250. Duration (ticks): 12000. Output: 1 Tannin-Soaked Hide. Keep barrel sealed."
+      "text": "Scraped Hide + 250 mB Tannin Solution → Tannin-Soaked Hide$(br2)Sealed · 10 min"
     },
     {
       "type": "patchouli:text",
       "title": "Textile Bed",
-      "text": "This special crafting recipe preserves item colour or tool state. See the fleece, bedding, or tanning entry for its exact layout and requirements."
+      "text": "Fill the top row with Cloth, the middle with matching Clean Wool and the bottom with planks. The wool sets the bed color."
     },
     {
       "type": "patchouli:text",
       "title": "Wash Raw Fleece",
-      "text": "Input: Raw Fleece. Fluid: Water. Fluid (mB): 250. Duration (ticks): 600. Output: 1 Clean Wool. Keep barrel sealed."
+      "text": "Raw Fleece + 250 mB Water → Clean Wool$(br2)Sealed · 30 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Weave Cloth From String",
-      "text": "Input: Strings. Input count: 4. Passes: 4. Output: 1 Cloth."
+      "title": "Weave String",
+      "text": "4× Strings → Cloth$(br2)4 passes"
     },
     {
       "type": "patchouli:text",
       "title": "Wheel Casting Mold",
-      "text": "Input: Refractory Clay. Input count: 2. Work: 8. Output: 1 Unfired Casting Mold."
+      "text": "2× Refractory Clay → Unfired Casting Mold$(br2)8 turns"
     },
     {
       "type": "patchouli:text",
       "title": "Wheel Crucible",
-      "text": "Input: Refractory Clay. Input count: 3. Work: 8. Output: 1 Unfired Crucible."
+      "text": "3× Refractory Clay → Unfired Crucible$(br2)8 turns"
     },
     {
       "type": "patchouli:text",
-      "title": "Wheel Tuyere",
-      "text": "Input: Refractory Clay. Input count: 1. Work: 6. Output: 1 Unfired Tuyère."
+      "title": "Shaping an Air Pipe",
+      "text": "Refractory Clay → Unfired Air Pipe$(br2)6 turns"
     },
     {
       "type": "patchouli:text",
       "title": "Wool Block",
-      "text": "This special crafting recipe preserves item colour or tool state. See the fleece, bedding, or tanning entry for its exact layout and requirements."
+      "text": "Arrange four Clean Wool of one color in a 2×2 square."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Copper Plate",
+      "text": "Copper Ingot → Copper Plate. Heat to at least 500°C and use Flatten, Draw, Flatten on the Stone Anvil."
     },
     {
       "type": "patchouli:text",
       "title": "Copper Fasteners",
-      "text": "Stone Anvil. Input: 1 Copper Ingot. Heat to at least 500°C, then Flatten > Draw > Bend with a Stone Hammer. Output: 8 Copper Fasteners. Cooling duration: 3600 ticks from maximum temperature to ambient."
+      "text": "Copper Ingot → 8 Copper Fasteners. At 500°C or hotter, use Draw, Flatten, Bend on the Stone Anvil. Cooling from maximum heat takes 3 minutes."
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Anneal Copper",
-      "text": "Fire Cast Copper Billet for 420 ticks on a campfire to obtain 1 Annealed Copper Billet."
+      "title": "Campfire Annealing",
+      "text": "Crude Copper Billet → 1 Annealed Copper Billet$(br2)21 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Casting Mold",
-      "text": "Fire Unfired Casting Mold for 660 ticks on a campfire to obtain 1 Casting Mold."
+      "title": "Campfire Mold",
+      "text": "Unfired Casting Mold → 1 Casting Mold$(br2)33 s"
     },
     {
       "type": "patchouli:text",
       "title": "Campfire Crucible",
-      "text": "Fire Unfired Crucible for 720 ticks on a campfire to obtain 1 Crucible."
+      "text": "Unfired Crucible → 1 Crucible$(br2)36 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Leather From Tannin Soaked Hide",
-      "text": "Fire Tannin-Soaked Hide for 1800 ticks on a campfire to obtain 1 Leather."
+      "title": "Campfire Leather",
+      "text": "Tannin-Soaked Hide → 1 Leather$(br2)90 s"
     },
     {
       "type": "patchouli:text",
       "title": "Campfire Lime",
-      "text": "Fire Calcite for 540 ticks on a campfire to obtain 2 Lime."
+      "text": "Calcite → 2 Lime$(br2)27 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Lime From Eggshells",
-      "text": "Fire Crushed Eggshells for 1080 ticks on a campfire to obtain 1 Lime."
+      "title": "Campfire Eggshells",
+      "text": "Crushed Eggshells → 1 Lime$(br2)54 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Lime From Large Shell",
-      "text": "Fire a Nautilus Shell for 1080 ticks on a campfire to obtain 2 Lime."
+      "title": "Campfire Shell",
+      "text": "a Nautilus Shell → 2 Lime$(br2)54 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Lime From Small Shell",
-      "text": "Fire a small carbonate shell for 1080 ticks on a campfire to obtain 1 Lime. Requires a pack-provided shell."
+      "title": "Small Shells",
+      "text": "Fire a pack-provided small carbonate shell on a campfire for 54 s to make one Lime."
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Refractory Brick",
-      "text": "Fire Unfired Refractory Brick for 480 ticks on a campfire to obtain 1 Refractory Brick."
+      "title": "Campfire Firebrick",
+      "text": "Unfired Refractory Brick → 1 Refractory Brick$(br2)24 s"
     },
     {
       "type": "patchouli:text",
-      "title": "Campfire Tuyere",
-      "text": "Fire Unfired Tuyere for 600 ticks on a campfire to obtain 1 Tuyere."
+      "title": "Firing an Air Pipe",
+      "text": "Fire an Unfired Air Pipe on a campfire for 30 seconds to make an Air Pipe."
     },
     {
       "type": "patchouli:text",
@@ -226,8 +286,13 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Smelt Lime From Small Shell",
+      "title": "Small Shell Lime",
       "text": "Packs can supply small carbonate shells. Fire one in a furnace for 360 ticks for one Lime."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wash Iron",
+      "text": "Seal iron with 250 mB of water per piece for 30 seconds. Each piece gives one Washed Iron and a 25% chance of one Raw Ochre."
     }
   ]
 }

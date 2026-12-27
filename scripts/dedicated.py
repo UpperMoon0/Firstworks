@@ -44,15 +44,17 @@ def run(target, offline, pair=False, restart=True):
         cmd.append("--offline")
     cmd.append(f"-Ppython={sys.executable}")
     world = "test-" + uuid.uuid4().hex[:12]
-    if target == "forge-1.20.1":
+    if target in ("forge-1.16.5", "forge-1.20.1"):
         # Dedicated Forge does not mount test resources. Supply one server-side treatment
         # so the remote JEI probe must see a real synchronized recipe for that category.
         pack = folder / world / "datapacks" / "firstworks-dedicated"
         recipes = pack / "data" / "firstworks" / "recipes"
         recipes.mkdir(parents=True)
+        pack_format = 6 if target == "forge-1.16.5" else 15
         (pack / "pack.mcmeta").write_text(
-            '{"pack":{"pack_format":15,"description":"Firstworks dedicated recipe sync"}}', encoding="utf-8")
-        shutil.copyfile(cwd / "src/test/resources/data/firstworks/recipes/gametest_cooling_lock.json",
+            '{"pack":{"pack_format":%d,"description":"Firstworks dedicated recipe sync"}}' % pack_format,
+            encoding="utf-8")
+        shutil.copyfile(ROOT / "forge-1.20.1/src/test/resources/data/firstworks/recipes/gametest_cooling_retain.json",
                         recipes / "dedicated_cooling.json")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

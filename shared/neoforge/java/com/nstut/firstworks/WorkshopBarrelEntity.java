@@ -130,12 +130,12 @@ public final class WorkshopBarrelEntity extends VisibleStation {
                     HeatStationEntity.feedback(player, net.minecraft.network.chat.Component.translatable(
                             "message.firstworks.barrel." + result.name().toLowerCase(java.util.Locale.ROOT)));
                 return;
-            case OPEN: level.playSound(null, getBlockPos(), net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 0.9F); break;
-            case CLOSE: level.playSound(null, getBlockPos(), net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_CLOSE, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 0.9F); break;
-            case INSERT: level.playSound(null, getBlockPos(), net.minecraft.sounds.SoundEvents.COMPOSTER_FILL_SUCCESS, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1F); break;
-            case POUR: level.playSound(null, getBlockPos(), net.minecraft.sounds.SoundEvents.BUCKET_EMPTY, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F); break;
-            case FILL: level.playSound(null, getBlockPos(), net.minecraft.sounds.SoundEvents.BUCKET_FILL, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F); break;
-            case BOTTLE: level.playSound(null, getBlockPos(), net.minecraft.sounds.SoundEvents.BOTTLE_EMPTY, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F); break;
+            case OPEN: level.playSound(null, getBlockPos(), SoundBank.OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 0.9F); break;
+            case CLOSE: level.playSound(null, getBlockPos(), SoundBank.CLOSE, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 0.9F); break;
+            case INSERT: level.playSound(null, getBlockPos(), SoundBank.INSERT, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1F); break;
+            case POUR: level.playSound(null, getBlockPos(), SoundBank.POUR, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F); break;
+            case FILL: level.playSound(null, getBlockPos(), SoundBank.FILL, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F); break;
+            case BOTTLE: level.playSound(null, getBlockPos(), SoundBank.BOTTLE, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F); break;
             default: break;
         }
         if (result != BarrelInventory.Use.NATIVE && result != BarrelInventory.Use.FILL) slots.process.cancelled = false;
@@ -158,6 +158,7 @@ public final class WorkshopBarrelEntity extends VisibleStation {
         tag.putInt("Progress", slots.process.progress);
         tag.store("Ingredient", ItemStack.OPTIONAL_CODEC, slots.input);
         tag.store("Output", ItemStack.OPTIONAL_CODEC, slots.output);
+        tag.store("Byproduct", ItemStack.OPTIONAL_CODEC, slots.byproduct);
     }
 
     @Override protected void loadAdditional(ValueInput tag) {
@@ -171,12 +172,14 @@ public final class WorkshopBarrelEntity extends VisibleStation {
             slots.process.inputData = tag.read("FluidData", net.minecraft.core.component.DataComponentPatch.CODEC).orElse(null);
         slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.output = tag.read("Output", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        slots.byproduct = tag.read("Byproduct", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
     }
 
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level != null && !level.isClientSide()) {
             Block.popResource(level, pos, slots.input);
             Block.popResource(level, pos, slots.output);
+            Block.popResource(level, pos, slots.byproduct);
         }
         super.preRemoveSideEffects(pos, state);
     }

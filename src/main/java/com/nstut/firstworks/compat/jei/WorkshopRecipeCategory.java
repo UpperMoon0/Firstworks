@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.jei;
 
+import com.nstut.firstworks.RecipeSymbol;
+
 import com.nstut.firstworks.content.workshop.WorkshopRecipe;
 import com.nstut.firstworks.registry.ModItems;
 import com.nstut.firstworks.registry.ModTags;
@@ -34,30 +36,31 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
 
     @Override public RecipeType<WorkshopRecipe> getRecipeType() { return recipeType; }
     @Override public Component getTitle() { return stationName(station); }
-    @Override public int getWidth() { return 170; }
-    @Override public int getHeight() { return WorkshopRecipe.STONE_ANVIL.equals(station) ? 94 : WorkshopRecipe.CRUCIBLE_FURNACE.equals(station) ? 110 : 208; }
+    @Override public int getWidth() { return WorkshopRecipe.POTTERY_WHEEL.equals(station) ? 150 : 170; }
+    @Override public int getHeight() { return WorkshopRecipe.STONE_ANVIL.equals(station) ? 72 : WorkshopRecipe.CRUCIBLE_FURNACE.equals(station) ? 94 : 44; }
     @Override public IDrawable getIcon() { return icon; }
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, WorkshopRecipe recipe, IFocusGroup focuses) {
         boolean crucible = WorkshopRecipe.CRUCIBLE_FURNACE.equals(recipe.station());
-        if (!crucible) builder.addSlot(RecipeIngredientRole.CATALYST, 3, 5)
-                .setStandardSlotBackground()
-                .addItemStack(stationStack(recipe.station()));
-        builder.addSlot(RecipeIngredientRole.INPUT, 35, 5)
+        boolean wheel = WorkshopRecipe.POTTERY_WHEEL.equals(station);
+        int inputX = crucible ? 35 : wheel && recipe.catalyst().isEmpty() ? 24 : 9;
+        var input = builder.addSlot(RecipeIngredientRole.INPUT, inputX, 5)
                 .setStandardSlotBackground()
                 .addItemStacks(Arrays.stream(recipe.ingredient().getItems())
                         .map(stack -> stack.copyWithCount(recipe.inputCount()))
                         .toList());
+        if (wheel && recipe.inputCount() <= 3) input.addRichTooltipCallback((slot, lines) ->
+                lines.add(Component.translatable("jade.firstworks.workshop.batch")));
         recipe.catalyst().ifPresent(catalyst -> {
             var slot = builder.addSlot(recipe.consumeCatalyst() ? RecipeIngredientRole.INPUT : RecipeIngredientRole.CATALYST,
-                            crucible ? 75 : 63, 5)
+                            crucible ? 75 : wheel ? 39 : 37, 5)
                     .setStandardSlotBackground()
                     .addItemStacks(Arrays.stream(catalyst.getItems())
                             .map(stack -> stack.copyWithCount(recipe.catalystCount())).toList());
             if (!recipe.consumeCatalyst()) markReusable(slot);
         });
-        builder.addSlot(RecipeIngredientRole.OUTPUT, crucible ? 135 : 122, 5)
+        builder.addSlot(RecipeIngredientRole.OUTPUT, crucible ? 135 : wheel ? 110 : 137, 5)
                 .setStandardSlotBackground()
                 .addItemStack(recipe.result());
 
@@ -66,9 +69,14 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
 
     private static void addProcessRequirements(IRecipeLayoutBuilder builder, String station) {
         switch (station) {
-            case WorkshopRecipe.STONE_ANVIL -> builder.addSlot(RecipeIngredientRole.CATALYST, 35, 31)
+            case WorkshopRecipe.STONE_ANVIL -> builder.addSlot(RecipeIngredientRole.CATALYST, 65, 5)
                     .setStandardSlotBackground()
-                    .addItemStacks(Arrays.stream(Ingredient.of(ModTags.HAMMERS).getItems()).toList());
+                    .addItemStacks(java.util.stream.Stream.concat(
+                            Arrays.stream(Ingredient.of(ModTags.HAMMERS).getItems()),
+                            com.nstut.firstworks.ToolTypes.all().stream().filter(t -> t.kind.equals("hammer"))
+                                    .map(t -> net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                                            com.nstut.firstworks.Firstworks.id(t.id)).getDefaultInstance())
+                                    .filter(stack -> !stack.is(ModTags.HAMMERS))).toList());
             case WorkshopRecipe.CRUCIBLE_FURNACE -> {
                 builder.addSlot(RecipeIngredientRole.INPUT, 35, 45).setStandardSlotBackground()
                         .setSlotName("fuel")
@@ -94,23 +102,17 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
                 .addRichTooltipCallback((slot, lines) -> lines.add(Component.translatable("jei.firstworks.workshop.igniter")));
     }
 
-    static void drawSlotLabel(GuiGraphics graphics, String role, int centerX, int y) {
-        var font = Minecraft.getInstance().font;
-        var label = Component.translatable("jei.firstworks.workshop.label." + role);
-        graphics.drawString(font, label, centerX - font.width(label) / 2, y, 0xFF606060, false);
-    }
-
     static void drawFuelFlame(GuiGraphics graphics) {
         graphics.blitSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("container/furnace/lit_progress"), 36, 26, 14, 14);
     }
 
-    static void addProcessDisplay(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder,
+    static void addProcessDisplay(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder, int height,
             java.util.function.Consumer<GuiGraphics> display) {
         // JEI draws extras after item slots. Flush at the boundaries so slot item rendering
         // cannot reorder the process labels and sprites against the recipe background.
         builder.addDrawable(new IDrawable() {
             @Override public int getWidth() { return 170; }
-            @Override public int getHeight() { return 110; }
+            @Override public int getHeight() { return height; }
             @Override public void draw(GuiGraphics graphics, int x, int y) {
                 graphics.flush();
                 graphics.pose().pushPose();
@@ -126,22 +128,12 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
     public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder,
             WorkshopRecipe recipe, IRecipeSlotsView slots, IFocusGroup focuses) {
         if (WorkshopRecipe.CRUCIBLE_FURNACE.equals(recipe.station())) {
-            addProcessDisplay(builder, graphics -> drawProcess(recipe, graphics));
+            addProcessDisplay(builder, getHeight(), graphics -> drawProcess(recipe, graphics));
         }
     }
 
     private static void markReusable(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot) {
-        slot.setOverlay(new IDrawable() {
-            @Override public int getWidth() { return 16; }
-            @Override public int getHeight() { return 16; }
-            @Override public void draw(GuiGraphics graphics, int x, int y) {
-                graphics.pose().pushPose();
-                graphics.pose().translate(x + 10, y - 2, 200);
-                graphics.pose().scale(0.5F, 0.5F, 1);
-                graphics.drawString(Minecraft.getInstance().font, "NC", 0, 0, 0xFFFFFFFF, true);
-                graphics.pose().popPose();
-            }
-        }, 0, 0).addRichTooltipCallback((view, lines) ->
+        slot.addRichTooltipCallback((view, lines) ->
                 lines.add(Component.translatable("jei.firstworks.workshop.not_consumed")));
     }
 
@@ -159,53 +151,40 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
 
     private void drawProcess(WorkshopRecipe recipe, GuiGraphics graphics) {
         boolean crucible = WorkshopRecipe.CRUCIBLE_FURNACE.equals(recipe.station());
-        arrow.draw(graphics, crucible ? 105 : 91, 5);
+        arrow.draw(graphics, crucible ? 105 : WorkshopRecipe.POTTERY_WHEEL.equals(recipe.station()) ? 68 : 99, 5);
         if (crucible) drawFuelFlame(graphics);
         var font = Minecraft.getInstance().font;
-        if (crucible) {
-            drawSlotLabel(graphics, "fuel", 43, 65);
-            drawSlotLabel(graphics, "bellows", 83, 65);
-            drawSlotLabel(graphics, "igniter", 143, 65);
-        }
         if (WorkshopRecipe.STONE_ANVIL.equals(recipe.station())) {
+            if (recipe.forge().isEmpty()) {
+                RecipeMetric.draw(graphics, RecipeSymbol.HAMMER, Component.translatable(
+                        "jei.firstworks.workshop.strikes", recipe.requiredWork()), getWidth(), 29);
+            }
             recipe.forge().ifPresent(forge -> {
                 var sequence = Component.empty();
                 for (String action : forge.actions()) {
                     if (!sequence.getSiblings().isEmpty()) sequence.append(" > ");
                     sequence.append(Component.translatable("action.firstworks." + action));
                 }
-                var lines = font.split(Component.translatable("hint.firstworks.anvil.sequence", sequence), 164);
+                RecipeSymbol.HAMMER.draw(graphics::fill, 3, 29);
+                var lines = font.split(sequence, 150);
                 for (int i = 0; i < Math.min(3, lines.size()); i++) {
-                    graphics.drawString(font, lines.get(i), 3, 55 + i * 10, 0xFF606060, false);
+                    graphics.drawString(font, lines.get(i), 16, 29 + i * 10, 0xFF606060, false);
                 }
-                if (forge.heatTicks() > 0) graphics.drawString(font, Component.translatable("jei.firstworks.workshop.temperature",
+                if (forge.heatTicks() > 0) RecipeMetric.draw(graphics, RecipeSymbol.HEAT, Component.translatable("jei.firstworks.workshop.temperature",
                         com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get().format(forge.minimumTemperature())),
-                        3, 85, 0xFF606060, false);
+                        getWidth(), 60);
             });
             return;
         }
-        if (!crucible) graphics.drawString(font,
-                Component.translatable("jei.firstworks.workshop.station", stationName(recipe.station())),
-                3, 55, 0xFF606060, false);
-        boolean heated = WorkshopRecipe.CRUCIBLE_FURNACE.equals(recipe.station());
-        graphics.drawString(font,
-                Component.translatable(heated
-                                ? "jei.firstworks.workshop.processing_seconds"
-                                : "jei.firstworks.workshop.manual_actions",
-                        heated ? seconds(recipe.requiredWork()) : recipe.requiredWork()),
-                3, crucible ? 81 : 67, 0xFF606060, false);
-
-        int detailsY = crucible ? 93 : 79;
-        if (WorkshopRecipe.POTTERY_WHEEL.equals(recipe.station()) && recipe.inputCount() <= 3) {
-            graphics.drawString(font, Component.translatable("jei.firstworks.workshop.pottery_batch"),
-                    3, detailsY, 0xFF606060, false);
-            detailsY += 12;
-        }
-        if (WorkshopRecipe.CRUCIBLE_FURNACE.equals(recipe.station())) {
-            graphics.drawString(font, Component.translatable("jei.firstworks.workshop.temperature",
+        if (!crucible) {
+            RecipeMetric.draw(graphics, RecipeSymbol.TURN, Component.translatable(
+                    "jei.firstworks.workshop.manual_actions", recipe.requiredWork()), getWidth(), 29);
+        } else {
+            RecipeMetric.draw(graphics, RecipeSymbol.TIME, Component.translatable(
+                    "jei.firstworks.duration", seconds(recipe.requiredWork())), getWidth(), 65);
+            RecipeMetric.draw(graphics, RecipeSymbol.HEAT, Component.translatable("jei.firstworks.workshop.temperature",
                             com.nstut.firstworks.FirstworksClientConfig.HEAT_UNIT.get().format(recipe.requiredTemperature())),
-                    3, detailsY, 0xFF606060, false);
-            detailsY += 12;
+                    getWidth(), 77);
         }
     }
 
@@ -224,7 +203,11 @@ public final class WorkshopRecipeCategory implements IRecipeCategory<WorkshopRec
 
     @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip, WorkshopRecipe recipe,
             IRecipeSlotsView slots, double mouseX, double mouseY) {
-        if (mouseY < 55) return;
+        if (mouseY < 29) return;
+        if (WorkshopRecipe.POTTERY_WHEEL.equals(station) && recipe.inputCount() <= 3) {
+            tooltip.add(Component.translatable("jade.firstworks.workshop.batch"));
+            return;
+        }
         recipe.forge().ifPresent(forge -> {
             for (int i = 0; i < forge.actions().size(); i += 4) {
                 var line = Component.empty();

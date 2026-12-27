@@ -18,15 +18,15 @@ import net.minecraftforge.common.util.EnumHelper;
 
 final class PrimitiveTools {
     // Legacy stacks break when damage is strictly greater than the configured maximum.
-    static final Item.ToolMaterial BONE = EnumHelper.addToolMaterial("FIRSTWORKS_BONE", 1, 249, 4.25F, 1.25F, 10)
+    static final Item.ToolMaterial BONE = EnumHelper.addToolMaterial("FIRSTWORKS_BONE", 1, 179, 4.25F, 1.25F, 10)
             .setRepairItem(new ItemStack(Items.BONE));
-    static final Item.ToolMaterial FLINT = EnumHelper.addToolMaterial("FIRSTWORKS_FLINT", 1, 149, 5.5F, 2, 6)
+    static final Item.ToolMaterial FLINT = EnumHelper.addToolMaterial("FIRSTWORKS_FLINT", 1, 149, 5.5F, 1.5F, 6)
             .setRepairItem(new ItemStack(Items.FLINT));
 
-    static final Item.ToolMaterial COPPER = EnumHelper.addToolMaterial("FIRSTWORKS_COPPER", 2, 219, 6, 2, 8);
+    static final Item.ToolMaterial COPPER = EnumHelper.addToolMaterial("FIRSTWORKS_COPPER", 1, 219, 5.75F, 1.75F, 8);
 
     static void register(BiConsumer<String, Item> register, String name, Item.ToolMaterial tier) {
-        register.accept(name + "_axe", new ItemAxe(tier, 7 + tier.getAttackDamage(), -3.2F) {});
+        register.accept(name + "_axe", new ItemAxe(tier, 6 + tier.getAttackDamage(), -3.2F) {});
         register.accept(name + "_pickaxe", new ItemPickaxe(tier) {});
         register.accept(name + "_shovel", new ItemSpade(tier));
         register.accept(name + "_sword", new ItemSword(tier));

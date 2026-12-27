@@ -77,7 +77,18 @@ class PatchouliGuideResourceTest {
                 for (var element : entry.getAsJsonArray("pages")) {
                     var page = element.getAsJsonObject();
                     String type = page.get("type").getAsString();
-                    assertTrue(List.of("patchouli:text", "patchouli:crafting", "patchouli:smelting").contains(type));
+                    assertTrue(List.of("patchouli:text", "patchouli:crafting", "patchouli:smelting", "patchouli:image").contains(type));
+                    if (type.equals("patchouli:image")) {
+                        assertFalse(page.getAsJsonArray("images").isEmpty());
+                        for (var image : page.getAsJsonArray("images")) {
+                            String id = image.getAsString();
+                            assertTrue(id.startsWith("firstworks:textures/guide/"), id);
+                            var png = javax.imageio.ImageIO.read(ROOT.resolve("assets/firstworks")
+                                    .resolve(id.substring("firstworks:".length())).toFile());
+                            assertEquals(256, png.getWidth(), id);
+                            assertEquals(256, png.getHeight(), id);
+                        }
+                    }
                     if (page.has("recipe")) {
                         String id = page.get("recipe").getAsString().substring("firstworks:".length());
                         assertTrue(Files.exists(ROOT.resolve("data/firstworks/recipe/" + id + ".json")), id);
@@ -123,8 +134,31 @@ class PatchouliGuideResourceTest {
                         || (type.equals("minecraft:smelting") && !recipe.has("neoforge:conditions")))
                     assertTrue(recipeIds.contains("firstworks:" + id), id);
                 else {
-                    String title = id.replace('_', ' ');
-                    if (title.length() > 40) title = title.substring(0, 40);
+                    String title = switch (id) {
+                        case "campfire_tuyere" -> "firing an air pipe";
+                        case "wheel_tuyere" -> "shaping an air pipe";
+                        case "bread_from_campfire_dough" -> "campfire bread";
+                        case "bread_from_smoking_dough" -> "smoker bread";
+                        case "mold_unfired_clay_brick" -> "mold clay brick";
+                        case "mold_unfired_refractory_brick" -> "mold firebrick";
+                        case "weave_cloth_from_string" -> "weave string";
+                        case "campfire_anneal_copper" -> "campfire annealing";
+                        case "campfire_casting_mold" -> "campfire mold";
+                        case "campfire_leather_from_tannin_soaked_hide" -> "campfire leather";
+                        case "campfire_lime_from_eggshells" -> "campfire eggshells";
+                        case "campfire_lime_from_large_shell" -> "campfire shell";
+                        case "campfire_lime_from_small_shell" -> "small shells";
+                        case "campfire_refractory_brick" -> "campfire firebrick";
+                        case "smelt_lime_from_small_shell" -> "small shell lime";
+                        case "grind_grog_from_clay_bucket" -> "grind clay bucket";
+                        case "grind_grog_from_clay_cup" -> "grind clay cup";
+                        case "grind_grog_from_flower_pot" -> "grind flower pot";
+                        case "quern_grog_from_clay_bucket" -> "quern clay bucket";
+                        case "quern_grog_from_clay_cup" -> "quern clay cup";
+                        case "quern_grog_from_flower_pot" -> "quern flower pot";
+                        default -> id.replace('_', ' ');
+                    };
+                    assertTrue(title.length() <= 20, "Long reference heading: " + title);
                     assertTrue(titles.contains(title), id);
                 }
             }

@@ -8,10 +8,10 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     private final S empty;
     S mold;
     S fuel;
-    int burn, boost, progress;
+    int burn, progress;
+    final Airflow.Tank air = new Airflow.Tank();
     boolean cancelled;
     double temperature = ThermalModel.AMBIENT;
-    long lastBlow = Long.MIN_VALUE;
     long lastStrike = Long.MIN_VALUE;
 
     HeatInventory(S empty) {
@@ -53,7 +53,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
 
     int capacity(S stack) {
         ManualRecipe recipe = recipe("stone_anvil", id(stack));
-        return recipe == null ? ("firstworks:cast_copper_billet".equals(id(stack)) ? 3600 : 0) : recipe.heatTicks;
+        return recipe == null ? (Foundry.melting(id(stack)) != null && !Foundry.directGoldInput(id(stack)) ? 3600 : 0) : recipe.heatTicks;
     }
 
     ManualRecipe recipe(String station, String item) {
@@ -63,12 +63,13 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             recipe = new ManualRecipe(station, item, HeatData.BATCH, "firstworks:cast_copper_billet", 1, 0, HeatData.WORK);
             recipe.catalyst = "firstworks:casting_mold";
             recipe.minimum = HeatData.MINIMUM;
-        } else if (station.equals("stone_anvil") && (item.equals(HeatData.INGOT) || item.equals("firstworks:annealed_copper_billet"))) {
-            boolean billet = !item.equals(HeatData.INGOT);
-            recipe = new ManualRecipe(station, item, 1, billet ? HeatData.INGOT : "firstworks:copper_fasteners",
-                    billet ? 1 : HeatData.FASTENERS, 0, 1);
+        } else if (station.equals("stone_anvil") && (item.equals(HeatData.INGOT)
+                || item.equals("firstworks:annealed_copper_billet"))) {
+            boolean billet = item.equals("firstworks:annealed_copper_billet");
+            String result = billet ? HeatData.INGOT : "firstworks:copper_plate";
+            recipe = new ManualRecipe(station, item, 1, result, 1, 0, 1);
             recipe.shape = ForgeShape.BILLET;
-            recipe.actions = billet ? HeatData.INGOT_ACTIONS : HeatData.FASTENER_ACTIONS;
+            recipe.actions = billet ? HeatData.INGOT_ACTIONS : HeatData.PLATE_ACTIONS;
             recipe.minimum = 500;
             recipe.heatTicks = 3600;
         } else return null;
@@ -100,6 +101,10 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     ManualRecipe previewForge(S stack) { return offered("stone_anvil", stack); }
 
     ManualRecipe anvilRecipe(S stack) {
+        return anvilRecipe(stack, null);
+    }
+
+    ManualRecipe anvilRecipe(S stack, String action) {
         return recipe("stone_anvil", id(stack));
     }
 
@@ -109,6 +114,21 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
 
     static String signature(ManualRecipe recipe) {
         return recipe.recipeId + "/" + recipe.required + "/" + String.join(",", recipe.actions);
+    }
+
+    /** One forged payload is one recipe batch, even if matching batches were merged. */
+    static int workpieceCount(String signature, int available) {
+        if (available <= 0) return 0;
+        if (signature.isEmpty()) return 1;
+        int suffix = signature.lastIndexOf('/');
+        int batch = suffix < 0 ? -1 : signature.lastIndexOf('/', suffix - 1);
+        if (batch <= 0 || suffix <= batch + 1 || suffix == signature.length() - 1) return 0;
+        try {
+            int required = Integer.parseInt(signature.substring(batch + 1, suffix));
+            return required > 0 && required <= 64 && required <= available ? required : 0;
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
     }
 
     boolean matchesProgress(S stack, ManualRecipe recipe) {
@@ -155,6 +175,17 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             input = combined;
         }
         return accepted;
+    }
+
+    /** Bypass fuel/catalyst selection for a carried forged batch; consume only after a full fit. */
+    boolean insertCarried(Station station, S held, boolean forged) {
+        int amount = count(held);
+        if (!forged) return amount == 1 && insert(station, held, false, false);
+        if (amount <= 0 || worked(held) <= 0 || station == Station.CRUCIBLE_FURNACE
+                || count(input) > 0 || count(output) > 0 || place(station, held, amount, true) != amount) return false;
+        if (place(station, held, amount, false) != amount) return false;
+        consume(held, amount);
+        return true;
     }
 
     boolean insert(Station station, S held, boolean creative) {
@@ -213,12 +244,16 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         return true;
     }
 
-    boolean blow(long now) {
-        if (burn <= 0 || boost >= PortSettings.active.bellowsHoldTicks + PortSettings.active.bellowsDecayTicks || lastBlow != Long.MIN_VALUE && now - lastBlow < PortSettings.active.bellowsCooldownTicks) return false;
-        boost = PortSettings.active.bellowsHoldTicks + PortSettings.active.bellowsDecayTicks;
-        cancelled = false;
-        lastBlow = now;
-        return true;
+    int airDemand() {
+        PortSettings settings = PortSettings.active;
+        return Airflow.demand(temperature, settings.crucibleBaseTemperature, settings.crucibleBoostTemperature,
+                settings.airUseLow, settings.airUseMedium, settings.airUseHigh);
+    }
+
+    double ceiling() {
+        PortSettings settings = PortSettings.active;
+        return air.canSupply(airDemand()) ? Math.max(settings.crucibleBoostTemperature, settings.crucibleBaseTemperature)
+                : settings.crucibleBaseTemperature;
     }
 
     void tick(Station station, long now) {
@@ -230,15 +265,15 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             int maximum = PortSettings.active.maximum(id(input));
             double range = maximum - ThermalModel.AMBIENT;
             double rise = range / (PortSettings.active.kilnHeatingTicks * (double) count(input));
-            if (heat(input, now) > ThermalModel.AMBIENT) rise += range / window;
-            heat(input, ThermalModel.approach(heat(input, now), maximum, rise), now);
+            // Heating replaces this tick's passive cooling, including when it would hit ambient.
+            heat(input, ThermalModel.approach(heat(input, now - 1), maximum, rise), now);
         }
         if (station != Station.CRUCIBLE_FURNACE) return;
-        if (boost > 0) --boost;
-        double ceiling = ThermalModel.boostedCeiling(PortSettings.active.crucibleBaseTemperature,
-                PortSettings.active.crucibleBoostTemperature, boost, PortSettings.active.bellowsDecayTicks);
-        temperature = burning ? ThermalModel.approach(temperature, ceiling, PortSettings.active.crucibleHeatingRate)
-                : ThermalModel.cool(Math.min(temperature, ceiling), 1, PortSettings.active.stationCoolingRate);
+        double ceiling = ceiling();
+        if (burning) air.consume(airDemand());
+        temperature = !burning || temperature > ceiling
+                ? Math.max(burning ? ceiling : 20, ThermalModel.cool(temperature, 1, PortSettings.active.stationCoolingRate))
+                : ThermalModel.approach(temperature, ceiling, PortSettings.active.crucibleHeatingRate);
         ManualRecipe recipe = count(input) == 0 ? null : castingRecipe(input);
         if (changedRecipe(recipe)) {
             progress = 0;
@@ -280,7 +315,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         Object[] none = {};
         if (count(output) > 0) return text.apply("hint.firstworks.collect", none);
         if (count(input) == 0) return text.apply("jade.firstworks.workshop.empty", none);
-        ManualRecipe recipe = anvilRecipe(input);
+        ManualRecipe recipe = anvilRecipe(input, action);
         if (recipe == null) recipe = smallest("stone_anvil", input);
         if (recipe == null) return text.apply("hint.firstworks.unsupported", none);
         if (!validAnvilCount(recipe))
@@ -307,7 +342,7 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
 
     boolean strike(String action, long now) {
         if (lastStrike == now || count(output) > 0 || count(input) == 0) return false;
-        ManualRecipe recipe = anvilRecipe(input);
+        ManualRecipe recipe = anvilRecipe(input, action);
         if (recipe == null || !validAnvilCount(recipe)
                 || !hasCatalyst(recipe)
                 || worked(input) != 0 && !matchesProgress(input, recipe)
@@ -370,10 +405,11 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
 
     enum Use { INSERTED, IGNITE_MAIN, IGNITE_OFF, COLLECT, PASS }
 
-    // Vanilla tries an item's insertion before the block's default collection action.
-    // A rejected main-hand item still yields to an offhand igniter before collection.
+    // Main-hand ignition and explicit sneak-loading retain priority. Empty-hand
+    // fallback still lets an offhand igniter take precedence over collection.
     Use use(Station station, S held, boolean creative, boolean sneak, boolean mainIgniter, boolean offIgniter) {
         if (station != Station.STONE_ANVIL && mainIgniter) return Use.IGNITE_MAIN;
+        if (!sneak && count(held) > 0 && count(output) > 0) return Use.COLLECT;
         if (insert(station, held, creative, sneak)) return Use.INSERTED;
         if (station != Station.STONE_ANVIL && offIgniter) return Use.IGNITE_OFF;
         return canCollect(station, sneak) && count(next()) > 0 ? Use.COLLECT : Use.PASS;

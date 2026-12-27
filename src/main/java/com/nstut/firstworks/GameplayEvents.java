@@ -14,7 +14,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -45,8 +44,10 @@ public final class GameplayEvents {
     public static void allowProtectedRetrieval(PlayerInteractEvent.RightClickBlock event) {
         if (event.isCanceled() || !event.getUseBlock().isDefault()
                 || event.getHand() != InteractionHand.MAIN_HAND || !event.getItemStack().isEmpty()
-                || !event.getEntity().isSecondaryUseActive()
-                || !event.getEntity().getOffhandItem().is(ModTags.HEAT_PROTECTION)) return;
+                || !event.getEntity().isSecondaryUseActive()) return;
+        ItemStack offhand = event.getEntity().getOffhandItem();
+        if (!com.nstut.firstworks.content.workshop.TongsItem.isTongs(offhand)
+                && !offhand.is(ModTags.HEAT_PROTECTION)) return;
         if (event.getLevel().getBlockState(event.getPos()).getBlock()
                 instanceof com.nstut.firstworks.content.workshop.WorkshopBlock) {
             event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
@@ -70,7 +71,7 @@ public final class GameplayEvents {
     public static void allowAnvilHammerControls(PlayerInteractEvent.RightClickBlock event) {
         if (event.isCanceled() || !event.getUseBlock().isDefault()) return;
         if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof com.nstut.firstworks.content.workshop.StoneAnvilBlock
-                && event.getItemStack().is(ModTags.HAMMERS)) {
+                && ModTags.hammer(event.getItemStack())) {
             event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
         }
     }
@@ -91,6 +92,9 @@ public final class GameplayEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void tapResinTree(PlayerInteractEvent.RightClickBlock event) {
+        if (event.isCanceled() || !event.getUseBlock().isDefault() || !event.getUseItem().isDefault()) return;
+        if (ResinTap.interact(event)) return;
+        if (!FirstworksConfig.ENABLE_RESIN_SCARRING.get()) return;
         Direction face = event.getFace();
         if (face == null || face.getAxis() == Direction.Axis.Y
                 || !event.getLevel().getBlockState(event.getPos()).is(ModTags.RESIN_TREES)
@@ -104,7 +108,10 @@ public final class GameplayEvents {
         }
 
         var scarPos = event.getPos().relative(face);
-        if (!event.getLevel().getBlockState(scarPos).canBeReplaced()) {
+        var player = event.getEntity();
+        if (!event.getLevel().getBlockState(scarPos).canBeReplaced()
+                || !event.getLevel().mayInteract(player, scarPos)
+                || !player.mayUseItemAt(scarPos, face, tool)) {
             return;
         }
 
@@ -114,9 +121,9 @@ public final class GameplayEvents {
             return;
         }
 
-        event.getLevel().setBlock(scarPos, ModBlocks.RESIN_SCAR.get().defaultBlockState()
-                .setValue(ResinScarBlock.FACING, face.getOpposite()), Block.UPDATE_CLIENTS);
-        event.getLevel().playSound(null, scarPos, SoundEvents.AXE_STRIP, SoundSource.BLOCKS, 0.55F, 1.25F);
+        if (!event.getLevel().setBlock(scarPos, ModBlocks.RESIN_SCAR.get().defaultBlockState()
+                .setValue(ResinScarBlock.FACING, face.getOpposite()), Block.UPDATE_CLIENTS)) return;
+        event.getLevel().playSound(null, scarPos, SoundBank.BARK, SoundSource.BLOCKS, 0.55F, 1.25F);
         if (!event.getEntity().hasInfiniteMaterials()) {
             tool.hurtAndBreak(1, event.getEntity(), slotFor(event.getHand()));
         }
@@ -125,7 +132,7 @@ public final class GameplayEvents {
     @SubscribeEvent
     public static void igniteCharcoalMound(PlayerInteractEvent.RightClickBlock event) {
         ItemStack tool = event.getEntity().getItemInHand(event.getHand());
-        if (!tool.is(ModTags.CHARCOAL_IGNITERS)
+        if (!(tool.is(ModTags.CHARCOAL_IGNITERS) || tool.canPerformAction(ItemAbilities.FIRESTARTER_LIGHT))
                 || !event.getLevel().getBlockState(event.getPos()).is(ModTags.CHARCOAL_WOODS)
                 || !(event.getLevel() instanceof ServerLevel level)
                 || event.getFace() == null) {
@@ -155,9 +162,7 @@ public final class GameplayEvents {
             return;
         }
 
-        if (!event.getEntity().hasInfiniteMaterials()) {
-            tool.hurtAndBreak(1, event.getEntity(), slotFor(event.getHand()));
-        }
+        com.nstut.firstworks.content.workshop.WorkshopIgnition.consume(tool, event.getEntity(), event.getHand());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -291,7 +296,7 @@ public final class GameplayEvents {
             return;
         }
 
-        sheep.level().playSound(null, sheep, SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1.0F, 1.0F);
+        sheep.level().playSound(null, sheep, SoundBank.SHEAR, SoundSource.PLAYERS, 1.0F, 1.0F);
         sheep.setSheared(true);
         sheep.gameEvent(GameEvent.SHEAR, event.getEntity());
         sheep.spawnAtLocation(ColoredFleeceItem.create(ModItems.RAW_FLEECE.get(), sheep.getColor(),
@@ -319,7 +324,7 @@ public final class GameplayEvents {
             return;
         }
 
-        sheep.level().playSound(null, sheep, SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 0.8F, 0.85F);
+        sheep.level().playSound(null, sheep, SoundBank.SHEAR, SoundSource.PLAYERS, 0.8F, 0.85F);
         sheep.setSheared(true);
         sheep.gameEvent(GameEvent.SHEAR, event.getEntity());
         sheep.spawnAtLocation(ColoredFleeceItem.create(ModItems.RAW_FLEECE.get(), sheep.getColor(), 1));
@@ -328,6 +333,7 @@ public final class GameplayEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void collectBarkWhenStripping(BlockEvent.BlockToolModificationEvent event) {
+        if (!FirstworksConfig.ENABLE_BARK_DROPS.get()) return;
         if (event.isSimulated()
                 || event.getItemAbility() != ItemAbilities.AXE_STRIP
                 || !(event.getLevel() instanceof ServerLevel level)) {
@@ -352,6 +358,7 @@ public final class GameplayEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void gatherPlantFibre(BlockEvent.BreakEvent event) {
+        if (!FirstworksConfig.ENABLE_PLANT_FIBRE_DROPS.get()) return;
         if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)
                 || event.getPlayer().isCreative()) {
             return;
@@ -379,56 +386,11 @@ public final class GameplayEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void allowOchreHarvest(net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck event) {
-        if (event.getEntity().level() instanceof ServerLevel level
-                && !event.getEntity().isCreative()
-                && event.getTargetBlock().is(ModTags.OCHRE_SOURCES)
-                && event.getEntity().getMainHandItem().is(ModTags.PRIMITIVE_KNIVES)
-                && !hasSilkTouch(level, event.getEntity().getMainHandItem())) {
-            // Custom sources may normally require a different tool for drops.
-            event.setCanHarvest(true);
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void gatherRawOchre(net.neoforged.neoforge.event.level.BlockDropsEvent event) {
-        if (event.isCanceled()
-                || !event.getLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)
-                || !(event.getBreaker() instanceof net.minecraft.world.entity.player.Player player)
-                || player.isCreative()
-                || !event.getState().is(ModTags.OCHRE_SOURCES)
-                || !event.getTool().is(ModTags.PRIMITIVE_KNIVES)
-                || hasSilkTouch(event.getLevel(), event.getTool())) {
-            return;
-        }
-
-        // Edit completed-break loot; never spawn a bonus during a cancellable BreakEvent.
-        event.getDrops().clear();
-        event.getDrops().add(new ItemEntity(event.getLevel(),
-                event.getPos().getX() + 0.5, event.getPos().getY() + 0.5, event.getPos().getZ() + 0.5,
-                new ItemStack(ModItems.RAW_OCHRE.get())));
-        event.setDroppedExperience(0);
-        // Vanilla passes a pre-mining COPY as the loot tool. Damage the actual held knife.
-        player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
-    }
-
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level) {
             CharcoalMoundData.get(level).onBlockBroken(level, event.getPos());
         }
-    }
-
-    private static boolean hasSilkTouch(ServerLevel level, ItemStack stack) {
-        if (stack.isEmpty()) {
-            return false;
-        }
-        return level.registryAccess()
-                .lookup(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .flatMap(registry -> registry.get(Enchantments.SILK_TOUCH))
-                .map(silkTouch -> EnchantmentHelper.getItemEnchantmentLevel(silkTouch, stack) > 0)
-                .orElse(false);
     }
 
     private static EquipmentSlot slotFor(InteractionHand hand) {

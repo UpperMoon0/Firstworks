@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "amber": "firstworks:block/resin_tap_amber",
+    "particle": "firstworks:block/resin_tap_cup",
+    "drop": "firstworks:block/resin_tap_drop"
+  },
+  "render_type": "minecraft:cutout",
+  "elements": [
+    {"from": [7.25, 10, 1.25], "to": [8.75, 10.32, 6], "faces": {"up": {"texture": "#amber", "uv": [2, 0, 3.5, 5.49]}, "down": {"texture": "#amber", "uv": [2, 0, 3.5, 5.49]}, "north": {"texture": "#amber", "uv": [2, 0, 3.5, 0.32]}, "south": {"texture": "#amber", "uv": [2, 0, 3.5, 0.32]}, "east": {"texture": "#amber", "uv": [2, 0, 7.49, 0.32]}, "west": {"texture": "#amber", "uv": [2, 0, 7.49, 0.32]}}},
+    {"from": [7.5, 9.35, 6], "to": [8.5, 10.32, 6.25], "faces": {"up": {"texture": "#amber", "uv": [2, 0, 3.0, 0.25]}, "down": {"texture": "#amber", "uv": [2, 0, 3.0, 0.25]}, "north": {"texture": "#amber", "uv": [2, 0, 3.0, 0.97]}, "south": {"texture": "#amber", "uv": [2, 0, 3.0, 0.97]}, "east": {"texture": "#amber", "uv": [2, 0, 2.25, 0.97]}, "west": {"texture": "#amber", "uv": [2, 0, 2.25, 0.97]}}},
+    {"from": [7.2, 3.02, 5.325], "to": [8.8, 9.35, 6.925], "faces": {"north": {"texture": "#drop", "uv": [6, 0, 10, 16]}, "east": {"texture": "#drop", "uv": [6, 0, 10, 16]}, "south": {"texture": "#drop", "uv": [6, 0, 10, 16]}, "west": {"texture": "#drop", "uv": [6, 0, 10, 16]}}}
+  ]
+}

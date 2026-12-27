@@ -1,10 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["P P", "SPS", "P P"],
+  "pattern": ["PRP", "SPS", "P P"],
   "key": {
     "P": { "item": "minecraft:birch_planks" },
-    "S": { "item": "minecraft:birch_slab" }
+    "S": { "item": "minecraft:birch_slab" },
+    "R": { "item": "firstworks:rope" }
   },
   "result": { "id": "firstworks:birch_loom" }
 }

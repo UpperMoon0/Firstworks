@@ -68,12 +68,32 @@ public final class ManualStationEntity extends VisibleStation {
     };
 
     void interact(Player player, ItemStack held, String station, ManualInventory.Action action, long time) {
+        boolean collectCarried = false;
+        if (station.equals("pottery_wheel")) {
+            ItemStack tool = HotItems.tongs(held) ? held : HotItems.equipped(player);
+            if (!tool.isEmpty() && (held.isEmpty() || held == tool)) {
+                ItemStack payload = HotItems.payload(tool);
+                if (!payload.isEmpty()) {
+                    final int limit = HotItems.workpieceCount(payload);
+                    ItemStack offered = HotItems.departure(player.level(), player.blockPosition(), payload, result -> limit);
+                    HotItems.savePayload(tool, offered);
+                    if (HotItems.forgeSignature(offered).isEmpty() && offered.getCount() == 1 && slots.insertCarriedWheel(offered)) {
+                        HotItems.discharge(player, tool, offered);
+                        inventoryChanged();
+                    } else HeatStationEntity.feedback(player, net.minecraft.network.chat.Component.translatable("hint.firstworks.tongs.rejected"));
+                    return;
+                }
+                held = ItemStack.EMPTY;
+                collectCarried = true;
+            }
+        }
         Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
-        if (slots.interactChecked(station, held, player.hasInfiniteMaterials(), player.isShiftKeyDown(), action, time, stack -> {
+        if (slots.interactAmountChecked(station, held, player.hasInfiniteMaterials(), (player.isShiftKeyDown() || collectCarried), action, time, stack -> {
             if (station.equals("pottery_wheel"))
-                return HotItems.collect(player, slots, stack, ItemStack::getMaxStackSize, give);
+                return HotItems.collectAmount(player, slots, stack, ItemStack::getMaxStackSize, give);
+            int count = stack.getCount();
             give.accept(stack);
-            return true;
+            return count;
         })) {
             inventoryChanged();
             if (!slots.cancelled) return;

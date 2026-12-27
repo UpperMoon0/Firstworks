@@ -65,19 +65,14 @@ public final class ClientEvents {
             var minecraft = net.minecraft.client.Minecraft.getInstance();
             return minecraft.isSameThread() ? minecraft.level : null;
         });
-        event.enqueueWork(() ->
-            ItemProperties.register(ModItems.HAND_SPINDLE.get(), Firstworks.id("spinning"),
-                    (stack, level, entity, seed) -> {
-                        if (entity == null || !entity.isUsingItem()
-                                || !entity.getUseItem().is(ModItems.HAND_SPINDLE.get())) return 0.0F;
-                        return switch ((entity.getTicksUsingItem() / 2) % 4) {
-                            case 1 -> 0.34F;
-                            case 2 -> 0.67F;
-                            case 3 -> 1.0F;
-                            default -> 0.0F;
-                        };
-                    })
-        );
+        event.enqueueWork(() -> {
+            for (var item : ModItems.ITEMS.getEntries()) {
+                if (!(item.get() instanceof com.nstut.firstworks.content.HandSpindleItem) && item.get() != ModItems.MORTAR_AND_PESTLE.get()) continue;
+                ItemProperties.register(item.get(), Firstworks.id("spinning"),
+                        (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack
+                                ? ((entity.getTicksUsingItem() + 7) % 8 + 1) / 8F : 0F);
+            }
+        });
     }
 
     @SubscribeEvent
@@ -87,6 +82,7 @@ public final class ClientEvents {
         event.registerBlockEntityRenderer(ModBlockEntities.BRICK_MOLD.get(), BrickMoldBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.MORTAR.get(), MortarBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.QUERN.get(), QuernBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.CASTING.get(), com.nstut.firstworks.CastingRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.WORKSHOP.get(), WorkshopBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BELLOWS.get(), BellowsBlockEntityRenderer::new);
     }

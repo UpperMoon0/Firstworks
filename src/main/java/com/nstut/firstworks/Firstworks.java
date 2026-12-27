@@ -21,6 +21,7 @@ public final class Firstworks {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public Firstworks(IEventBus modBus, ModContainer container) {
+        FirstworksSounds.register(modBus);
         ModDataComponents.register(modBus);
         ModItems.register(modBus);
         ModCreativeTabs.register(modBus);
@@ -28,6 +29,7 @@ public final class Firstworks {
         ModFluids.register(modBus);
         ModRecipes.register(modBus);
         ModBlockEntities.register(modBus);
+        modBus.addListener(WorkPacket::register);
         modBus.addListener(com.nstut.firstworks.content.mortar.MortarInputPayload::register);
         modBus.addListener(com.nstut.firstworks.content.loom.LoomInputPayload::register);
         container.registerConfig(ModConfig.Type.CLIENT, FirstworksClientConfig.SPEC);

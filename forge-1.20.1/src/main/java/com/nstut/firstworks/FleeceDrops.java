@@ -1,12 +1,10 @@
 package com.nstut.firstworks;
 
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
@@ -25,13 +23,13 @@ final class FleeceDrops {
         ItemStack held = event.getItemStack();
         if (held.isEmpty() || !sheep.readyForShearing()) return;
         boolean knife = WorkshopItems.INSTANCE.knife(held);
-        if (!knife && !(held.getItem() == Items.SHEARS)) return;
+        if (!knife && !(held.getItem() instanceof net.minecraft.world.item.ShearsItem)) return;
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
         if (event.getLevel().isClientSide()) return;
         Player player = event.getEntity();
         sheep.setSheared(true);
-        sheep.playSound(SoundEvents.SHEEP_SHEAR, knife ? .8F : 1F, knife ? .85F : 1F);
+        sheep.playSound(SoundBank.SHEAR, knife ? .8F : 1F, knife ? .85F : 1F);
         sheep.gameEvent(GameEvent.SHEAR, player);
         int amount = knife ? 1 : 3 + sheep.getRandom().nextInt(3);
         ItemStack fleece = WorkshopItems.INSTANCE.fleece(WorkshopCraft.RAW, amount, sheep.getColor().getId());

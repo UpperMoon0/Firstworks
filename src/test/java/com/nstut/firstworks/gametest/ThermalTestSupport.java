@@ -9,7 +9,7 @@ final class ThermalTestSupport {
         if(needsHeat) {
             var saved=station.saveWithoutMetadata(level.registryAccess());
             saved.putDouble("TemperatureCelsius",1150);
-            saved.putInt("StokeTicks",900);
+            saved.putInt("Air",250);
             station.loadWithComponents(saved,level.registryAccess());
         }
         for(int i=0;i<ticks;i++) {

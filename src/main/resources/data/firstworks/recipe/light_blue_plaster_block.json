@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": ["PPP", "PDP", "PPP"],
+  "key": {"P": {"item": "firstworks:plaster_block"}, "D": {"item": "minecraft:light_blue_dye"}},
+  "result": {"id": "firstworks:light_blue_plaster_block", "count": 8}
+}

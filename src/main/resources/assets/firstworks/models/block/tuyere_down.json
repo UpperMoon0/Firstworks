@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "firstworks:block/tuyere_clay", "clay": "firstworks:block/tuyere_clay", "band": "firstworks:block/tuyere_band"},
+  "elements": [
+    {"from": [5, 0, 5], "to": [11, 2, 11], "faces": {"north": {"texture": "#band"}, "south": {"texture": "#band"}, "east": {"texture": "#band"}, "west": {"texture": "#band"}}},
+    {"from": [5, 0.02, 5], "to": [11, 2, 11], "faces": {"down": {"texture": "#band"}}}
+  ]
+}

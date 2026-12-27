@@ -11,11 +11,14 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "firstworks", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class WorkshopColors {
     @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
-        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
-                WorkshopItems.INSTANCE.create("firstworks:hand_spindle").getItem(),
+        event.enqueueWork(() -> {
+            for (String id : ToolTypes.animated())
+                net.minecraft.client.renderer.item.ItemProperties.register(
+                WorkshopItems.INSTANCE.create("firstworks:" + id).getItem(),
                 new net.minecraft.resources.ResourceLocation("firstworks", "spinning"),
                 (stack, level, user, seed) -> user != null && user.isUsingItem() && user.getUseItem() == stack
-                        ? SpindleFrame.property(user.getTicksUsingItem()) : 0F));
+                        ? SpindleFrame.property(user.getTicksUsingItem()) : 0F);
+        });
     }
 
     static int barkColor(net.minecraft.world.item.ItemStack stack, int pixel) {

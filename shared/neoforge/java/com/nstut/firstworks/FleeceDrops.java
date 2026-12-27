@@ -1,7 +1,6 @@
 package com.nstut.firstworks;
 
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.animal.sheep.Sheep;
@@ -33,7 +32,7 @@ final class FleeceDrops {
         if (event.getLevel().isClientSide()) return;
         Player player = event.getEntity();
         sheep.setSheared(true);
-        sheep.playSound(SoundEvents.SHEEP_SHEAR, knife ? .8F : 1F, knife ? .85F : 1F);
+        sheep.playSound(SoundBank.SHEAR, knife ? .8F : 1F, knife ? .85F : 1F);
         sheep.gameEvent(GameEvent.SHEAR, player);
         int amount = knife ? 1 : 3 + sheep.getRandom().nextInt(3);
         ItemStack fleece = WorkshopItems.INSTANCE.fleece(WorkshopCraft.RAW, amount, sheep.getColor().getId());

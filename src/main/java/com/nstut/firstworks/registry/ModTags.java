@@ -15,6 +15,10 @@ public final class ModTags {
     public static final TagKey<Item> RESIN_TAPPING_TOOLS = TagKey.create(Registries.ITEM, Firstworks.id("resin_tapping_tools"));
     public static final TagKey<Item> HEAT_PROTECTION = TagKey.create(Registries.ITEM, Firstworks.id("heat_protection"));
     public static final TagKey<Item> HEATABLE_ITEMS = TagKey.create(Registries.ITEM, Firstworks.id("heatable_items"));
+    public static boolean hammer(net.minecraft.world.item.ItemStack stack) {
+        return stack.is(HAMMERS) || com.nstut.firstworks.ToolTypes.matches(
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), "hammer");
+    }
     public static final TagKey<Item> HAMMERS = TagKey.create(Registries.ITEM, Firstworks.id("hammers"));
     public static final TagKey<Item> REFRACTORY_MATERIALS = TagKey.create(Registries.ITEM, Firstworks.id("refractory_materials"));
     public static final TagKey<Item> PRIMITIVE_COPPER = TagKey.create(Registries.ITEM, Firstworks.id("primitive_copper"));
@@ -33,7 +37,6 @@ public final class ModTags {
     public static final TagKey<Block> LOOMS_BLOCK = TagKey.create(Registries.BLOCK, Firstworks.id("looms"));
     public static final TagKey<Item> LOOMS_ITEM = TagKey.create(Registries.ITEM, Firstworks.id("looms"));
     public static final TagKey<Item> RAW_HIDES = TagKey.create(Registries.ITEM, Firstworks.id("raw_hides"));
-    public static final TagKey<Block> OCHRE_SOURCES = TagKey.create(Registries.BLOCK, Firstworks.id("ochre_sources"));
     public static final TagKey<Block> PLANT_FIBRE_SOURCES = TagKey.create(Registries.BLOCK, Firstworks.id("plant_fibre_sources"));
     public static final TagKey<Block> DOUBLE_PLANT_FIBRE_SOURCES = TagKey.create(Registries.BLOCK, Firstworks.id("double_plant_fibre_sources"));
     private ModTags() {}

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "firstworks:primitive_tongs"
+    "firstworks:primitive_tongs",
+    "firstworks:copper_tongs"
   ]
 }

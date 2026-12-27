@@ -94,9 +94,9 @@ public final class HeatStationEntity extends VisibleStation {
                     mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
         }
         @Override ManualRecipe previewForge(ItemStack stack) { return ProcessRecipe.previewForge(level, stack); }
-        @Override ManualRecipe anvilRecipe(ItemStack stack) {
+        @Override ManualRecipe anvilRecipe(ItemStack stack, String action) {
             return ProcessRecipe.select(level, "stone_anvil", id(stack), count(stack),
-                    mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
+                    mold.isEmpty() ? "" : id(mold), count(mold), stack, mold, false, action);
         }
         @Override boolean matchesProgress(ItemStack stack, ManualRecipe recipe) {
             if (!super.matchesProgress(stack, recipe)) return false;
@@ -126,6 +126,7 @@ public final class HeatStationEntity extends VisibleStation {
         if (!player.hasInfiniteMaterials()) stack.hurtAndBreak(1, player, stack == player.getOffhandItem() ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
     }
 
+    { slots.air.changed = this::setChanged; }
     private int presses;
 
     void press() {
@@ -134,10 +135,15 @@ public final class HeatStationEntity extends VisibleStation {
         visualChanged();
     }
 
-    boolean blow(Player player) {
+    boolean blow(Player player, net.minecraft.core.BlockPos target) {
         boolean creative = player.hasInfiniteMaterials();
         if (!creative && player.getFoodData().getFoodLevel() < PortSettings.active.bellowsFoodCost) return false;
-        if (!slots.blow(level.getGameTime())) return false;
+        Airflow.Grid grid = TuyereBlock.network(level, target);
+        PortSettings settings = PortSettings.active;
+        if (grid.pipes.isEmpty() && grid.sinks.isEmpty() && !AirPort.external(level, target,
+                level.getBlockState(worldPosition).getValue(HeatStation.FACING).getOpposite())) return false;
+        if (!grid.pump(slots.air, level.getGameTime(), settings.bellowsCooldownTicks, settings.bellowsProduction,
+                settings.bellowsCapacity, settings.airPipeCapacity, settings.smelterAirCapacity)) return false;
         if (!creative) {
             int food = player.getFoodData().getFoodLevel() - PortSettings.active.bellowsFoodCost;
             player.getFoodData().setFoodLevel(food);
@@ -167,11 +173,29 @@ public final class HeatStationEntity extends VisibleStation {
     void interact(Player player, HeatInventory.Station station, String action) {
         ItemStack held = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
+        // Use the clicked tongs first, even if an empty pair is available for pickup.
+        boolean mainTongs = HotItems.tongs(held);
+        ItemStack tool = mainTongs ? held : HotItems.equipped(player);
+        if (!tool.isEmpty()) {
+            ItemStack payload = HotItems.payload(tool);
+            if (!payload.isEmpty() && (held.isEmpty() || held == tool)) {
+                ItemStack offered = HotItems.departure(player.level(), player.blockPosition(), payload, result -> payload.getCount());
+                HotItems.savePayload(tool, offered);
+                if (HotItems.workpieceCount(offered) == offered.getCount()
+                        && slots.insertCarried(station, offered, !HotItems.forgeSignature(offered).isEmpty())) {
+                    HotItems.discharge(player, tool, offered);
+                    inventoryChanged();
+                } else HeatStationEntity.feedback(player, net.minecraft.network.chat.Component.translatable("hint.firstworks.tongs.rejected"));
+                return;
+            }
+            if (mainTongs && slots.next().isEmpty()) return;
+        }
         boolean creative = player.hasInfiniteMaterials();
         long now = level.getGameTime();
         boolean anvil = station == HeatInventory.Station.STONE_ANVIL;
-        boolean hammer = anvil && (WorkshopItems.tagged(held, "hammers") || WorkshopItems.tagged(off, "hammers"));
-        if (hammer && (WorkshopItems.tagged(held, "hammers") || slots.useOffhandHammer(held))) {
+        boolean hammer = !mainTongs && anvil && (WorkshopItems.tagged(held, "hammers") || WorkshopItems.tagged(off, "hammers"));
+        if (hammer && (slots.output.isEmpty() || player.isShiftKeyDown())
+                && (WorkshopItems.tagged(held, "hammers") || slots.useOffhandHammer(held))) {
             if (!slots.strike(action, now)) {
                 if (slots.cancelled) inventoryChanged();
                 guide(player, action, true, now);
@@ -179,8 +203,9 @@ public final class HeatStationEntity extends VisibleStation {
             }
             wear(WorkshopItems.tagged(held, "hammers") ? held : off, player);
         } else {
-            HeatInventory.Use use = slots.use(station, held, creative, player.isShiftKeyDown(),
-                    !anvil && WorkshopItems.igniter(held), !anvil && WorkshopItems.igniter(off));
+            HeatInventory.Use use = mainTongs ? HeatInventory.Use.COLLECT
+                    : slots.use(station, held, creative, player.isShiftKeyDown(),
+                            !anvil && WorkshopItems.igniter(held), !anvil && WorkshopItems.igniter(off));
             if (use == HeatInventory.Use.IGNITE_MAIN || use == HeatInventory.Use.IGNITE_OFF) {
                 ignite(player, use == HeatInventory.Use.IGNITE_MAIN ? held : off);
                 return;
@@ -191,6 +216,14 @@ public final class HeatStationEntity extends VisibleStation {
             }
             if (use == HeatInventory.Use.COLLECT) {
                 ItemStack next = slots.next();
+                if (!tool.isEmpty() && HotItems.hotForTongs(player, next)) {
+                    int count = HotItems.capture(player,next);
+                    if (count <= 0) return;
+                    if (count == next.getCount()) slots.take();
+                    else next.shrink(count);
+                    inventoryChanged();
+                    return;
+                }
                 Consumer<ItemStack> give = stack -> player.getInventory().placeItemBackInInventory(stack);
                 if (!HotItems.collect(player, slots, next, result -> slots.sourceLimit(station, next, result), give)) return;
                 slots.take();
@@ -211,7 +244,9 @@ public final class HeatStationEntity extends VisibleStation {
         slots.mold = cool(slots.mold, now, result -> slots.sourceLimit(station, slots.mold, result));
         slots.fuel = cool(slots.fuel, now, ItemStack::getMaxStackSize);
         slots.output = cool(slots.output, now, ItemStack::getMaxStackSize);
-        if (slots.burn > 0 || slots.boost > 0 || slots.temperature > 20) {
+        if (slots.burn > 0 || slots.temperature > 20) {
+            if (station == HeatInventory.Station.CRUCIBLE_FURNACE && slots.burn > 0)
+                TuyereBlock.supply(level, worldPosition, slots.air);
             slots.tick(station, now);
             setChanged();
         }
@@ -227,10 +262,11 @@ public final class HeatStationEntity extends VisibleStation {
         tag.putString("ActiveRecipe", slots.activeRecipe);
         tag.putBoolean("ProcessCancelled", slots.cancelled);
         tag.putInt("burn", slots.burn);
-        tag.putInt("boost", slots.boost);
+        tag.putInt("Air", slots.air.amount);
+        tag.putInt("AirFraction", slots.air.fraction);
         tag.putDouble("temperature", slots.temperature);
         tag.putLong("LastForgeTick", slots.lastStrike);
-        tag.putLong("lastBlow", slots.lastBlow);
+        tag.putLong("lastBlow", slots.air.lastPump);
         tag.store("Ingredient", ItemStack.OPTIONAL_CODEC, slots.input);
         tag.store("Output", ItemStack.OPTIONAL_CODEC, slots.output);
         tag.store("Fuel", ItemStack.OPTIONAL_CODEC, slots.fuel);
@@ -243,10 +279,11 @@ public final class HeatStationEntity extends VisibleStation {
         slots.progress = Math.max(0, tag.getIntOr("progress", 0));
         slots.activeRecipe = tag.getStringOr("ActiveRecipe", "");
         slots.burn = Math.max(0, tag.getIntOr("burn", 0));
-        slots.boost = Math.max(0, tag.getIntOr("boost", 0));
+        slots.air.restore(tag.getIntOr("Air", 0), tag.getIntOr("AirFraction", 0),
+                Math.max(PortSettings.active.smelterAirCapacity, PortSettings.active.bellowsCapacity));
         slots.temperature = HeatInventory.restoredTemperature(tag.getDoubleOr("temperature", 20));
         slots.lastStrike = tag.getLongOr("LastForgeTick", Long.MIN_VALUE);
-        slots.lastBlow = tag.getLongOr("lastBlow", Long.MIN_VALUE);
+        slots.air.lastPump = tag.getLongOr("lastBlow", Long.MIN_VALUE);
         slots.input = tag.read("Ingredient", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.output = tag.read("Output", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         slots.fuel = tag.read("Fuel", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
@@ -267,4 +304,15 @@ public final class HeatStationEntity extends VisibleStation {
             () -> level == null || isRemoved() || HeatStation.kind(getBlockState()) == null ? null : HeatStation.kind(getBlockState()).name().toLowerCase(java.util.Locale.ROOT), this::inventoryChanged,
             (source, limit) -> HotItems.departure(level, worldPosition, source, limit));
     final StationItems.Journal journal = new StationItems.Journal(automation);
+    AirPort port(net.minecraft.core.Direction side) {
+        if (!PortSettings.active.enableAirAutomation) return null;
+        if (level == null) return null;
+        HeatInventory.Station kind = HeatStation.kind(level.getBlockState(worldPosition));
+        boolean source = kind == null;
+        if (!source && kind != HeatInventory.Station.CRUCIBLE_FURNACE) return null;
+        if (source && side != null && side != level.getBlockState(worldPosition).getValue(HeatStation.FACING)) return null;
+        return new AirPort(new Airflow.Port(!source, source, source ? PortSettings.active.bellowsCapacity
+                : PortSettings.active.smelterAirCapacity, () -> !isRemoved()
+                ? java.util.Collections.singletonList(slots.air) : java.util.Collections.emptyList()));
+    }
 }

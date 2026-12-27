@@ -7,9 +7,18 @@ repositories { mavenCentral() }
 def generated = file("$buildDir/generated/port")
 def generatePort = tasks.register('generatePort', Exec) {
     inputs.file '../scripts/port.py'
+    inputs.dir '../shared/ports/textures/item'
     inputs.dir '../shared/legacy/textures/item'
     inputs.file '../scripts/guide.py'
     inputs.dir '../src/main/resources/data/firstworks/patchouli_books'
+    inputs.file '../src/main/java/com/nstut/firstworks/SoundBank.java'
+    inputs.file '../src/main/java/com/nstut/firstworks/RecipeSymbol.java'
+    inputs.file '../src/main/java/com/nstut/firstworks/FoundryDisplay.java'
+    inputs.file '../src/main/java/com/nstut/firstworks/Foundry.java'
+    inputs.file '../src/main/java/com/nstut/firstworks/Airflow.java'
+    inputs.file '../src/main/java/com/nstut/firstworks/Handwork.java'
+    inputs.file '../src/main/java/com/nstut/firstworks/ToolTypes.java'
+    inputs.file '../src/main/java/com/nstut/firstworks/WorkHud.java'
     inputs.file '../src/main/java/com/nstut/firstworks/content/workshop/ThermalModel.java'
     inputs.dir '../src/main/resources/assets/firstworks'
     inputs.dir '../src/main/resources/data/firstworks/recipe'

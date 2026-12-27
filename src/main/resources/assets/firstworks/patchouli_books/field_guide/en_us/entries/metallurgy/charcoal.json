@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "Ignite and Seal",
-      "text": "Use a Fire Starter or Flint and Steel on the exposed log face. Seal that opening within the default 60 seconds. Smoke and sound signal ignition and carbonization. Keep the shell intact; opening too early or failing to seal can spoil the charge."
+      "text": "Use an igniter such as Flint and Steel or a Fire Charge on the exposed log face. Seal that opening within the default 60 seconds. Smoke and sound signal ignition and carbonization. Keep the shell intact; opening too early or failing to seal can spoil the charge."
     },
     {
       "type": "patchouli:text",

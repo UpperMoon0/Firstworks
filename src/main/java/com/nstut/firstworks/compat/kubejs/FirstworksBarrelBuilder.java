@@ -1,5 +1,7 @@
 package com.nstut.firstworks.compat.kubejs;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.nstut.firstworks.Firstworks;
@@ -28,7 +30,7 @@ public final class FirstworksBarrelBuilder extends FirstworksVariantBuilder {
 
     @Override
     public Block createObject() {
-        return new BarrelBlock(Block.Properties.ofFullCopy(Blocks.BARREL).noOcclusion());
+        return new BarrelBlock(Block.Properties.ofFullCopy(Blocks.BARREL).sound(SoundBank.TIMBER).noOcclusion());
     }
 
     @Override
@@ -56,7 +58,7 @@ public final class FirstworksBarrelBuilder extends FirstworksVariantBuilder {
 
     @Override
     protected JsonObject createRecipe() {
-        return shapedRecipe(new String[]{"SPS", "P P", "SPS"});
+        return shapedRecipe(new String[]{"SPS", "PRP", "SPS"}, false);
     }
 
     private static JsonObject part(String sealed, ResourceLocation model) {

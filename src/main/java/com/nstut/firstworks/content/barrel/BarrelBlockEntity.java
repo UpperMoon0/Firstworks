@@ -42,6 +42,7 @@ public class BarrelBlockEntity extends BlockEntity {
     private final IFluidHandler combinedFluidHandler;
     private ItemStack ingredient = ItemStack.EMPTY;
     private ItemStack output = ItemStack.EMPTY;
+    private ItemStack byproduct = ItemStack.EMPTY;
     private int progress;
     private boolean processCancelled;
     private final IItemHandler inputHandler = new BarrelItemHandler(true, false);
@@ -217,7 +218,7 @@ public class BarrelBlockEntity extends BlockEntity {
             cachedSealed = sealed;
             processDirty = true;
         }
-        if (ingredient.isEmpty() || level == null || inputTank.isEmpty() || processCancelled || !output.isEmpty()) {
+        if (ingredient.isEmpty() || level == null || inputTank.isEmpty() || processCancelled || hasOutput()) {
             cachedProcess = null;
             processDirty = false;
             return null;
@@ -230,7 +231,7 @@ public class BarrelBlockEntity extends BlockEntity {
     }
 
     private Process computeProcess() {
-        if (ingredient.isEmpty() || level == null || inputTank.isEmpty() || processCancelled || !output.isEmpty()) return null;
+        if (ingredient.isEmpty() || level == null || inputTank.isEmpty() || processCancelled || hasOutput()) return null;
         for (RecipeHolder<BarrelRecipe> holder : level.getRecipeManager().getAllRecipesFor(ModRecipes.BARREL_PROCESSING_TYPE.get())) {
             BarrelRecipe recipe = holder.value();
             if (!recipe.matches(new SingleRecipeInput(ingredient), level) || !recipe.matchesFluid(inputTank.getFluid())) continue;
@@ -238,6 +239,11 @@ public class BarrelBlockEntity extends BlockEntity {
             int batches = Math.min(ingredient.getCount() / recipe.inputCount(), inputTank.getFluidAmount() / recipe.fluidAmount());
             if (batches <= 0) continue;
 
+            ItemStack bonus = recipe.byproduct();
+            if (!bonus.isEmpty()) {
+                batches = Math.min(batches, bonus.getMaxStackSize() / bonus.getCount());
+                if (batches == 0) continue;
+            }
             ItemStack perBatch = recipe.result().isEmpty() ? ItemStack.EMPTY : recipe.result().copy();
             if (!perBatch.isEmpty()) {
                 if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, perBatch)
@@ -288,6 +294,14 @@ public class BarrelBlockEntity extends BlockEntity {
         if (ingredient.isEmpty()) ingredient = ItemStack.EMPTY;
         if (!process.outputFluidStack().isEmpty()) {
             outputTank.fill(process.outputFluidStack().copy(), IFluidHandler.FluidAction.EXECUTE);
+        }
+        // Reserve for every roll when planning. Only roll when committing a completed batch.
+        BarrelRecipe recipe = process.recipe();
+        if (!recipe.byproduct().isEmpty()) {
+            int amount = 0;
+            for (int i = 0; i < process.inputCount() / recipe.inputCount(); i++)
+                if (level.random.nextFloat() < recipe.byproductChance()) amount += recipe.byproduct().getCount();
+            if (amount > 0) byproduct = recipe.byproduct().copyWithCount(amount);
         }
         if (!process.result().isEmpty()) {
             if (output.isEmpty()) output = process.result().copy();
@@ -384,13 +398,13 @@ public class BarrelBlockEntity extends BlockEntity {
         return stack.copyWithCount(stack.getCount() - accepted);
     }
 
-    private ItemStack extractOutput(int amount, boolean simulate) {
+    private ItemStack extractOutput(int slot, int amount, boolean simulate) {
+        ItemStack output = slot == 2 ? byproduct : this.output;
         if (output.isEmpty() || amount <= 0) return ItemStack.EMPTY;
         int extracted = Math.min(amount, output.getCount());
         ItemStack result = output.copyWithCount(extracted);
         if (!simulate) {
             output.shrink(extracted);
-            if (output.isEmpty()) output = ItemStack.EMPTY;
             progress = 0;
             processCancelled = false;
             setChangedAndSync();
@@ -408,9 +422,11 @@ public class BarrelBlockEntity extends BlockEntity {
     }
 
     public boolean takeOutput(Player player) {
-        if (isSealed() || output.isEmpty()) return false;
-        player.getInventory().placeItemBackInInventory(output.copy());
-        output = ItemStack.EMPTY;
+        if (isSealed() || !hasOutput()) return false;
+        ItemStack primary = output, bonus = byproduct;
+        output = byproduct = ItemStack.EMPTY;
+        if (!primary.isEmpty()) player.getInventory().placeItemBackInInventory(primary);
+        if (!bonus.isEmpty()) player.getInventory().placeItemBackInInventory(bonus);
         progress = 0;
         processCancelled = false;
         setChangedAndSync();
@@ -456,6 +472,8 @@ public class BarrelBlockEntity extends BlockEntity {
         return combinedHandler;
     }
     public ItemStack getIngredient() { return ingredient; }
+    public boolean hasOutput() { return !output.isEmpty() || !byproduct.isEmpty(); }
+    public ItemStack getByproduct() { return byproduct; }
     public ItemStack getOutput() { return output; }
     public int getProgress() { return progress; }
     public boolean isProcessCancelled() { return processCancelled; }
@@ -482,6 +500,7 @@ public class BarrelBlockEntity extends BlockEntity {
         tag.put("OutputTank", outputTank.writeToNBT(registries, new CompoundTag()));
         tag.put("Ingredient", ingredient.saveOptional(registries));
         tag.put("Output", output.saveOptional(registries));
+        tag.put("Byproduct", byproduct.saveOptional(registries));
         tag.putInt("Progress", progress);
         tag.putBoolean("ProcessCancelled", processCancelled);
     }
@@ -498,6 +517,7 @@ public class BarrelBlockEntity extends BlockEntity {
         }
         ingredient = ItemStack.parseOptional(registries, tag.getCompound("Ingredient"));
         output = ItemStack.parseOptional(registries, tag.getCompound("Output"));
+        byproduct = ItemStack.parseOptional(registries, tag.getCompound("Byproduct"));
         progress = tag.getInt("Progress");
         processCancelled = tag.getBoolean("ProcessCancelled");
         if (getTotalFluidAmount() > CAPACITY) {
@@ -528,15 +548,15 @@ public class BarrelBlockEntity extends BlockEntity {
             this.allowOutput = allowOutput;
         }
 
-        @Override public int getSlots() { return 2; }
+        @Override public int getSlots() { return 3; }
         @Override public ItemStack getStackInSlot(int slot) {
-            return slot == 0 ? ingredient.copy() : slot == 1 ? output.copy() : ItemStack.EMPTY;
+            return slot == 0 ? ingredient.copy() : slot == 1 ? output.copy() : slot == 2 ? byproduct.copy() : ItemStack.EMPTY;
         }
         @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             return !isSealed() && slot == 0 && allowInput ? insertIngredientStack(stack, simulate) : stack;
         }
         @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return !isSealed() && slot == 1 && allowOutput ? extractOutput(amount, simulate) : ItemStack.EMPTY;
+            return !isSealed() && (slot == 1 || slot == 2) && allowOutput ? extractOutput(slot, amount, simulate) : ItemStack.EMPTY;
         }
         @Override public int getSlotLimit(int slot) { return 64; }
         @Override public boolean isItemValid(int slot, ItemStack stack) {

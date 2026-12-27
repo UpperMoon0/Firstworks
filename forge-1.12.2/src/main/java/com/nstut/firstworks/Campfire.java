@@ -33,7 +33,7 @@ final class Campfire extends BlockContainer {
         setRegistryName("firstworks", "campfire");
         setTranslationKey("firstworks.campfire");
         setHardness(2);
-        setSoundType(net.minecraft.block.SoundType.WOOD);
+        setSoundType(SoundBank.TIMBER);
         setDefaultState(blockState.getBaseState().withProperty(LIT, true));
     }
 
@@ -66,10 +66,10 @@ final class Campfire extends BlockContainer {
         ItemStack held = player.getHeldItem(hand);
         if (held.isEmpty() || !(world.getTileEntity(pos) instanceof CampfireEntity)) return false;
         boolean lit = state.getValue(LIT);
-        boolean light = held.getItem() instanceof net.minecraft.item.ItemFlintAndSteel || held.getItem() == Items.FIRE_CHARGE;
+        boolean light = WorkshopItems.igniter(held);
         if (!lit && light || lit && held.getItem() instanceof net.minecraft.item.ItemSpade) {
             if (!world.isRemote && world.setBlockState(pos, state.withProperty(LIT, !lit), 3) && !player.isCreative()) {
-                if (held.getItem() == Items.FIRE_CHARGE) held.shrink(1);
+                if (!held.isItemStackDamageable()) held.shrink(1);
                 else held.damageItem(1, player);
             }
             return true;

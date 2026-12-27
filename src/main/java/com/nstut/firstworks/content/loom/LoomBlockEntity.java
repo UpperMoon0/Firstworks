@@ -1,5 +1,7 @@
 package com.nstut.firstworks.content.loom;
 
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.compat.OptionalIntegrations;
 import com.nstut.firstworks.registry.ModBlockEntities;
 import com.nstut.firstworks.registry.ModBlocks;
@@ -10,7 +12,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -130,7 +131,7 @@ public class LoomBlockEntity extends BlockEntity {
         if ((!shuttleRight && shuttlePosition >= 1) || (shuttleRight && shuttlePosition <= 0)) {
             packingTicks = 6;
             lastStrokeTick = now;
-            level.playSound(null, worldPosition, SoundEvents.UI_LOOM_SELECT_PATTERN, SoundSource.BLOCKS, 0.8F, 1);
+            level.playSound(null, worldPosition, SoundBank.SHUTTLE, SoundSource.BLOCKS, 0.8F, 1);
         }
         sync();
         return true;

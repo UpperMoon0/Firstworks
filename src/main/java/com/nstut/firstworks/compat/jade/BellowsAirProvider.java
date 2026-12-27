@@ -3,8 +3,8 @@ package com.nstut.firstworks.compat.jade;
 import com.nstut.firstworks.Firstworks;
 import com.nstut.firstworks.content.BellowsBlock;
 import com.nstut.firstworks.content.BellowsBlockEntity;
-import com.nstut.firstworks.content.workshop.WorkshopBlockEntity;
-import com.nstut.firstworks.content.workshop.WorkshopRecipe;
+import com.nstut.firstworks.FirstworksConfig;
+import com.nstut.firstworks.TuyereBlock;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -25,31 +25,36 @@ public enum BellowsAirProvider implements IBlockComponentProvider, IServerDataPr
 
     @Override
     public void appendServerData(CompoundTag data, BlockAccessor accessor) {
-        if (!(accessor.getBlockEntity() instanceof BellowsBlockEntity)) {
-            return;
-        }
-        Direction facing = accessor.getBlockState().getValue(BellowsBlock.FACING);
-        var furnace = accessor.getLevel().getBlockEntity(accessor.getPosition().relative(facing));
-        if (furnace instanceof WorkshopBlockEntity workshop
-                && WorkshopRecipe.CRUCIBLE_FURNACE.equals(workshop.station())) {
-            data.putBoolean(CONNECTED, true);
-            data.putInt(AIR, workshop.getStokeTicks());
-        } else {
-            data.putBoolean(CONNECTED, false);
-        }
+        boolean pump = accessor.getBlockEntity() instanceof BellowsBlockEntity;
+        var pos = accessor.getPosition();
+        var level = accessor.getLevel();
+        Direction facing = pump ? accessor.getBlockState().getValue(BellowsBlock.FACING) : null;
+        var target = pump ? pos.relative(facing) : pos;
+        var grid = TuyereBlock.network(level, target);
+        data.putBoolean(CONNECTED, !pump || !grid.pipes.isEmpty() || !grid.sinks.isEmpty()
+                || com.nstut.firstworks.AirPort.external(level, target, facing.getOpposite()));
+        int amount = pump ? ((BellowsBlockEntity) accessor.getBlockEntity()).air.amount : grid.available(FirstworksConfig.AIR_PIPE_CAPACITY.get());
+        data.putInt(AIR, amount);
+        data.putInt("AirLimit", pump ? FirstworksConfig.BELLOWS_CAPACITY.get()
+                : grid.pipes.size() * FirstworksConfig.AIR_PIPE_CAPACITY.get());
+        data.putInt("Rate", pump ? FirstworksConfig.BELLOWS_PRODUCTION.get() : grid.demand);
     }
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         CompoundTag data = accessor.getServerData();
+        if (!data.contains(AIR)) return;
+        boolean pump = accessor.getBlock() instanceof BellowsBlock;
+        JadeVisual.meter(tooltip, data.getInt(AIR), data.getInt("AirLimit"), JadeVisual.FLUID,
+                Component.translatable("jade.firstworks.bellows.air_reserve", data.getInt(AIR), data.getInt("AirLimit")));
         if (!data.getBoolean(CONNECTED)) {
-            tooltip.add(Component.translatable("jade.firstworks.bellows.disconnected")
+            JadeVisual.row(tooltip, "firstworks:tuyere", Component.translatable("jade.firstworks.bellows.disconnected")
                     .withStyle(ChatFormatting.YELLOW));
-            return;
+        } else if (pump || data.getInt("Rate") > 0) {
+            JadeVisual.row(tooltip, pump ? "firstworks:bellows" : "firstworks:crucible_furnace",
+                    Component.translatable(pump ? "jade.firstworks.air.production" : "jade.firstworks.air.demand",
+                            data.getInt("Rate")));
         }
-        tooltip.add(Component.translatable("jade.firstworks.bellows.connected"));
-        tooltip.add(Component.translatable("jade.firstworks.bellows.air_reserve",
-                (data.getInt(AIR) + 19) / 20));
     }
 
     @Override

@@ -1,0 +1,17 @@
+{
+  "type": "firstworks:barrel_processing",
+  "ingredient": {
+    "item": "minecraft:raw_iron"
+  },
+  "fluid": "minecraft:water",
+  "fluid_amount": 250,
+  "result": {
+    "id": "firstworks:washed_iron"
+  },
+  "duration": 600,
+  "sealed": true,
+  "byproduct": {
+    "id": "firstworks:raw_ochre"
+  },
+  "byproduct_chance": 0.25
+}

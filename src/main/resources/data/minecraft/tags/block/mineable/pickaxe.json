@@ -7,7 +7,27 @@
     "firstworks:kiln",
     "firstworks:pottery_wheel",
     "firstworks:stone_anvil",
+    "firstworks:tuyere",
     "firstworks:crucible_furnace",
-    "firstworks:plaster_block"
+    "firstworks:orange_plaster_block",
+    "firstworks:magenta_plaster_block",
+    "firstworks:light_blue_plaster_block",
+    "firstworks:yellow_plaster_block",
+    "firstworks:lime_plaster_block",
+    "firstworks:pink_plaster_block",
+    "firstworks:gray_plaster_block",
+    "firstworks:light_gray_plaster_block",
+    "firstworks:cyan_plaster_block",
+    "firstworks:purple_plaster_block",
+    "firstworks:blue_plaster_block",
+    "firstworks:brown_plaster_block",
+    "firstworks:green_plaster_block",
+    "firstworks:red_plaster_block",
+    "firstworks:black_plaster_block",
+    "firstworks:plaster_block",
+    "firstworks:crucible",
+    "firstworks:casting_mold",
+    "firstworks:casting_channel",
+    "firstworks:pouring_spout"
   ]
 }

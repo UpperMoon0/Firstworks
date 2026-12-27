@@ -23,7 +23,13 @@ public enum QuernProgressProvider implements IBlockComponentProvider, IServerDat
         if (!(accessor.getBlockEntity() instanceof QuernBlockEntity quern)) {
             return;
         }
+        JadeVisual.put(data, "In", quern.getInput());
+        JadeVisual.put(data, "Out", quern.getOutput());
 
+        quern.findRecipeForIngredient(quern.getInput()).ifPresent(h -> {
+            JadeVisual.put(data, "Result", h.value().result());
+            data.putInt("FWCountIn", h.value().inputCount());
+        });
         ItemStack input = quern.getInput();
         ItemStack output = quern.getOutput();
         if (!input.isEmpty()) {
@@ -42,7 +48,7 @@ public enum QuernProgressProvider implements IBlockComponentProvider, IServerDat
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         CompoundTag data = accessor.getServerData();
         if (data.contains("Out")) {
-            tooltip.add(Component.translatable("hint.firstworks.collect"));
+            JadeVisual.ready(tooltip, data);
             return;
         }
         if (!data.contains("In")) {
@@ -50,8 +56,20 @@ public enum QuernProgressProvider implements IBlockComponentProvider, IServerDat
             return;
         }
 
+        int batch = data.getInt("FWCountIn");
+        if (!data.contains("FWIconResult")) {
+            tooltip.add(Component.translatable("hint.firstworks.unsupported"));
+            return;
+        }
+        if (data.getInt("Count") < batch) {
+            JadeVisual.meter(tooltip, data.getInt("Count"), batch, JadeVisual.WORK,
+                    Component.translatable("jade.firstworks.quern.loaded", data.getInt("Count"), batch));
+            return;
+        }
         int required = Math.max(1, data.getInt("Need"));
-        tooltip.add(Component.translatable("jade.firstworks.quern.progress",
+        JadeVisual.recipe(tooltip, data);
+        JadeVisual.meter(tooltip, data.getInt("Done"), required, JadeVisual.WORK,
+                Component.translatable("jade.firstworks.quern.progress",
                 Math.min(100, data.getInt("Done") * 100 / required)));
     }
 

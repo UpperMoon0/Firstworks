@@ -1,11 +1,13 @@
 package com.nstut.firstworks.content;
 
+import com.nstut.firstworks.ResinCycle;
+import com.nstut.firstworks.SoundBank;
+
 import com.nstut.firstworks.registry.ModItems;
 import com.nstut.firstworks.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -28,7 +30,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ResinScarBlock extends Block {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    public static final IntegerProperty AGE = IntegerProperty.create("age", 0, 3);
+    public static final IntegerProperty AGE = IntegerProperty.create("age", 0, ResinCycle.SCAR_STAGES);
 
     private static final VoxelShape NORTH_SHAPE = Block.box(4.0, 3.0, 0.0, 12.0, 13.0, 1.5);
     private static final VoxelShape SOUTH_SHAPE = Block.box(4.0, 3.0, 14.5, 12.0, 13.0, 16.0);
@@ -83,7 +85,7 @@ public final class ResinScarBlock extends Block {
             return;
         }
         int age = state.getValue(AGE);
-        if (age < 3 && random.nextInt(3) == 0) {
+        if (age < ResinCycle.SCAR_STAGES && random.nextInt(ResinCycle.GROWTH_DENOMINATOR) == 0) {
             level.setBlock(pos, state.setValue(AGE, age + 1), Block.UPDATE_CLIENTS);
         }
     }
@@ -91,7 +93,7 @@ public final class ResinScarBlock extends Block {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hit) {
-        if (state.getValue(AGE) < 3) {
+        if (state.getValue(AGE) < ResinCycle.SCAR_STAGES) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide) {
@@ -101,7 +103,7 @@ public final class ResinScarBlock extends Block {
             }
             Block.popResource(level, pos, new ItemStack(ModItems.RESIN.get()));
             level.setBlock(pos, state.setValue(AGE, 0), Block.UPDATE_CLIENTS);
-            level.playSound(null, pos, SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.BLOCKS, 0.55F, 1.2F);
+            level.playSound(null, pos, SoundBank.RESIN, SoundSource.BLOCKS, 0.55F, 1.2F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

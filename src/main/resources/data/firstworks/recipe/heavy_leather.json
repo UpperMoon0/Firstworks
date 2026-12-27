@@ -1,6 +1,6 @@
 {
   "type": "firstworks:barrel_processing",
-  "ingredient": {"item": "minecraft:leather"},
+  "ingredient": {"item": "firstworks:ochred_leather"},
   "input_count": 2,
   "fluid": "firstworks:tannin_solution",
   "fluid_amount": 500,

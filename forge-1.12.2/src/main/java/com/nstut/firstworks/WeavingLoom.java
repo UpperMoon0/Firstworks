@@ -3,7 +3,6 @@ package com.nstut.firstworks;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.BlockHorizontal;
-import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.properties.PropertyInteger;
@@ -40,7 +39,7 @@ public final class WeavingLoom extends BlockContainer {
     WeavingLoom(ResourceLocation key) {
         super(Material.WOOD);
         setHardness(2.5F);
-        setSoundType(SoundType.WOOD);
+        setSoundType(SoundBank.TIMBER);
         setRegistryName(key);
         setTranslationKey(key.getNamespace() + "." + key.getPath());
         setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH).withProperty(SHUTTLE, 0));
@@ -149,7 +148,7 @@ public final class WeavingLoom extends BlockContainer {
         LoomAim aim = LoomAim.intersect(state.getValue(FACING).toString(), eye.x - pos.getX(),
                 eye.y - pos.getY(), eye.z - pos.getZ(), look.x, look.y, look.z, player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue());
         if (aim == null) return null;
-        RayTraceResult ray = player.rayTrace(aim.distance, 1);
+        RayTraceResult ray = HeldWork.trace(player, aim.distance);
         if (ray != null && ray.typeOfHit == RayTraceResult.Type.BLOCK && !pos.equals(ray.getBlockPos())) return null;
         return aim;
     }
@@ -167,7 +166,7 @@ public final class WeavingLoom extends BlockContainer {
             updateShuttle(world, pos, state, loom);
             return;
         }
-        RayTraceResult ray = player.rayTrace(player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue(), 1);
+        RayTraceResult ray = HeldWork.trace(player, player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue());
         if (ray == null || ray.typeOfHit != RayTraceResult.Type.BLOCK || !pos.equals(ray.getBlockPos())) return;
         double x = ray.hitVec.x - pos.getX();
         double y = ray.hitVec.y - pos.getY();

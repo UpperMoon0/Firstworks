@@ -2,7 +2,7 @@ package com.nstut.firstworks;
 
 /** The server rechecks the offhand each tick. Adapters supply native item and player operations. */
 interface SpindleWork<L, P, S> {
-    int USE_TICKS = 10000001;
+    int USE_TICKS = 10000000;
     String TIP = "tooltip.firstworks.hand_spindle.use";
 
     ManualRecipe spinning(L level, S input);
@@ -10,6 +10,7 @@ interface SpindleWork<L, P, S> {
     void feedback(L level, P player, boolean finished);
     S snapshot(S input, int count);
     void transfer(L level, P player, S input, ManualRecipe recipe, boolean survival);
+    default float durationScale() { return 1F; }
     void wear(P player, S tool);
 
     default boolean begin(L level, P player, S input) {
@@ -23,7 +24,7 @@ interface SpindleWork<L, P, S> {
         if (recipe == null) return true;
         int elapsed = USE_TICKS - remaining;
         if (elapsed > 0 && elapsed % 8 == 0) feedback(level, player, false);
-        if (elapsed < recipe.work) return false;
+        if (elapsed < Math.max(1, Math.round(recipe.work * durationScale()))) return false;
         // Keep the hand occupied until insertion so a breaking tool cannot swallow the output.
         S consumed = snapshot(input, recipe.required);
         transfer(level, player, input, recipe, survival);

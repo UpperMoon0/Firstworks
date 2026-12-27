@@ -40,9 +40,9 @@ final class ManualStation extends ContainerBlock {
         DeferredRegister<TileEntityType<?>> types = DeferredRegister.create(ForgeRegistries.TILE_ENTITIES, "firstworks");
         List<Supplier<? extends Block>> variants = new ArrayList<>();
         for (String name : ManualData.BLOCKS) {
-            Supplier<? extends Block> block = blocks.register(name, () -> new ManualStation(Properties.copy(material(name))));
+            Supplier<? extends Block> block = blocks.register(name, () -> new ManualStation(Properties.copy(material(name)).sound(name.equals("brick_mold") ? SoundBank.TIMBER : SoundBank.MASONRY)));
             variants.add(block);
-            items.register(name, () -> new BlockItem(block.get(), CreativeGroup.properties()));
+            items.register(name, () -> name.equals("mortar_and_pestle") ? new HandheldMortar(block.get(), CreativeGroup.properties()) : new BlockItem(block.get(), CreativeGroup.properties()));
         }
         TYPE = types.register("manual_station", () -> {
             Block[] valid = variants.stream().map(Supplier::get).toArray(Block[]::new);
@@ -80,6 +80,15 @@ final class ManualStation extends ContainerBlock {
                             hit.getLocation().x - pos.getX(), hit.getLocation().z - pos.getZ()), level.getGameTime());
         }
         return ActionResultType.SUCCESS;
+    }
+
+    @Override public void setPlacedBy(World level, BlockPos pos, BlockState state,
+            net.minecraft.entity.LivingEntity placer, net.minecraft.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (stack.getItem() instanceof HandheldMortar && level.getBlockEntity(pos) != null) {
+            level.getBlockEntity(pos).getTileData().putInt("FirstworksWear", stack.getDamageValue());
+            level.getBlockEntity(pos).setChanged();
+        }
     }
 
     @Override public void onRemove(BlockState state, World level, BlockPos pos, BlockState next, boolean moved) {

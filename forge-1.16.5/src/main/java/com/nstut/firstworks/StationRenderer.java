@@ -24,9 +24,12 @@ public final class StationRenderer<T extends VisibleStation> extends TileEntityR
 
     @SubscribeEvent public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            net.minecraft.client.renderer.RenderTypeLookup.setRenderLayer(ResinScar.collector.get(),
+                    net.minecraft.client.renderer.RenderType.cutout());
             ClientRegistry.bindTileEntityRenderer(ManualStation.TYPE.get(), StationRenderer::new);
             ClientRegistry.bindTileEntityRenderer(WeavingLoom.TYPE.get(), StationRenderer::new);
             ClientRegistry.bindTileEntityRenderer(WorkshopBarrel.TYPE.get(), StationRenderer::new);
+            ClientRegistry.bindTileEntityRenderer(CastingEntity.TYPE.get(), CastingRenderer::new);
             ClientRegistry.bindTileEntityRenderer(HeatStation.TYPE.get(), StationRenderer::new);
         });
     }

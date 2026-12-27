@@ -49,12 +49,13 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
     }
 
     static boolean tagged(ItemStack stack, String tag) {
+        if (tag.equals("hammers") && !stack.isEmpty() && ToolTypes.matches(INSTANCE.id(stack), "hammer")) return true;
         if (stack.isEmpty()) return false;
         return stack.is(ItemTags.create(new ResourceLocation("firstworks", tag)));
     }
 
     static boolean igniter(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getItem() == Items.FLINT_AND_STEEL || stack.getItem() == Items.FIRE_CHARGE
+        return !stack.isEmpty() && (stack.getItem() instanceof net.minecraft.world.item.FlintAndSteelItem || stack.getItem() == Items.FIRE_CHARGE
                 || tagged(stack, "workstation_igniters"));
     }
 

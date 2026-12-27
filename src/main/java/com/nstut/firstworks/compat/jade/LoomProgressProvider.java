@@ -32,6 +32,8 @@ public enum LoomProgressProvider implements IBlockComponentProvider, IServerData
     @Override
     public void appendServerData(CompoundTag data, BlockAccessor accessor) {
         if (!(accessor.getBlockEntity() instanceof LoomBlockEntity loom)) return;
+        JadeVisual.put(data, "In", loom.getInput());
+        JadeVisual.put(data, "Out", loom.getOutput());
         data.putInt(INPUT_COUNT, loom.getInput().getCount());
         data.putInt(PROGRESS, loom.getProgress());
         data.putBoolean(CANCELLED, loom.isProcessCancelled());
@@ -40,6 +42,8 @@ public enum LoomProgressProvider implements IBlockComponentProvider, IServerData
         ItemStack output = loom.getOutput();
         if (!output.isEmpty()) data.putString(OUTPUT, output.getDescriptionId());
         loom.getMatchingRecipe().ifPresent(holder -> {
+            JadeVisual.put(data, "Result", holder.value().result());
+            data.putInt("FWCountIn", holder.value().inputCount());
             data.putInt(REQUIRED_COUNT, holder.value().inputCount());
             data.putInt(STROKES, holder.value().passes());
             data.putString("RequiredShed", holder.value().requiredShed(loom.getProgress()));
@@ -51,7 +55,7 @@ public enum LoomProgressProvider implements IBlockComponentProvider, IServerData
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         CompoundTag data = accessor.getServerData();
         if (data.contains(OUTPUT)) {
-            tooltip.add(Component.translatable("hint.firstworks.collect"));
+            JadeVisual.ready(tooltip, data);
             if (data.getInt(INPUT_COUNT) == 0) return;
         }
         if (data.getBoolean(CANCELLED)) {
@@ -65,21 +69,20 @@ public enum LoomProgressProvider implements IBlockComponentProvider, IServerData
         }
         int required = Math.max(1, data.getInt(REQUIRED_COUNT));
         if (loaded < required) {
-            tooltip.add(Component.translatable("jade.firstworks.loom.loading", loaded, required));
+            JadeVisual.meter(tooltip, loaded, required, JadeVisual.WORK,
+                    Component.translatable("jade.firstworks.loom.loading", loaded, required));
             return;
         }
         int progress = data.getInt(PROGRESS);
         int strokes = Math.max(1, data.getInt(STROKES));
         // Local +X appears on the player's left when facing the loom's working side.
-        tooltip.add(Component.translatable(data.getBoolean("ShuttleRight") ? "hint.firstworks.loom.throw_right" : "hint.firstworks.loom.throw_left"));
-        tooltip.add(Component.translatable("hint.firstworks.loom.controls"));
-        tooltip.add(Component.translatable("jade.firstworks.loom.weaving",
-                Component.translatable(data.getString(RESULT)).withStyle(ChatFormatting.GOLD)));
+        tooltip.add(Component.translatable(data.getBoolean("ShuttleRight") ? "jade.firstworks.loom.guide_right" : "jade.firstworks.loom.guide_left"));
+        JadeVisual.recipe(tooltip, data);
         tooltip.add(IElementHelper.get().progress(
                 Mth.clamp((float) progress / strokes, 0.0F, 1.0F),
                 Component.translatable("jade.firstworks.loom.stroke", progress, strokes)
                         .withStyle(ChatFormatting.WHITE),
-                IElementHelper.get().progressStyle().color(0xFF302B27, 0xFF51463C).textColor(0xFFFFFFFF),
+                IElementHelper.get().progressStyle().color(JadeVisual.WORK).textColor(0xFFFFFFFF),
                 BoxStyle.getTransparent(), false).size(new Vec2(140, 12)));
     }
 

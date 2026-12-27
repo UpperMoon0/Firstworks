@@ -6,6 +6,10 @@
   "pages": [
     {
       "type": "patchouli:crafting",
+      "recipe": "firstworks:ochred_leather"
+    },
+    {
+      "type": "patchouli:crafting",
       "recipe": "firstworks:red_dye_from_ochre"
     },
     {
@@ -137,6 +141,10 @@
       "recipe": "firstworks:fire_clay_bucket_from_smelting"
     },
     {
+      "type": "patchouli:smelting",
+      "recipe": "firstworks:fire_clay_cup_from_smelting"
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "firstworks:fire_starter"
     },
@@ -167,6 +175,22 @@
     {
       "type": "patchouli:crafting",
       "recipe": "firstworks:hafting_compound"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_spindle"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_hammer"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_tongs"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_shears"
     },
     {
       "type": "patchouli:crafting",
@@ -219,6 +243,66 @@
     {
       "type": "patchouli:crafting",
       "recipe": "firstworks:plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:orange_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:magenta_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:light_blue_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:yellow_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:lime_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:pink_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:gray_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:light_gray_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:cyan_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:purple_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:blue_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:brown_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:green_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:red_plaster_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:black_plaster_block"
     },
     {
       "type": "patchouli:crafting",
@@ -311,6 +395,94 @@
     {
       "type": "patchouli:smelting",
       "recipe": "firstworks:smelt_lime_from_large_shell"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:casting_channel"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:pouring_spout"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_axe"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_pickaxe"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_shovel"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_hoe"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_sword"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_helmet"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_chestplate"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_leggings"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:copper_boots"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:ochre_hafting_compound"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_deepslate_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_end_stone_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_mud_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_nether_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_polished_blackstone_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_prismarine_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_quartz_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_red_nether_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_stone_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_tuff_bricks"
     }
   ]
 }

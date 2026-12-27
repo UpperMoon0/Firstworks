@@ -59,6 +59,26 @@ public final class ForgeTreatmentGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void materialHoverOnlyAddsMeaningfulState(GameTestHelper h) {
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var lines = new java.util.ArrayList<Component>();
+        var billet = new ItemStack(ModItems.ANNEALED_COPPER_BILLET.get());
+        for (var stack : java.util.List.of(new ItemStack(ModItems.GROUND_OCHRE.get()),
+                new ItemStack(ModItems.RAW_OCHRE.get()), billet)) {
+            NeoForge.EVENT_BUS.post(new ItemTooltipEvent(stack, player, lines, TooltipFlag.NORMAL, Item.TooltipContext.EMPTY));
+            h.assertTrue(lines.stream().noneMatch(line -> line.getContents() instanceof TranslatableContents text
+                    && (text.getKey().startsWith("tooltip.firstworks.") || text.getKey().equals("heat.firstworks.tooltip"))),
+                    "Unexpected material recipe or ambient heat tooltip");
+            lines.clear();
+        }
+        ItemHeat.setTemperature(billet, h.getLevel(), 900, 3600);
+        WorkpieceEvents.tooltip(new ItemTooltipEvent(billet, player, lines, TooltipFlag.NORMAL, Item.TooltipContext.EMPTY));
+        h.assertTrue(lines.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents text
+                && text.getKey().equals("heat.firstworks.tooltip")), "Missing hot workpiece state");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void stationSlotsRejectOversizedCoolingResults(GameTestHelper h) {
         var anvil = anvil(h);
         var kilnPos = POS.east();
@@ -125,15 +145,16 @@ public final class ForgeTreatmentGameTests {
                     for (int i = 0; i < player.getInventory().items.size(); i++)
                         player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
                     furnace.takeStored(player);
-                    h.assertTrue(ItemStack.matches(before, furnace.getCatalyst()) && tongs.getDamageValue() == 1,
-                            "Blocked pickup changed the catalyst or wore tongs");
+                    h.assertTrue(furnace.getCatalyst().isEmpty() && !TongsItem.held(tongs).isEmpty(),
+                            "Empty tongs should capture catalyst despite full inventory");
                     player.getInventory().setItem(0, ItemStack.EMPTY);
                 }
-                h.assertTrue(furnace.takeStored(player) && furnace.getCatalyst().isEmpty(), "Manual pickup failed");
+                if (tickFirst) h.assertTrue(furnace.takeStored(player) && furnace.getCatalyst().isEmpty(), "Manual pickup failed");
                 player.tickCount = 20;
                 CoolingEvents.playerTick(new PlayerTickEvent.Post(player));
-                checkRejectedExpansion(h, player.getInventory().removeItemNoUpdate(0), player.blockPosition(),
+                checkRejectedExpansion(h, TongsItem.held(tongs), player.blockPosition(),
                         ModItems.CASTING_MOLD.get());
+                TongsItem.release(player, InteractionHand.OFF_HAND, ItemStack.EMPTY);
             }
             h.assertTrue(tongs.getDamageValue() == 2, "Expected one tongs use per pickup");
             h.succeed();
@@ -196,8 +217,8 @@ public final class ForgeTreatmentGameTests {
                     "Immediate manual pickup failed");
             player.tickCount = 20;
             CoolingEvents.playerTick(new PlayerTickEvent.Post(player));
-            checkRejectedExpansion(h, player.getMainHandItem(), player.blockPosition());
-            h.assertTrue(player.getOffhandItem().getDamageValue() == 1, "Expected one tongs use");
+            checkRejectedExpansion(h, TongsItem.held(player.getOffhandItem()), player.blockPosition());
+            h.assertTrue(player.getOffhandItem().getDamageValue() == 0, "Tool wear occurs on discharge");
             h.succeed();
         });
     }

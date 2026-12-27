@@ -1,14 +1,15 @@
 package com.nstut.firstworks.content;
 
+import com.nstut.firstworks.SoundBank;
+import com.nstut.firstworks.TuyereBlock;
+
 import com.mojang.serialization.MapCodec;
 import com.nstut.firstworks.content.workshop.WorkshopBlock;
-import com.nstut.firstworks.content.workshop.WorkshopBlockEntity;
-import com.nstut.firstworks.content.workshop.WorkshopRecipe;
+import com.nstut.firstworks.FirstworksConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -31,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 
-/** Hand-operated bellows. The nozzle must physically face an adjacent Crucible Furnace. */
+/** Hand-operated bellows. The nozzle must physically face an Air Pipe or a Smelter. */
 public final class BellowsBlock extends BaseEntityBlock {
     public static final MapCodec<BellowsBlock> CODEC = simpleCodec(BellowsBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -90,30 +91,28 @@ public final class BellowsBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hit) {
         Direction facing = state.getValue(FACING);
-        BlockPos furnacePos = pos.relative(facing);
-        if (!(level.getBlockEntity(furnacePos) instanceof WorkshopBlockEntity workshop)
-                || !WorkshopRecipe.CRUCIBLE_FURNACE.equals(workshop.station())) {
+        BlockPos target = pos.relative(facing);
+        if (!level.hasChunkAt(target) || !(level.getBlockEntity(pos) instanceof BellowsBlockEntity bellows))
             return InteractionResult.PASS;
-        }
-
-        if (!level.isClientSide) {
-            if (workshop.blowBellows(player)) {
-                    if (level.getBlockEntity(pos) instanceof BellowsBlockEntity bellows) {
-                        bellows.press();
-                    }
-                    int pressureStage = 1;
-                    level.playSound(null, pos, SoundEvents.WIND_CHARGE_BURST.value(),
-                            SoundSource.BLOCKS, 0.58F + pressureStage * 0.03F, 0.70F + pressureStage * 0.05F);
-                    if (level instanceof ServerLevel server) {
-                        double x = pos.getX() + 0.5 + facing.getStepX() * 0.48;
-                        double y = pos.getY() + 0.34;
-                        double z = pos.getZ() + 0.5 + facing.getStepZ() * 0.48;
-                        server.sendParticles(ParticleTypes.CLOUD, x, y, z,
-                                4 + pressureStage, 0.045, 0.025, 0.045, 0.018);
-                        server.sendParticles(ParticleTypes.SMALL_FLAME,
-                                furnacePos.getX() + 0.5, furnacePos.getY() + 0.42, furnacePos.getZ() + 0.5,
-                                2 + pressureStage, 0.10, 0.07, 0.10, 0.01);
-                    }
+        if (level instanceof ServerLevel server) {
+            var grid = TuyereBlock.network(level, target);
+            if (grid.pipes.isEmpty() && grid.sinks.isEmpty() && !com.nstut.firstworks.AirPort.external(level, target, facing.getOpposite()))
+                return InteractionResult.PASS;
+            int cost = FirstworksConfig.BELLOWS_FOOD_COST.get();
+            var food = player.getFoodData();
+            if ((player.hasInfiniteMaterials() || food.getFoodLevel() >= cost)
+                    && grid.pump(bellows.air, level.getGameTime(), FirstworksConfig.BELLOWS_COOLDOWN_TICKS.get(),
+                    FirstworksConfig.BELLOWS_PRODUCTION.get(), FirstworksConfig.BELLOWS_CAPACITY.get(),
+                    FirstworksConfig.AIR_PIPE_CAPACITY.get(), FirstworksConfig.SMELTER_AIR_CAPACITY.get())) {
+                if (!player.hasInfiniteMaterials()) {
+                    food.setFoodLevel(food.getFoodLevel() - cost);
+                    food.setSaturation(Math.min(food.getSaturationLevel(), food.getFoodLevel()));
+                }
+                bellows.press();
+                level.playSound(null, pos, SoundBank.BELLOWS,
+                        SoundSource.BLOCKS, 0.61F, 0.75F);
+                server.sendParticles(ParticleTypes.CLOUD, pos.getX() + .5 + facing.getStepX() * .48,
+                        pos.getY() + .34, pos.getZ() + .5 + facing.getStepZ() * .48, 5, .10, .025, .10, .018);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

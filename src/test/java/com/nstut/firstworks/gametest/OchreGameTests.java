@@ -1,134 +1,66 @@
 package com.nstut.firstworks.gametest;
 
 import com.nstut.firstworks.Firstworks;
-import com.nstut.firstworks.GameplayEvents;
+import com.nstut.firstworks.registry.ModBlocks;
+import com.nstut.firstworks.content.barrel.BarrelBlock;
+import com.nstut.firstworks.content.barrel.BarrelBlockEntity;
 import com.nstut.firstworks.registry.ModItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
-import java.util.function.Consumer;
-import com.mojang.authlib.GameProfile;
 
 @GameTestHolder(Firstworks.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class OchreGameTests {
     @GameTest(template = "empty", timeoutTicks = 20)
-    public static void actualBreakingReplacesLootAndProtectsCancelledCreativeAndSilk(GameTestHelper h) {
-        var level = h.getLevel();
-        var dropRule = level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS);
-        boolean originalDrops = dropRule.get();
-        dropRule.set(true, level.getServer());
-        try {
-            var p = new ServerPlayer(level.getServer(), level,
-                    new GameProfile(UUID.randomUUID(), "ochre-test"), ClientInformation.createDefault()) {
-                @Override public boolean isCreative() { return getAbilities().instabuild; }
-            };
-            var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-            new io.netty.channel.embedded.EmbeddedChannel(connection);
-            p.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, p,
-                    net.minecraft.server.network.CommonListenerCookie.createInitial(p.getGameProfile(), false));
-            p.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
-            GameType.SURVIVAL.updatePlayerAbilities(p.getAbilities());
-            h.assertTrue(!p.isCreative(), "Fixture unexpectedly creative");
-            var pos = h.absolutePos(new BlockPos(3, 2, 3));
-            for (var block : List.of(Blocks.CLAY, Blocks.COARSE_DIRT, Blocks.RED_SAND, Blocks.TERRACOTTA,
-                    Blocks.STONE)) { // Stone is added by the test datapack, exercising custom tool-gated tags.
-                var knife = new ItemStack(ModItems.FLINT_KNIFE.get());
-                p.setItemInHand(InteractionHand.MAIN_HAND, knife);
-                h.assertTrue(knife.is(com.nstut.firstworks.registry.ModTags.PRIMITIVE_KNIVES), "Knife tag missing");
-                h.assertTrue(block.defaultBlockState().is(com.nstut.firstworks.registry.ModTags.OCHRE_SOURCES),
-                        "Source tag missing " + block);
-                level.setBlock(pos, block.defaultBlockState(), 3);
-                h.assertTrue(p.gameMode.destroyBlock(pos), "Break rejected");
-                var drops = drops(h, pos);
-                h.assertTrue(level.getBlockState(pos).isAir(), "Source not consumed");
-                h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().is(ModItems.RAW_OCHRE.get())
-                        && drops.getFirst().getItem().getCount() == 1, "Ordinary source loot survived for " + block + ": " + drops.stream().map(e -> e.getItem().toString()).toList());
-                h.assertTrue(knife.getDamageValue() == 1, "Knife did not lose exactly one durability");
-                drops.forEach(ItemEntity::discard);
-            }
-            for (int i = 0; i < 12; i++) {
-                level.setBlock(pos, Blocks.COARSE_DIRT.defaultBlockState(), 3);
-                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                p.gameMode.destroyBlock(pos);
-                var drops = drops(h, pos);
-                h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().is(Items.COARSE_DIRT),
-                        "Place/break farming added ochre or consumed ordinary drops");
-                drops.forEach(ItemEntity::discard);
-            }
-            var knife = new ItemStack(ModItems.FLINT_KNIFE.get());
-            knife.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
-                    .getOrThrow(Enchantments.SILK_TOUCH), 1);
-            p.setItemInHand(InteractionHand.MAIN_HAND, knife);
-            level.setBlock(pos, Blocks.CLAY.defaultBlockState(), 3);
-            p.gameMode.destroyBlock(pos);
-            var silkDrops = drops(h, pos);
-            h.assertTrue(silkDrops.size() == 1 && silkDrops.getFirst().getItem().is(Items.CLAY)
-                    && knife.getDamageValue() == 0, "Silk Touch no longer preserves the source");
-            silkDrops.forEach(ItemEntity::discard);
-
-            knife = new ItemStack(ModItems.FLINT_KNIFE.get());
-            p.setItemInHand(InteractionHand.MAIN_HAND, knife);
-            level.setBlock(pos, Blocks.CLAY.defaultBlockState(), 3);
-            Consumer<BlockEvent.BreakEvent> cancel = e -> {
-                if (e.getPos().equals(pos) && e.getPlayer() == p) e.setCanceled(true);
-            };
-            NeoForge.EVENT_BUS.addListener(cancel);
-            try {
-                h.assertTrue(!p.gameMode.destroyBlock(pos), "Canceled break succeeded");
-                h.assertTrue(level.getBlockState(pos).is(Blocks.CLAY) && drops(h, pos).isEmpty()
-                        && knife.getDamageValue() == 0, "Canceled break had side effects");
-            } finally { NeoForge.EVENT_BUS.unregister(cancel); }
-            var rule = level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS);
-            boolean oldRule = rule.get();
-            try {
-                rule.set(false, level.getServer());
-                p.gameMode.destroyBlock(pos);
-                h.assertTrue(drops(h, pos).isEmpty() && knife.getDamageValue() == 0, "doTileDrops bypassed");
-            } finally { rule.set(oldRule, level.getServer()); }
-            level.setBlock(pos, Blocks.CLAY.defaultBlockState(), 3);
-            p.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
-            p.gameMode.destroyBlock(pos);
-            h.assertTrue(drops(h, pos).isEmpty() && knife.getDamageValue() == 0, "Creative ochre harvest");
-            h.succeed();
-        } finally { dropRule.set(originalDrops, level.getServer()); }
+    public static void knifeLeavesClayDropsAlone(GameTestHelper h) {
+        var pos = h.absolutePos(new BlockPos(3, 2, 3));
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack knife = new ItemStack(ModItems.FLINT_KNIFE.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, knife);
+        Blocks.CLAY.playerDestroy(h.getLevel(), player, pos, Blocks.CLAY.defaultBlockState(), null, knife.copy());
+        h.assertTrue(drops(h, pos).stream().allMatch(e -> e.getItem().is(Items.CLAY_BALL))
+                && drops(h, pos).stream().mapToInt(e -> e.getItem().getCount()).sum() == 4, "Clay loot changed");
+        h.succeed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 20)
-    public static void canceledDropEventAndUntaggedBlocksStayUntouched(GameTestHelper h) {
-        var p = h.makeMockPlayer(GameType.SURVIVAL);
-        var knife = new ItemStack(ModItems.FLINT_KNIFE.get());
-        p.setItemInHand(InteractionHand.MAIN_HAND, knife);
-        var pos = h.absolutePos(new BlockPos(3, 2, 3));
-        var ordinary = new ItemEntity(h.getLevel(), pos.getX(), pos.getY(), pos.getZ(), new ItemStack(Items.CLAY_BALL, 4));
-        var list = new ArrayList<ItemEntity>(List.of(ordinary));
-        var event = new BlockDropsEvent(h.getLevel(), pos, Blocks.CLAY.defaultBlockState(), null, list, p, knife.copy());
-        event.setCanceled(true);
-        GameplayEvents.gatherRawOchre(event);
-        h.assertTrue(list.size() == 1 && list.getFirst() == ordinary && knife.getDamageValue() == 0,
-                "Canceled drop event was modified");
-        event = new BlockDropsEvent(h.getLevel(), pos, Blocks.DIRT.defaultBlockState(), null, list, p, knife.copy());
-        GameplayEvents.gatherRawOchre(event);
-        h.assertTrue(list.getFirst() == ordinary && knife.getDamageValue() == 0, "Untagged block harvested");
+    public static void washIronAndPersistTwoOutputs(GameTestHelper h) {
+        var pos = new BlockPos(3, 1, 3);
+        h.setBlock(pos, ModBlocks.BARREL.get());
+        BarrelBlockEntity barrel = h.getBlockEntity(pos);
+        h.assertTrue(barrel.addInputWater(1000), "Water rejected");
+        var handler = barrel.getItemHandler(null);
+        h.assertTrue(handler.insertItem(0, new ItemStack(Items.RAW_IRON, 4), false).isEmpty(), "Iron rejected");
+        var sealed = barrel.getBlockState().setValue(BarrelBlock.SEALED, true);
+        h.getLevel().setBlock(barrel.getBlockPos(), sealed, 3);
+        var recipe = barrel.getActiveRecipe().orElseThrow().value();
+        h.assertTrue(recipe.byproduct().is(ModItems.RAW_OCHRE.get()) && recipe.byproductChance() == .25F, "Wrong roll");
+        for (int i = 0; i < recipe.duration(); i++) BarrelBlockEntity.tick(h.getLevel(), barrel.getBlockPos(), sealed, barrel);
+        h.assertTrue(barrel.getOutput().is(ModItems.WASHED_IRON.get()) && barrel.getOutput().getCount() == 4
+                && barrel.getTotalFluidAmount() == 0 && barrel.getIngredient().isEmpty(), "Incorrect washing yield");
+        h.assertTrue(handler.extractItem(1, 4, false).isEmpty(), "Sealed output leaked");
+        var tag = barrel.saveWithoutMetadata(h.getLevel().registryAccess());
+        // Exercise both slots even when all four rolls missed.
+        tag.put("Byproduct", new ItemStack(ModItems.RAW_OCHRE.get(), 2).save(h.getLevel().registryAccess()));
+        barrel.loadWithComponents(tag, h.getLevel().registryAccess());
+        h.getLevel().setBlock(barrel.getBlockPos(), sealed.setValue(BarrelBlock.SEALED, false), 3);
+        h.assertTrue(!barrel.canInsert(barrel.getOutput()), "Washed iron must not be washable");
+        h.assertTrue(handler.extractItem(2, 1, true).is(ModItems.RAW_OCHRE.get())
+                && handler.extractItem(1, 4, false).getCount() == 4 && barrel.hasOutput(), "Outputs lost or linked");
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        h.assertTrue(barrel.takeOutput(player) && player.getInventory().countItem(ModItems.RAW_OCHRE.get()) == 2
+                && !barrel.takeOutput(player), "Remaining byproduct must collect exactly once");
         h.succeed();
     }
 
@@ -150,6 +82,34 @@ public final class OchreGameTests {
                 && recipe.value().assemble(input, h.getLevel().registryAccess()).is(Items.RED_DYE),
                 "Ground ochre is not a usable vanilla red dye recipe");
         h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void groundOchreCraftsBindingsButRequiresHeatForIron(GameTestHelper h) {
+        var materials = new java.util.ArrayList<ItemStack>();
+        for (int i = 0; i < 9; i++)
+            materials.add(i == 4 ? new ItemStack(Items.CHARCOAL) : new ItemStack(ModItems.GROUND_OCHRE.get()));
+        var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, materials);
+        h.assertTrue(h.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                grid, h.getLevel()).isEmpty(), "A crafting grid must not reduce ochre to iron");
+        var recovered = new ItemStack(ModItems.WASHED_IRON.get());
+        var pos = new BlockPos(3, 1, 3);
+        h.setBlock(pos, ModBlocks.BARREL.get());
+        BarrelBlockEntity barrel = h.getBlockEntity(pos);
+        h.assertTrue(!barrel.canInsert(recovered), "Recovery must not give another washing roll");
+        h.assertTrue(com.nstut.firstworks.Foundry.oreBillet("firstworks:washed_iron").equals("firstworks:cast_iron_billet"),
+                "Washed iron must enter the normal iron casting route");
+        var binder = craft(h, 3, List.of(new ItemStack(ModItems.RESIN.get()), new ItemStack(ModItems.TWINE.get()),
+                new ItemStack(ModItems.GROUND_OCHRE.get())));
+        h.assertTrue(binder.is(ModItems.HAFTING_COMPOUND.get()) && binder.getCount() == 3,
+                "Ochre should increase the compound yield to three");
+        h.succeed();
+    }
+
+    private static ItemStack craft(GameTestHelper h, int width, List<ItemStack> ingredients) {
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(width, ingredients.size() / width, ingredients);
+        return h.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                input, h.getLevel()).orElseThrow().value().assemble(input, h.getLevel().registryAccess());
     }
 
     @GameTest(template = "empty", timeoutTicks = 80)

@@ -84,9 +84,9 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
                     mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
         }
         @Override ManualRecipe previewForge(ItemStack stack) { return LegacyProcesses.active.previewForge(stack); }
-        @Override ManualRecipe anvilRecipe(ItemStack stack) {
+        @Override ManualRecipe anvilRecipe(ItemStack stack, String action) {
             return LegacyProcesses.active.select("stone_anvil", id(stack), count(stack),
-                    mold.isEmpty() ? "" : id(mold), count(mold), stack, mold);
+                    mold.isEmpty() ? "" : id(mold), count(mold), stack, mold, false, action);
         }
         @Override boolean matchesProgress(ItemStack stack, ManualRecipe recipe) {
             if (!super.matchesProgress(stack, recipe)) return false;
@@ -115,6 +115,7 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         if (!player.isCreative()) stack.damageItem(1, player);
     }
 
+    { slots.air.changed = this::markDirty; }
     private int presses;
 
     void press() {
@@ -123,10 +124,15 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         visualChanged();
     }
 
-    boolean blow(EntityPlayer player) {
+    boolean blow(EntityPlayer player, net.minecraft.util.math.BlockPos target) {
         boolean creative = player.isCreative();
         if (!creative && player.getFoodStats().getFoodLevel() < PortSettings.active.bellowsFoodCost) return false;
-        if (!slots.blow(world.getTotalWorldTime())) return false;
+        Airflow.Grid grid = TuyereBlock.network(world, target);
+        PortSettings settings = PortSettings.active;
+        if (grid.pipes.isEmpty() && grid.sinks.isEmpty() && !AirPort.external(world, target,
+                world.getBlockState(pos).getValue(HeatStation.FACING).getOpposite())) return false;
+        if (!grid.pump(slots.air, world.getTotalWorldTime(), settings.bellowsCooldownTicks, settings.bellowsProduction,
+                settings.bellowsCapacity, settings.airPipeCapacity, settings.smelterAirCapacity)) return false;
         if (!creative) {
             int food = player.getFoodStats().getFoodLevel() - PortSettings.active.bellowsFoodCost;
             player.getFoodStats().setFoodLevel(food);
@@ -156,11 +162,29 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
     void interact(EntityPlayer player, HeatInventory.Station station, String action) {
         ItemStack held = player.getHeldItemMainhand();
         ItemStack off = player.getHeldItemOffhand();
+        // Use the clicked tongs first, even if an empty pair is available for pickup.
+        boolean mainTongs = HotItems.tongs(held);
+        ItemStack tool = mainTongs ? held : HotItems.equipped(player);
+        if (!tool.isEmpty()) {
+            ItemStack payload = HotItems.payload(tool);
+            if (!payload.isEmpty() && (held.isEmpty() || held == tool)) {
+                ItemStack offered = HotItems.departure(player.world, player.getPosition(), payload, result -> payload.getCount());
+                HotItems.savePayload(tool, offered);
+                if (HotItems.workpieceCount(offered) == offered.getCount()
+                        && slots.insertCarried(station, offered, !HotItems.forgeSignature(offered).isEmpty())) {
+                    HotItems.discharge(player, tool, offered);
+                    inventoryChanged();
+                } else HeatStationEntity.feedback(player, new net.minecraft.util.text.TextComponentTranslation("hint.firstworks.tongs.rejected"));
+                return;
+            }
+            if (mainTongs && slots.next().isEmpty()) return;
+        }
         boolean creative = player.isCreative();
         long now = world.getTotalWorldTime();
         boolean anvil = station == HeatInventory.Station.STONE_ANVIL;
-        boolean hammer = anvil && (WorkshopItems.tagged(held, "hammers") || WorkshopItems.tagged(off, "hammers"));
-        if (hammer && (WorkshopItems.tagged(held, "hammers") || slots.useOffhandHammer(held))) {
+        boolean hammer = !mainTongs && anvil && (WorkshopItems.tagged(held, "hammers") || WorkshopItems.tagged(off, "hammers"));
+        if (hammer && (slots.output.isEmpty() || player.isSneaking())
+                && (WorkshopItems.tagged(held, "hammers") || slots.useOffhandHammer(held))) {
             if (!slots.strike(action, now)) {
                 if (slots.cancelled) inventoryChanged();
                 guide(player, action, true, now);
@@ -168,8 +192,9 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
             }
             wear(WorkshopItems.tagged(held, "hammers") ? held : off, player);
         } else {
-            HeatInventory.Use use = slots.use(station, held, creative, player.isSneaking(),
-                    !anvil && WorkshopItems.igniter(held), !anvil && WorkshopItems.igniter(off));
+            HeatInventory.Use use = mainTongs ? HeatInventory.Use.COLLECT
+                    : slots.use(station, held, creative, player.isSneaking(),
+                            !anvil && WorkshopItems.igniter(held), !anvil && WorkshopItems.igniter(off));
             if (use == HeatInventory.Use.IGNITE_MAIN || use == HeatInventory.Use.IGNITE_OFF) {
                 ignite(player, use == HeatInventory.Use.IGNITE_MAIN ? held : off);
                 return;
@@ -180,6 +205,14 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
             }
             if (use == HeatInventory.Use.COLLECT) {
                 ItemStack next = slots.next();
+                if (!tool.isEmpty() && HotItems.hotForTongs(player, next)) {
+                    int count = HotItems.capture(player,next);
+                    if (count <= 0) return;
+                    if (count == next.getCount()) slots.take();
+                    else next.shrink(count);
+                    inventoryChanged();
+                    return;
+                }
                 Consumer<ItemStack> give = stack -> player.inventory.placeItemBackInInventory(world, stack);
                 if (!HotItems.collect(player, slots, next, result -> slots.sourceLimit(station, next, result), give)) return;
                 slots.take();
@@ -200,7 +233,9 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         slots.mold = cool(slots.mold, now, result -> slots.sourceLimit(station, slots.mold, result));
         slots.fuel = cool(slots.fuel, now, ItemStack::getMaxStackSize);
         slots.output = cool(slots.output, now, ItemStack::getMaxStackSize);
-        if (slots.burn > 0 || slots.boost > 0 || slots.temperature > 20) {
+        if (slots.burn > 0 || slots.temperature > 20) {
+            if (station == HeatInventory.Station.CRUCIBLE_FURNACE && slots.burn > 0)
+                TuyereBlock.supply(world, pos, slots.air);
             slots.tick(station, now);
             markDirty();
         }
@@ -226,10 +261,11 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         tag.setString("ActiveRecipe", slots.activeRecipe);
         tag.setBoolean("ProcessCancelled", slots.cancelled);
         tag.setInteger("burn", slots.burn);
-        tag.setInteger("boost", slots.boost);
+        tag.setInteger("Air", slots.air.amount);
+        tag.setInteger("AirFraction", slots.air.fraction);
         tag.setDouble("temperature", slots.temperature);
         tag.setLong("LastForgeTick", slots.lastStrike);
-        tag.setLong("lastBlow", slots.lastBlow);
+        tag.setLong("lastBlow", slots.air.lastPump);
         tag.setTag("Ingredient", slots.input.writeToNBT(new NBTTagCompound()));
         tag.setTag("Output", slots.output.writeToNBT(new NBTTagCompound()));
         tag.setTag("Fuel", slots.fuel.writeToNBT(new NBTTagCompound()));
@@ -243,10 +279,11 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         slots.progress = Math.max(0, tag.getInteger("progress"));
         slots.activeRecipe = tag.getString("ActiveRecipe");
         slots.burn = Math.max(0, tag.getInteger("burn"));
-        slots.boost = Math.max(0, tag.getInteger("boost"));
+        slots.air.restore(tag.getInteger("Air"), tag.getInteger("AirFraction"),
+                Math.max(PortSettings.active.smelterAirCapacity, PortSettings.active.bellowsCapacity));
         slots.temperature = HeatInventory.restoredTemperature(tag.getDouble("temperature"));
         slots.lastStrike = tag.hasKey("LastForgeTick") ? tag.getLong("LastForgeTick") : Long.MIN_VALUE;
-        slots.lastBlow = tag.getLong("lastBlow");
+        slots.air.lastPump = tag.getLong("lastBlow");
         slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));
         slots.output = new ItemStack(tag.getCompoundTag("Output"));
         slots.fuel = new ItemStack(tag.getCompoundTag("Fuel"));
@@ -258,12 +295,25 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
             (source, limit) -> HotItems.departure(world, pos, source, limit));
 
     @Override public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> cap, net.minecraft.util.EnumFacing side) {
+        if (cap == net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) return port(side) != null;
         return cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(cap, side);
     }
 
     @Override public <T> T getCapability(net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.util.EnumFacing side) {
+        if (cap == net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY && port(side) != null) return net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(port(side));
         if (cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY)
             return net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(new StationItems(automation, side));
         return super.getCapability(cap, side);
+    }
+    AirPort port(net.minecraft.util.EnumFacing side) {
+        if (!PortSettings.active.enableAirAutomation) return null;
+        if (world == null) return null;
+        HeatInventory.Station kind = HeatStation.kind(world.getBlockState(pos));
+        boolean source = kind == null;
+        if (!source && kind != HeatInventory.Station.CRUCIBLE_FURNACE) return null;
+        if (source && side != null && side != world.getBlockState(pos).getValue(HeatStation.FACING)) return null;
+        return new AirPort(new Airflow.Port(!source, source, source ? PortSettings.active.bellowsCapacity
+                : PortSettings.active.smelterAirCapacity, () -> !isInvalid()
+                ? java.util.Collections.singletonList(slots.air) : java.util.Collections.emptyList()));
     }
 }
