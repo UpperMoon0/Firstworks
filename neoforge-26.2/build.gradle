@@ -12,7 +12,7 @@ neoForge {
             if (project.hasProperty("testConfiguredWood")) systemProperty "firstworks.testConfiguredWood", "true"
             if (project.hasProperty("testViewer")) {
                 if (project.hasProperty("testPeer")) programArguments.addAll("--username", "FirstworksPeer")
-                gameDirectory = layout.buildDirectory.dir(project.hasProperty("testPeer") ? 'peer-run' : project.hasProperty('testConfiguredWood') ? 'configured-viewer-run' : 'viewer-run').get().asFile
+                gameDirectory = layout.buildDirectory.dir(project.hasProperty('testGuide') ? 'guide-run' : project.hasProperty("testPeer") ? 'peer-run' : project.hasProperty('testConfiguredWood') ? 'configured-viewer-run' : 'viewer-run').get().asFile
                 systemProperty "firstworks.testViewer", "true"
             }
         }

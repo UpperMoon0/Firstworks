@@ -22,6 +22,27 @@ import java.util.*;
 @PrefixGameTestTemplate(false)
 public final class ProgressionGameTests {
     @GameTest(template = "empty")
+    public static void guideFollowsInstalledReader(GameTestHelper h) {
+        var level = h.getLevel();
+        var manager = level.getRecipeManager();
+        boolean rich = net.neoforged.fml.ModList.get().isLoaded("patchouli");
+        var selected = manager.byKey(Firstworks.id(rich ? "field_guide" : "field_guide_plain")).orElseThrow();
+        h.assertTrue(manager.byKey(Firstworks.id(rich ? "field_guide_plain" : "field_guide")).isEmpty(),
+                "Both guide recipes are active");
+        var output = selected.value().getResultItem(level.registryAccess());
+        if (rich) {
+            h.assertTrue(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(output.getItem())
+                    .toString().equals("patchouli:guide_book"), "Missing illustrated guide");
+        } else {
+            var book = output.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
+            h.assertTrue(output.is(Items.WRITTEN_BOOK) && book != null && book.pages().size() >= 18
+                            && book.pages().getFirst().raw().getString().startsWith("Firstworks\n"),
+                    "Missing standalone guide pages");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void furnaceReachableWithEitherMasonrySetting(GameTestHelper h) {
         // Isolate each configuration from previous rewrites and other running GameTests.
         var level = h.getLevel();

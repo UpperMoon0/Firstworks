@@ -17,9 +17,10 @@ def stage(target, cache=None, offline=False, guide=False):
     folder.mkdir(parents=True, exist_ok=True)
     projects = {"kubejs", "rhino", "architectury", "better-advanced-tooltips", "jade", "jei", "mezz_config"}
     if guide:
-        if not any(row["minecraft"] == version and row["project"] == "patchouli" for row in rows):
-            raise ValueError(f"No pinned Patchouli release for {version}")
-        projects.add("patchouli")
+        reader = "guideme" if version == "26.2" else "patchouli"
+        if not any(row["minecraft"] == version and row["project"] == reader for row in rows):
+            raise ValueError(f"No pinned {reader} release for {version}")
+        projects.add(reader)
     for row in rows:
         if row["minecraft"] != version or row["project"] not in projects:
             continue

@@ -4,6 +4,19 @@
 
 These examples use the NeoForge 1.21.1 data format. See [other loaders](ports.md#custom-processing-recipes) before copying them. For molten fluids and molds use [casting definitions](heat.md#fluid-casting).
 
+## Field Guide
+
+The default Book and Plant Fibre recipe has two IDs. Only one loads at a time.
+
+| Recipe ID | When it loads | Result |
+| --- | --- | --- |
+| `firstworks:field_guide` | The [reader for this build](../compatibility.md#field-guide) is installed | Illustrated guide |
+| `firstworks:field_guide_plain` | The reader is absent | Written guide |
+
+To change the ingredients, copy both recipes from the target jar and edit the ingredients in each. Preserve the loader conditions and result data so players get the correct book. Test crafting with and without the reader. Existing books keep their original format.
+
+Illustrated recipe pages follow recipe IDs. Keep the original IDs when replacing recipes. If you change progression, review the written guide pages and the illustrated instructions too. Those describe the default pack and do not update automatically.
+
 ## Processing recipes
 
 ### 1. Barrel Processing (`firstworks:barrel_processing`)

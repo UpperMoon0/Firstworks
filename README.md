@@ -14,9 +14,9 @@ Pack makers can [register custom spindles, hammers and tongs](docs/packmakers/co
 
 ## Installing Firstworks
 
-For Minecraft **1.21.1**, use Java **21**, NeoForge **21.1.238 or later for 1.21.1** and **Patchouli 1.21.1-93 or later** on both client and server. Put the matching Firstworks and Patchouli jars in each instance’s `mods` folder. Jade, JEI and KubeJS are optional. Craft the Field Guide with a Book and Plant Fibre.
+Install matching Firstworks jars on both client and server. For Minecraft 1.21.1, use Java 21 and NeoForge 21.1.238 or later for that Minecraft version. Keep saves separate across Minecraft versions. See [installation and compatibility](docs/compatibility.md).
 
-For the other five versions, install the matching Firstworks JAR on both sides. The Field Guide uses a vanilla written book on 26.2. Install optional Patchouli to craft the guide on the other four ports. Use separate worlds for different Minecraft versions. See [version-specific instructions](docs/compatibility.md).
+Craft a Book with Plant Fibre for the Field Guide. Install [GuideME](https://modrinth.com/mod/guideme) on NeoForge 26.2 or [Patchouli](https://modrinth.com/mod/patchouli) on the other builds for illustrated pages and live recipes. Without a reader, the same recipe gives a vanilla written guide.
 
 ## Modpack & Datapack Developers
 
@@ -184,7 +184,7 @@ For full JSON schemas, supported ranges, public tags, progression toggles, and K
 - **Jade**: Live in-world status for Barrels, Looms, Brick Molds, Mortar & Pestle, Querns, Charcoal Mounds/Piles, Pottery Wheels, Stone Anvils, Kilns, Smelters, and Bellows airflow.
 - **JEI**: Dedicated categories for Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, Workshop Processing, Kiln Heating, Air Compression, Air-Assisted Heating, Smelting, Casting, Cooling Treatment, and dynamic Charcoal Mound information. Workshop views include station catalysts, reusable/consumed catalyst state, Bellows requirements, and native furnace fuels.
 - **KubeJS**: Custom wood registration, custom recipes, and process start/completion lifecycle hooks, with cancellable start events including `workshopProcessingStarting` and completion events including `workshopProcessingCompleted`.
-- **Patchouli (required)**: Install Patchouli 1.21.1-93 or newer on client and server. Craft the **Firstworks Field Guide** from Book + Plant Fibre for detailed feature instructions, controls, progression, recovery, settings, and bundled recipes.
+- **Field Guide readers** — GuideME on NeoForge 26.2 and Patchouli elsewhere are optional. Install the matching reader on both sides before crafting. Use Patchouli 1.21.1-93 or newer for Minecraft 1.21.1.
 - **Automation**: Stable item/fluid handlers are exposed for pack machinery while manual-only mechanics remain explicitly manual.
 
 ---

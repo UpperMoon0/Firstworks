@@ -17,7 +17,7 @@ matching variable is unset, the wrapper uses `JAVA_HOME` or Java on `PATH`.
 | neoforge-26.1.2 | neoforge-26.1.2 | 9.5.1 | 25 | 25 | NeoForge 26.1.2.110 |
 | neoforge-26.2 | neoforge-26.2 | 9.5.1 | 25 | 25 | NeoForge 26.2.0.93 |
 
-Use the **Build JDK** for Gradle. The Game Java column gives the target Java version. Forge 1.16.5 uses JDK 17 with `--release 8`. NeoForge 1.21.1 also requires Patchouli 1.21.1-93+ at runtime. Its Gradle build resolves the development dependency.
+Use the **Build JDK** for Gradle. The Game Java column gives the target Java version. Forge 1.16.5 uses JDK 17 with `--release 8`. Pass `-PtestGuide` to the root build to include Patchouli at runtime.
 
 For example, set a wrapper JDK for one PowerShell session with `$env:JAVA17_HOME = 'C:\path\to\jdk-17'` or in a POSIX shell with `export JAVA17_HOME=/path/to/jdk-17`. Use the JDK directory containing `bin`. Start with network access to resolve wrappers, dependencies and Minecraft artifacts. Run from the repository root.
 

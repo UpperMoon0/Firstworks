@@ -293,5 +293,12 @@
     "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/dZht77ga/mezz_config-1.20.1-forge-0.7.5.jar",
     "sha256": "fdeb0dee7e6d1da3041de64a65f0856aaeaf66e50dce277b7cc10f258753349c",
     "entry": "net/mezzdev/config/minecraft/MinecraftConfigEnvironment.class"
+  },
+  {
+    "minecraft": "26.2",
+    "project": "guideme",
+    "url": "https://cdn.modrinth.com/data/Ck4E7v7R/versions/kCCUXhEU/guideme-26.2.2-alpha.jar",
+    "sha256": "f34345bee2e53d3f5ade743f37f9ef00725111c4ce44c39380373f17d07906bd",
+    "entry": "guideme/Guide.class"
   }
 ]

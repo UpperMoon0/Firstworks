@@ -27,13 +27,19 @@ Use `gradlew.bat` on Windows. The second command rebuilds with BucketLib compati
 
 For a port, use `python scripts/dedicated.py forge-1.20.1` with the desired target name. The harness expects Minecraft EULA acceptance in `<target>/build/dedicated-run/eula.txt` before starting. It connects to a loopback server, places a barrel, restarts the world and checks that a second client session sees the same barrel. Look for `FIRSTWORKS_DEDICATED_RESTART_PASS`. Add `--pair` to test two simultaneous clients as well.
 
-Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Keep saves separate between targets. All five ports work without Patchouli. The Field Guide uses optional Patchouli on Forge and NeoForge 26.1.2. The 26.2 port uses a written book. Dedicated server restarts and simultaneous player checks use the [loopback harness](../../scripts/dedicated.py). Check physical input and rendering in a client. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
+Use a disposable instance and a fresh world. Install only the matching Firstworks jar on both sides with the matching loader. Keep saves separate between targets. All builds work without a guide mod. Dedicated server restarts and simultaneous player checks use the [loopback harness](../../scripts/dedicated.py). Check physical input and rendering in a client. Existing 1.21.1 scripts and datapacks cannot be reused unchanged.
 
 Use `python scripts/restart.py all --offline` to test reopening a disposable single-player save on each port. With Jade installed on supported ports, inspect bellows to check the target furnace and air reserve. Look at a charcoal pile for its count or a mound for the phase, time remaining and expected yield. Use matching builds on the server and client.
 
 ### Integrated input check
 
 After staging the optional APIs, run `python scripts/restart.py all --offline --input-only` on a graphical machine. This launches each port in a disposable world. It sets the Use binding during client event handling, then checks hopper transfers, treatment reload, mortar progress, release, shuttle movement and grip ownership on the integrated server. It leaves physical mouse control to the player. Use the default settings for this check.
+
+## Field Guide checks
+
+Run `./gradlew runGameTestServer` at the root with and without `-PtestGuide`. In a port directory, run `./gradlew -PtestViewer runClient` and repeat with `-PtestGuide`. The second run stages the pinned optional reader. On NeoForge 26.2 the GuideME probe checks all 36 topics and the index.
+
+Craft a Book with Plant Fibre. Verify that only one recipe matches. With the reader installed, open the workshop illustrations and recipe reference. Without it, verify that the written guide has readable pages.
 
 ## Workshop checks
 
