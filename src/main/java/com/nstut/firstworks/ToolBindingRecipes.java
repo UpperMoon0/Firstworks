@@ -159,14 +159,14 @@ public final class ToolBindingRecipes {
                 "wash_raw_fleece", "fleece_dyeing", "wool_block", "textile_bed").contains(id.getPath());
     }
 
+    private static final Masonry MASONRY = new Masonry("1.21.1");
+
     private static boolean isVanillaMasonryRecipe(ResourceLocation id) {
-        return id.getNamespace().equals("minecraft") && Set.of(
-                "brick", "brick_from_blasting", "bricks").contains(id.getPath());
+        return id.getNamespace().equals("minecraft") && MASONRY.vanilla.contains(id.getPath());
     }
 
     private static boolean isFirstworksMasonryRecipe(ResourceLocation id) {
-        // Molding, campfire firing and mortar also supply grog, the Kiln and refractory parts.
-        return id.equals(Firstworks.id("mortar_bound_brick_block"));
+        return id.getNamespace().equals("firstworks") && MASONRY.bound.contains(id.getPath());
     }
 
     private static void addGrainProgressionRoutes(Map<ResourceLocation, Recipe<?>> replacements) {

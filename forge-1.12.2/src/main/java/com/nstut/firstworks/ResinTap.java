@@ -167,7 +167,9 @@ public final class ResinTap extends Block {
             } else if (cup.fill > 0) {
                 ItemStack stack = resin(cup.fill);
                 cup.set(ResinCycle.afterHarvest(cup.fill, world.rand.nextInt(ResinCycle.CAPACITY)));
-                if (!player.addItemStackToInventory(stack)) player.dropItem(stack, false);
+                // Creative insertion discards overflow when no slots are free.
+                if (!(player.isCreative() && player.inventory.getFirstEmptyStack() < 0)) player.inventory.addItemStackToInventory(stack);
+                if (!stack.isEmpty()) player.dropItem(stack, false);
                 world.playSound(null, pos, SoundBank.RESIN, SoundCategory.BLOCKS, .6F, 1F);
             }
         }

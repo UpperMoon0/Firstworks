@@ -152,6 +152,27 @@ public final class WorkshopIgnitionGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void partialOchreReturnDropsOnlyTheRemainder(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 2);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(Vec3.atCenterOf(h.absolutePos(pos)));
+        h.setBlock(pos, ModBlocks.CRUCIBLE.get());
+        var powder = ModItems.GROUND_OCHRE.get();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(powder, 8));
+        h.useBlock(pos, player);
+        for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PRIMITIVE_TONGS.get()));
+        player.getInventory().setItem(10, new ItemStack(powder, 63));
+        h.useBlock(pos, player);
+        int dropped = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(h.absolutePos(pos)).inflate(2), e -> e.getItem().is(powder))
+                .stream().mapToInt(e -> e.getItem().getCount()).sum();
+        h.assertTrue(player.getInventory().countItem(powder) == 64 && dropped == 7,
+                "A partially accepted ochre charge should return one portion and drop seven");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void moltenBucketsAndCastingProgression(GameTestHelper h) {
         var pos = new BlockPos(2, 2, 2);
         var player = h.makeMockPlayer(GameType.SURVIVAL);

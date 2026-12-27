@@ -52,10 +52,10 @@ for the affected invocation.
 
 ### Outputs and checks
 
-| Build | Jar path for 0.0.19 |
+| Build | Jar path for 0.0.20 |
 | --- | --- |
-| Full | `build/libs/firstworks-0.0.19.jar` |
-| Other targets | `<target>/build/libs/firstworks-<target>-0.0.19.jar` |
+| Full | `build/libs/firstworks-0.0.20.jar` |
+| Other targets | `<target>/build/libs/firstworks-<target>-0.0.20.jar` |
 
 Substitute the complete target name from the table, such as `neoforge-26.2`. The version comes from [gradle.properties](../gradle.properties). The [matrix runner](../scripts/matrix.py) runs each selected wrapper’s `build` task, then reads the jar. `--verify-only` reads existing jars without compiling or running tests. It can pass on stale files. Rebuild after editing code or resources.
 
@@ -112,7 +112,7 @@ On 26.1.2 and 26.2, the metal binding switch also covers copper axes, hoes, pick
 
 Break short grass or ferns for one fibre, tall grass or large ferns for two. The default chance is 30%. Bone and flint knives guarantee the drop and take one point of damage. Adjust plantFibreHandChance in [firstworks.properties](firstworks.properties). Tools have native combat and repair behavior. All five ports include copper knives and hot-item pickup protection. The fire starter uses vanilla ignition behavior with four uses.
 
-The server selects a spinning recipe from the offhand stack on every use tick. See [spin_twine.json](../src/main/resources/data/firstworks/recipe/spin_twine.json) for the default. Add recipes through datapacks or restart 1.12.2 with a JSON file in `config/firstworks/processing/`. Spinning gives feedback every eight elapsed ticks. Version 1.12.2 uses cloth and pickup sounds because it lacks the loom sounds.
+The server selects a spinning recipe from the offhand stack on every use tick. See [spin_twine.json](../src/main/resources/data/firstworks/recipe/spin_twine.json) for the default. Add recipes through datapacks or restart 1.12.2 with a JSON file in `config/firstworks/processing/`. Spinning gives feedback every eight elapsed ticks.
 
 Loom recipes accept an optional `"weaving": {"pattern": ["B", "B", "A"], "passes": 5}` object. This example raises B, B, A, B, B over five passes. The pattern may contain 1 to 16 A or B entries. The default alternates A and B. Passes override `strokes` and both accept 1 to 64. The default is 16 when neither field is set. Shuttle travel still alternates direction.
 
@@ -154,7 +154,7 @@ Forge 1.12.2 has no native fluid tags. It recognizes `#minecraft:water` and `#mi
 
 Fluid handlers retain NBT on Forge and component patches on NeoForge. Different stack data prevents mixing, even during rain or hand filling. A recipe consumes the required amount and retains the remaining input data. The generated output is the plain registered fluid declared by the recipe. Open barrels synchronize the visible fluid ID, volume and stack data for the loader's sprite and tint functions. The output takes precedence. Sealing hides the surface. JEI shows fluid alternatives and amounts separately from item outputs, including fluids without buckets.
 
-Craft the barrel with four matching planks in the middle of each edge, matching slabs in the corners and the middle empty. All targets have eleven finishes. Use matching native wood where available.
+Craft the barrel with four matching planks in the middle of each edge, matching slabs in the corners and Crude Cordage or Rope in the center. All targets have eleven finishes. Use matching native wood where available.
 
 Use water buckets or rain to fill the open barrel up to 4,000 mB. Insert one ingredient per use. Use an empty hand to seal, then use again to open. Opening resets progress. Collect finished items with an empty hand or sneak with an empty hand to retrieve leftover input. Empty buckets drain 1,000 mB. The barrel processes as many batches as fit at once. Uncollected output blocks the next batch.
 

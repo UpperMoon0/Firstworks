@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
+      "item": "minecraft:packed_mud"
+    },
+    "M": {
+      "item": "firstworks:mortar"
+    }
+  },
+  "pattern": [
+    " B ",
+    "BMB",
+    " B "
+  ],
+  "result": {
+    "id": "minecraft:mud_bricks",
+    "count": 4
+  }
+}

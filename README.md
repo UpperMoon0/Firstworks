@@ -1,6 +1,6 @@
 # Firstworks
 
-Firstworks 0.0.19 supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. See the [build matrix](docs/MULTIVERSION.md) for Java, loader and integration requirements.
+Firstworks 0.0.20 supports Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1, 26.1.2 and 26.2. See the [build matrix](docs/MULTIVERSION.md) for Java, loader and integration requirements.
 
 Firstworks is a standalone Minecraft mod about primitive, in-world processing. Barrels, hand-operated textile tools, clay and masonry stations, resin tapping, Pottery Wheels, Stone Anvils, Bellows, Smelters, Querns, and Charcoal Mounds turn early-game materials into tangible workshop projects without machine menus or instant conversions.
 
@@ -14,7 +14,7 @@ Pack makers can [register custom spindles, hammers and tongs](docs/PACKMAKERS.md
 
 For Minecraft **1.21.1**, use Java **21**, NeoForge **21.1.238 or later for 1.21.1** and **Patchouli 1.21.1-93 or later** on both client and server. Put the matching Firstworks and Patchouli jars in each instance’s `mods` folder. Jade, JEI and KubeJS are optional. Craft the Field Guide with a Book and Plant Fibre.
 
-For the other five versions, install the matching Firstworks JAR on both sides. Patchouli is optional where available. Use separate worlds for different Minecraft versions. See [version-specific instructions](docs/MULTIVERSION.md#testing-the-ports).
+For the other five versions, install the matching Firstworks JAR on both sides. The Field Guide uses a vanilla written book on 26.2. Install optional Patchouli to craft the guide on the other four ports. Use separate worlds for different Minecraft versions. See [version-specific instructions](docs/MULTIVERSION.md#testing-the-ports).
 
 ## Modpack & Datapack Developers
 
@@ -62,7 +62,7 @@ Looking to configure recipes, progression gates, custom wood types, KubeJS event
 - A Stone Hammer lasts 192 strikes and a Copper Hammer lasts 384.
 - **Copper Shears** work like iron shears and last 128 uses. Craft them with two diagonal Copper Ingots and one Copper Fastener.
 - A Copper Knife takes an ingot, Hafting Compound and a stick.
-- **Pack Control** — By default, `enablePrimitiveCopperProgression` replaces the winning `minecraft:furnace` recipe with the fastener recipe and removes the six vanilla copper smelting and blasting IDs. Switch it off to retain pack recipes at those IDs. Disable `enableMasonryProgression` to retain vanilla brick recipes instead of requiring mortar-bound brick blocks. Molds, firing and wet mortar stay available either way. Reload datapacks or restart after changing either setting. Existing furnaces keep working. [Recipe IDs and migration](docs/PACKMAKERS.md#primitive-progression-and-integration)
+- **Pack Control** — By default, `enablePrimitiveCopperProgression` replaces the winning `minecraft:furnace` recipe with the fastener recipe and removes the six vanilla copper smelting and blasting IDs. Switch it off to retain pack recipes at those IDs. Disable `enableMasonryProgression` to restore vanilla brick crafting and direct stonecutting across brick families. Molds, firing and wet mortar stay available either way. Reload datapacks or restart after changing either setting. Existing furnaces keep working. [Recipe IDs and migration](docs/PACKMAKERS.md#primitive-progression-and-integration)
 
 ### 🪨 Quern Workstation
 - **Bulk Milling**: Load grain, minerals, pigments, or pack-defined ingredients into the central feed eye.
@@ -126,7 +126,7 @@ Kilns and Smelters require player ignition: load fuel, then right-click with Fli
 3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. At 500°C or hotter, a Copper Ingot can become a Copper Plate (Flatten, Draw, Flatten) or eight Copper Fasteners (Draw, Flatten, Bend).
 4. Spend two fasteners on **Bellows**. Point them directly at the Smelter or connect them with **Air Pipes**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
 5. Put up to four billets into an empty Crucible. They melt at 1085°C. Attach a **Pouring Spout** to its side. Place an **Ingot Mold** or **Casting Channel** directly in front of the open lip at the same height, or one block below the spout. A front connection takes priority. Extend channels sideways or down to one or more molds.
-6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Collect the ingots after four seconds. If copper solidifies below 1030°C, reheat it to 1085°C.
+6. Right-click the spout to open or close it. Redstone holds it open. Each pour fills as many empty molds as the liquid allows, nearest first. Any remainder stays in the Crucible. Copper and gold cool in four seconds, iron in five. If copper solidifies below 1030°C, reheat it to 1085°C.
 
 Use **Hafting Compound** for the Stone Hammer and Copper Knife. The Basket, Loom and Bellows use **Rope**.
 

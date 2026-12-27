@@ -260,6 +260,10 @@ public final class Foundry {
     }
 
     public static void load(Path config) {
+        load(config, "minecraft:raw_copper");
+    }
+
+    static void load(Path config, String rawCopper) {
         Path path = config.resolve("firstworks/foundry.json");
         defaults();
         if (Files.notExists(path)) return;
@@ -268,9 +272,17 @@ public final class Foundry {
                 JsonObject j = e.getAsJsonObject();
                 Recipe recipe = JSON.fromJson(j, Recipe.class);
                 if (!j.has("coolingTicks")) recipe.coolingTicks = 80;
+                String input = recipe.input;
+                if (input != null && (!oreBillet(input).isEmpty() || input.equals(rawCopper)
+                        || input.equals("minecraft:copper_ore") || input.equals("minecraft:deepslate_copper_ore")
+                        || input.equals("firstworks:copper_ore")))
+                    throw new IllegalArgumentException("Reserved smelting input " + input + ". Use the finished billet instead.");
                 define(recipe);
             }
-        } catch (Exception ex) { throw new IllegalArgumentException("Invalid " + path, ex); }
+        } catch (Exception ex) {
+            defaults();
+            throw new IllegalArgumentException("Invalid " + path + ": " + ex.getMessage(), ex);
+        }
     }
     public static Recipe melting(String item) {
         Recipe explicit = inputs.get(item);

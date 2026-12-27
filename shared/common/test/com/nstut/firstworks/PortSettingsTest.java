@@ -40,8 +40,10 @@ public class PortSettingsTest {
         PortSettings settings = new PortSettings(p);
         assertFalse(settings.changeVanilla("wooden_axe"));
         assertTrue(settings.changeVanilla("iron_axe"));
-        assertFalse(settings.changeVanilla("brick_from_blasting"));
         assertFalse(settings.changeVanilla("bread"));
+        for (String id : Progression.MASONRY.vanilla) assertFalse(id, settings.changeVanilla(id));
+        for (String id : Progression.MASONRY.bound) assertTrue(id, settings.disabledRecipe(id));
+        assertFalse(settings.disabledRecipe("mortar_bound_custom"));
         assertTrue(settings.disabledRecipe("mortar_bound_brick_block"));
         assertFalse(settings.disabledRecipe("wash_raw_fleece"));
         p.setProperty("enableTextileProgression", "false");

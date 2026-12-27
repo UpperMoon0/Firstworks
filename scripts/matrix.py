@@ -8,7 +8,7 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
-from port import COPPER_GEAR, STATIONS, THERMAL, CERAMICS, BUCKETS, EXTRA_CRAFTS, MATERIALS, RECIPES, TOOLS, TIERED, native_copper, woods_for
+from port import masonry_recipes, COPPER_GEAR, STATIONS, THERMAL, CERAMICS, BUCKETS, EXTRA_CRAFTS, MATERIALS, RECIPES, TOOLS, TIERED, native_copper, woods_for
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "neoforge-1.21.1"
@@ -344,10 +344,19 @@ def missing_resources(path, target):
                     for entry in json.loads(jar.read(f"{base}/index.json")):
                         if f"{base}/{entry}.json" in names:
                             processes.add(entry)
+        # Check the exact version inventory, including families newer than the reference game.
+        expected = {"mortar_bound_brick_block", *masonry_recipes(target)}
+        actual = {Path(n).stem for n in names if n.startswith(directory + "/mortar_bound_") and n.endswith(".json")}
+        for name in sorted(expected - actual):
+            yield f"{directory}/{name}.json"
+        if actual - expected:
+            raise ValueError(f"Unsupported masonry families on {target}: {sorted(actual - expected)}")
         for source, destination in folders.items():
             root = ROOT / "src/main/resources" / source
             for file in sorted(root.rglob("*.json")):
                 name = file.relative_to(root).as_posix()
+                if source == "data/firstworks/recipe" and file.stem.startswith("mortar_bound_"):
+                    continue  # Compared against the version-specific inventory above.
                 if target.startswith("neoforge-26.") and source == "data/firstworks/recipe" and file.stem in COPPER_GEAR:
                     continue  # Native gear. check_jar rejects duplicate backports on these versions.
                 if source == "data/firstworks/recipe" and file.stem in processes:

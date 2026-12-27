@@ -52,7 +52,7 @@ final class LegacyCooking {
                         && entry.getValue().getItem() == net.minecraft.init.Items.IRON_INGOT)
                 || (entry.getKey().getItem() == net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.GOLD_ORE)
                         && entry.getValue().getItem() == net.minecraft.init.Items.GOLD_INGOT));
-        if (!settings.changeVanilla("brick")) return;
+        if (!settings.enableMasonryProgression) return;
         smelting.entrySet().removeIf(entry ->
                 entry.getKey().getItem() == net.minecraft.init.Items.CLAY_BALL
                         && entry.getValue().getItem() == net.minecraft.init.Items.BRICK);

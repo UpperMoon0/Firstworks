@@ -230,6 +230,16 @@ class PortTest(unittest.TestCase):
                     self.assertEqual(recipe["result"]["id"], "minecraft:written_book")
                     pages = recipe["result"]["components"]["minecraft:written_book_content"]["pages"]
                     self.assertGreaterEqual(len(pages), 298)
+                    text = "".join(page["text"] for page in pages)
+                    self.assertNotIn("Crucible Furnace", text.replace("\n", " "))
+                    self.assertIn("Wet Mortar", text.replace("\n", " "))
+                    self.assertNotIn("$(br2)", text)
+                    self.assertNotIn("Patchouli is required", text)
+                    self.assertNotIn("KubeJS", text)
+                    self.assertNotIn("resolve live", text)
+                    self.assertNotIn(".toml", text)
+                    self.assertNotIn(r"\n", text)
+                    self.assertIn("firstworks.properties", text.replace("\n", ""))
                     entries = []
                     for page in pages:
                         for button in page["extra"]:
@@ -245,6 +255,13 @@ class PortTest(unittest.TestCase):
                 directory = (data if target.endswith("1.16.5") else assets) / folder / "en_us"
                 entries = list(directory.glob("entries/**/*.json"))
                 self.assertEqual(len(entries), 36)
+                text = " ".join(page.get("text", "") for entry in entries for page in port.read(entry)["pages"])
+                self.assertIn("optional Patchouli", text)
+                self.assertIn("config/firstworks.properties", text)
+                self.assertNotIn(".toml", text)
+                if legacy or target.endswith("1.16.5"):
+                    self.assertNotIn("Raw Iron", text)
+                    self.assertNotIn("Raw Gold", text)
                 self.assertEqual(recipe["result"]["id" if modern else "item"], "patchouli:guide_book")
                 self.assertEqual(recipe["result"]["components" if modern else "nbt"]["patchouli:book"],
                                  "firstworks:field_guide")
@@ -262,6 +279,10 @@ class PortTest(unittest.TestCase):
         for target, root in self.targets.items():
             package = root.parent / "java/com/nstut/firstworks"
             routes = (package / "Progression.java").read_text()
+            if target == "forge-1.16.5":
+                for metal in ("iron", "gold"):
+                    self.assertIn(f'"{metal}_ingot_from_blasting"', routes)
+                    self.assertIn(f'"{metal}_ingot"', routes)
             self.assertEqual(routes.count('REPLACE.put("'), 36 if target.startswith('neoforge') else 31)
             if target.startswith('neoforge'):
                 self.assertIn('#minecraft:eggs', routes)
@@ -328,7 +349,7 @@ class PortTest(unittest.TestCase):
             self.assertEqual(recipes["ochre_hafting_compound"]["result"]["count"], 3)
             self.assertNotIn("recover_iron_from_ochre", recipes)
             cooking = 0 if target == "forge-1.12.2" else 29
-            self.assertEqual(len(recipes), (98 if target == "forge-1.12.2" else 105) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
+            self.assertEqual(len(recipes), (98 if target == "forge-1.12.2" else 105) + 2 * len(metal) + 2 * len(port.woods_for(target)) + len(port.board_ids(target)) + cooking + len(port.masonry_recipes(target)) + len(gear) + (5 if target == "forge-1.12.2" else 0), target)
             for name in (*tools, *gear, *metal, "copper_spindle", "copper_hammer", "copper_shears", "copper_tongs", "fire_starter", "bone_knife", "flint_knife", "primitive_tongs",
                          "hand_spindle", "crude_cordage", "hafting_compound", "rope", "basket", "refractory_clay"):
                 source = port.read(port.RESOURCES / f"data/firstworks/recipe/{name}.json")
@@ -372,6 +393,14 @@ class PortTest(unittest.TestCase):
             modern = target.startswith("neoforge")
             folder = root / ("assets/firstworks/recipes" if legacy else
                              "data/firstworks/recipe" if modern else "data/firstworks/recipes")
+            families = {p.stem for p in folder.glob("mortar_bound_*.json")}
+            expected = {"forge-1.12.2": 6, "forge-1.16.5": 8, "forge-1.20.1": 10,
+                        "neoforge-26.1.2": 12, "neoforge-26.2": 14}
+            self.assertEqual(len(families), expected[target], target)
+            for family in families:
+                spec = port.read(folder / (family + ".json"))
+                self.assertEqual("".join(spec["pattern"]).count("M"), 1)
+                self.assertEqual(spec["key"]["M"] if modern else spec["key"]["M"]["item"], "firstworks:mortar")
             masonry = port.read(folder / "mortar_bound_brick_block.json")
             self.assertEqual(masonry["result"]["id" if modern else "item"],
                              "minecraft:brick_block" if legacy else "minecraft:bricks")

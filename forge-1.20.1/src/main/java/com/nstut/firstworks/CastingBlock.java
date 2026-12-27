@@ -382,11 +382,8 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
     }
 
     private static void give(Player player, ItemStack stack) {
-        if (player.getInventory().getFreeSlot() < 0 && player.isCreative()) {
-            player.drop(stack, false);
-            return;
-        }
-        if (!player.getInventory().add(stack))
-            player.drop(stack, false);
+        // Creative insertion discards overflow when no slots are free.
+        if (!(player.isCreative() && player.getInventory().getFreeSlot() < 0)) player.getInventory().add(stack);
+        if (!stack.isEmpty()) player.drop(stack, false);
     }
 }

@@ -383,11 +383,8 @@ public final class CastingBlock extends net.minecraft.block.ContainerBlock {
     }
 
     private static void give(PlayerEntity player, ItemStack stack) {
-        if (player.inventory.getFreeSlot() < 0 && player.isCreative()) {
-            player.drop(stack, false);
-            return;
-        }
-        if (!player.inventory.add(stack))
-            player.drop(stack, false);
+        // Creative insertion discards overflow when no slots are free.
+        if (!(player.isCreative() && player.inventory.getFreeSlot() < 0)) player.inventory.add(stack);
+        if (!stack.isEmpty()) player.drop(stack, false);
     }
 }

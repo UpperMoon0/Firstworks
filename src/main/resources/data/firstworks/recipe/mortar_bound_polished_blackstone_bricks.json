@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
+      "item": "minecraft:polished_blackstone"
+    },
+    "M": {
+      "item": "firstworks:mortar"
+    }
+  },
+  "pattern": [
+    " B ",
+    "BMB",
+    " B "
+  ],
+  "result": {
+    "id": "minecraft:polished_blackstone_bricks",
+    "count": 4
+  }
+}

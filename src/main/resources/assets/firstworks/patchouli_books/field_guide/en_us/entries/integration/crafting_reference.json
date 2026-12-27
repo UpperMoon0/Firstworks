@@ -443,6 +443,46 @@
     {
       "type": "patchouli:crafting",
       "recipe": "firstworks:ochre_hafting_compound"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_deepslate_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_end_stone_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_mud_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_nether_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_polished_blackstone_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_prismarine_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_quartz_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_red_nether_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_stone_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_tuff_bricks"
     }
   ]
 }

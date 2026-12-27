@@ -86,7 +86,7 @@ final class ProcessSpec {
                 break;
             case "spinning":
                 station = "hand_spindle";
-                work = number(data, "duration", 32, Integer.MAX_VALUE);
+                work = number(data, "duration", 32, 72000);
                 break;
             case "brick_molding":
                 station = "brick_mold";

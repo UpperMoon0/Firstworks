@@ -269,6 +269,20 @@ class FoundryTest {
         assertEquals(0, r.tank(1001).amount);
     }
 
+    @Test void reservedSmeltingInputsCannotShadowBilletRecipes(@TempDir Path dir) throws Exception {
+        Path path = Files.createDirectories(dir.resolve("firstworks")).resolve("foundry.json");
+        for (String input : new String[]{"minecraft:raw_iron", "firstworks:washed_iron", "firstworks:ground_ochre",
+                "minecraft:copper_ore", "pack:copper"}) {
+            Files.writeString(path, """
+                    [{"fluid":"firstworks:molten_iron","amount":144,"input":"%s","result":"minecraft:iron_ingot"}]
+                    """.formatted(input));
+            var error = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> Foundry.load(dir, "pack:copper"));
+            assertTrue(error.getMessage().contains(input));
+            assertNotNull(Foundry.melting("firstworks:cast_iron_billet"));
+        }
+    }
+
     @Test void customWaterCastingUsesExactVolumeAndOwnGlow(@TempDir Path dir) throws Exception {
         Path path = Files.createDirectories(dir.resolve("firstworks")).resolve("foundry.json");
         Files.writeString(path, """

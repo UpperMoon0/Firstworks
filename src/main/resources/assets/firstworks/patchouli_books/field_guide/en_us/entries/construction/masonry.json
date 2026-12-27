@@ -12,11 +12,20 @@
     {
       "type": "patchouli:text",
       "title": "Structural Bricks",
-      "text": "The shown 2×2 recipe combines three fired Bricks and one Mortar into a Bricks block. The masonry progression setting controls the vanilla recipe replacement. Mortar also binds the Kiln construction recipe."
+      "text": "Bind three fired clay or Nether bricks with one Mortar. For stone and other block materials, place four around one Mortar to get four brick blocks. Cut finished brickwork into slabs, stairs or walls without more Mortar."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "firstworks:mortar_bound_brick_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "firstworks:mortar_bound_stone_bricks"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Special Brickwork",
+      "text": "Surround Mortar with eight Prismarine Shards, or use two Nether Bricks above and below it with Nether Wart on both sides. Packs can disable masonry. The Kiln and Smelter still use Mortar."
     },
     {
       "type": "patchouli:crafting",

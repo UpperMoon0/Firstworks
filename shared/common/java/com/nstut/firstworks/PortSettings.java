@@ -165,7 +165,7 @@ final class PortSettings {
         if (name.equals("bread") || name.equals("cookie") || name.equals("cake")) return enableGrainProgression;
         if (Foundry.vanillaCooking(name)) return enableMetalCastingProgression;
         if (name.equals("furnace") || name.startsWith("copper_ingot_from_")) return enablePrimitiveCopperProgression;
-        if (name.startsWith("brick")) return enableMasonryProgression;
+        if (Progression.MASONRY.vanilla.contains(name)) return enableMasonryProgression;
         if (name.endsWith("_bed") || name.equals("white_wool_from_string") || name.equals("string_to_wool"))
             return enableTextileProgression;
         if (name.startsWith("wooden_") || name.startsWith("stone_"))
@@ -174,7 +174,7 @@ final class PortSettings {
     }
 
     boolean disabledRecipe(String name) {
-        if (name.equals("mortar_bound_brick_block")) return !enableMasonryProgression;
+        if (Progression.MASONRY.bound.contains(name)) return !enableMasonryProgression;
         return !enableTextileProgression && (name.equals("wash_raw_fleece") || name.equals("fleece_dyeing")
                 || name.equals("wool_block") || name.equals("textile_bed"));
     }

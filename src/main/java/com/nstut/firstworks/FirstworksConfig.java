@@ -45,7 +45,7 @@ public final class FirstworksConfig {
             .define("enableTextileProgression", true);
 
     public static final ModConfigSpec.BooleanValue ENABLE_MASONRY_PROGRESSION = BUILDER
-            .comment("Require configurable-press unfired brick molding, brick firing, barrel mortar, and mortar-bound brick blocks for masonry.",
+            .comment("Require mortar for brick families and remove direct raw-to-brick stonecutting shortcuts.",
                     "Disable to keep vanilla brick recipes. Molding, firing and mortar remain available for copper workshops.",
                     "Changing this option requires a datapack reload or game restart.")
             .define("enableMasonryProgression", true);

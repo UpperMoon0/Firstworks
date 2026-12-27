@@ -741,6 +741,41 @@ def generate_cooking(target, out, recipes):
         emit(recipes / path.name, source)
 
 
+def masonry_recipes(target):
+    legacy = target.endswith("1.12.2")
+    families = ["stone", "end_stone", "nether", "red_nether", "prismarine"]
+    if not legacy:
+        families.extend(["polished_blackstone", "quartz"])
+    if not legacy and not target.endswith("1.16.5"):
+        families.extend(["mud", "deepslate"])
+    if target.endswith("1.21.1") or "26." in target:
+        families.append("tuff")
+    if "26." in target:
+        families.append("resin")
+    if target.endswith("26.2"):
+        families.extend(["cinnabar", "sulfur"])
+    result = {}
+    for family in families:
+        name = f"mortar_bound_{family}_bricks"
+        if family in ("cinnabar", "sulfur", "resin"):
+            template = "brick_block" if family == "resin" else "stone_bricks"
+            spec = read(RESOURCES / f"data/firstworks/recipe/mortar_bound_{template}.json")
+            spec["key"]["B"]["item"] = "minecraft:" + ("resin_brick" if family == "resin" else "polished_" + family)
+            spec["result"]["id"] = f"minecraft:{family}_bricks"
+        else:
+            spec = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
+        if legacy:
+            if family in ("nether", "red_nether"):
+                spec["key"]["B"]["item"] = "minecraft:netherbrick"
+            block = dict(stone="stonebrick", end_stone="end_bricks", nether="nether_brick",
+                         red_nether="red_nether_brick", prismarine="prismarine")[family]
+            spec["result"]["id"] = "minecraft:" + block
+            if family in ("stone", "prismarine"):
+                spec["result"]["data"] = int(family == "prismarine")
+        result[name] = spec
+    return result
+
+
 def generate_progression(target, out, resources, modern):
     """Default ToolBindingRecipes routes and legacy registry replacements."""
     legacy = target.endswith("1.12.2")
@@ -808,17 +843,18 @@ def generate_progression(target, out, resources, modern):
     shaped("cookie", ["#X#"], {"#": "#c:doughs/wheat", "X": "minecraft:cocoa_beans"}, count=8)
     shaped("cake", ["AAA", "BCB", "###"], {"A": "minecraft:milk_bucket", "B": "minecraft:sugar",
                                           "C": "#minecraft:eggs" if modern else "minecraft:egg", "#": "#c:flours/wheat"})
-    remove = ["brick_block", "string_to_wool"] if legacy else ["brick", "brick_from_blasting", "bricks", "white_wool_from_string"]
+    remove = ["string_to_wool" if legacy else "white_wool_from_string"]
     colors = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black"
     remove.extend(color + "_bed" for color in colors.split())
     if not legacy:
         for metal in ("iron", "gold"):
+            if target.endswith("1.16.5"):
+                remove.extend([metal + "_ingot", metal + "_ingot_from_blasting"])
+                continue
             ores = [metal + "_ore", "raw_" + metal, "deepslate_" + metal + "_ore"]
             if metal == "gold":
                 ores.append("nether_gold_ore")
             remove.extend(f"{metal}_ingot_from_{method}_{ore}" for method in ("smelting", "blasting") for ore in ores)
-            if target == "forge-1.16.5":
-                remove.extend([metal + "_ingot", metal + "_ingot_from_blasting"])
     if native_copper(target):
         remove.extend(f"copper_ingot_from_{method}_{ore}" for method in ("blasting", "smelting")
                       for ore in ("raw_copper", "copper_ore", "deepslate_copper_ore"))
@@ -832,8 +868,10 @@ def generate_progression(target, out, resources, modern):
 
 final class Progression {{
     static final java.util.Map<String, String> REPLACE = new java.util.HashMap<>();
+    static final Masonry MASONRY = new Masonry("{target}");
     static final java.util.Set<String> REMOVE = new java.util.HashSet<>(java.util.Arrays.asList({disabled}));
     static {{
+        REMOVE.addAll(MASONRY.vanilla);
 {routes}
     }}
 }}
@@ -956,7 +994,7 @@ def generate_copper(assets, resources, names, legacy):
 
 def generate_heat(target, out):
     package = Path("com/nstut/firstworks")
-    for source in ("ResinCycle.java", "ResinDisplay.java", "Handwork.java", "ToolTypes.java", "WorkHud.java", "RecipeSymbol.java", "FoundryDisplay.java", "Airflow.java", "Foundry.java"):
+    for source in ("ResinCycle.java", "ResinDisplay.java", "Handwork.java", "ToolTypes.java", "WorkHud.java", "RecipeSymbol.java", "FoundryDisplay.java", "Airflow.java", "Foundry.java", "Masonry.java"):
         common = package / source
         write(out / "java" / common, (RESOURCES.parent / "java" / common).read_text(encoding="utf8"))
     bank = package / "SoundBank.java"
@@ -1238,8 +1276,9 @@ final class Materials {{
                           for k, v in names.items() if k.startswith("config.jade.")})
         emit(assets / "lang/en_us.json", names)
 
-    for name in (*RECIPES, *EXTRA_CRAFTS, *gear, "copper_knife"):
-        source = read(RESOURCES / f"data/firstworks/recipe/{name}.json")
+    masonry = masonry_recipes(target)
+    for name in (*RECIPES, *EXTRA_CRAFTS, *gear, *masonry, "copper_knife"):
+        source = masonry.get(name) or read(RESOURCES / f"data/firstworks/recipe/{name}.json")
         shaped = source["type"] == "minecraft:crafting_shaped"
         if not shaped and source["type"] != "minecraft:crafting_shapeless":
             raise ValueError(name)

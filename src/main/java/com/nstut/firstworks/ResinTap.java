@@ -120,7 +120,9 @@ public final class ResinTap extends Block {
                 if (level.setBlock(pos, state.setValue(FILL, next), 2)) {
                     ItemStack resin = new ItemStack(ModItems.RESIN.get());
                     resin.setCount(fill);
-                    if (!player.addItem(resin)) player.drop(resin, false);
+                    // Creative insertion discards overflow when no slots are free.
+                    if (!(player.hasInfiniteMaterials() && player.getInventory().getFreeSlot() < 0)) player.getInventory().add(resin);
+                    if (!resin.isEmpty()) player.drop(resin, false);
                     level.playSound(null, pos, SoundBank.RESIN, SoundSource.BLOCKS, .6F, 1F);
                 }
             }

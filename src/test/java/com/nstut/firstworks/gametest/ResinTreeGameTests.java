@@ -131,6 +131,28 @@ public final class ResinTreeGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = EMPTY)
+    public static void fullCreativeInventoryDropsResinHarvest(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(4, 1, 4));
+        level.setBlockAndUpdate(pos.north(), Blocks.SPRUCE_LOG.defaultBlockState());
+        level.setBlockAndUpdate(pos, ModBlocks.RESIN_TAP.get().defaultBlockState()
+                .setValue(ResinScarBlock.FACING, Direction.NORTH).setValue(ResinTap.FILL, ResinCycle.CAPACITY));
+        var player = helper.makeMockPlayer(GameType.CREATIVE);
+        player.getAbilities().instabuild = true;
+        helper.assertTrue(player.hasInfiniteMaterials(), "Creative inventory must discard excess items");
+        player.setPos(Vec3.atCenterOf(pos));
+        for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Blocks.STONE, 64));
+        NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false)));
+        int dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(2), e -> e.getItem().is(ModItems.RESIN.get()))
+                .stream().mapToInt(e -> e.getItem().getCount()).sum();
+        check(helper, dropped == ResinCycle.CAPACITY && level.getBlockState(pos).getValue(ResinTap.FILL) == ResinCycle.DRY,
+                "Full creative inventory lost or duplicated the resin harvest");
+        helper.succeed();
+    }
+
     private static void check(GameTestHelper helper, boolean condition, String message) {
         if (!condition) {
             helper.fail(message);

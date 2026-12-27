@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class HandSpindleItem extends Item {
-    private static final int MAX_USE_DURATION = 72_000;
+    private static final int MAX_USE_DURATION = 10_000_000; // 72,000 base ticks at up to 100x duration, plus release time.
     private final float durationScale;
 
     public HandSpindleItem(Properties properties) {

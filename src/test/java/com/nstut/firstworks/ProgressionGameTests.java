@@ -35,6 +35,14 @@ public final class ProgressionGameTests {
         baseline.add(new RecipeHolder<>(furnace, vanilla));
         baseline.add(new RecipeHolder<>(bricks, new ShapedRecipe("", CraftingBookCategory.BUILDING,
                 ShapedRecipePattern.of(Map.of('#', Ingredient.of(Items.BRICK)), "##", "##"), new ItemStack(Items.BRICKS))));
+        var placeholder = baseline.stream().filter(r -> r.id().equals(bricks)).findFirst().orElseThrow().value();
+        var routes = new Masonry("1.21.1");
+        for (String id : routes.vanilla) {
+            var key = ResourceLocation.withDefaultNamespace(id);
+            if (baseline.stream().noneMatch(r -> r.id().equals(key))) baseline.add(new RecipeHolder<>(key, placeholder));
+        }
+        var custom = Firstworks.id("mortar_bound_custom");
+        baseline.add(new RecipeHolder<>(custom, placeholder));
         for (boolean masonry : List.of(false, true)) {
             for (boolean copper : List.of(false, true)) {
                 var manager = new RecipeManager(level.registryAccess());
@@ -43,6 +51,13 @@ public final class ProgressionGameTests {
                 h.assertTrue(manager.byKey(bricks).isEmpty() == masonry
                         && manager.byKey(Firstworks.id("mortar_bound_brick_block")).isPresent() == masonry,
                         "Wrong brick route");
+                for (String id : routes.bound)
+                    h.assertTrue(manager.byKey(Firstworks.id(id)).isPresent() == masonry, id);
+                for (String id : routes.vanilla)
+                    h.assertTrue(manager.byKey(ResourceLocation.withDefaultNamespace(id)).isEmpty() == masonry, id);
+                h.assertTrue(manager.byKey(custom).isPresent(), "Custom masonry route removed");
+                h.assertTrue(manager.byKey(ResourceLocation.withDefaultNamespace("stone_brick_slab")).isPresent(),
+                        "Shaping finished bricks must remain available");
                 checkRoute(h, manager, copper);
             }
         }

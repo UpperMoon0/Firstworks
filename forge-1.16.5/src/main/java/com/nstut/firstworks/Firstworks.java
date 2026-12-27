@@ -26,7 +26,7 @@ public final class Firstworks {
         FirstworksSounds.register(FMLJavaModLoadingContext.get().getModEventBus());
         PortSettings.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
         ToolTypes.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
-        Foundry.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get());
+        Foundry.load(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get(), CopperSupply.active.raw);
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, "firstworks");
         CLAY_BUCKET = items.register("clay_bucket", () -> new ClayBucket(false, CreativeGroup.properties()));
         WATER_CLAY_BUCKET = items.register("water_clay_bucket",

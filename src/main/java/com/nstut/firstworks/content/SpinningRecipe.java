@@ -34,7 +34,7 @@ public record SpinningRecipe(Ingredient ingredient, int inputCount, ItemStack re
                 Ingredient.CODEC.fieldOf("ingredient").forGetter(SpinningRecipe::ingredient),
                 Codec.intRange(1, 64).optionalFieldOf("input_count", 1).forGetter(SpinningRecipe::inputCount),
                 ItemStack.CODEC.fieldOf("result").forGetter(SpinningRecipe::result),
-                Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("duration", 32).forGetter(SpinningRecipe::duration)
+                Codec.intRange(1, 72_000).optionalFieldOf("duration", 32).forGetter(SpinningRecipe::duration)
         ).apply(instance, SpinningRecipe::new));
         private static final StreamCodec<RegistryFriendlyByteBuf, SpinningRecipe> STREAM_CODEC = StreamCodec.of(
                 (buffer, recipe) -> {
