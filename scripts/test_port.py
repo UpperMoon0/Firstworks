@@ -318,6 +318,13 @@ class PortTest(unittest.TestCase):
                 self.assertEqual(len(entries), 36)
                 text = " ".join(page.get("text", "") for entry in entries for page in port.read(entry)["pages"])
                 if legacy:
+                    self.assertIn("Furnace instructions describe bundled defaults.", text)
+                    self.assertNotIn("Crafting and smelting pages resolve live", text)
+                    self.assertNotRegex(text, r"furnace (?:for (?:140|360|600) ticks|\(18 s\))")
+                    for entry in entries:
+                        for page in port.read(entry)["pages"]:
+                            if page.get("title") == "Furnace":
+                                self.assertNotIn("ticks", page["text"])
                     self.assertNotIn("Jade", json.dumps(plain))
                     for entry in entries:
                         self.assertNotIn("Jade", json.dumps(port.read(entry)), entry)

@@ -1,5 +1,6 @@
 """Package the field guide for the book loader available on each target."""
 import json
+import re
 import textwrap
 from pathlib import Path
 
@@ -33,7 +34,7 @@ def title(item):
     return name.replace("_", " ").title()
 
 
-def describe(recipe):
+def describe(recipe, *, show_duration=True):
     result = recipe["result"]
     rows = [f"{result.get('count', 1)} {title(result)}"]
     if "pattern" in recipe:
@@ -42,7 +43,9 @@ def describe(recipe):
     elif "ingredients" in recipe:
         rows.extend(title(item) for item in recipe["ingredients"])
     elif "ingredient" in recipe:
-        rows.extend([title(recipe["ingredient"]), f"{recipe['cookingtime']} ticks"])
+        rows.append(title(recipe["ingredient"]))
+        if show_duration:
+            rows.append(f"{recipe['cookingtime']} ticks")
     return "\n".join(rows)
 
 
@@ -165,6 +168,10 @@ def port_text(page, old, native, legacy, modern):
     if modern:
         text = text.replace(" Keep plates for armor.", "")
     if legacy:
+        text = text.replace("Crafting and smelting pages resolve live recipes.",
+                            "Crafting pages resolve live recipes. Furnace instructions describe bundled defaults.")
+        # Forge registers furnace recipes without a per-recipe duration. Campfires retain theirs.
+        text = re.sub(r"furnace (?:for (?!200 ticks)\d+ ticks|\(\d+ s\))", "furnace", text)
         text = text.replace(" Jade lists input and output fluid names and mB separately.", "")
         text = text.replace("Jade shows current/max temperature; ", "")
         text = text.replace("Check Jade at the anvil", "Check JEI for the forging recipe")
@@ -264,7 +271,7 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
                     spec = read(source / f"data/firstworks/recipe/{name}.json")
                     if spec["ingredient"].get("tag", "").startswith("firstworks:lime_sources/"):
                         continue
-                    page = {"type": "patchouli:text", "title": "Furnace", "text": describe(spec)}
+                    page = {"type": "patchouli:text", "title": "Furnace", "text": describe(spec, show_duration=False)}
                 elif not (recipes / (name + ".json")).is_file():
                     continue
             if legacy:
