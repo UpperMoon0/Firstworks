@@ -62,11 +62,11 @@ final class ProcessDisplay {
         info.page("firstworks:copper_tongs", "jei.firstworks.primitive_tongs.use");
         for (ToolTypes.Tool tool : ToolTypes.all()) if (tool.kind.equals("tongs"))
             info.page("firstworks:" + tool.id, "jei.firstworks.primitive_tongs.use");
-        info.page("firstworks:resin", "jei.firstworks.resin");
-        info.page("firstworks:resin_tap", "jei.firstworks.resin");
+        if (PortSettings.active.enableResinScarring) info.page("firstworks:resin", "jei.firstworks.resin");
+        if (PortSettings.active.enableResinScarring) info.page("firstworks:resin_tap", "jei.firstworks.resin");
         info.page("firstworks:raw_ochre", "jei.firstworks.raw_ochre.obtain");
-        info.page("firstworks:tree_bark", "jei.firstworks.tree_bark.obtain");
-        info.page("firstworks:plant_fibre", "jei.firstworks.plant_fibre.obtain");
+        if (PortSettings.active.enableBarkDrops) info.page("firstworks:tree_bark", "jei.firstworks.tree_bark.obtain");
+        if (PortSettings.active.enablePlantFibreDrops) info.page("firstworks:plant_fibre", "jei.firstworks.plant_fibre.obtain");
         info.page("firstworks:raw_fleece", "jei.firstworks.raw_fleece.use");
         for (String part : new String[]{"crucible_furnace", "crucible", "cast_copper_billet", "bellows",
                 "tuyere", "casting_mold", "casting_channel", "pouring_spout"})

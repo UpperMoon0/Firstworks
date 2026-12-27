@@ -75,7 +75,7 @@ public final class ResinScar extends Block {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void tapTree(PlayerInteractEvent.RightClickBlock event) {
         if (event.getUseBlock() == Event.Result.DENY || event.getUseItem() == Event.Result.DENY) return;
-        if (ResinTap.interact(event)) return;
+        if (ResinTap.interact(event) || !PortSettings.active.enableResinScarring) return;
         ItemStack held = event.getItemStack();
         if (!WorkshopItems.tagged(held, "resin_tapping_tools") && !WorkshopItems.INSTANCE.knife(held)) return;
         EnumFacing face = event.getFace();

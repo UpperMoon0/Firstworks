@@ -136,7 +136,14 @@ public final class FirstworksJei implements IModPlugin {
     @Override public void registerRecipes(IRecipeRegistration registration) {
         List<CastRow> heats = new java.util.ArrayList<>();
         List<CastRow> pours = new java.util.ArrayList<>();
-        for (Foundry.Page page : Foundry.pages(HeatData.RAW, HeatData.INGOT)) {
+        for (Foundry.Page page : Foundry.displayPages(HeatData.RAW, HeatData.INGOT,
+                PortSettings.active.bellowsProduction,
+                PortSettings.active.crucibleBaseTemperature,
+                PortSettings.active.crucibleBoostTemperature,
+                PortSettings.active.airUseLow,
+                PortSettings.active.airUseMedium,
+                PortSettings.active.airUseHigh,
+                PortSettings.active.crucibleHeatingRate)) {
             CastRow row = new CastRow(page);
             if (row.available()) (page.smelting() ? heats : pours).add(row);
         }
@@ -150,7 +157,7 @@ public final class FirstworksJei implements IModPlugin {
             if (WorkshopItems.INSTANCE.knife(tool) || WorkshopItems.tagged(tool, "resin_tapping_tools")
                     && tool.getItem() != ResinScar.tap.get()) knives.add(tool);
         }
-        if (!logs.isEmpty() && !knives.isEmpty()) {
+        if (PortSettings.active.enableResinScarring && !logs.isEmpty() && !knives.isEmpty()) {
             List<ResinRow> harvests = java.util.Arrays.asList(
                     new ResinRow(logs, knives, false), new ResinRow(logs, knives, true));
             registration.addRecipes(resin.type, harvests);

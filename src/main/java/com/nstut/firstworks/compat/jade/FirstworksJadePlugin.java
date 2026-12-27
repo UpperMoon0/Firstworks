@@ -32,6 +32,7 @@ public final class FirstworksJadePlugin implements IWailaPlugin {
         registration.registerBlockDataProvider(CharcoalMoundProvider.INSTANCE, Block.class);
         registration.registerBlockDataProvider(QuernProgressProvider.INSTANCE, QuernBlockEntity.class);
         registration.registerBlockDataProvider(WorkshopProgressProvider.INSTANCE, WorkshopBlockEntity.class);
+        registration.registerBlockDataProvider(BellowsAirProvider.INSTANCE, com.nstut.firstworks.AirPipeEntity.class);
         registration.registerBlockDataProvider(BellowsAirProvider.INSTANCE, BellowsBlockEntity.class);
     }
 
@@ -47,6 +48,7 @@ public final class FirstworksJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(CharcoalPileProvider.INSTANCE, CharcoalPileBlock.class);
         registration.registerBlockComponent(QuernProgressProvider.INSTANCE, QuernBlock.class);
         registration.registerBlockComponent(WorkshopProgressProvider.INSTANCE, WorkshopBlock.class);
+        registration.registerBlockComponent(BellowsAirProvider.INSTANCE, com.nstut.firstworks.TuyereBlock.class);
         registration.registerBlockComponent(BellowsAirProvider.INSTANCE, BellowsBlock.class);
     }
 }

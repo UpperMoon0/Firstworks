@@ -30,6 +30,8 @@ final class Tannin {
 
     static void register(IEventBus bus, DeferredRegister<Item> items) {
         DeferredRegister<Fluid> fluids = DeferredRegister.create(ForgeRegistries.FLUIDS, "firstworks");
+        air = fluids.register("compressed_air", () -> new ForgeFlowingFluid.Source(airProperties()));
+        airFlowing = fluids.register("flowing_compressed_air", () -> new ForgeFlowingFluid.Flowing(airProperties()));
         copper = fluids.register("molten_copper", () -> new ForgeFlowingFluid.Source(copperProperties()));
         copperFlowing = fluids.register("flowing_molten_copper", () -> new ForgeFlowingFluid.Flowing(copperProperties()));
         iron = fluids.register("molten_iron", () -> new ForgeFlowingFluid.Source(ironProperties()));
@@ -49,6 +51,16 @@ final class Tannin {
                 () -> new ClayBucket(source, CreativeGroup.properties().craftRemainder(Firstworks.CLAY_BUCKET.get())));
         fluids.register(bus);
         blocks.register(bus);
+    }
+
+    static java.util.function.Supplier<ForgeFlowingFluid.Source> air;
+    static java.util.function.Supplier<ForgeFlowingFluid.Flowing> airFlowing;
+
+    private static ForgeFlowingFluid.Properties airProperties() {
+        return new ForgeFlowingFluid.Properties(air, airFlowing, FluidAttributes.builder(
+                new ResourceLocation("firstworks", "block/compressed_air"), new ResourceLocation("firstworks", "block/compressed_air"))
+                .translationKey("fluid.firstworks.compressed_air")
+                .density(-1).viscosity(100).temperature(300).gaseous());
     }
 
     static java.util.function.Supplier<ForgeFlowingFluid.Source> copper;

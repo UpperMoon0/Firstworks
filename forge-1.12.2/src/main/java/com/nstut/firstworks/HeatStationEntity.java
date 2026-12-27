@@ -115,6 +115,7 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         if (!player.isCreative()) stack.damageItem(1, player);
     }
 
+    { slots.air.changed = this::markDirty; }
     private int presses;
 
     void press() {
@@ -123,10 +124,15 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         visualChanged();
     }
 
-    boolean blow(EntityPlayer player) {
+    boolean blow(EntityPlayer player, net.minecraft.util.math.BlockPos target) {
         boolean creative = player.isCreative();
         if (!creative && player.getFoodStats().getFoodLevel() < PortSettings.active.bellowsFoodCost) return false;
-        if (!slots.blow(world.getTotalWorldTime())) return false;
+        Airflow.Grid grid = TuyereBlock.network(world, target);
+        PortSettings settings = PortSettings.active;
+        if (grid.pipes.isEmpty() && grid.sinks.isEmpty() && !AirPort.external(world, target,
+                world.getBlockState(pos).getValue(HeatStation.FACING).getOpposite())) return false;
+        if (!grid.pump(slots.air, world.getTotalWorldTime(), settings.bellowsCooldownTicks, settings.bellowsProduction,
+                settings.bellowsCapacity, settings.airPipeCapacity, settings.smelterAirCapacity)) return false;
         if (!creative) {
             int food = player.getFoodStats().getFoodLevel() - PortSettings.active.bellowsFoodCost;
             player.getFoodStats().setFoodLevel(food);
@@ -224,7 +230,9 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         slots.mold = cool(slots.mold, now, result -> slots.sourceLimit(station, slots.mold, result));
         slots.fuel = cool(slots.fuel, now, ItemStack::getMaxStackSize);
         slots.output = cool(slots.output, now, ItemStack::getMaxStackSize);
-        if (slots.burn > 0 || slots.boost > 0 || slots.temperature > 20) {
+        if (slots.burn > 0 || slots.temperature > 20) {
+            if (station == HeatInventory.Station.CRUCIBLE_FURNACE && slots.burn > 0)
+                TuyereBlock.supply(world, pos, slots.air);
             slots.tick(station, now);
             markDirty();
         }
@@ -250,10 +258,11 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         tag.setString("ActiveRecipe", slots.activeRecipe);
         tag.setBoolean("ProcessCancelled", slots.cancelled);
         tag.setInteger("burn", slots.burn);
-        tag.setInteger("boost", slots.boost);
+        tag.setInteger("Air", slots.air.amount);
+        tag.setInteger("AirFraction", slots.air.fraction);
         tag.setDouble("temperature", slots.temperature);
         tag.setLong("LastForgeTick", slots.lastStrike);
-        tag.setLong("lastBlow", slots.lastBlow);
+        tag.setLong("lastBlow", slots.air.lastPump);
         tag.setTag("Ingredient", slots.input.writeToNBT(new NBTTagCompound()));
         tag.setTag("Output", slots.output.writeToNBT(new NBTTagCompound()));
         tag.setTag("Fuel", slots.fuel.writeToNBT(new NBTTagCompound()));
@@ -267,10 +276,11 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         slots.progress = Math.max(0, tag.getInteger("progress"));
         slots.activeRecipe = tag.getString("ActiveRecipe");
         slots.burn = Math.max(0, tag.getInteger("burn"));
-        slots.boost = Math.max(0, tag.getInteger("boost"));
+        slots.air.restore(tag.getInteger("Air"), tag.getInteger("AirFraction"),
+                Math.max(PortSettings.active.smelterAirCapacity, PortSettings.active.bellowsCapacity));
         slots.temperature = HeatInventory.restoredTemperature(tag.getDouble("temperature"));
         slots.lastStrike = tag.hasKey("LastForgeTick") ? tag.getLong("LastForgeTick") : Long.MIN_VALUE;
-        slots.lastBlow = tag.getLong("lastBlow");
+        slots.air.lastPump = tag.getLong("lastBlow");
         slots.input = new ItemStack(tag.getCompoundTag("Ingredient"));
         slots.output = new ItemStack(tag.getCompoundTag("Output"));
         slots.fuel = new ItemStack(tag.getCompoundTag("Fuel"));
@@ -282,12 +292,25 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
             (source, limit) -> HotItems.departure(world, pos, source, limit));
 
     @Override public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> cap, net.minecraft.util.EnumFacing side) {
+        if (cap == net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) return port(side) != null;
         return cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(cap, side);
     }
 
     @Override public <T> T getCapability(net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.util.EnumFacing side) {
+        if (cap == net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY && port(side) != null) return net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(port(side));
         if (cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY)
             return net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(new StationItems(automation, side));
         return super.getCapability(cap, side);
+    }
+    AirPort port(net.minecraft.util.EnumFacing side) {
+        if (!PortSettings.active.enableAirAutomation) return null;
+        if (world == null) return null;
+        HeatInventory.Station kind = HeatStation.kind(world.getBlockState(pos));
+        boolean source = kind == null;
+        if (!source && kind != HeatInventory.Station.CRUCIBLE_FURNACE) return null;
+        if (source && side != null && side != world.getBlockState(pos).getValue(HeatStation.FACING)) return null;
+        return new AirPort(new Airflow.Port(!source, source, source ? PortSettings.active.bellowsCapacity
+                : PortSettings.active.smelterAirCapacity, () -> !isInvalid()
+                ? java.util.Collections.singletonList(slots.air) : java.util.Collections.emptyList()));
     }
 }

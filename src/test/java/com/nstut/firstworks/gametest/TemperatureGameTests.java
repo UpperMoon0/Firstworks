@@ -24,7 +24,7 @@ public final class TemperatureGameTests {
         var player=h.makeMockPlayer(GameType.SURVIVAL);
         player.getFoodData().setFoodLevel(20);
         h.useBlock(bp,player);
-        h.assertTrue(player.getFoodData().getFoodLevel()==20 && furnace.getStokeTicks()==0,"Cold failed blow charged hunger or added boost");
+        h.assertTrue(player.getFoodData().getFoodLevel()==20 && furnace.getAirAmount()==0,"Cold failed blow charged hunger or added boost");
         furnace.getItemHandler(null).insertItem(0,new ItemStack(Items.RAW_COPPER,3),false);
         furnace.getItemHandler(null).insertItem(1,new ItemStack(ModItems.CASTING_MOLD.get()),false);
         furnace.insertFuel(new ItemStack(Items.COAL),false);
@@ -41,9 +41,9 @@ public final class TemperatureGameTests {
         h.assertTrue(furnace.getTemperature()>=1085 && furnace.getProgress()>0,"Boosted furnace could not process hot charge");
         int progress=furnace.getProgress();
         var decaying=furnace.saveWithoutMetadata(h.getLevel().registryAccess());
-        decaying.putInt("StokeTicks",301);furnace.loadWithComponents(decaying,h.getLevel().registryAccess());
+        decaying.putInt("Air",1);furnace.loadWithComponents(decaying,h.getLevel().registryAccess());
         tick(h,furnace,301);
-        h.assertTrue(furnace.getMaxTemperature()==800 && furnace.getTemperature()<=800 && furnace.getProgress()>progress,"Ceiling did not fall and clamp current heat");
+        h.assertTrue(furnace.getMaxTemperature()==800 && furnace.getTemperature()>800 && furnace.getTemperature()<1085 && furnace.getProgress()>progress,"Expected gradual cooling after air depletion");
         progress=furnace.getProgress();tick(h,furnace,10);
         h.assertTrue(furnace.getProgress()==progress && furnace.isHot(),"Below-threshold work advanced or fire extinguished");
         var saved=furnace.saveWithoutMetadata(h.getLevel().registryAccess());
@@ -52,9 +52,9 @@ public final class TemperatureGameTests {
         h.assertTrue(furnace.getTemperature()==temperature && furnace.getBurnTicks()==burn,"Reload changed temperature or burn time");
         h.runAtTickTime(22,()->{
             player.getFoodData().setFoodLevel(0);h.useBlock(bp,player);
-            h.assertTrue(furnace.getStokeTicks()==0,"Hungry player obtained free boost");
+            h.assertTrue(furnace.getAirAmount()==0,"Hungry player obtained free boost");
             player.getFoodData().setFoodLevel(18);h.useBlock(bp,player);
-            h.assertTrue(player.getFoodData().getFoodLevel()==17 && furnace.getStokeTicks()>0,"Fresh blow did not resume boost after cooldown");
+            h.assertTrue(player.getFoodData().getFoodLevel()==17 && furnace.getAirAmount()>0,"Fresh blow did not resume boost after cooldown");
         });
         h.runAtTickTime(43,()->{
             player.getAbilities().instabuild=true;

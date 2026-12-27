@@ -83,7 +83,7 @@ final class ResinScar extends Block {
     private static void tapTree(PlayerInteractEvent.RightClickBlock event) {
         if (event.isCanceled() || event.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.DENY
                 || event.getUseItem() == net.minecraftforge.eventbus.api.Event.Result.DENY) return;
-        if (ResinTap.interact(event)) return;
+        if (ResinTap.interact(event) || !PortSettings.active.enableResinScarring) return;
         ItemStack held = event.getItemStack();
         if (!WorkshopItems.tagged(held, "resin_tapping_tools") && !WorkshopItems.INSTANCE.knife(held)) return;
         Direction side = event.getFace();

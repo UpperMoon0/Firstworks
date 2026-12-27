@@ -780,11 +780,11 @@ public final class BarrelGameTests {
         int food = player.getFoodData().getFoodLevel();
         helper.setBlock(pos.south(), bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.SOUTH));
         helper.useBlock(pos.south(), player);
-        helper.assertTrue(furnace.slots.boost == 0 && player.getFoodData().getFoodLevel() == food, "backwards bellows");
+        helper.assertTrue(furnace.slots.air.amount == 0 && player.getFoodData().getFoodLevel() == food, "backwards bellows");
         if (Boolean.getBoolean("firstworks.testJade")) {
             var data = new net.minecraft.nbt.CompoundTag();
             JadePlugin.collect(data, helper.getBlockEntity(pos.south(), HeatStationEntity.class));
-            helper.assertTrue(data.getStringOr("firstworksLine0", "").equals("jade.firstworks.bellows.disconnected"),
+            helper.assertTrue(data.getStringOr("firstworksLine1", "").equals("jade.firstworks.bellows.disconnected"),
                     "Jade bellows direction");
         }
         var pipe = BuiltInRegistries.BLOCK.getValue(id("tuyere"));
@@ -794,24 +794,23 @@ public final class BarrelGameTests {
         var remote = pos.south().above().east();
         helper.setBlock(remote, bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.WEST));
         helper.useBlock(remote, player);
-        helper.assertTrue(furnace.slots.boost == 900 && player.getFoodData().getFoodLevel() == food - 1,
+        helper.assertTrue(furnace.slots.air.amount == 250 && player.getFoodData().getFoodLevel() == food - 1,
                 "Bellows failed to route through vertical elbow");
         helper.setBlock(pos.south(), net.minecraft.world.level.block.Blocks.AIR);
-        helper.assertTrue(TuyereBlock.outlets(helper.getLevel(), helper.absolutePos(pos.south().above())).isEmpty(),
+        helper.assertTrue(TuyereBlock.network(helper.getLevel(), helper.absolutePos(pos.south().above())).sinks.isEmpty(),
                 "Removed pipe retained an outlet");
-        furnace.slots.boost = 0;
-        furnace.slots.lastBlow = Long.MIN_VALUE;
+        furnace.slots.air.amount = 0;
         player.getFoodData().setFoodLevel(food);
         helper.setBlock(pos.south(), bellows.setValue(HeatStation.FACING, net.minecraft.core.Direction.NORTH));
         helper.useBlock(pos.south(), player);
         helper.useBlock(pos.south(), player);
-        helper.assertTrue(furnace.slots.boost == 900 && player.getFoodData().getFoodLevel() == food - 1, "bellows cooldown");
+        helper.assertTrue(furnace.slots.air.amount == 250 && player.getFoodData().getFoodLevel() == food - 1, "bellows cooldown");
         if (Boolean.getBoolean("firstworks.testJade")) {
             var data = new net.minecraft.nbt.CompoundTag();
             JadePlugin.collect(data, helper.getBlockEntity(pos.south(), HeatStationEntity.class));
-            helper.assertTrue(data.getStringOr("firstworksLine0", "").equals("jade.firstworks.bellows.connected"),
+            helper.assertTrue(data.getStringOr("firstworksLine0", "").equals("jade.firstworks.bellows.air_reserve|0|500"),
                     "Jade bellows direction");
-            helper.assertTrue(data.getStringOr("firstworksLine1", "").equals("jade.firstworks.bellows.air_reserve|45"),
+            helper.assertTrue(data.getStringOr("firstworksLine1", "").equals("jade.firstworks.air.production|250"),
                     "Jade furnace air reserve");
         }
         helper.assertTrue(helper.getBlockEntity(pos.south(), HeatStationEntity.class).snapshot().step == 1,

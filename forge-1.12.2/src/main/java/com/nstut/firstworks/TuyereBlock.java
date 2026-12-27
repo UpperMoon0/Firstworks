@@ -1,6 +1,5 @@
 package com.nstut.firstworks;
 
-import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
@@ -14,6 +13,9 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 public final class TuyereBlock extends Block {
+    @Override public boolean hasTileEntity(IBlockState state) { return true; }
+    @Override public AirPipeEntity createTileEntity(World world, IBlockState state) { return new AirPipeEntity(); }
+
     private static final EnumFacing[] SIDES = EnumFacing.values();
     private static final PropertyBool[] LINKS = new PropertyBool[6];
     static {
@@ -55,7 +57,7 @@ public final class TuyereBlock extends Block {
     };
 
     private static AxisAlignedBB[] boxes(IBlockState state) {
-        List<AxisAlignedBB> parts = new java.util.ArrayList<>();
+        java.util.List<AxisAlignedBB> parts = new java.util.ArrayList<>();
         parts.add(CORE);
         for (int i = 1; i < 6; i++) if (state.getValue(LINKS[i])) parts.add(ARMS[i]);
         return parts.toArray(new AxisAlignedBB[0]);
@@ -95,16 +97,55 @@ public final class TuyereBlock extends Block {
                 && state.getValue(HeatStation.FACING) == side.getOpposite();
     }
 
-    public static List<BlockPos> outlets(World level, BlockPos nozzle) {
-        return Airflow.outlets(nozzle, (pos, index) -> pos.offset(SIDES[index]), pos -> {
-            if (!level.isBlockLoaded(pos)) return Airflow.CLOSED;
+    private static final class Access implements Airflow.Access<BlockPos> {
+        final World level;
+        Access(World level) { this.level = level; }
+        public BlockPos next(BlockPos pos, int side) { return pos.offset(SIDES[side]); }
+        public Airflow.Tank pipe(BlockPos pos) {
+            if (!level.isBlockLoaded(pos) || !(level.getBlockState(pos).getBlock() instanceof TuyereBlock)) return null;
+            Object pipe = level.getTileEntity(pos);
+            return pipe instanceof AirPipeEntity ? ((AirPipeEntity) pipe).air : null;
+        }
+        public Airflow.Tank source(BlockPos pos, BlockPos nozzle) {
+            if (!level.isBlockLoaded(pos)) return null;
             IBlockState state = level.getBlockState(pos);
-            if (state.getBlock() instanceof TuyereBlock) return Airflow.PIPE;
-            if (!furnace(state)) return Airflow.CLOSED;
+            if (!(state.getBlock() instanceof HeatStation && HeatStation.kind(state) == null) || !pos.offset(state.getValue(HeatStation.FACING)).equals(nozzle)) return null;
+            Object source = level.getTileEntity(pos);
+            return source instanceof HeatStationEntity ? ((HeatStationEntity) source).slots.air : null;
+        }
+        public Airflow.Tank sink(BlockPos pos) {
+            if (!level.isBlockLoaded(pos) || !furnace(level.getBlockState(pos))) return null;
             Object entity = level.getTileEntity(pos);
-            if (!(entity instanceof HeatStationEntity)) return Airflow.CLOSED;
-            HeatInventory<?> slots = ((HeatStationEntity) entity).slots;
-            return slots.burn > 0 ? slots.boost : Integer.MAX_VALUE;
-        });
+            if (!(entity instanceof HeatStationEntity)) return null;
+            HeatStationEntity smelter = (HeatStationEntity) entity;
+            return smelter.slots.burn > 0 ? smelter.slots.air : null;
+        }
+        public int demand(BlockPos pos) { return ((HeatStationEntity) level.getTileEntity(pos)).slots.airDemand(); }
+    }
+
+    public static Airflow.Grid network(World level, BlockPos start) {
+        return Airflow.scan(new Access(level), start);
+    }
+
+    // A single sweep services every loaded consumer on the line. No ticking pipe entities.
+    public static void supply(World level, BlockPos pos, Airflow.Tank sink) {
+        long now = level.getTotalWorldTime();
+        if (now % 10 != 0 || sink.amount >= PortSettings.active.smelterAirCapacity) return;
+        Access access = new Access(level);
+        for (EnumFacing side : SIDES) {
+            BlockPos neighbor = pos.offset(side);
+            Airflow.Tank pipe = access.pipe(neighbor);
+            if (pipe != null) {
+                if (pipe.swept != now) Airflow.scan(access, neighbor).distribute(now, PortSettings.active.airPipeCapacity, PortSettings.active.smelterAirCapacity);
+            } else {
+                Airflow.Tank source = access.source(neighbor, pos);
+                if (source != null && source.amount > 0) {
+                    Airflow.Grid direct = new Airflow.Grid();
+                    direct.sources.add(source);
+                    direct.sinks.add(sink);
+                    direct.distribute(now, PortSettings.active.airPipeCapacity, PortSettings.active.smelterAirCapacity);
+                }
+            }
+        }
     }
 }

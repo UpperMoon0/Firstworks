@@ -39,6 +39,11 @@ final class Tannin {
                 .sound(SoundActions.BUCKET_FILL, SoundBank.FILL)
                 .sound(SoundActions.BUCKET_EMPTY, SoundBank.POUR)
                 .descriptionId("fluid.firstworks.tannin_solution")) {});
+        airType = types.register("compressed_air", () -> new FluidType(FluidType.Properties.create()
+            .density(-1).viscosity(100).temperature(300)
+            .descriptionId("fluid.firstworks.compressed_air")));
+        air = fluids.register("compressed_air", () -> new BaseFlowingFluid.Source(airProperties()));
+        airFlowing = fluids.register("flowing_compressed_air", () -> new BaseFlowingFluid.Flowing(airProperties()));
         copperType = types.register("molten_copper", () -> new FluidType(FluidType.Properties.create()
             .density(8000).viscosity(6000).temperature(1358).lightLevel(12)
             .descriptionId("fluid.firstworks.molten_copper")));
@@ -69,6 +74,14 @@ final class Tannin {
                 props -> new ClayBucket(source.get(), props.craftRemainder(Firstworks.CLAY_BUCKET.get())));
         fluids.register(bus);
         blocks.register(bus);
+    }
+
+    static java.util.function.Supplier<FluidType> airType;
+    static java.util.function.Supplier<BaseFlowingFluid.Source> air;
+    static java.util.function.Supplier<BaseFlowingFluid.Flowing> airFlowing;
+
+    private static BaseFlowingFluid.Properties airProperties() {
+        return new BaseFlowingFluid.Properties(airType, air, airFlowing);
     }
 
     static java.util.function.Supplier<FluidType> copperType;

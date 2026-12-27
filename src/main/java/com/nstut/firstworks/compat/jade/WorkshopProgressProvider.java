@@ -100,7 +100,15 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         data.putInt(FUEL_COUNT, workshop.getFuel().getCount());
         putStack(data, OUTPUT, OUTPUT_COUNT, workshop.getOutput());
         data.putInt(PROGRESS, workshop.getProgress());
-        data.putInt(STOKE, workshop.getStokeTicks());
+        if (WorkshopRecipe.CRUCIBLE_FURNACE.equals(workshop.station())) {
+            data.putInt(STOKE, workshop.getAirAmount());
+            data.putInt("AirCapacity", com.nstut.firstworks.FirstworksConfig.SMELTER_AIR_CAPACITY.get());
+            if (workshop.isHot()) {
+                data.putInt("AirRate", workshop.air.canSupply(workshop.airDemand()) ? workshop.airDemand() : 0);
+                data.putInt("RiseSeconds", com.nstut.firstworks.Airflow.seconds(workshop.getTemperature(),
+                        workshop.getMaxTemperature(), com.nstut.firstworks.FirstworksConfig.CRUCIBLE_HEATING_RATE.get()));
+            }
+        }
         data.putBoolean(RUNNING, workshop.isRunning());
         if (WorkshopRecipe.STONE_ANVIL.equals(workshop.station())) {
             int choices = workshop.getMatchingRecipeCount();
@@ -153,8 +161,14 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
                     Component.translatable(WorkshopRecipe.KILN.equals(station)
                             ? "jade.firstworks.kiln.temperature" : "jade.firstworks.workshop.temperature",
                     unit.format(data.getDouble("Temperature")), unit.format(data.getDouble("MaxTemperature"))));
-        if (data.getInt(STOKE) > 0) JadeVisual.row(tooltip, "firstworks:bellows",
-                Component.translatable("jade.firstworks.workshop.air_reserve", (data.getInt(STOKE) + 19) / 20));
+        if (data.contains(STOKE)) {
+            JadeVisual.meter(tooltip, data.getInt(STOKE), data.getInt("AirCapacity"), JadeVisual.FLUID,
+                    Component.translatable("jade.firstworks.bellows.air_reserve", data.getInt(STOKE), data.getInt("AirCapacity")));
+            if (data.getInt("AirRate") > 0) JadeVisual.row(tooltip, "firstworks:tuyere",
+                    Component.translatable("jade.firstworks.air.use", data.getInt("AirRate")));
+            if (data.getInt("RiseSeconds") > 0) JadeVisual.row(tooltip, "minecraft:clock",
+                    Component.translatable("jade.firstworks.air.heating", data.getInt("RiseSeconds")));
+        }
         if (data.getInt("BurnTicks") > 0) JadeVisual.row(tooltip, "minecraft:campfire", Component.translatable("jade.firstworks.workshop.burn_time",
                 (data.getInt("BurnTicks") + 19) / 20).withStyle(ChatFormatting.GOLD));
         if (data.getBoolean("NeedsIgnition") && !WorkshopRecipe.KILN.equals(station)) JadeVisual.row(tooltip, "firstworks:fire_starter", Component.translatable("hint.firstworks.workshop.ignite")

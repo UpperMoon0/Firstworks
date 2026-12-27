@@ -68,6 +68,10 @@ final class HeatStation extends ContainerBlock {
             variants.add(block);
             items.register(name, () -> new BlockItem(block.get(), CreativeGroup.properties()));
         }
+        AirPipeEntity.TYPE = types.register("tuyere", () -> {
+            Block[] valid = ForgeRegistries.BLOCKS.getValues().stream().filter(TuyereBlock.class::isInstance).toArray(Block[]::new);
+            return TileEntityType.Builder.of(AirPipeEntity::new, valid).build(null);
+        });
         CastingEntity.TYPE = types.register("casting", () -> {
             Block[] valid = ForgeRegistries.BLOCKS.getValues().stream().filter(CastingBlock.class::isInstance).toArray(Block[]::new);
             return TileEntityType.Builder.of(CastingEntity::new, valid).build(null);
@@ -104,12 +108,8 @@ final class HeatStation extends ContainerBlock {
             if (hand != Hand.MAIN_HAND || player.isSpectator()) return ActionResultType.SUCCESS;
             if (station == null) {
                 BlockPos target = pos.relative(state.getValue(FACING));
-                for (BlockPos outlet : TuyereBlock.outlets(level, target)) {
-                    if (((HeatStationEntity) level.getBlockEntity(outlet)).blow(player)) {
-                        ((HeatStationEntity) level.getBlockEntity(pos)).press();
-                        break;
-                    }
-                }
+                HeatStationEntity pump = (HeatStationEntity) level.getBlockEntity(pos);
+                if (pump.blow(player, target)) pump.press();
             } else {
                 String action = hit.getDirection() == Direction.UP
                         ? HeatInventory.action(state.getValue(FACING).toString(), hit.getLocation().x - pos.getX(),

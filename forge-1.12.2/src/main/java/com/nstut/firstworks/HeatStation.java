@@ -67,6 +67,7 @@ public final class HeatStation extends BlockContainer {
     @SubscribeEvent
     public static void register(RegistryEvent.Register<Block> event) {
         for (String id : NAMES) event.getRegistry().register(new HeatStation(id));
+        GameRegistry.registerTileEntity(AirPipeEntity.class, new ResourceLocation("firstworks", "tuyere"));
         GameRegistry.registerTileEntity(CastingEntity.class, new ResourceLocation("firstworks", "casting"));
         GameRegistry.registerTileEntity(HeatStationEntity.class, new ResourceLocation("firstworks", "thermal_station"));
     }
@@ -95,12 +96,8 @@ public final class HeatStation extends BlockContainer {
             if (hand != EnumHand.MAIN_HAND || player.isSpectator()) return true;
             if (station == null) {
                 BlockPos target = pos.offset(state.getValue(FACING));
-                for (BlockPos outlet : TuyereBlock.outlets(world, target)) {
-                    if (((HeatStationEntity) world.getTileEntity(outlet)).blow(player)) {
-                        ((HeatStationEntity) world.getTileEntity(pos)).press();
-                        break;
-                    }
-                }
+                HeatStationEntity pump = (HeatStationEntity) world.getTileEntity(pos);
+                if (pump.blow(player, target)) pump.press();
             } else {
                 String action = face == EnumFacing.UP
                         ? HeatInventory.action(state.getValue(FACING).toString(), hitX, hitY, hitZ) : "none";

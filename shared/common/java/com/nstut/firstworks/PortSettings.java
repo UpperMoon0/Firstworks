@@ -12,6 +12,10 @@ final class PortSettings {
     static volatile PortSettings active = new PortSettings(new Properties());
 
     final HeatReadout.Unit heatTemperatureUnit;
+    final boolean enableBarkDrops;
+    final boolean enablePlantFibreDrops;
+    final boolean enableResinScarring;
+    final boolean enableAirAutomation;
     final boolean workHud;
     final boolean loomInputAssistance;
     final boolean replaceAnimalLeatherDrops;
@@ -45,8 +49,13 @@ final class PortSettings {
     final double crucibleHeatingRate;
     final double stationCoolingRate;
     final int kilnHeatingTicks;
-    final int bellowsHoldTicks;
-    final int bellowsDecayTicks;
+    final int bellowsCapacity;
+    final int airPipeCapacity;
+    final int smelterAirCapacity;
+    final int bellowsProduction;
+    final int airUseLow;
+    final int airUseMedium;
+    final int airUseHigh;
     final int bellowsCooldownTicks;
     final int bellowsFoodCost;
     private static final String MAXIMA = "firstworks:cast_iron_billet=1250,minecraft:copper_ingot=1100,firstworks:cast_copper_billet=1100,"
@@ -112,10 +121,19 @@ final class PortSettings {
         crucibleHeatingRate = decimal(p, "crucibleHeatingRate", 1, 0.01, 100);
         stationCoolingRate = decimal(p, "stationCoolingRate", 0.25, 0.01, 100);
         kilnHeatingTicks = integer(p, "kilnHeatingTicks", 600, 20, 72000);
-        bellowsHoldTicks = integer(p, "bellowsHoldTicks", 600, 1, 1200);
-        bellowsDecayTicks = integer(p, "bellowsDecayTicks", 300, 1, 1200);
+        enableBarkDrops = flag(p, "enableBarkDrops", true);
+        enablePlantFibreDrops = flag(p, "enablePlantFibreDrops", true);
+        enableResinScarring = flag(p, "enableResinScarring", true);
+        enableAirAutomation = flag(p, "enableAirAutomation", true);
+        bellowsCapacity = integer(p, "bellowsCapacity", 500, 1, 10000);
+        airPipeCapacity = integer(p, "airPipeCapacity", 100, 1, 10000);
+        smelterAirCapacity = integer(p, "smelterAirCapacity", 250, 1, 10000);
+        bellowsProduction = integer(p, "bellowsProduction", 250, 1, 10000);
+        airUseLow = integer(p, "airUseLow", 4, 1, 10000);
+        airUseMedium = integer(p, "airUseMedium", 6, 1, 10000);
+        airUseHigh = integer(p, "airUseHigh", 10, 1, 10000);
         bellowsCooldownTicks = integer(p, "bellowsCooldownTicks", 20, 1, 1200);
-        bellowsFoodCost = integer(p, "bellowsFoodCost", 1, 1, 20);
+        bellowsFoodCost = integer(p, "bellowsFoodCost", 1, 0, 20);
         defaultMaximum = integer(p, "defaultMaxHeatCelsius", 1000, 21, 5000);
         String entries = p.getProperty("itemMaxHeatCelsius", MAXIMA).trim();
         if (!entries.isEmpty()) {

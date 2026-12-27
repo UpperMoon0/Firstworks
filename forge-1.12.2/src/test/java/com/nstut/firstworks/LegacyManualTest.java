@@ -116,7 +116,9 @@ public class LegacyManualTest {
         original.slots.progress = 23;
         original.slots.activeRecipe = "example:casting";
         original.slots.temperature = 1487.5;
-        assertTrue(original.slots.blow(100));
+        original.slots.air.amount = 220;
+        original.slots.air.fraction = 13;
+        original.slots.air.lastPump = 100;
         HeatStationEntity restored = new HeatStationEntity();
         restored.readFromNBT(original.writeToNBT(new NBTTagCompound()));
         assertEquals("sample", restored.slots.input.getDisplayName());
@@ -128,8 +130,9 @@ public class LegacyManualTest {
         assertEquals(23, restored.slots.progress);
         assertEquals("example:casting", restored.slots.activeRecipe);
         assertEquals(1487.5, restored.slots.temperature, 0);
-        assertEquals(900, restored.slots.boost);
-        assertEquals(100, restored.slots.lastBlow);
+        assertEquals(220, restored.slots.air.amount);
+        assertEquals(13, restored.slots.air.fraction);
+        assertEquals(100, restored.slots.air.lastPump);
     }
 
     @Test public void oreRollsTwoToFiveBeforeFortune() {

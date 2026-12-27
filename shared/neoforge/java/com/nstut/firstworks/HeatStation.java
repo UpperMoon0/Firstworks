@@ -68,6 +68,10 @@ final class HeatStation extends BaseEntityBlock {
             variants.add(block);
             items.registerSimpleBlockItem(name, block);
         }
+        AirPipeEntity.TYPE = types.register("tuyere", () -> {
+            Block[] valid = net.minecraft.core.registries.BuiltInRegistries.BLOCK.stream().filter(TuyereBlock.class::isInstance).toArray(Block[]::new);
+            return new BlockEntityType<>(AirPipeEntity::new, valid);
+        });
         CastingEntity.TYPE = types.register("casting", () -> {
             Block[] valid = net.minecraft.core.registries.BuiltInRegistries.BLOCK.stream().filter(CastingBlock.class::isInstance).toArray(Block[]::new);
             return new BlockEntityType<>(CastingEntity::new, valid);
@@ -122,12 +126,8 @@ final class HeatStation extends BaseEntityBlock {
             if (hand != InteractionHand.MAIN_HAND || player.isSpectator()) return InteractionResult.SUCCESS;
             if (station == null) {
                 BlockPos target = pos.relative(state.getValue(FACING));
-                for (BlockPos outlet : TuyereBlock.outlets(level, target)) {
-                    if (((HeatStationEntity) level.getBlockEntity(outlet)).blow(player)) {
-                        ((HeatStationEntity) level.getBlockEntity(pos)).press();
-                        break;
-                    }
-                }
+                HeatStationEntity pump = (HeatStationEntity) level.getBlockEntity(pos);
+                if (pump.blow(player, target)) pump.press();
             } else {
                 String action = hit.getDirection() == Direction.UP
                         ? HeatInventory.action(state.getValue(FACING).toString(), hit.getLocation().x - pos.getX(),

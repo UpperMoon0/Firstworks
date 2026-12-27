@@ -23,6 +23,7 @@ final class BarkHarvest {
     }
 
     private static void strip(BlockEvent.BlockToolInteractEvent event) {
+        if (!PortSettings.active.enableBarkDrops) return;
         if (event.getToolType() != ToolType.AXE) return;
         if (!(event.getWorld() instanceof ServerWorld)) return;
         ServerWorld level = (ServerWorld) event.getWorld();
@@ -42,6 +43,7 @@ final class BarkHarvest {
             String current = ForgeRegistries.BLOCKS.getKey(level.getBlockState(pos).getBlock()).toString();
             String wood = WoodFamily.bark(original, current);
             if (wood == null) return;
+            if (!PortSettings.active.enableBarkDrops) return;
             ItemStack bark = WorkshopItems.INSTANCE.create("firstworks:tree_bark");
             bark.setCount(1 + level.getRandom().nextInt(3));
             bark.getOrCreateTag().putString("FirstworksWood", wood);

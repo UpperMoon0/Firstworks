@@ -28,6 +28,59 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class WorkshopIgnitionGameTests {
     @GameTest(template = "empty")
+    public static void barkSwitchPreservesStrippingAndWear(GameTestHelper h) {
+        var setting = com.nstut.firstworks.FirstworksConfig.ENABLE_BARK_DROPS;
+        boolean original = setting.get();
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var axe = new ItemStack(Items.IRON_AXE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
+        var pos = new BlockPos(3, 2, 3);
+        var worldPos = h.absolutePos(pos);
+        var hit = new BlockHitResult(Vec3.atCenterOf(worldPos), Direction.NORTH, worldPos, false);
+        try {
+            for (boolean enabled : new boolean[]{false, true}) {
+                setting.set(enabled);
+                h.setBlock(pos, Blocks.OAK_LOG);
+                int damage = axe.getDamageValue();
+                axe.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+                h.assertTrue(h.getBlockState(pos).is(Blocks.STRIPPED_OAK_LOG), "Stripping blocked");
+                h.assertTrue(axe.getDamageValue() == damage + 1, "Stripping changed axe wear");
+                var drops = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        new net.minecraft.world.phys.AABB(worldPos), item -> item.getItem().is(ModItems.TREE_BARK.get()));
+                h.assertTrue(drops.size() == (enabled ? 1 : 0), "Unexpected bark drops with enableBarkDrops=" + enabled);
+            }
+        } finally {
+            setting.set(original);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void airPipelineTransfersAndSplits(GameTestHelper h) {
+        var pos = new BlockPos(3, 2, 3);
+        h.setBlock(pos, ModBlocks.TUYERE.get());
+        h.setBlock(pos.east(), ModBlocks.TUYERE.get());
+        var cap = net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK;
+        var a = h.getLevel().getCapability(cap, h.absolutePos(pos), Direction.UP);
+        var b = h.getLevel().getCapability(cap, h.absolutePos(pos.east()), Direction.UP);
+        var simulate = net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
+        var execute = net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        var air = new net.neoforged.neoforge.fluids.FluidStack(ModFluids.air.get(), 250);
+        var water = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 250);
+        h.assertTrue(a != null && b != null && a.fill(water, execute) == 0, "Invalid air ports");
+        h.assertTrue(a.fill(air, simulate) == 200 && b.getFluidInTank(0).isEmpty(), "Simulation mutated pipe");
+        h.assertTrue(a.fill(air, execute) == 200 && b.drain(40, simulate).getAmount() == 40
+                && b.drain(40, execute).getAmount() == 40 && a.getFluidInTank(0).getAmount() == 160, "Air lost in transfer");
+        var saved = h.getBlockEntity(pos.east()).saveWithoutMetadata(h.getLevel().registryAccess());
+        h.setBlock(pos.east(), Blocks.AIR);
+        h.assertTrue(a.getTankCapacity(0) == 100 && a.getFluidInTank(0).getAmount() == 100, "Broken pipe retained");
+        h.setBlock(pos.east(), ModBlocks.TUYERE.get());
+        h.getBlockEntity(pos.east()).loadWithComponents(saved, h.getLevel().registryAccess());
+        h.assertTrue(a.drain(250, execute).getAmount() == 160 && a.getFluidInTank(0).isEmpty(), "Reload duplicated air");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void crucibleSocketsFollowAttachedSpouts(GameTestHelper h) {
         var pos = new BlockPos(3, 2, 3);
         h.setBlock(pos, ModBlocks.CRUCIBLE.get());
@@ -287,22 +340,21 @@ public final class WorkshopIgnitionGameTests {
         h.setBlock(far, ModBlocks.CRUCIBLE_FURNACE.get());
         WorkshopBlockEntity first = h.getBlockEntity(near);
         WorkshopBlockEntity second = h.getBlockEntity(far);
-        h.useBlock(center.west(), player);
-        h.assertTrue(player.getFoodData().getFoodLevel() == food && !first.isHot(), "Cold outlet consumed air");
+        h.assertTrue(!first.isHot(), "Unlit smelter reported heat");
         for (var furnace : new WorkshopBlockEntity[]{first, second}) {
             furnace.insertFuel(new ItemStack(Items.CHARCOAL), false);
             h.assertTrue(furnace.ignite(), "Furnace ignition failed");
         }
-        var outlets = com.nstut.firstworks.TuyereBlock.outlets(h.getLevel(), h.absolutePos(center));
+        var outlets = com.nstut.firstworks.TuyereBlock.network(h.getLevel(), h.absolutePos(center)).sinks;
         h.assertTrue(outlets.size() == 2, "Loop duplicated or missed an outlet");
         h.useBlock(center.west(), player);
-        h.assertTrue(first.getStokeTicks() > 0 && second.getStokeTicks() == 0
-                && player.getFoodData().getFoodLevel() == food - cost, "A stroke must supply exactly one outlet");
+        h.assertTrue(first.getAirAmount() == 125 && second.getAirAmount() == 125
+                && player.getFoodData().getFoodLevel() == food - cost, "A stroke must split between active outlets");
         h.useBlock(center.north(), player);
-        h.assertTrue(second.getStokeTicks() > 0 && player.getFoodData().getFoodLevel() == food - 2 * cost,
+        h.assertTrue(first.getAirAmount() == 250 && second.getAirAmount() == 250 && player.getFoodData().getFoodLevel() == food - 2 * cost,
                 "Second Bellows failed to reach the other branch");
         h.setBlock(center, Blocks.AIR);
-        h.assertTrue(com.nstut.firstworks.TuyereBlock.outlets(h.getLevel(), h.absolutePos(center)).isEmpty(),
+        h.assertTrue(com.nstut.firstworks.TuyereBlock.network(h.getLevel(), h.absolutePos(center)).sinks.isEmpty(),
                 "Broken network still connected");
         h.useBlock(center.west(), player);
         h.assertTrue(player.getFoodData().getFoodLevel() == food - 2 * cost, "Disconnected blow cost food");
@@ -403,13 +455,14 @@ public final class WorkshopIgnitionGameTests {
         int progress = furnace.getProgress();
         h.assertTrue(progress > 0, "Boosted fire did not heat enough to cast");
         var saved = furnace.saveWithoutMetadata(h.getLevel().registryAccess());
-        saved.putInt("StokeTicks", 1);
+        double beforeLoss = furnace.getTemperature();
+        saved.putInt("Air", 0);
         furnace.loadWithComponents(saved, h.getLevel().registryAccess());
         tick(h, furnace, 1);
-        h.assertTrue(furnace.getProgress() == progress && furnace.isHot() && furnace.getTemperature() <= 800,
-                "Falling ceiling did not clamp temperature and pause processing");
+        h.assertTrue(furnace.getProgress() >= progress && furnace.isHot() && furnace.getTemperature() > 800 && furnace.getTemperature() < beforeLoss,
+                "Air loss should cool the smelter gradually");
         furnace.stoke(900);
-        tick(h, furnace, 300);
+        tick(h, furnace, 20);
         h.assertTrue(furnace.getProgress() > progress && furnace.isHot(), "Fresh boost did not resume work");
         furnace.getBlockState().useItemOn(tool, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
         h.assertTrue(tool.getDamageValue() == 1, "Live fire consumed duplicate ignition durability");

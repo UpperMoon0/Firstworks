@@ -5,6 +5,14 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class FirstworksConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
+    public static final ModConfigSpec.BooleanValue ENABLE_BARK_DROPS = BUILDER
+            .comment("Drop Tree Bark when stripping logs. Disabling drops preserves stripping and tool wear.").define("enableBarkDrops", true);
+    public static final ModConfigSpec.BooleanValue ENABLE_PLANT_FIBRE_DROPS = BUILDER
+            .comment("Drop Plant Fibre from tagged plants, including guaranteed knife harvests.").define("enablePlantFibreDrops", true);
+    public static final ModConfigSpec.BooleanValue ENABLE_RESIN_SCARRING = BUILDER
+            .comment("Allow knives to cut new resin scars. Existing scars and taps keep working.").define("enableResinScarring", true);
+    public static final ModConfigSpec.BooleanValue ENABLE_AIR_AUTOMATION = BUILDER
+            .comment("Expose fluid handlers on Bellows, Air Pipes and Smelters for external automation.").define("enableAirAutomation", true);
     public static final ModConfigSpec.BooleanValue REPLACE_ANIMAL_LEATHER = BUILDER
             .comment("Replace leather from entity types in #firstworks:leather_drops_as_raw_hide with Firstworks raw hide,",
                     "and rewrite vanilla's 4-rabbit-hide crafting recipe to yield raw hide instead of finished leather.",
@@ -136,14 +144,24 @@ public final class FirstworksConfig {
     public static final ModConfigSpec.IntValue KILN_HEATING_TICKS = BUILDER
             .comment("Ticks to heat one kiln workpiece from ambient to its maximum; 600 ticks is 30 seconds.")
             .defineInRange("kilnHeatingTicks", 600, 20, 72000);
-    public static final ModConfigSpec.IntValue BELLOWS_HOLD_TICKS = BUILDER
-            .comment("Full ceiling boost duration after a successful blow.").defineInRange("bellowsHoldTicks", 600, 1, 1200);
-    public static final ModConfigSpec.IntValue BELLOWS_DECAY_TICKS = BUILDER
-            .comment("Ticks over which the boosted ceiling returns to the base ceiling.").defineInRange("bellowsDecayTicks", 300, 1, 1200);
+    public static final ModConfigSpec.IntValue BELLOWS_CAPACITY = BUILDER
+            .comment("Compressed air in mB.").defineInRange("bellowsCapacity", 500, 1, 10000);
+    public static final ModConfigSpec.IntValue AIR_PIPE_CAPACITY = BUILDER
+            .comment("Compressed air in mB.").defineInRange("airPipeCapacity", 100, 1, 10000);
+    public static final ModConfigSpec.IntValue SMELTER_AIR_CAPACITY = BUILDER
+            .comment("Compressed air in mB.").defineInRange("smelterAirCapacity", 250, 1, 10000);
+    public static final ModConfigSpec.IntValue BELLOWS_PRODUCTION = BUILDER
+            .comment("Compressed air in mB.").defineInRange("bellowsProduction", 250, 1, 10000);
+    public static final ModConfigSpec.IntValue AIR_USE_LOW = BUILDER
+            .comment("Air demand in mB/s.").defineInRange("airUseLow", 4, 1, 10000);
+    public static final ModConfigSpec.IntValue AIR_USE_MEDIUM = BUILDER
+            .comment("Air demand in mB/s.").defineInRange("airUseMedium", 6, 1, 10000);
+    public static final ModConfigSpec.IntValue AIR_USE_HIGH = BUILDER
+            .comment("Air demand in mB/s.").defineInRange("airUseHigh", 10, 1, 10000);
     public static final ModConfigSpec.IntValue BELLOWS_COOLDOWN_TICKS = BUILDER
-            .comment("Minimum time between successful blows on one furnace.").defineInRange("bellowsCooldownTicks", 20, 1, 1200);
+            .comment("Minimum time between successful blows on one pair of bellows.").defineInRange("bellowsCooldownTicks", 20, 1, 1200);
     public static final ModConfigSpec.IntValue BELLOWS_FOOD_COST = BUILDER
-            .comment("Food points charged per successful survival blow; one point is half a hunger icon.").defineInRange("bellowsFoodCost", 1, 1, 20);
+            .comment("Food points charged per successful survival blow; one point is half a hunger icon.").defineInRange("bellowsFoodCost", 1, 0, 20);
     public static final ModConfigSpec.BooleanValue ENABLE_AMBIENT_COOLING = BUILDER
             .comment("Sample biome warmth as a bounded air cooling multiplier; terminal temperature remains 20 C.")
             .define("enableAmbientCooling", true);

@@ -154,15 +154,32 @@ public final class Foundry {
         }
 
         public boolean smelting() {
-            return action.equals("smelt") || action.equals("melt");
+            return action.equals("smelt") || action.equals("melt") || action.equals("compress") || action.equals("blast_air");
         }
 
         public String[] stations() {
+            if (action.equals("compress")) return new String[]{"bellows"};
+            if (action.equals("blast_air")) return new String[]{"tuyere", "crucible_furnace"};
             if (action.equals("smelt")) return new String[]{"crucible_furnace", "crucible"};
             if (action.equals("melt")) return new String[]{"crucible_furnace", "crucible", "bellows"};
             if (action.equals("cast")) return new String[]{"crucible", "pouring_spout", "casting_mold"};
             return new String[]{"crucible"};
         }
+    }
+
+    public static List<Page> displayPages(String rawCopper, String copperIngot, int stroke, int base,
+                                          int ceiling, int low, int medium, int high, double rise) {
+        List<Page> rows = new ArrayList<>(pages(rawCopper, copperIngot));
+        String gas = "firstworks:compressed_air";
+        rows.add(new Page("compress", null, 0, null, gas, stroke, false, 0, 0));
+        int[] stops = {base, 950, 1050, Math.max(base, ceiling)};
+        int[] rates = {low, medium, high};
+        for (int i = 0; i < rates.length; i++) {
+            int start = Math.max(base, stops[i]), end = Math.min(ceiling, stops[i + 1]);
+            if (end > start) rows.add(new Page("blast_air", null, 0, null, gas, rates[i], true,
+                    end, Airflow.seconds(start, end, rise) * 20));
+        }
+        return rows;
     }
 
     public static List<Page> pages(String rawCopper, String copperIngot) {

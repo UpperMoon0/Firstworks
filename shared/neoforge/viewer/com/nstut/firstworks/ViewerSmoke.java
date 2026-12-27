@@ -317,9 +317,12 @@ public final class ViewerSmoke {
                     kiln.slots.input = WorkshopItems.INSTANCE.create(HeatData.INGOT);
                     HotItems.heat(kiln.slots.input, 900, level.getGameTime());
                 } else if (action == 1) {
-                    if (!furnace.slots.blow(0)) throw new AssertionError("Bellows rejected");
+                    Airflow.Grid airGrid = new Airflow.Grid();
+                    Airflow.Tank airPump = new Airflow.Tank();
+                    airGrid.sinks.add(furnace.slots.air);
+                    if (!airGrid.pump(airPump, 0, 20, 250, 500, 100, 250)) throw new AssertionError("Bellows rejected");
                     bellows.press();
-                    if (furnace.slots.blow(0)) throw new AssertionError("Cooldown ignored");
+                    if (airGrid.pump(airPump, 0, 20, 250, 500, 100, 250)) throw new AssertionError("Cooldown ignored");
                     loom.slots.activeRecipe = loom.slots.forStack(loom.slots.input).recipeId;
                     loom.slots.started = true;
                     loom.slots.passes = 1;

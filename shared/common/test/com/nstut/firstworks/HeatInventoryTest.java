@@ -197,18 +197,26 @@ public class HeatInventoryTest {
 
     @Test public void bellowsReadoutDistinguishesMissingFurnaceFromEmptyReserve() {
         StationReadout view = new StationReadout();
-        view.bellows(null);
-        view.bellows(slots);
-        slots.boost = 21;
-        view.bellows(slots);
-        assertArrayEquals(new String[]{"jade.firstworks.bellows.disconnected"}, view.lines.get(0));
-        assertArrayEquals(new String[]{"jade.firstworks.bellows.connected"}, view.lines.get(1));
-        assertArrayEquals(new String[]{"jade.firstworks.bellows.air_reserve", "0", "0.0"}, view.lines.get(2));
-        String[] reserve = view.lines.get(4);
+        Airflow.Grid grid = new Airflow.Grid();
+        Airflow.Tank source = new Airflow.Tank();
+        view.network(grid, source, false);
+        assertEquals("jade.firstworks.bellows.disconnected", view.lines.get(1)[0]);
+        grid.pipes.add(new Airflow.Tank());
+        source.amount = 21;
+        view.network(grid, source, false);
+        String[] reserve = view.lines.get(2);
         assertEquals("jade.firstworks.bellows.air_reserve", reserve[0]);
-        assertArrayEquals(new Object[]{"2"}, StationReadout.arguments(reserve, id -> id, id -> id));
-        assertEquals(21f / (PortSettings.active.bellowsHoldTicks + PortSettings.active.bellowsDecayTicks),
-                StationReadout.progress(reserve), 0.0001f);
+        assertArrayEquals(new Object[]{"21", "500"}, StationReadout.arguments(reserve, id -> id, id -> id));
+        assertEquals(21f / 500, StationReadout.progress(reserve), 0.0001f);
+        assertEquals("jade.firstworks.air.production", view.lines.get(3)[0]);
+    }
+
+    private final Airflow.Tank pump = new Airflow.Tank();
+    private boolean blow(long now) {
+        if (slots.burn <= 0) return false;
+        Airflow.Grid grid = new Airflow.Grid();
+        grid.sinks.add(slots.air);
+        return grid.pump(pump, now, 20, 250, 500, 100, 250);
     }
 
     static final class Stack {
@@ -434,11 +442,11 @@ public class HeatInventoryTest {
         assertFalse(slots.cancelled);
         undo.run();
         assertTrue(slots.cancelled);
-        assertFalse(slots.blow(1));
+        assertFalse(blow(1));
         assertTrue(slots.cancelled);
         slots.burn = 100;
-        assertTrue(slots.blow(2));
-        assertFalse(slots.cancelled);
+        assertTrue(blow(2));
+        assertTrue(slots.cancelled); // Passive air transfers must not retry a vetoed recipe.
     }
 
     @Test public void offhandHammerYieldsToInsertionAndOutput() {
@@ -512,7 +520,7 @@ public class HeatInventoryTest {
         assertFalse(slots.insert(STONE_ANVIL, coal, false));
         assertTrue(slots.insert(KILN, coal, false));
         assertTrue(slots.insert(KILN, coal, false));
-        assertFalse(slots.blow(0));
+        assertFalse(blow(0));
         assertTrue(slots.ignite());
         assertFalse(slots.ignite());
         for (int i = 1; i <= 1599; i++) slots.tick(KILN, i);
@@ -532,10 +540,10 @@ public class HeatInventoryTest {
         slots.burn = 5;
         assertTrue(StationView.thermal(KILN, slots, 0).smoking());
         for (int boost : new int[]{0, 1, 319, 320}) {
-            slots.boost = boost;
+            slots.air.amount = boost;
             StationView view = StationView.thermal(CRUCIBLE_FURNACE, slots, 0);
-            assertEquals(boost < 320 ? 2 : 1, view.flameChance());
-            assertEquals(boost == 0 ? 0 : boost < 320 ? 3 : 2, view.sparkChance());
+            assertEquals(boost < 100 ? 2 : 1, view.flameChance());
+            assertEquals(boost == 0 ? 0 : boost < 100 ? 3 : 2, view.sparkChance());
             assertEquals(0, view.parts(0, 0).length);
             java.util.List<StationCue.Particle> particles = new java.util.ArrayList<>();
             StationCue.ambient(view, n -> 0, () -> .5, (type, y, vx, vy, vz) -> particles.add(type));
@@ -567,32 +575,32 @@ public class HeatInventoryTest {
         assertTrue(StationCue.strike("flatten").pitch > StationCue.strike("bend").pitch);
     }
 
-    @Test public void bellowsDecayPausesCastingAndRemovalResetsWork() {
+    @Test public void airDepletionPausesCastingAndRemovalResetsWork() {
         slots.input = new Stack(HeatData.RAW, 6);
         slots.mold = new Stack("firstworks:casting_mold", 1);
         slots.burn = 3200;
         for (int i = 0; i < 800; i++) slots.tick(CRUCIBLE_FURNACE, i);
         assertEquals(800, slots.temperature, 0);
         assertEquals(0, slots.progress);
-        assertTrue(slots.blow(800));
-        assertFalse(slots.blow(801));
+        assertTrue(blow(800));
+        assertFalse(blow(801));
         for (int i = 800; i < 1084; i++) slots.tick(CRUCIBLE_FURNACE, i);
         assertEquals(0, slots.progress);
         slots.tick(CRUCIBLE_FURNACE, 1084);
         assertEquals(1, slots.progress);
-        slots.boost = 1;
+        slots.air.amount = 0;
         slots.tick(CRUCIBLE_FURNACE, 1085);
-        assertEquals(800, slots.temperature, 0);
+        assertEquals(1084.75, slots.temperature, 0);
         assertEquals(1, slots.progress);
-        assertTrue(slots.blow(1086));
+        assertTrue(blow(1086));
         for (int i = 1086; i < 1609; i++) slots.tick(CRUCIBLE_FURNACE, i);
         assertEquals(3, slots.input.count);
         assertEquals("firstworks:cast_copper_billet", slots.output.item);
         for (int i = 1609; i < 1860; i++) slots.tick(CRUCIBLE_FURNACE, i);
         assertEquals(3, slots.input.count);
         assertEquals(1, slots.take().count);
-        assertTrue(slots.blow(1860));
-        for (int i = 1860; i < 2180; i++) slots.tick(CRUCIBLE_FURNACE, i);
+        assertTrue(blow(1860));
+        for (int i = 1860; i < 1940; i++) slots.tick(CRUCIBLE_FURNACE, i);
         assertTrue(slots.progress > 0);
         assertEquals("firstworks:casting_mold", slots.take().item);
         assertEquals(0, slots.progress);

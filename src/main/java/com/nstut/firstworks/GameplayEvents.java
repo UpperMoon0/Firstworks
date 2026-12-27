@@ -92,6 +92,7 @@ public final class GameplayEvents {
     public static void tapResinTree(PlayerInteractEvent.RightClickBlock event) {
         if (event.isCanceled() || !event.getUseBlock().isDefault() || !event.getUseItem().isDefault()) return;
         if (ResinTap.interact(event)) return;
+        if (!FirstworksConfig.ENABLE_RESIN_SCARRING.get()) return;
         Direction face = event.getFace();
         if (face == null || face.getAxis() == Direction.Axis.Y
                 || !event.getLevel().getBlockState(event.getPos()).is(ModTags.RESIN_TREES)
@@ -329,6 +330,7 @@ public final class GameplayEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void collectBarkWhenStripping(BlockEvent.BlockToolModificationEvent event) {
+        if (!FirstworksConfig.ENABLE_BARK_DROPS.get()) return;
         if (event.isSimulated()
                 || event.getItemAbility() != ItemAbilities.AXE_STRIP
                 || !(event.getLevel() instanceof ServerLevel level)) {
@@ -353,6 +355,7 @@ public final class GameplayEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void gatherPlantFibre(BlockEvent.BreakEvent event) {
+        if (!FirstworksConfig.ENABLE_PLANT_FIBRE_DROPS.get()) return;
         if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)
                 || event.getPlayer().isCreative()) {
             return;

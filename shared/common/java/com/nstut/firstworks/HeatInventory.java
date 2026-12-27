@@ -8,10 +8,10 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
     private final S empty;
     S mold;
     S fuel;
-    int burn, boost, progress;
+    int burn, progress;
+    final Airflow.Tank air = new Airflow.Tank();
     boolean cancelled;
     double temperature = ThermalModel.AMBIENT;
-    long lastBlow = Long.MIN_VALUE;
     long lastStrike = Long.MIN_VALUE;
 
     HeatInventory(S empty) {
@@ -244,12 +244,16 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
         return true;
     }
 
-    boolean blow(long now) {
-        if (burn <= 0 || boost >= PortSettings.active.bellowsHoldTicks + PortSettings.active.bellowsDecayTicks || lastBlow != Long.MIN_VALUE && now - lastBlow < PortSettings.active.bellowsCooldownTicks) return false;
-        boost = PortSettings.active.bellowsHoldTicks + PortSettings.active.bellowsDecayTicks;
-        cancelled = false;
-        lastBlow = now;
-        return true;
+    int airDemand() {
+        PortSettings settings = PortSettings.active;
+        return Airflow.demand(temperature, settings.crucibleBaseTemperature, settings.crucibleBoostTemperature,
+                settings.airUseLow, settings.airUseMedium, settings.airUseHigh);
+    }
+
+    double ceiling() {
+        PortSettings settings = PortSettings.active;
+        return air.canSupply(airDemand()) ? Math.max(settings.crucibleBoostTemperature, settings.crucibleBaseTemperature)
+                : settings.crucibleBaseTemperature;
     }
 
     void tick(Station station, long now) {
@@ -265,11 +269,11 @@ abstract class HeatInventory<S> extends ProcessingSlots<S> {
             heat(input, ThermalModel.approach(heat(input, now), maximum, rise), now);
         }
         if (station != Station.CRUCIBLE_FURNACE) return;
-        if (boost > 0) --boost;
-        double ceiling = ThermalModel.boostedCeiling(PortSettings.active.crucibleBaseTemperature,
-                PortSettings.active.crucibleBoostTemperature, boost, PortSettings.active.bellowsDecayTicks);
-        temperature = burning ? ThermalModel.approach(temperature, ceiling, PortSettings.active.crucibleHeatingRate)
-                : ThermalModel.cool(Math.min(temperature, ceiling), 1, PortSettings.active.stationCoolingRate);
+        double ceiling = ceiling();
+        if (burning) air.consume(airDemand());
+        temperature = !burning || temperature > ceiling
+                ? Math.max(burning ? ceiling : 20, ThermalModel.cool(temperature, 1, PortSettings.active.stationCoolingRate))
+                : ThermalModel.approach(temperature, ceiling, PortSettings.active.crucibleHeatingRate);
         ManualRecipe recipe = count(input) == 0 ? null : castingRecipe(input);
         if (changedRecipe(recipe)) {
             progress = 0;

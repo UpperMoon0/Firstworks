@@ -105,15 +105,15 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
         }
         if (WorkshopRecipe.CRUCIBLE_FURNACE.equals(station)
                 && workshop.isHot()) {
-            int air = workshop.getStokeTicks();
-            int flameChance = air >= 320 ? 1 : 2;
+            int air = workshop.getAirAmount();
+            int flameChance = air >= 100 ? 1 : 2;
             if (random.nextInt(flameChance) == 0) {
                 level.addParticle(ParticleTypes.SMALL_FLAME,
                         pos.getX() + 0.5, pos.getY() + 0.70, pos.getZ() + 0.5,
                         (random.nextDouble() - 0.5) * 0.01, 0.012,
                         (random.nextDouble() - 0.5) * 0.01);
             }
-            int sparkChance = air >= 320 ? 2 : 3;
+            int sparkChance = air >= 100 ? 2 : 3;
             if (air > 0 && random.nextInt(sparkChance) == 0) {
                 level.addParticle(ParticleTypes.LAVA,
                         pos.getX() + 0.5, pos.getY() + 0.73, pos.getZ() + 0.5,

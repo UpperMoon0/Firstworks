@@ -94,7 +94,14 @@ public final class FirstworksJeiPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         List<CastRow> heats = new java.util.ArrayList<>();
         List<CastRow> pours = new java.util.ArrayList<>();
-        for (Foundry.Page page : Foundry.pages("minecraft:raw_copper", "minecraft:copper_ingot")) {
+        for (Foundry.Page page : Foundry.displayPages("minecraft:raw_copper", "minecraft:copper_ingot",
+                com.nstut.firstworks.FirstworksConfig.BELLOWS_PRODUCTION.get(),
+                com.nstut.firstworks.FirstworksConfig.CRUCIBLE_BASE_TEMPERATURE.get(),
+                com.nstut.firstworks.FirstworksConfig.CRUCIBLE_BOOST_TEMPERATURE.get(),
+                com.nstut.firstworks.FirstworksConfig.AIR_USE_LOW.get(),
+                com.nstut.firstworks.FirstworksConfig.AIR_USE_MEDIUM.get(),
+                com.nstut.firstworks.FirstworksConfig.AIR_USE_HIGH.get(),
+                com.nstut.firstworks.FirstworksConfig.CRUCIBLE_HEATING_RATE.get())) {
             CastRow row = new CastRow(page);
             if (row.available()) (page.smelting() ? heats : pours).add(row);
         }
@@ -108,7 +115,7 @@ public final class FirstworksJeiPlugin implements IModPlugin {
             if (tool.is(com.nstut.firstworks.registry.ModTags.PRIMITIVE_KNIVES)
                     || tool.is(com.nstut.firstworks.registry.ModTags.RESIN_TAPPING_TOOLS) && !tool.is(ModItems.RESIN_TAP.get())) knives.add(tool);
         }
-        if (!logs.isEmpty() && !knives.isEmpty()) {
+        if (com.nstut.firstworks.FirstworksConfig.ENABLE_RESIN_SCARRING.get() && !logs.isEmpty() && !knives.isEmpty()) {
             List<ResinRow> harvests = java.util.Arrays.asList(
                     new ResinRow(logs, knives, false), new ResinRow(logs, knives, true));
             registration.addRecipes(resin.type, harvests);
@@ -125,13 +132,17 @@ public final class FirstworksJeiPlugin implements IModPlugin {
             registration.addIngredientInfo(part, Component.translatable(
                     "jei.firstworks.foundry.info." + BuiltInRegistries.ITEM.getKey(part).getPath()));
         }
-        registration.addIngredientInfo(ModItems.RESIN.get(), Component.translatable("jei.firstworks.resin"));
-        registration.addIngredientInfo(ModItems.RESIN_TAP.get(), Component.translatable("jei.firstworks.resin"));
+        if (com.nstut.firstworks.FirstworksConfig.ENABLE_RESIN_SCARRING.get())
+            registration.addIngredientInfo(ModItems.RESIN.get(), Component.translatable("jei.firstworks.resin"));
+        if (com.nstut.firstworks.FirstworksConfig.ENABLE_RESIN_SCARRING.get())
+            registration.addIngredientInfo(ModItems.RESIN_TAP.get(), Component.translatable("jei.firstworks.resin"));
         registration.addIngredientInfo(ModItems.RAW_OCHRE.get(),
                 Component.translatable("jei.firstworks.raw_ochre.obtain"));
-        registration.addIngredientInfo(ModItems.TREE_BARK.get(),
+        if (com.nstut.firstworks.FirstworksConfig.ENABLE_BARK_DROPS.get())
+            registration.addIngredientInfo(ModItems.TREE_BARK.get(),
                 Component.translatable("jei.firstworks.tree_bark.obtain"));
-        registration.addIngredientInfo(ModItems.PLANT_FIBRE.get(),
+        if (com.nstut.firstworks.FirstworksConfig.ENABLE_PLANT_FIBRE_DROPS.get())
+            registration.addIngredientInfo(ModItems.PLANT_FIBRE.get(),
                 Component.translatable("jei.firstworks.plant_fibre.obtain"));
         registration.addIngredientInfo(ModItems.RAW_FLEECE.get(),
                 Component.translatable("jei.firstworks.raw_fleece.use"));

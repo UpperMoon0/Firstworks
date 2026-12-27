@@ -13,11 +13,11 @@ final class StationReadout {
         try {
             if (fields.length == 4 && key.endsWith("_tank"))
                 return fraction(Float.parseFloat(fields[2]), Float.parseFloat(fields[3]));
-            if (fields.length == 3 && (key.endsWith(".remaining") || key.endsWith(".processing") || key.endsWith(".bellows.air_reserve")))
+            if (fields.length == 3 && (key.endsWith(".remaining") || key.endsWith(".processing")))
                 return fraction(Float.parseFloat(fields[2]), 1);
             if (fields.length == 3 && (key.endsWith(".progress") || key.endsWith(".stroke")
                     || key.endsWith(".loaded") || key.endsWith(".loading") || key.endsWith(".filling") || key.endsWith(".input_count")
-                    || key.endsWith(".fluid_capacity")))
+                    || key.endsWith(".bellows.air_reserve") || key.endsWith(".fluid_capacity")))
                 return fraction(Float.parseFloat(fields[1]), Float.parseFloat(fields[2]));
             if (fields.length == 3 && key.endsWith(".temperature")
                     && fields[1].startsWith("temp@") && fields[2].startsWith("temp@"))
@@ -50,6 +50,10 @@ final class StationReadout {
         if (key.endsWith(".charcoal_mound.logs")) return "minecraft:oak_log";
         if (key.endsWith(".charcoal_mound.expected_yield")) return "minecraft:charcoal";
         if (key.endsWith(".charcoal_pile.stored")) return "minecraft:charcoal";
+        if (key.endsWith(".air.heating")) return "minecraft:clock";
+        if (key.endsWith(".air.demand")) return "firstworks:crucible_furnace";
+        if (key.endsWith(".air.use")) return "firstworks:tuyere";
+        if (key.endsWith(".air.production")) return "firstworks:bellows";
         if (key.endsWith(".workshop.air_reserve")) return "firstworks:bellows";
         if (key.endsWith(".bellows.air_reserve")) return "firstworks:bellows";
         return "";
@@ -64,7 +68,7 @@ final class StationReadout {
     static Object[] arguments(String[] fields, java.util.function.Function<String, Object> item,
                               java.util.function.Function<String, Object> fluid) {
         Object[] args = java.util.Arrays.copyOfRange(fields, 1,
-                fields.length == 3 && (fields[0].endsWith(".remaining") || fields[0].endsWith(".processing") || fields[0].endsWith(".bellows.air_reserve"))
+                fields.length == 3 && (fields[0].endsWith(".remaining") || fields[0].endsWith(".processing"))
                         ? 2 : fields.length, Object[].class);
         for (int i = 0; i < args.length; i++) {
             String value = fields[i + 1];
@@ -241,14 +245,15 @@ final class StationReadout {
         if (sealed) line("charcoal_mound.expected_yield", expected);
     }
 
-    void bellows(HeatInventory<?> furnace) {
-        if (furnace == null) {
-            line("bellows.disconnected");
+    void network(Airflow.Grid grid, Airflow.Tank pump, boolean external) {
+        PortSettings settings = PortSettings.active;
+        if (pump == null) {
+            line("bellows.air_reserve", grid.available(settings.airPipeCapacity), grid.pipes.size() * settings.airPipeCapacity);
+            if (grid.demand > 0) line("air.demand", grid.demand);
         } else {
-            line("bellows.connected");
-            PortSettings settings = PortSettings.active;
-            line("bellows.air_reserve", seconds(furnace.boost),
-                    fraction(furnace.boost, settings.bellowsHoldTicks + settings.bellowsDecayTicks));
+            line("bellows.air_reserve", pump.amount, settings.bellowsCapacity);
+            if (grid.pipes.isEmpty() && grid.sinks.isEmpty() && !external) line("bellows.disconnected");
+            else line("air.production", settings.bellowsProduction);
         }
     }
 
@@ -268,12 +273,16 @@ final class StationReadout {
         PortSettings settings = PortSettings.active;
         if (kiln && loaded && !blocked) line("kiln.temperature", "temp@" + degrees, "temp@" + slots.maximum(stack));
         if (!forge && !kiln) {
-            double limit = com.nstut.firstworks.content.workshop.ThermalModel.boostedCeiling(
-                    settings.crucibleBaseTemperature, settings.crucibleBoostTemperature, slots.boost, settings.bellowsDecayTicks);
+            double limit = slots.ceiling();
             line("workshop.temperature", "temp@" + slots.temperature, "temp@" + limit);
+            line("bellows.air_reserve", slots.air.amount, settings.smelterAirCapacity);
+            if (slots.burn > 0) {
+                if (slots.air.canSupply(slots.airDemand()) && slots.airDemand() > 0) line("air.use", slots.airDemand());
+                int seconds = Airflow.seconds(slots.temperature, limit, settings.crucibleHeatingRate);
+                if (seconds > 0) line("air.heating", seconds);
+            }
         }
         if (slots.burn > 0) line("workshop.burn_time", seconds(slots.burn));
-        if (slots.boost > 0) line("workshop.air_reserve", seconds(slots.boost));
         int fuel = slots.count(slots.fuel);
         boolean ignite = slots.burn == 0 && fuel > 0 && slots.duration(slots.fuel) > 0;
         if (ignite && (!kiln || !blocked)) hint("workshop.ignite");

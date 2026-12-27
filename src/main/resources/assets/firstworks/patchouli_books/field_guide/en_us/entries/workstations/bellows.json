@@ -7,12 +7,12 @@
     {
       "type": "patchouli:text",
       "title": "Placement",
-      "text": "Point the nozzle at a Smelter or run Air Pipes between them. Pipes join on all six sides. Light the furnaces, then use the Bellows with an empty hand. Each stroke tops up one lit furnace, starting with the lowest air reserve."
+      "text": "Point the nozzle at a Smelter or run Air Pipes between them. Pipes join on all six sides. Light the furnaces, then use the Bellows with an empty hand. Each stroke shares up to 250 mB of air among lit Smelters. Extra air stays in the pipes and Bellows."
     },
     {
       "type": "patchouli:text",
       "title": "Pump and Check",
-      "text": "A successful survival blow costs one food point (half a hunger icon), with a one-second cooldown shared by that furnace. Failed or cooldown clicks cost nothing. Creative blows are free. Repeated blows refresh the 30-second hold and 15-second decay; they never bank unlimited time."
+      "text": "A successful survival blow costs one food point (half a hunger icon), with a one-second cooldown per Bellows. Failed or cooldown clicks cost nothing. Creative blows are free. From 800°C the Smelter uses 4 mB/s, rising to 6 at 950°C and 10 at 1050°C."
     },
     {
       "type": "patchouli:crafting",

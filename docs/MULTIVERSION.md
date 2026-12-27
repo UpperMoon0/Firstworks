@@ -247,7 +247,7 @@ Pack makers can add compatible planks and slabs to the Forge 1.16.5 item tags `f
 
 ### Gameplay settings on the five ports
 
-Copy [firstworks.properties](firstworks.properties) into the instance config directory and restart. Use matching files on server and client. The ports read this file once on startup. The reference 1.21.1 mod retains its own config format. The two legacy ports validate copper registry settings separately at startup. Invalid gameplay settings log a warning and use gameplay defaults.
+Copy [firstworks.properties](firstworks.properties) into the instance config directory and restart. Use matching files on server and client. Use `enableBarkDrops=false` to stop stripping drops. Plant Fibre, resin scarring and external air automation each have a separate switch. The ports read this file once on startup. The reference 1.21.1 mod retains its own config format. The two legacy ports validate copper registry settings separately at startup. Invalid gameplay settings log a warning and use gameplay defaults.
 
 The 33 options cover animal leather and bones, tool bindings, textile, masonry, grain and copper progression, barrel rainfall, charcoal mound size and yield, fibre gathering, quern work, furnace temperature and rates, bellows, kiln timing and hot handling. The tool master switch governs both tier switches. Lowering the maximum mound size limits new charges and preserves active charges. The assisted heat ceiling cannot fall below the base temperature.
 

@@ -16,6 +16,8 @@ import net.minecraft.util.Mth;
  * records the last successful press so clients can render a smooth compression/rebound stroke.
  */
 public final class BellowsBlockEntity extends BlockEntity {
+    public final com.nstut.firstworks.Airflow.Tank air = new com.nstut.firstworks.Airflow.Tank();
+    { air.changed = this::setChanged; }
     private long lastPressTick = Long.MIN_VALUE;
 
     public BellowsBlockEntity(BlockPos pos, BlockState state) {
@@ -46,12 +48,16 @@ public final class BellowsBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        tag.putInt("Air", air.amount);
+        tag.putLong("LastPump", air.lastPump);
         tag.putLong("LastPressTick", lastPressTick);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        air.restore(tag.getInt("Air"), 0, com.nstut.firstworks.FirstworksConfig.BELLOWS_CAPACITY.get());
+        air.lastPump = tag.contains("LastPump") ? tag.getLong("LastPump") : Long.MIN_VALUE;
         lastPressTick = tag.getLong("LastPressTick");
     }
 

@@ -1,5 +1,7 @@
 package com.nstut.firstworks.content.workshop;
 
+import com.nstut.firstworks.Airflow;
+import com.nstut.firstworks.TuyereBlock;
 import com.nstut.firstworks.SoundBank;
 
 import net.minecraft.core.particles.ParticleTypes;
@@ -49,12 +51,12 @@ public final class WorkshopBlockEntity extends BlockEntity {
     private ItemStack fuel = ItemStack.EMPTY;
     private ItemStack output = ItemStack.EMPTY;
     private int progress;
-    private int stokeTicks;
+    public final Airflow.Tank air = new Airflow.Tank();
+    { air.changed = this::setChanged; }
     private int forgeHeat; // Legacy block-owned heat, imported once into the workpiece.
     private int burnTicks;
     private boolean ignited;
     private double temperatureCelsius = ThermalModel.AMBIENT;
-    private long lastBellowsTick = Long.MIN_VALUE;
     private double heatRemainder;
     private boolean importItemState;
     private long lastForgeTick = Long.MIN_VALUE;
@@ -110,16 +112,16 @@ public final class WorkshopBlockEntity extends BlockEntity {
         workshop.updateHeatLight();
         boolean burning = workshop.heated() && workshop.tickFire();
         boolean stokeExpired = false;
-        if (workshop.stokeTicks > 0) {
-            workshop.stokeTicks--;
-            stokeExpired = workshop.stokeTicks == 0;
-        }
-
         if (workshop.station().equals(WorkshopRecipe.CRUCIBLE_FURNACE)) {
+            if (burning && !level.isClientSide) TuyereBlock.supply(level, pos, workshop.air);
             double ceiling = workshop.getMaxTemperature();
-            workshop.temperatureCelsius = burning
-                    ? ThermalModel.approach(workshop.temperatureCelsius, ceiling, FirstworksConfig.CRUCIBLE_HEATING_RATE.get())
-                    : ThermalModel.cool(Math.min(workshop.temperatureCelsius, ceiling), 1, FirstworksConfig.STATION_COOLING_RATE.get());
+            if (burning && workshop.air.amount > 0) {
+                workshop.air.consume(workshop.airDemand());
+                stokeExpired = workshop.air.amount == 0;
+            }
+            workshop.temperatureCelsius = !burning || workshop.temperatureCelsius > ceiling
+                    ? Math.max(burning ? ceiling : 20, ThermalModel.cool(workshop.temperatureCelsius, 1, FirstworksConfig.STATION_COOLING_RATE.get()))
+                    : ThermalModel.approach(workshop.temperatureCelsius, ceiling, FirstworksConfig.CRUCIBLE_HEATING_RATE.get());
             workshop.setChanged();
             if (level.getGameTime() % 5 == 0) workshop.sync();
         }
@@ -179,31 +181,17 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return true;
     }
 
-    public boolean stoke(int ticks) {
-        if (!station().equals(WorkshopRecipe.CRUCIBLE_FURNACE)) {
-            return false;
-        }
-        processCancelled = false;
-        stokeTicks = Math.min(FirstworksConfig.BELLOWS_HOLD_TICKS.get() + FirstworksConfig.BELLOWS_DECAY_TICKS.get(), Math.max(1, ticks));
-        sync();
-        return true;
+    public int airDemand() {
+        return Airflow.demand(temperatureCelsius, FirstworksConfig.CRUCIBLE_BASE_TEMPERATURE.get(),
+                FirstworksConfig.CRUCIBLE_BOOST_TEMPERATURE.get(), FirstworksConfig.AIR_USE_LOW.get(),
+                FirstworksConfig.AIR_USE_MEDIUM.get(), FirstworksConfig.AIR_USE_HIGH.get());
     }
 
-    public boolean blowBellows(Player player) {
-        if (level == null || level.isClientSide || !station().equals(WorkshopRecipe.CRUCIBLE_FURNACE) || !isHot()) return false;
-        long now = level.getGameTime();
-        if (lastBellowsTick != Long.MIN_VALUE && now - lastBellowsTick < FirstworksConfig.BELLOWS_COOLDOWN_TICKS.get()) return false;
-        int cost = FirstworksConfig.BELLOWS_FOOD_COST.get();
-        if (!player.hasInfiniteMaterials() && player.getFoodData().getFoodLevel() < cost) return false;
-        int duration = FirstworksConfig.BELLOWS_HOLD_TICKS.get() + FirstworksConfig.BELLOWS_DECAY_TICKS.get();
-        if (stokeTicks >= duration) return false;
-        stoke(duration);
-        lastBellowsTick = now;
-        if (!player.hasInfiniteMaterials()) {
-            var food = player.getFoodData();
-            food.setFoodLevel(food.getFoodLevel() - cost);
-            food.setSaturation(Math.min(food.getSaturationLevel(), food.getFoodLevel()));
-        }
+    /** Scripting compatibility. The supplied quantity is now mB. */
+    public boolean stoke(int amount) {
+        if (!station().equals(WorkshopRecipe.CRUCIBLE_FURNACE) || amount <= 0) return false;
+        processCancelled = false;
+        air.set(Math.min(FirstworksConfig.SMELTER_AIR_CAPACITY.get(), amount));
         sync();
         return true;
     }
@@ -216,8 +204,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         if (station().equals(WorkshopRecipe.KILN) || station().equals(WorkshopRecipe.STONE_ANVIL))
             return HeatTemperature.maximum(input.isEmpty() ? output : input);
         double base = FirstworksConfig.CRUCIBLE_BASE_TEMPERATURE.get();
-        return ThermalModel.boostedCeiling(base, Math.max(base, FirstworksConfig.CRUCIBLE_BOOST_TEMPERATURE.get()),
-                stokeTicks, FirstworksConfig.BELLOWS_DECAY_TICKS.get());
+        return !air.canSupply(airDemand()) ? base : Math.max(base, FirstworksConfig.CRUCIBLE_BOOST_TEMPERATURE.get());
     }
 
     private void migrateLegacyForgeProgress() {
@@ -882,8 +869,11 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return progress;
     }
 
-    public int getStokeTicks() {
-        return stokeTicks;
+    public int getAirAmount() { return air.amount; }
+    /** @deprecated Use getAirAmount() for stored mB. */
+    @Deprecated public int getStokeTicks() {
+        return Math.max(0, (20 * air.amount - air.fraction) / Math.max(1, airDemand() > 0
+                ? airDemand() : FirstworksConfig.AIR_USE_HIGH.get()));
     }
 
     public ItemStack getInput() {
@@ -950,12 +940,12 @@ public final class WorkshopBlockEntity extends BlockEntity {
         tag.put("Fuel", fuel.saveOptional(regs));
         tag.put("Output", output.saveOptional(regs));
         tag.putInt("Progress", progress);
-        tag.putInt("StokeTicks", stokeTicks);
+        tag.putInt("Air", air.amount);
+        tag.putInt("AirFraction", air.fraction);
         tag.putInt("ForgeHeat", forgeHeat);
         tag.putInt("BurnTicks", burnTicks);
         tag.putBoolean("FuelBurnVersion", true);
         tag.putDouble("TemperatureCelsius", temperatureCelsius);
-        tag.putLong("LastBellowsTick", lastBellowsTick);
         tag.putBoolean("Ignited", ignited);
         tag.putDouble("HeatRemainder", heatRemainder);
         tag.putBoolean("ItemHeatVersion", !importItemState);
@@ -975,10 +965,9 @@ public final class WorkshopBlockEntity extends BlockEntity {
         fuel = ItemStack.parseOptional(regs, tag.getCompound("Fuel"));
         output = ItemStack.parseOptional(regs, tag.getCompound("Output"));
         progress = tag.getInt("Progress");
-        stokeTicks = Math.max(0, tag.getInt("StokeTicks"));
+        air.restore(tag.getInt("Air"), tag.getInt("AirFraction"), FirstworksConfig.SMELTER_AIR_CAPACITY.get());
         temperatureCelsius = tag.contains("TemperatureCelsius")
                 ? Mth.clamp(tag.getDouble("TemperatureCelsius"), ThermalModel.AMBIENT, 5000) : ThermalModel.AMBIENT;
-        lastBellowsTick = tag.contains("LastBellowsTick") ? tag.getLong("LastBellowsTick") : Long.MIN_VALUE;
         boolean hasModernForgeState = tag.contains("ForgeHeat") || tag.contains("LastForgeTick")
                 || tag.contains("LastForgeAction");
         forgeHeat = Math.max(0, tag.getInt("ForgeHeat"));
@@ -992,7 +981,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         importItemState |= legacyForgeProgressPending;
         running = tag.getBoolean("Running");
         // Preserve an already-paid legacy crucible batch, but never light reserve fuel on load.
-        ignited = tag.contains("Ignited") ? tag.getBoolean("Ignited") : running && stokeTicks > 0;
+        ignited = tag.contains("Ignited") ? tag.getBoolean("Ignited") : running && (air.amount > 0 || tag.getInt("StokeTicks") > 0);
         if (station().equals(WorkshopRecipe.CRUCIBLE_FURNACE) && !tag.getBoolean("FuelBurnVersion")
                 && running && ignited && burnTicks == 0) {
             // Old saves paid one charcoal per batch. Preserve that paid fire without consuming reserve fuel.

@@ -30,6 +30,7 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
         registration.registerBlockDataProvider(this, WorkshopBarrelEntity.class);
         registration.registerBlockDataProvider(this, ManualStationEntity.class);
         registration.registerBlockDataProvider(this, WeavingLoomEntity.class);
+        registration.registerBlockDataProvider(this, AirPipeEntity.class);
         registration.registerBlockDataProvider(this, HeatStationEntity.class);
         registration.registerComponentProvider(this, TooltipPosition.BODY, net.minecraft.block.Block.class);
     }
@@ -63,6 +64,7 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
             section = JadeSection.manual(((ManualStation) accessor.getBlock()).name());
         else if (accessor.getBlock() instanceof HeatStation)
             section = JadeSection.heat(HeatStation.kind(accessor.getBlockState()));
+        else if (accessor.getBlock() instanceof TuyereBlock) section = JadeSection.BELLOWS_AIR;
         else if (accessor.getBlock() instanceof WorkshopBarrel) section = JadeSection.BARREL_PROGRESS;
         else if (accessor.getBlock() instanceof WeavingLoom) section = JadeSection.LOOM_PROGRESS;
         else if (accessor.getBlock() instanceof CharcoalPile) section = JadeSection.CHARCOAL_PILE;
@@ -169,6 +171,8 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
             }
             view.manual(slots, name, now);
         }
+        else if (entity instanceof AirPipeEntity)
+            view.network(TuyereBlock.network(entity.getLevel(), entity.getBlockPos()), null, false);
         else if (entity instanceof HeatStationEntity && entity.getBlockState().getBlock() instanceof HeatStation) {
             HeatInventory.Station kind = HeatStation.kind(entity.getBlockState());
             if (kind != null) {
@@ -181,12 +185,8 @@ public final class JadePlugin implements IWailaPlugin, IComponentProvider, IServ
                         Treatments.locked(visible), HotItems.hasHeat(visible), choices);
             } else {
                 net.minecraft.util.math.BlockPos target = entity.getBlockPos().relative(entity.getBlockState().getValue(HeatStation.FACING));
-                HeatInventory<?> furnace = null;
-                for (net.minecraft.util.math.BlockPos outlet : TuyereBlock.outlets(entity.getLevel(), target)) {
-                    furnace = ((HeatStationEntity) entity.getLevel().getBlockEntity(outlet)).slots;
-                    break;
-                }
-                view.bellows(furnace);
+                view.network(TuyereBlock.network(entity.getLevel(), target), ((HeatStationEntity) entity).slots.air,
+                        AirPort.external(entity.getLevel(), target, entity.getBlockState().getValue(HeatStation.FACING).getOpposite()));
             }
         }
         int index = 0;

@@ -17,6 +17,8 @@ final class BarrelFluids implements ResourceHandler<FluidResource> {
 
     static void register(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Item.BLOCK, WorkshopBarrel.TYPE.get(), BarrelItems::new);
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, AirPipeEntity.TYPE.get(), AirPipeEntity::port);
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, HeatStation.TYPE.get(), HeatStationEntity::port);
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, WorkshopBarrel.TYPE.get(),
                 (barrel, side) -> side == null ? barrel.combined : new BarrelFluids(barrel, side));
     }

@@ -82,12 +82,14 @@ public final class BarkHarvest extends BlockRotatedPillar {
         if (!world.setBlockState(pos, result, 3)) return;
         world.playSound(null, pos, SoundBank.BARK,
                 net.minecraft.util.SoundCategory.BLOCKS, 1, 1);
-        ItemStack bark = WorkshopItems.INSTANCE.create("firstworks:tree_bark");
-        bark.setCount(1 + world.rand.nextInt(3));
-        NBTTagCompound tag = new NBTTagCompound();
-        tag.setString("FirstworksWood", ScriptWood.wood(state, wood));
-        bark.setTagCompound(tag);
-        Block.spawnAsEntity(world, pos, bark);
+        if (PortSettings.active.enableBarkDrops) {
+            ItemStack bark = WorkshopItems.INSTANCE.create("firstworks:tree_bark");
+            bark.setCount(1 + world.rand.nextInt(3));
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setString("FirstworksWood", ScriptWood.wood(state, wood));
+            bark.setTagCompound(tag);
+            Block.spawnAsEntity(world, pos, bark);
+        }
         tool.damageItem(1, player);
     }
 }

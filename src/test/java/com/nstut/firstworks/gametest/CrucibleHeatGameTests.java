@@ -34,8 +34,8 @@ public final class CrucibleHeatGameTests {
         tick(h, pos, furnace, 300);
         h.assertTrue(furnace.isHot() && furnace.getFuel().isEmpty(), "Paid processing did not appear hot");
         var decaying=furnace.saveWithoutMetadata(h.getLevel().registryAccess());
-        decaying.putInt("StokeTicks",1);furnace.loadWithComponents(decaying,h.getLevel().registryAccess());
-        tick(h, pos, furnace, 1);
+        decaying.putInt("Air",0);furnace.loadWithComponents(decaying,h.getLevel().registryAccess());
+        tick(h, pos, furnace, 70);
         int savedProgress = furnace.getProgress();
         h.assertTrue(savedProgress > 0 && furnace.isHot() && !furnace.hasHotCrucibleContents(), "Air loss extinguished fire or retained molten appearance");
         var saved = furnace.saveWithoutMetadata(h.getLevel().registryAccess());
@@ -43,7 +43,7 @@ public final class CrucibleHeatGameTests {
         h.assertTrue(furnace.isHot() && !furnace.hasHotCrucibleContents() && furnace.getProgress() == savedProgress, "Reload lost fire/progress or restored molten contents without air");
         furnace.stoke(900);
         h.assertTrue(!furnace.ignite(), "Live fire accepted redundant ignition");
-        tick(h, pos, furnace, 300);
+        tick(h, pos, furnace, 30);
         h.assertTrue(furnace.isHot() && furnace.getProgress() > savedProgress && furnace.getFuel().isEmpty(), "Resume required duplicate fuel or lost heat/progress");
         furnace.insertFuel(new ItemStack(Items.CHARCOAL), false);
         ThermalTestSupport.tickHot(h.getLevel(), furnace.getBlockPos(), furnace, 300);

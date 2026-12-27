@@ -56,6 +56,23 @@ public final class ModFluids {
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> FLOWING_TANNIN_SOLUTION = FLUIDS.register(
             "flowing_tannin_solution", () -> new BaseFlowingFluid.Flowing(properties()));
 
+    static final java.util.function.Supplier<FluidType> airType = FLUID_TYPES.register("compressed_air", () -> new FluidType(FluidType.Properties.create()
+            .density(-1).viscosity(100).temperature(300)
+            .descriptionId("fluid.firstworks.compressed_air")) {
+                @Override public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
+                    consumer.accept(new IClientFluidTypeExtensions() {
+                        @Override public ResourceLocation getStillTexture() { return ResourceLocation.parse("firstworks:block/compressed_air"); }
+                        @Override public ResourceLocation getFlowingTexture() { return getStillTexture(); }
+                    });
+                }
+            });
+    public static final java.util.function.Supplier<BaseFlowingFluid.Source> air = FLUIDS.register("compressed_air", () -> new BaseFlowingFluid.Source(airProperties()));
+    static final java.util.function.Supplier<BaseFlowingFluid.Flowing> airFlowing = FLUIDS.register("flowing_compressed_air", () -> new BaseFlowingFluid.Flowing(airProperties()));
+
+    private static BaseFlowingFluid.Properties airProperties() {
+        return new BaseFlowingFluid.Properties(airType, air, airFlowing);
+    }
+
     static final java.util.function.Supplier<FluidType> copperType = FLUID_TYPES.register("molten_copper", () -> new FluidType(FluidType.Properties.create()
             .density(8000).viscosity(6000).temperature(1358).lightLevel(12)
             .descriptionId("fluid.firstworks.molten_copper")) {

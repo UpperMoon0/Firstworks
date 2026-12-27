@@ -123,6 +123,7 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         if (!player.isCreative()) stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(stack == player.getOffhandItem() ? net.minecraft.util.Hand.OFF_HAND : net.minecraft.util.Hand.MAIN_HAND));
     }
 
+    { slots.air.changed = this::setChanged; }
     private int presses;
 
     void press() {
@@ -131,10 +132,15 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         visualChanged();
     }
 
-    boolean blow(PlayerEntity player) {
+    boolean blow(PlayerEntity player, net.minecraft.util.math.BlockPos target) {
         boolean creative = player.isCreative();
         if (!creative && player.getFoodData().getFoodLevel() < PortSettings.active.bellowsFoodCost) return false;
-        if (!slots.blow(level.getGameTime())) return false;
+        Airflow.Grid grid = TuyereBlock.network(level, target);
+        PortSettings settings = PortSettings.active;
+        if (grid.pipes.isEmpty() && grid.sinks.isEmpty() && !AirPort.external(level, target,
+                level.getBlockState(worldPosition).getValue(HeatStation.FACING).getOpposite())) return false;
+        if (!grid.pump(slots.air, level.getGameTime(), settings.bellowsCooldownTicks, settings.bellowsProduction,
+                settings.bellowsCapacity, settings.airPipeCapacity, settings.smelterAirCapacity)) return false;
         if (!creative) {
             int food = player.getFoodData().getFoodLevel() - PortSettings.active.bellowsFoodCost;
             player.getFoodData().setFoodLevel(food);
@@ -232,7 +238,9 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         slots.mold = cool(slots.mold, now, result -> slots.sourceLimit(station, slots.mold, result));
         slots.fuel = cool(slots.fuel, now, ItemStack::getMaxStackSize);
         slots.output = cool(slots.output, now, ItemStack::getMaxStackSize);
-        if (slots.burn > 0 || slots.boost > 0 || slots.temperature > 20) {
+        if (slots.burn > 0 || slots.temperature > 20) {
+            if (station == HeatInventory.Station.CRUCIBLE_FURNACE && slots.burn > 0)
+                TuyereBlock.supply(level, worldPosition, slots.air);
             slots.tick(station, now);
             setChanged();
         }
@@ -252,10 +260,11 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         tag.putString("ActiveRecipe", slots.activeRecipe);
         tag.putBoolean("ProcessCancelled", slots.cancelled);
         tag.putInt("burn", slots.burn);
-        tag.putInt("boost", slots.boost);
+        tag.putInt("Air", slots.air.amount);
+        tag.putInt("AirFraction", slots.air.fraction);
         tag.putDouble("temperature", slots.temperature);
         tag.putLong("LastForgeTick", slots.lastStrike);
-        tag.putLong("lastBlow", slots.lastBlow);
+        tag.putLong("lastBlow", slots.air.lastPump);
         tag.put("Ingredient", slots.input.save(new CompoundNBT()));
         tag.put("Output", slots.output.save(new CompoundNBT()));
         tag.put("Fuel", slots.fuel.save(new CompoundNBT()));
@@ -269,10 +278,11 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
         slots.progress = Math.max(0, tag.getInt("progress"));
         slots.activeRecipe = tag.getString("ActiveRecipe");
         slots.burn = Math.max(0, tag.getInt("burn"));
-        slots.boost = Math.max(0, tag.getInt("boost"));
+        slots.air.restore(tag.getInt("Air"), tag.getInt("AirFraction"),
+                Math.max(PortSettings.active.smelterAirCapacity, PortSettings.active.bellowsCapacity));
         slots.temperature = HeatInventory.restoredTemperature(tag.getDouble("temperature"));
         slots.lastStrike = tag.contains("LastForgeTick") ? tag.getLong("LastForgeTick") : Long.MIN_VALUE;
-        slots.lastBlow = tag.getLong("lastBlow");
+        slots.air.lastPump = tag.getLong("lastBlow");
         slots.input = ItemStack.of(tag.getCompound("Ingredient"));
         slots.output = ItemStack.of(tag.getCompound("Output"));
         slots.fuel = ItemStack.of(tag.getCompound("Fuel"));
@@ -286,6 +296,12 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
     private final java.util.Map<Direction, LazyOptional<StationItems>> handlers = new java.util.HashMap<>();
 
     @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+        if (cap == net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY && !isRemoved()) {
+            AirPort handler = port(side);
+            if (handler == null) return LazyOptional.empty();
+            if (!airHandler.isPresent()) airHandler = LazyOptional.of(() -> handler);
+            return airHandler.cast();
+        }
         if (cap == net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && !isRemoved())
             return handlers.computeIfAbsent(side, face -> LazyOptional.of(() -> new StationItems(automation, face))).cast();
         return super.getCapability(cap, side);
@@ -294,6 +310,20 @@ public final class HeatStationEntity extends VisibleStation implements ITickable
     @Override public void invalidateCaps() {
         super.invalidateCaps();
         handlers.values().forEach(LazyOptional::invalidate);
+        airHandler.invalidate();
+        airHandler = LazyOptional.empty();
         handlers.clear();
     }
+    AirPort port(net.minecraft.util.Direction side) {
+        if (!PortSettings.active.enableAirAutomation) return null;
+        if (level == null) return null;
+        HeatInventory.Station kind = HeatStation.kind(level.getBlockState(worldPosition));
+        boolean source = kind == null;
+        if (!source && kind != HeatInventory.Station.CRUCIBLE_FURNACE) return null;
+        if (source && side != null && side != level.getBlockState(worldPosition).getValue(HeatStation.FACING)) return null;
+        return new AirPort(new Airflow.Port(!source, source, source ? PortSettings.active.bellowsCapacity
+                : PortSettings.active.smelterAirCapacity, () -> !isRemoved()
+                ? java.util.Collections.singletonList(slots.air) : java.util.Collections.emptyList()));
+    }
+    private LazyOptional<AirPort> airHandler = LazyOptional.empty();
 }

@@ -1143,6 +1143,10 @@ final class Materials {{
                                          for rgb in (0xFFFFFF, color)]
             emit(assets / f"items/{item}.json", {"model": client_model})
 
+    names.update({k: v for k, v in lang.items() if k.endswith("compressed_air")})
+    if not legacy:
+        emit(resources / "data/firstworks/tags" / ("fluid" if modern else "fluids") / "compressed_air.json",
+             read(RESOURCES / "data/firstworks/tags/fluid/compressed_air.json"))
     names["fluid.firstworks.tannin_solution"] = lang["fluid.firstworks.tannin_solution"]
     if legacy:
         names["tile.firstworks.tannin_solution"] = lang["block.firstworks.tannin_solution"]
@@ -1185,7 +1189,7 @@ final class Materials {{
     for metal in ("iron", "gold", "copper"):
         key = "fluid.firstworks.molten_" + metal
         names[key] = lang[key]
-    for tile in ("work_copper", "molten_copper", "molten_iron", "molten_gold", "smelter_brick", "refractory_face"):
+    for tile in ("work_copper", "compressed_air", "molten_copper", "molten_iron", "molten_gold", "smelter_brick", "refractory_face"):
         path = f"textures/block/{tile}.png"
         shutil.copyfile(ASSETS / path, assets / path)
         if tile.startswith("molten_"):

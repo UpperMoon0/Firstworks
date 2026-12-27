@@ -40,6 +40,30 @@ public final class FoundryDisplay {
         boolean filling = "fill".equals(page.action);
         boolean emptying = "empty".equals(page.action);
         int y = slotY(page) + 8;
+        if ("compress".equals(page.action)) {
+            RecipeSymbol.PRESS.draw(fill, 13, y - 4);
+            arrow(fill, 30, stationX(stations, 0) - 6, y);
+            arrow(fill, stationX(stations, 0) + 21, 136, y);
+            RecipeSymbol.WIND.draw(fill, 78, 31);
+            return;
+        }
+        if ("blast_air".equals(page.action)) {
+            arrow(fill, 30, stationX(stations, 0) - 6, y);
+            arrow(fill, stationX(stations, stations - 1) + 21, 136, y);
+            RecipeSymbol.FLAME.draw(fill, 147, y - 4);
+            String rate = page.amount + " mB/s";
+            String duration = "~" + (page.ticks / 20) + " s";
+            int x = (168 - 44 - width.applyAsInt(rate) - width.applyAsInt(temperature) - width.applyAsInt(duration)) / 2;
+            RecipeSymbol.WIND.draw(fill, x, 31);
+            text.draw(rate, x + 11, 32);
+            x += width.applyAsInt(rate) + 16;
+            RecipeSymbol.HEAT.draw(fill, x, 31);
+            text.draw(temperature, x + 11, 32);
+            x += width.applyAsInt(temperature) + 16;
+            RecipeSymbol.TIME.draw(fill, x, 31);
+            text.draw(duration, x + 11, 32);
+            return;
+        }
         arrow(fill, filling ? 56 : 30, stationX(stations, 0) - 6, y);
         arrow(fill, stationX(stations, stations - 1) + 21, emptying ? 108 : 136, y);
         if (filling || emptying) {

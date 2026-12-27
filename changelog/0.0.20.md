@@ -1,5 +1,8 @@
 ## 0.0.20
 
+- Share compressed air across lit Smelters and store excess in Air Pipes and Bellows. Jade shows reserves and heating time. JEI shows production and consumption by heat stage.
+- Pack makers can independently disable Tree Bark drops, Plant Fibre drops, new resin scars and external air automation. Existing worlds start with empty air buffers.
+
 - Place a Crucible on a lit Smelter to make your first copper billet without Bellows. Existing Crucible Furnaces become Smelters.
 - Forge a hot Copper Ingot directly into a Copper Plate or eight Copper Fasteners. Iron shears and all iron, gold and diamond tools and swords now need one fastener each.
 - Rub two Leather with one Ground Ochre before tanning them into Heavy Leather. The Pottery Wheel and Resin Tap each need one Heavy Leather.
@@ -14,7 +17,7 @@
 - Melt raw gold or gold ore directly in a Crucible at 1064°C and cast it into ingots. Gold skips the billet stage.
 - Mount a Resin Tap on a knife cut to collect up to eight Resin. Shape a cup on the Pottery Wheel, fire it, then bind it to a stick with Twine and Heavy Leather. Jade shows the fill level and JEI shows both collection methods.
 - Wash iron in sealed Barrels for a chance of Raw Ochre. Knives leave normal block drops intact. Use Ground Ochre to make Hafting Compound, Heavy Leather or red dye. Barrel recipes support an optional second item with a configurable chance.
-- Place Air Pipes to branch a line between several Bellows and Smelters, including vertical runs. Each stroke helps one lit furnace with the lowest air reserve.
+- Place Air Pipes to branch a line between several Bellows and Smelters, including vertical runs.
 - Equipped tongs now pick up hot drops and workshop items in Creative mode without losing durability.
 - Hear distinct sounds for grinding, spinning, forging, barrel use and other workshop actions. Charcoal Piles now have their own texture and crunch underfoot.
 - See ingredients, output, controls and work progress above the hotbar. The work HUD respects remapped Use controls and can be disabled.

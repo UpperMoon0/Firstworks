@@ -26,6 +26,9 @@ public final class WorkshopColors implements ItemTintSource {
     }
 
     @SubscribeEvent public static void fluids(RegisterFluidModelsEvent event) {
+        Material air = new Material(Identifier.parse("firstworks:block/compressed_air"));
+        event.register(new FluidModel.Unbaked(air, air, null, FluidTintSources.constant(-1)),
+                Tannin.air, Tannin.airFlowing);
         Material copper = new Material(Identifier.parse("firstworks:block/molten_copper"));
         event.register(new FluidModel.Unbaked(copper, copper, null, FluidTintSources.constant(-1)),
                 Tannin.copper, Tannin.copperFlowing);

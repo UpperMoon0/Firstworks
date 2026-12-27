@@ -42,6 +42,8 @@ The full jar requires NeoForge 21.1.238+ and Patchouli 1.21.1-93+ on both sides.
 
 Starting in **0.0.11**, Firstworks registers all gameplay options as a **`SERVER`** configuration. This ensures that gameplay-authoritative rules, progression toggles, durations, and yield multipliers are automatically synchronized from dedicated servers to connected clients (and reflected accurately in client guides such as JEI and Jade).
 
+Set `enableBarkDrops=false` to keep log stripping without dropping Tree Bark. Provide another source for tanning if you disable bark, and check early cordage recipes if you disable fibre. These switches leave ingredients and recipes registered.
+
 - Use `config/firstworks-server.toml` in the game or dedicated-server directory for instance-wide settings.
 - For a world override, use `saves/<world>/serverconfig/firstworks-server.toml` in singleplayer or `<level-name>/serverconfig/firstworks-server.toml` on a dedicated server.
 - Pack defaults in `defaultconfigs/firstworks-server.toml` seed new config files. See [NeoForge configuration types](https://docs.neoforged.net/docs/1.21.1/misc/config/#configuration-types).
@@ -86,10 +88,19 @@ Starting in **0.0.11**, Firstworks registers all gameplay options as a **`SERVER
 | `crucibleHeatingRate` | Double | `1` | 0.01–100 | Degrees Celsius gained per burning tick below the ceiling. |
 | `stationCoolingRate` | Double | `0.25` | 0.01–100 | Degrees Celsius lost per idle crucible tick. |
 | `kilnHeatingTicks` | Integer | `600` | 20–72000 | Ticks from ambient to maximum for one item. |
-| `bellowsHoldTicks` | Integer | `600` | 1–1200 | Full boost duration. |
-| `bellowsDecayTicks` | Integer | `300` | 1–1200 | Time for the ceiling to return to base. |
-| `bellowsCooldownTicks` | Integer | `20` | 1–1200 | Minimum interval between blows on the same furnace. |
-| `bellowsFoodCost` | Integer | `1` | 1–20 | Food points per successful survival blow. |
+| `enableBarkDrops` | Boolean | `true` | true/false | Drop Tree Bark when stripping logs. Stripping and tool wear remain unchanged. |
+| `enablePlantFibreDrops` | Boolean | `true` | true/false | Drop Plant Fibre from tagged plants, including knife harvests. |
+| `enableResinScarring` | Boolean | `true` | true/false | Allow new knife cuts. Existing resin scars and taps still work. |
+| `enableAirAutomation` | Boolean | `true` | true/false | Expose compressed air to external fluid handlers. |
+| `bellowsCapacity` | Integer | `500` | 1–10000 | mB per Bellows. |
+| `airPipeCapacity` | Integer | `100` | 1–10000 | mB per pipe. |
+| `smelterAirCapacity` | Integer | `250` | 1–10000 | mB per Smelter. |
+| `bellowsProduction` | Integer | `250` | 1–10000 | Maximum mB per stroke. |
+| `airUseLow` | Integer | `4` | 1–10000 | mB/s from the base ceiling to below 950°C. |
+| `airUseMedium` | Integer | `6` | 1–10000 | mB/s from 950°C to below 1050°C. |
+| `airUseHigh` | Integer | `10` | 1–10000 | mB/s at 1050°C and above. |
+| `bellowsCooldownTicks` | Integer | `20` | 1–1200 | Minimum interval between blows on the same Bellows. |
+| `bellowsFoodCost` | Integer | `1` | 0–20 | Food points per successful survival blow. |
 
 ### Client options
 
@@ -107,7 +118,9 @@ Edit `config/firstworks-client.toml` on each client.
 
 Air Pipe and Unfired Air Pipe keep their registry IDs `firstworks:tuyere` and `firstworks:unfired_tuyere`. Fire the unfired piece before placing it. Pipes connect on all six faces. The nozzle is the only Bellows connection. Only Smelters receive air.
 
-Routing checks loaded neighbors when a player pumps or requests a Bellows readout. It explores up to 256 pipes in breadth-first order from the nozzle. A stroke selects one eligible furnace with the lowest remaining boost, preferring shorter routes on ties. Loops cannot deliver twice. Cooldown, boost duration and food cost use the existing Bellows settings. Disconnecting a pipe prevents future delivery and leaves previously delivered air to decay normally.
+A stroke shares air across lit Smelters, starting with the lowest reserves. Excess stays in the pipes and then the Bellows. Each scan visits up to 256 loaded pipes. Breaking a pipe vents only its own contents. Individual buffers survive reloads. Old boost timers start with empty buffers after upgrading.
+
+External fluid systems can extract from the nozzle, insert into the Smelter and transfer in either direction through pipes. Pipes expose up to their combined capacity, backed by connected Bellows. Inputs accept firstworks:compressed_air and, on versions with fluid tags, fluids in #firstworks:compressed_air. Extraction always returns Firstworks compressed air. Disable enableAirAutomation to keep only the built-in network.
 
 ### Workshop sounds and charcoal
 
@@ -859,7 +872,7 @@ Use `ServerEvents.recipes(event => event.custom({...}))` for these optional meta
 
 ### Crucible heat visuals
 
-Fire and sparks reflect remaining fuel burn time, including idle stations and waiting output. Molten crucible contents require an active batch at or above its recipe temperature. They do not appear in an empty lit furnace. Fuel burn time, actual temperature, Bellows boost, and recipe progress persist separately.
+Fire and sparks reflect remaining fuel burn time, including idle stations and waiting output. Molten crucible contents require an active batch at or above its recipe temperature. They do not appear in an empty lit furnace. Fuel burn time, actual temperature, stored air, and recipe progress persist separately.
 
 ### Controls and feedback coverage
 
@@ -880,7 +893,7 @@ Patchouli 1.21.1-93 or newer is required on client and server. The `firstworks:f
 
 Kilns and Smelters require player ignition: load fuel, then right-click with Flint and Steel, a four-use Fire Starter, or a Fire Charge. Modded items implementing NeoForge `FIRESTARTER_LIGHT` work automatically; other items can be added to `#firstworks:workstation_igniters`. Successful ignition costs one durability on damageable items or consumes one nondamageable item, except in creative mode. Failed or redundant ignition costs nothing. Both hands are supported. Automation can load fuel but never ignites it.
 
-Both stations burn fuel continuously using native Minecraft furnace durations, independently of recipes. Lit fires consume queued fuel when the timer expires; cold refills require ignition. Bellows affect the Smelter temperature ceiling only: 30 seconds at 1150°C followed by 15 seconds of decay to 800°C. Current heat is clamped to the falling ceiling. Billets melt at 1085°C. Successful blows cost one food point with a one-second cooldown; creative mode is exempt.
+Both stations burn fuel continuously using native Minecraft furnace durations, independently of recipes. Lit fires consume queued fuel when the timer expires; cold refills require ignition. A burning Smelter heats to 800°C on fuel alone. Compressed air lets it reach 1150°C. It uses 4 mB/s from 800°C, 6 from 950°C and 10 from 1050°C. When the air runs out, it cools gradually toward 800°C. Billets melt at 1085°C. Successful blows cost one food point with a one-second cooldown; creative mode is exempt.
 
 Live temperature displays round down to tenths of a degree Celsius before unit conversion. JEI shows cooling recipe entry and completion temperatures at their configured precision, so 900.09°C and 900.01°C remain distinct in every unit. A workable item shows a countdown only if its current cooling profile can take it below the forging minimum. For example, an 800°C copper ingot cooling at 6°C/s shows `Heat: 800°C - Workable ~50s` until it reaches 500°C. Inventory previews prefer an available recipe without a catalyst. Jade uses the loaded anvil's selected recipe, including its catalyst. Without a hot forging recipe, a hot Crude Copper Billet shows `Annealing required` and other hot items show `Hot`. A permanent restriction adds a separate `Reheating permanently blocked` warning even after the item cools.
 
@@ -892,13 +905,13 @@ Client config `heatTemperatureUnit` in `firstworks-client.toml` accepts `CELSIUS
 
 The default `itemMaxHeatCelsius` list contains `minecraft:copper_ingot=1100`, `firstworks:cast_copper_billet=1100`, `firstworks:annealed_copper_billet=1100`, `firstworks:cast_iron_billet=1250`, `minecraft:iron_ingot=1250` and `minecraft:gold_ingot=1000`. A maximum alone does not make an item heatable.
 
-All gameplay temperatures use Celsius. Item HEAT components store absolute temperature, the cooling reference maximum, and world timestamp; legacy tick-only components remain readable. Workshop saves store TemperatureCelsius, BurnTicks, and bounded Bellows boost separately. Existing fires survive migration; old saves without temperature begin at ambient without losing recipe progress.
+All gameplay temperatures use Celsius. Item HEAT components store absolute temperature, the cooling reference maximum, and world timestamp; legacy tick-only components remain readable. Workshop saves store TemperatureCelsius, BurnTicks, and stored air separately. Existing fires survive migration; old saves without temperature begin at ambient without losing recipe progress.
 
 Custom Smelter workshop recipes support `required_temperature` (default 1085°C). Forge data supports `minimum_temperature` (default 500°C when heat is required); `heat_ticks: 0` retains cold forging. KubeJS exposes `.requiredTemperature(value)`; `event.custom` accepts full forge metadata. Item maxima use `defaultMaxHeatCelsius` and `itemMaxHeatCelsius`.
 
-Server settings: `crucibleBaseTemperature=800`, `crucibleBoostTemperature=1150`, `crucibleHeatingRate=1` Celsius/tick, `stationCoolingRate=0.25` Celsius/tick, `bellowsHoldTicks=600`, `bellowsDecayTicks=300`, `bellowsCooldownTicks=20`, and `bellowsFoodCost=1`. Bellows boost cannot raise a configured ceiling below its base. Player blows refresh the bounded boost and charge hunger once; trusted scripting stoke calls refresh boost only and remain bounded. Furnace/item heating shares ThermalModel Celsius arithmetic. Block burn/boost timers run while the station ticks, like native furnaces; carried-item cooling follows world time. Client unit conversion never alters gameplay.
+Server settings: `crucibleBaseTemperature=800`, `crucibleBoostTemperature=1150`, `crucibleHeatingRate=1` Celsius/tick, `stationCoolingRate=0.25` Celsius/tick, `bellowsCooldownTicks=20`, and `bellowsFoodCost=1`. Bellows boost cannot raise a configured ceiling below its base. Successful strokes charge hunger once. Scripted stoke calls set the local reserve in mB up to its capacity. Furnace/item heating shares ThermalModel Celsius arithmetic. Fuel timers run while the station ticks, like native furnaces; carried-item cooling follows world time. Client unit conversion never alters gameplay.
 
-`kilnHeatingTicks` sets ambient-to-maximum heating time (default 600 ticks, 30 seconds). New default forge cooling capacity is 3600 ticks; existing hot item components preserve their saved cooling rate until reheated. Existing server configs retain explicit values: use crucibleHeatingRate=1, stationCoolingRate=0.25, bellowsHoldTicks=600, and bellowsDecayTicks=300 for the slower balance.
+`kilnHeatingTicks` sets ambient-to-maximum heating time (default 600 ticks, 30 seconds). New default forge cooling capacity is 3600 ticks; existing hot item components preserve their saved cooling rate until reheated. Existing server configs retain explicit values: use crucibleHeatingRate=1 and stationCoolingRate=0.25 for the slower balance.
 
 ### Iron washing and container compatibility
 
