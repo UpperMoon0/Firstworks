@@ -262,7 +262,8 @@ class PortTest(unittest.TestCase):
                     self.assertIn("Wet Mortar", text.replace("\n", " "))
                     self.assertNotIn("$(br2)", text)
                     self.assertNotIn("Patchouli is required", text)
-                    self.assertNotIn("KubeJS", text)
+                    self.assertNotIn("KubeJS", json.dumps(pages))
+                    self.assertNotIn("KubeJS", index)
                     self.assertNotIn("resolve live", text)
                     self.assertNotIn(".toml", text)
                     self.assertNotIn(r"\n", text)
@@ -283,6 +284,11 @@ class PortTest(unittest.TestCase):
                 entries = list(directory.glob("entries/**/*.json"))
                 self.assertEqual(len(entries), 36)
                 text = " ".join(page.get("text", "") for entry in entries for page in port.read(entry)["pages"])
+                if legacy:
+                    self.assertNotIn("Jade", json.dumps(plain))
+                    for entry in entries:
+                        self.assertNotIn("Jade", json.dumps(port.read(entry)), entry)
+                self.assertNotIn("hold/decay", text)
                 self.assertIn("optional Patchouli", text)
                 self.assertIn("config/firstworks.properties", text)
                 self.assertNotIn(".toml", text)
