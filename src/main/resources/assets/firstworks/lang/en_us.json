@@ -185,6 +185,7 @@
   "jade.firstworks.quern.ready": "Ready: %sx %s",
   "config.jade.plugin_firstworks.quern_progress": "Quern Grinding",
   "item.firstworks.resin": "Resin",
+  "block.firstworks.resin_scar": "Resin Scar",
   "item.firstworks.resin_tap": "Resin Tap",
   "item.firstworks.hafting_compound": "Hafting Compound",
   "item.firstworks.grog": "Grog",

@@ -29,15 +29,18 @@ public final class Tannin {
     @SubscribeEvent public static void registerBlocks(RegistryEvent.Register<Block> event) {
         ResourceLocation copper = new ResourceLocation("firstworks", "block/molten_copper");
         FluidRegistry.registerFluid(new Fluid("molten_copper", copper, copper)
+                .setUnlocalizedName("firstworks.molten_copper")
                 .setDensity(8000).setViscosity(6000).setTemperature(1358).setLuminosity(12));
         ResourceLocation iron = new ResourceLocation("firstworks", "block/molten_iron");
         FluidRegistry.registerFluid(new Fluid("molten_iron", iron, iron)
+                .setUnlocalizedName("firstworks.molten_iron")
                 .setDensity(7870).setViscosity(6000).setTemperature(1398).setLuminosity(12));
         ResourceLocation gold = new ResourceLocation("firstworks", "block/molten_gold");
         FluidRegistry.registerFluid(new Fluid("molten_gold", gold, gold)
+                .setUnlocalizedName("firstworks.molten_gold")
                 .setDensity(19300).setViscosity(6000).setTemperature(1337).setLuminosity(12));
         Fluid fluid = new Fluid("tannin_solution", new ResourceLocation("blocks/water_still"),
-                new ResourceLocation("blocks/water_flow"), 0xFF6B3F22);
+                new ResourceLocation("blocks/water_flow"), 0xFF6B3F22).setUnlocalizedName("firstworks.tannin_solution");
         if (!FluidRegistry.registerFluid(fluid)) fluid = FluidRegistry.getFluid("tannin_solution");
         block = new BlockFluidClassic(fluid, Material.WATER);
         block.setRegistryName("firstworks", "tannin_solution");

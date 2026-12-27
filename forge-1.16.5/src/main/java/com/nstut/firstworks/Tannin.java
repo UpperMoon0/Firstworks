@@ -57,6 +57,7 @@ final class Tannin {
     private static ForgeFlowingFluid.Properties copperProperties() {
         return new ForgeFlowingFluid.Properties(copper, copperFlowing, FluidAttributes.builder(
                 new ResourceLocation("firstworks", "block/molten_copper"), new ResourceLocation("firstworks", "block/molten_copper"))
+                .translationKey("fluid.firstworks.molten_copper")
                 .density(8000).viscosity(6000).temperature(1358).luminosity(12)).bucket(copperBucket);
     }
 
@@ -66,6 +67,7 @@ final class Tannin {
     private static ForgeFlowingFluid.Properties ironProperties() {
         return new ForgeFlowingFluid.Properties(iron, ironFlowing, FluidAttributes.builder(
                 new ResourceLocation("firstworks", "block/molten_iron"), new ResourceLocation("firstworks", "block/molten_iron"))
+                .translationKey("fluid.firstworks.molten_iron")
                 .density(7870).viscosity(6000).temperature(1398).luminosity(12)).bucket(ironBucket);
     }
 
@@ -75,12 +77,14 @@ final class Tannin {
     private static ForgeFlowingFluid.Properties goldProperties() {
         return new ForgeFlowingFluid.Properties(gold, goldFlowing, FluidAttributes.builder(
                 new ResourceLocation("firstworks", "block/molten_gold"), new ResourceLocation("firstworks", "block/molten_gold"))
+                .translationKey("fluid.firstworks.molten_gold")
                 .density(19300).viscosity(6000).temperature(1337).luminosity(12)).bucket(goldBucket);
     }
 
     private static ForgeFlowingFluid.Properties properties() {
         return new ForgeFlowingFluid.Properties(source, flowing, FluidAttributes.builder(
                 new ResourceLocation("block/water_still"), new ResourceLocation("block/water_flow"))
+                .translationKey("fluid.firstworks.tannin_solution")
                 .color(0xFF6B3F22).density(1000).viscosity(1000)).canMultiply()
                 .bucket(bucket).block(block).slopeFindDistance(4).levelDecreasePerBlock(1)
                 .tickRate(5).explosionResistance(100F);

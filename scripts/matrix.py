@@ -158,6 +158,15 @@ def check_jar(path, target, release, version):
             lang = dict(line.split("=", 1) for line in jar.read(f"{assets}/lang/en_us.lang").decode().splitlines() if "=" in line)
         else:
             lang = json.loads(jar.read(f"{assets}/lang/en_us.json"))
+        # Jade can name blocks without inventory items, including scars and fluid blocks.
+        block_key = "tile.firstworks.{}.name" if old else "block.firstworks.{}"
+        required_names = {block_key.format(Path(name).stem) for name in jar.namelist()
+                          if name.startswith(f"{assets}/blockstates/") and name.endswith(".json")}
+        required_names.update("fluid.firstworks." + fluid for fluid in
+                              ("tannin_solution", "molten_copper", "molten_iron", "molten_gold"))
+        missing = sorted(key for key in required_names if not lang.get(key, "").strip())
+        if missing:
+            raise ValueError(f"Missing English names in {target}: {missing}")
         for key, event in sounds.items():
             data = jar.read(f"{assets}/sounds/{key}.ogg")
             header = data.find(b"\x01vorbis")

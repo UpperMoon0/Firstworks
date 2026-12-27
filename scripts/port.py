@@ -300,7 +300,7 @@ def generate_simple_blocks(target, out, names, lang):
             loot.pop("random_sequence", None)
             emit(out / "resources/data/firstworks" / ("loot_table" if modern else "loot_tables")
                  / f"blocks/{name}.json", loot)
-    names[("tile." if legacy else "block.") + "firstworks.resin_scar"] = "Resin Scar"
+    names[("tile." if legacy else "block.") + "firstworks.resin_scar"] = lang["block.firstworks.resin_scar"]
     for file in ("blockstates/resin_scar.json", "models/block/resin_scar.json",
                  *(f"models/block/resin_scar_{n}.json" for n in range(1, 4))):
         model = read(ASSETS / file)
@@ -1124,6 +1124,7 @@ final class Materials {{
 
     names["fluid.firstworks.tannin_solution"] = lang["fluid.firstworks.tannin_solution"]
     if legacy:
+        names["tile.firstworks.tannin_solution"] = lang["block.firstworks.tannin_solution"]
         emit(assets / "blockstates/tannin_solution.json", {
             "forge_marker": 1, "defaults": {"model": "forge:fluid", "custom": {"fluid": "tannin_solution"}},
             "variants": {"normal": [{}]}})
@@ -1198,7 +1199,7 @@ final class Materials {{
     names["jade.firstworks.workshop.batch"] = lang["jade.firstworks.workshop.batch"]
     names["jade.firstworks.workshop.progress"] = lang["jade.firstworks.workshop.progress"]
     if legacy:
-        write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith(('container.', 'itemGroup.', 'item.firstworks.tree_bark_named', 'color.firstworks.', 'tooltip.', 'message.', 'heat.', 'jade.', 'jei.', 'hint.', 'hud.', 'action.', 'subtitles.')) else '.name'}={v}\n" for k, v in names.items()))
+        write(assets / "lang/en_us.lang", "".join(f"{k}{'' if k.startswith(('fluid.', 'container.', 'itemGroup.', 'item.firstworks.tree_bark_named', 'color.firstworks.', 'tooltip.', 'message.', 'heat.', 'jade.', 'jei.', 'hint.', 'hud.', 'action.', 'subtitles.')) else '.name'}={v}\n" for k, v in names.items()))
     else:
         names.update({k: v for k, v in lang.items() if k.startswith(("jade.firstworks.", "config.jade.plugin_firstworks."))})
         names["config.jade.plugin_firstworks.station_progress"] = "Station progress"
