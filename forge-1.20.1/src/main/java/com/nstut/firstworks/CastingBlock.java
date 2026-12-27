@@ -301,6 +301,11 @@ public final class CastingBlock extends Block implements net.minecraft.world.lev
             level.playSound(null, pos, SoundBank.COLLECT, SoundSource.BLOCKS, .6F, 1F);
             return;
         }
+        // The crucible consumes main-hand use before vanilla can try loaded offhand tongs.
+        if (hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).isEmpty()
+                && !HotItems.payload(player.getItemInHand(InteractionHand.OFF_HAND)).isEmpty()) {
+            hand = InteractionHand.OFF_HAND;
+        }
         ItemStack held = player.getItemInHand(hand);
         if (held.getItem() == Firstworks.CLAY_BUCKET.get() && tank.amount > 0 && !tank.frozen && Foundry.hotFluid(tank.fluid)) {
             if (!player.isCreative()) held.shrink(1);

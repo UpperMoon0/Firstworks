@@ -173,7 +173,9 @@ public final class HeatStationEntity extends VisibleStation {
     void interact(Player player, HeatInventory.Station station, String action) {
         ItemStack held = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
-        ItemStack tool = HotItems.equipped(player);
+        // Use the clicked tongs first, even if an empty pair is available for pickup.
+        boolean mainTongs = HotItems.tongs(held);
+        ItemStack tool = mainTongs ? held : HotItems.equipped(player);
         if (!tool.isEmpty()) {
             ItemStack payload = HotItems.payload(tool);
             if (!payload.isEmpty() && (held.isEmpty() || held == tool)) {
@@ -186,12 +188,12 @@ public final class HeatStationEntity extends VisibleStation {
                 } else HeatStationEntity.feedback(player, net.minecraft.network.chat.Component.translatable("hint.firstworks.tongs.rejected"));
                 return;
             }
-            if (held == tool) held = ItemStack.EMPTY;
+            if (mainTongs && slots.next().isEmpty()) return;
         }
         boolean creative = player.hasInfiniteMaterials();
         long now = level.getGameTime();
         boolean anvil = station == HeatInventory.Station.STONE_ANVIL;
-        boolean hammer = anvil && (WorkshopItems.tagged(held, "hammers") || WorkshopItems.tagged(off, "hammers"));
+        boolean hammer = !mainTongs && anvil && (WorkshopItems.tagged(held, "hammers") || WorkshopItems.tagged(off, "hammers"));
         if (hammer && (slots.output.isEmpty() || player.isShiftKeyDown())
                 && (WorkshopItems.tagged(held, "hammers") || slots.useOffhandHammer(held))) {
             if (!slots.strike(action, now)) {
@@ -201,8 +203,9 @@ public final class HeatStationEntity extends VisibleStation {
             }
             wear(WorkshopItems.tagged(held, "hammers") ? held : off, player);
         } else {
-            HeatInventory.Use use = slots.use(station, held, creative, player.isShiftKeyDown(),
-                    !anvil && WorkshopItems.igniter(held), !anvil && WorkshopItems.igniter(off));
+            HeatInventory.Use use = mainTongs ? HeatInventory.Use.COLLECT
+                    : slots.use(station, held, creative, player.isShiftKeyDown(),
+                            !anvil && WorkshopItems.igniter(held), !anvil && WorkshopItems.igniter(off));
             if (use == HeatInventory.Use.IGNITE_MAIN || use == HeatInventory.Use.IGNITE_OFF) {
                 ignite(player, use == HeatInventory.Use.IGNITE_MAIN ? held : off);
                 return;

@@ -212,6 +212,30 @@ public final class WorkshopIgnitionGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void crucibleChargesFromLoadedOffhandTongs(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 2);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        h.setBlock(pos, ModBlocks.CRUCIBLE.get());
+        var tongs = new ItemStack(ModItems.PRIMITIVE_TONGS.get());
+        var billet = new ItemStack(ModItems.CAST_IRON_BILLET.get());
+        ItemHeat.setTemperature(billet, h.getLevel(), 800, 3600);
+        TongsItem.store(tongs, billet);
+        player.setItemInHand(InteractionHand.OFF_HAND, tongs);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var worldPos = h.absolutePos(pos);
+        var hit = new BlockHitResult(Vec3.atCenterOf(worldPos), Direction.UP, worldPos, false);
+        var result = h.getBlockState(pos).useItemOn(player.getMainHandItem(), h.getLevel(), player,
+                InteractionHand.MAIN_HAND, hit);
+        CastingEntity vessel = h.getBlockEntity(pos);
+        h.assertTrue(result.consumesAction() && vessel.contents.item.equals("firstworks:cast_iron_billet"),
+                "Empty main-hand use did not charge the crucible from offhand tongs");
+        h.assertTrue(player.getMainHandItem().isEmpty() && player.getOffhandItem() == tongs
+                && TongsItem.held(tongs).isEmpty() && tongs.getDamageValue() == 1,
+                "Offhand tongs must release the billet and wear exactly once");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void crucibleRejectsModifiedChargesButAcceptsHeatedBillets(GameTestHelper h) {
         var pos = new BlockPos(2, 2, 2);
         var player = h.makeMockPlayer(GameType.SURVIVAL);

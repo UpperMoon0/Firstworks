@@ -476,6 +476,24 @@ public final class BarrelGameTests {
         helper.assertTrue(slots.heat(slots.input, now) == 600 && HotItems.capacity(slots.input) == 900,
                 "combined heat must use cooler input and shorter window");
         helper.assertTrue(slots.strike("draw", now), "first strike");
+        var anvilPos = pos.east();
+        helper.setBlock(anvilPos, BuiltInRegistries.BLOCK.get(id("stone_anvil")));
+        var bench = (HeatStationEntity) helper.getBlockEntity(anvilPos);
+        bench.slots.input = slots.take();
+        var smith = helper.makeMockSurvivalPlayer();
+        var mainTongs = WorkshopItems.INSTANCE.create("firstworks:primitive_tongs");
+        smith.setItemInHand(InteractionHand.MAIN_HAND, mainTongs);
+        helper.useBlock(anvilPos, smith);
+        helper.assertTrue(bench.slots.input.isEmpty() && HotItems.payload(mainTongs).getCount() == 2
+                && slots.worked(HotItems.payload(mainTongs)) == 1 && mainTongs.getDamageValue() == 0,
+                "main-hand tongs failed to retrieve an unfinished batch");
+        var spare = WorkshopItems.INSTANCE.create("firstworks:primitive_tongs");
+        smith.setItemInHand(InteractionHand.OFF_HAND, spare);
+        helper.useBlock(pos, smith);
+        helper.assertTrue(slots.input.getCount() == 2 && slots.worked(slots.input) == 1
+                && HotItems.payload(mainTongs).isEmpty() && mainTongs.getDamageValue() == 1
+                && HotItems.payload(spare).isEmpty() && spare.getDamageValue() == 0,
+                "empty offhand tongs interfered with main-hand kiln insertion");
         var partial = slots.take();
         var profiles = new CoolingProfiles();
         var retained = Treatments.observe(helper.getLevel(), partial.copy(), profiles.medium(CoolingProfiles.ICE), 900, 899, 64);
