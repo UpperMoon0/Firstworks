@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "Troubleshooting",
-      "text": "Check input count, catalyst, output, working part, heat, ignition, and airflow before assuming a bug. Packs may disable or replace a route. Removed Loom weave/changeShed script calls do not bypass the authoritative held shuttle interaction."
+      "text": "Check input count, catalyst, output, working part, heat, ignition, and airflow before assuming a bug. Packs may disable or replace a route."
     }
   ]
 }

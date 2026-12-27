@@ -37,7 +37,15 @@ After staging the optional APIs, run `python scripts/restart.py all --offline --
 
 ## Field Guide checks
 
-Run `./gradlew runGameTestServer` at the root with and without `-PtestGuide`. In a port directory, run `./gradlew -PtestViewer runClient` and repeat with `-PtestGuide`. The second run stages the pinned optional reader. On NeoForge 26.2 the GuideME probe checks all 36 topics and the index.
+Run `./gradlew runGameTestServer` at the root with and without `-PtestGuide`. In each port directory, stage the pinned dependencies in a separate invocation first. Forge needs JEI available during project configuration. Run the client once without the reader and once with it.
+
+```sh
+./gradlew -PtestGuide prepareFirstworksApis
+./gradlew -PtestViewer runClient
+./gradlew -PtestViewer -PtestGuide runClient
+```
+
+On NeoForge 26.2 the GuideME probe checks all 36 topics and the index.
 
 Craft a Book with Plant Fibre. Verify that only one recipe matches. With the reader installed, open the workshop illustrations and recipe reference. Without it, verify that the written guide has readable pages.
 

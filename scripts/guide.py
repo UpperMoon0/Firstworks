@@ -57,6 +57,7 @@ def native_book(entries, recipes):
     pages = []
     index = []
     for entry in entries:
+        contents_page = len(index) // 4 + 1
         index.append((entry["name"], len(pages)))
         for page in entry["pages"]:
             if "images" in page:
@@ -76,8 +77,12 @@ def native_book(entries, recipes):
             lines = []
             for line in (heading + "\n\n" + text).splitlines():
                 lines.extend(textwrap.wrap(line, width=17) or [""])
-            for pos in range(0, len(lines), 11):
-                pages.append({"text": "\n".join(lines[pos:pos + 11]) + "\n\n", "extra": [link("Contents", 1)]})
+            while lines:
+                # Leave two lines for navigation and keep short tails with their context.
+                size = len(lines) if len(lines) <= 12 else min(12, len(lines) - 3)
+                pages.append({"text": "\n".join(lines[:size]) + "\n\n",
+                              "extra": [link("Contents", contents_page)]})
+                lines = lines[size:]
     # Four entries per contents page leave room for long titles.
     contents = []
     count = (len(index) + 3) // 4
@@ -135,14 +140,21 @@ def fallback(recipe, modern, book):
     return {**recipe, key: [missing], "result": result}
 
 
-def port_text(page, old, native, legacy):
+def port_text(page, old, native, legacy, modern):
     heading = page.get("title")
     if heading == "In-World Guidance":
         loader = "GuideME adds illustrated pages and live recipes." if native else "Install optional Patchouli for illustrations and live recipes."
-        return loader + " Craft it with a Book and Plant Fibre. Use the work HUD for controls and progress."
+        hud = " Use the work HUD for controls and progress."
+        if not legacy:
+            hud += " Optional Jade shows station requirements, heat and air reserves."
+        return loader + " Craft it with a Book and Plant Fibre." + hud
     if native and heading == "Using This Guide":
         return ("Use visible station parts to work or collect items. Sneak to retrieve unfinished material. "
                 "This book describes bundled recipes. Check JEI and server settings for pack changes.")
+    if modern and heading == "Tool Families":
+        return ("Use Crude Cordage or Rope for bone and flint tools. Use Hafting Compound for hammers "
+                "and the Copper Knife. Copper, iron, gold and diamond tools and swords need a fastener "
+                "plus Rope or Hafting Compound. Use a fastener for the Copper Hammer, Spindle, Tongs and Shears.")
     if heading == "Server Config":
         return ("Edit config/firstworks.properties on both client and server. "
                 "Use matching gameplay settings and restart both sides after changes.")
@@ -150,6 +162,8 @@ def port_text(page, old, native, legacy):
         return ("In config/firstworks.properties, enable loomInputAssistance for automatic shuttle movement. "
                 "Set heatTemperatureUnit to CELSIUS, FAHRENHEIT or KELVIN to change the display.")
     text = page["text"].replace("synchronized server settings", "config/firstworks.properties")
+    if modern:
+        text = text.replace(" Keep plates for armor.", "")
     if legacy:
         text = text.replace(" Jade lists input and output fluid names and mB separately.", "")
         text = text.replace("Jade shows current/max temperature; ", "")
@@ -233,7 +247,7 @@ def generate(target, source, assets, resources, recipes, legacy, modern):
             if native and page.get("title") == "KubeJS":
                 continue
             if "text" in page:
-                page["text"] = port_text(page, old, native, legacy)
+                page["text"] = port_text(page, old, native, legacy, modern)
             if "recipe" in page:
                 name = page["recipe"].split(":")[-1]
                 if legacy and page["type"] == "patchouli:smelting":
