@@ -41,9 +41,7 @@ final class StationReadout {
             if (fields[i].matches("[a-z0-9_.-]+:[a-z0-9_/.-]+")) return fields[i];
         }
         if (key.endsWith(".anvil.target")) return "firstworks:stone_hammer";
-        if (key.endsWith(".workshop.burn_time")) return "minecraft:campfire";
-        if (key.endsWith(".workshop.ignite")) return "firstworks:fire_starter";
-        if (key.endsWith(".workshop.needs_fuel")) return "minecraft:coal";
+        if (key.endsWith(".workshop.fuel_reserve") || key.endsWith(".workshop.needs_fuel")) return "minecraft:campfire";
         if (key.endsWith(".heat_protection")) return "firstworks:primitive_tongs";
         if (key.endsWith(".bellows.connected")) return "firstworks:crucible_furnace";
         if (key.endsWith(".bellows.disconnected")) return "firstworks:crucible_furnace";
@@ -282,10 +280,17 @@ final class StationReadout {
                 if (seconds > 0) line("air.heating", seconds);
             }
         }
-        if (slots.burn > 0) line("workshop.burn_time", seconds(slots.burn));
-        int fuel = slots.count(slots.fuel);
-        boolean ignite = slots.burn == 0 && fuel > 0 && slots.duration(slots.fuel) > 0;
-        if (ignite && (!kiln || !blocked)) hint("workshop.ignite");
+        if (!forge) {
+            int fuel = slots.count(slots.fuel);
+            long queued = fuel == 0 ? 0 : (long) fuel * Math.max(0, slots.duration(slots.fuel));
+            long remaining = (slots.burn + queued + 19) / 20;
+            if (remaining > 0) line("workshop.fuel_reserve", remaining);
+            if (fuel > 0 && queued == 0) line("workshop.remainder");
+            else if (!blocked && slots.burn == 0) {
+                if (queued > 0) hint("workshop.ignite");
+                else line("workshop.needs_fuel");
+            }
+        }
         ManualRecipe anvil = forge && loaded && !output ? slots.anvilRecipe(stack) : null;
         S next = slots.next();
         double pickup = slots.count(next) == 0 ? 20 : slots.heat(next, now);
@@ -300,14 +305,12 @@ final class StationReadout {
         if (!loaded) {
             if (!separate && slots.count(slots.mold) > 0)
                 line("workshop.catalyst", slots.count(slots.mold), slots.id(slots.mold));
-            if (fuel > 0) line("workshop.fuel_reserve", fuel);
-            line("workshop.empty");
+            if (kiln || forge) line("workshop.empty");
             return;
         }
         if (kiln) {
             if (blocked) line("kiln.retrieve");
             else if (slots.burn > 0) line("kiln.heating");
-            else if (!ignite) line("workshop.needs_fuel");
             return;
         }
         ManualRecipe recipe = forge ? anvil : slots.castingRecipe(stack);
@@ -338,7 +341,6 @@ final class StationReadout {
             }
         } else {
             line("workshop.making", recipe.result);
-            if (slots.burn == 0 && fuel == 0 && slots.progress == 0) line("workshop.needs_fuel");
             if (slots.temperature < recipe.minimum) line("workshop.required_temperature", "temp@" + recipe.minimum);
         }
         line("workshop.progress", slots.progress, recipe.work);

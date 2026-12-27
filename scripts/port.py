@@ -1189,10 +1189,13 @@ final class Materials {{
     for metal in ("iron", "gold", "copper"):
         key = "fluid.firstworks.molten_" + metal
         names[key] = lang[key]
+    (assets / "textures/gui").mkdir(parents=True, exist_ok=True)
+    for tab in ("air_compression", "air_heating"):
+        shutil.copyfile(ASSETS / f"textures/gui/{tab}.png", assets / f"textures/gui/{tab}.png")
     for tile in ("work_copper", "compressed_air", "molten_copper", "molten_iron", "molten_gold", "smelter_brick", "refractory_face"):
         path = f"textures/block/{tile}.png"
         shutil.copyfile(ASSETS / path, assets / path)
-        if tile.startswith("molten_"):
+        if tile.startswith("molten_") or tile == "compressed_air":
             shutil.copyfile(ASSETS / (path + ".mcmeta"), assets / (path + ".mcmeta"))
     for model in (ASSETS / "models/block").glob("foundry_*.json"):
         emit(assets / "models/block" / model.name, read(model))

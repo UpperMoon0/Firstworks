@@ -127,7 +127,7 @@ public final class GameplayEvents {
     @SubscribeEvent
     public static void igniteCharcoalMound(PlayerInteractEvent.RightClickBlock event) {
         ItemStack tool = event.getEntity().getItemInHand(event.getHand());
-        if (!tool.is(ModTags.CHARCOAL_IGNITERS)
+        if (!(tool.is(ModTags.CHARCOAL_IGNITERS) || tool.canPerformAction(ItemAbilities.FIRESTARTER_LIGHT))
                 || !event.getLevel().getBlockState(event.getPos()).is(ModTags.CHARCOAL_WOODS)
                 || !(event.getLevel() instanceof ServerLevel level)
                 || event.getFace() == null) {
@@ -157,9 +157,7 @@ public final class GameplayEvents {
             return;
         }
 
-        if (!event.getEntity().hasInfiniteMaterials()) {
-            tool.hurtAndBreak(1, event.getEntity(), slotFor(event.getHand()));
-        }
+        com.nstut.firstworks.content.workshop.WorkshopIgnition.consume(tool, event.getEntity(), event.getHand());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

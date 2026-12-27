@@ -1,8 +1,10 @@
 ## 0.0.20
 
+- Wash iron to make a billet at 750°C on fuel alone. Raw Iron and iron ores require 850°C and compressed air.
+- JEI separates Air Compression and Air-Assisted Heating from Smelting. Jade shows the combined burn time of active and queued furnace fuel.
+- Fire Charges can light Charcoal Mounds. Disposable igniters are consumed once on successful ignition.
 - Share compressed air across lit Smelters and store excess in Air Pipes and Bellows. Jade shows reserves and heating time. JEI shows production and consumption by heat stage.
 - Pack makers can independently disable Tree Bark drops, Plant Fibre drops, new resin scars and external air automation. Existing worlds start with empty air buffers.
-
 - Place a Crucible on a lit Smelter to make your first copper billet without Bellows. Existing Crucible Furnaces become Smelters.
 - Forge a hot Copper Ingot directly into a Copper Plate or eight Copper Fasteners. Iron shears and all iron, gold and diamond tools and swords now need one fastener each.
 - Rub two Leather with one Ground Ochre before tanning them into Heavy Leather. The Pottery Wheel and Resin Tap each need one Heavy Leather.

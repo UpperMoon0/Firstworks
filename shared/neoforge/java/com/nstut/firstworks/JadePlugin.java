@@ -23,6 +23,14 @@ public final class JadePlugin implements IWailaPlugin {
     }
 
     @Override public void registerClient(IWailaClientRegistration registration) {
+        // Only replace Jade's generic tank if our own reserve meter was actually rendered.
+        registration.addTooltipCollectedCallback((box, accessor) -> {
+            var tooltip = box.getTooltip();
+            var workshop = tooltip.get(Identifier.parse("firstworks:workshop_progress"));
+            var bellows = tooltip.get(Identifier.parse("firstworks:bellows_air"));
+            if ((workshop != null && !workshop.isEmpty()) || (bellows != null && !bellows.isEmpty()))
+                tooltip.remove(snownee.jade.api.JadeIds.UNIVERSAL_FLUID_STORAGE);
+        });
         ResinTooltip resin = new ResinTooltip();
         registration.registerBlockComponent(resin, ResinScar.class);
         registration.registerBlockComponent(resin, ResinTap.class);

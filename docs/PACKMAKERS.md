@@ -166,7 +166,7 @@ Firstworks exposes data-driven tags for extensible pack integration. Below are t
 | `#firstworks:primitive_copper` | `firstworks:cast_copper_billet`, `firstworks:annealed_copper_billet`, `minecraft:copper_ingot`, `firstworks:copper_plate`, `firstworks:copper_fasteners`, `firstworks:copper_knife` | Firstworks primitive-copper chain and products that precede mature metallurgy. |
 | `#firstworks:workstation_igniters` | `firstworks:fire_starter`, `minecraft:flint_and_steel`, `minecraft:fire_charge` | Ignition fallback for items without NeoForge `FIRESTARTER_LIGHT`. Damageable items cost one durability; other items cost one item on successful ignition. |
 | `#firstworks:crucible_furnace_fuels` | `minecraft:coal`, `minecraft:charcoal` | Legacy compatibility tag. Fuel acceptance now follows native furnace burn values. |
-| `#firstworks:charcoal_igniters` | `firstworks:fire_starter`, `minecraft:flint_and_steel` | Items capable of igniting charcoal mounds. |
+| `#firstworks:charcoal_igniters` | `firstworks:fire_starter`, `minecraft:flint_and_steel`, `minecraft:fire_charge` | Extra mound igniters alongside the native fire-starting ability. |
 | `#firstworks:raw_hides` | `firstworks:raw_hide` | Raw hide items removed during animal drop normalization before adding `firstworks:raw_hide`. Packs integrating third-party animal mods should add items like `naturalist:hide` here. |
 | `#firstworks:tree_bark` | `firstworks:tree_bark` | Stripped bark items used for brewing tannin solution in barrels. |
 | `#firstworks:barrels` | All barrel item variants | Item classification for barrel workstations. |
@@ -737,7 +737,7 @@ Because all Firstworks routes match by common tag (`#c:flours/wheat`, `#c:doughs
 - **Construction**: `charcoalMinLogs`–`charcoalMaxLogs` connected fuel blocks (`#firstworks:charcoal_woods`; defaults to 4–64 logs), encased in an airtight shell (`#firstworks:charcoal_sealants`; defaults to dirt, grass, mud, clay) leaving 1 exposed face open for ignition.
 - **Candidate Detection**: Calculates shell coverage ($\ge 50\%$). Ordinary standing trees ($< 10\%$ coverage) are ignored and pass through to vanilla flint-and-steel behavior.
 - **Ignition & Sealing**:
-  - Right-click the exposed log opening with `#firstworks:charcoal_igniters`.
+  - Right-click the exposed log with a fire-starting tool or an item in `#firstworks:charcoal_igniters`.
   - Diegetic feedback: flame & smoke burst from opening; no action-bar popup.
   - Place a sealant block into the opening within `charcoalSealWindow` (default: 60s / 1200 ticks).
   - Instant transition with gravel "whumpf" sound (protected by a 1-tick deferred check against claim cancellation races).
@@ -995,7 +995,7 @@ The copper switch removes `minecraft:copper_ingot_from_smelting_*` and `minecraf
 
 ### Fluid casting
 
-The Smelter keeps the save and registry ID `firstworks:crucible_furnace`. Its existing slots remain available to custom `workshop_processing` recipes and for retrieving old items. The bundled combined recipe is gone. Set a separate fired Crucible above the base. At 750°C, three pieces of copper or one piece of iron produce a billet in 240 processing ticks. Gold skips the billet stage. Each Raw Gold, Gold Ore, Deepslate Gold Ore or Nether Gold Ore melts directly into 144 mB at 1064°C. Existing gold billets can still melt. Replacing the default `firstworks:molten_gold` recipe replaces these input aliases as well. Set `enableMetalCastingProgression=false` to retain the vanilla iron and gold ore smelting and blasting recipes. This switch is independent of `enablePrimitiveCopperProgression`. Both default to true.
+The Smelter keeps the save and registry ID `firstworks:crucible_furnace`. Its existing slots remain available to custom `workshop_processing` recipes and for retrieving old items. The bundled combined recipe is gone. Set a separate fired Crucible above the base. Three pieces of copper or one Washed Iron produce a billet at 750°C in 240 processing ticks. Unwashed Raw Iron and iron ore blocks need 850°C. Gold skips the billet stage. Each Raw Gold, Gold Ore, Deepslate Gold Ore or Nether Gold Ore melts directly into 144 mB at 1064°C. Existing gold billets can still melt. Replacing the default `firstworks:molten_gold` recipe replaces these input aliases as well. Set `enableMetalCastingProgression=false` to retain the vanilla iron and gold ore smelting and blasting recipes. This switch is independent of `enablePrimitiveCopperProgression`. Both default to true.
 
 JEI builds **Smelting** and **Casting** from the active foundry definitions. Keep client and server configurations identical. Built-in fluids use 144 mB per billet or gold charge and per ingot. They have dedicated metal buckets for transferring 1000 mB between Crucibles. A hot Crucible can melt additional matching billets or gold charges directly into its liquid. Clay buckets break without draining molten metal. The defaults below use gameplay temperatures chosen for the Smelter's 1150°C limit.
 

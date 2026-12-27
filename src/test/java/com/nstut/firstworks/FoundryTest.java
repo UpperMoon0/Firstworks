@@ -87,6 +87,30 @@ class FoundryTest {
         }
     }
 
+    @Test void airRecipesHaveDedicatedCardsAndNoPhantomInput() {
+        var pages = Foundry.displayPages("minecraft:raw_copper", "minecraft:copper_ingot", 250, 800, 1150, 4, 6, 10, 1);
+        assertEquals(1, pages.stream().filter(Page::compression).count());
+        assertEquals(3, pages.stream().filter(Page::airHeating).count());
+        for (Page page : pages) {
+            if (!page.compression() && !page.airHeating()) continue;
+            assertFalse(page.smelting());
+            assertEquals("firstworks:compressed_air", page.fluid);
+            assertEquals(page.airHeating(), page.fluidIn);
+            assertArrayEquals(new String[]{page.compression() ? "bellows" : "crucible_furnace"}, page.stations());
+            var labels = new java.util.ArrayList<String>();
+            FoundryDisplay.draw(page, 1, page.compression() ? "Use once with an empty hand" : "1150°C",
+                    s -> 6 * s.length(), (s, x, y) -> {
+                        assertTrue(x >= 0 && x + 6 * s.length() <= 168 && y + 9 <= 46);
+                        labels.add(s);
+                    }, (x, y, right, bottom, color) -> assertTrue(x >= 0 && x < right && right <= 168 && y >= 0 && y < bottom && bottom <= 46));
+            if (page.compression()) {
+                assertEquals(250, page.amount);
+                assertEquals(java.util.List.of("Use once with an empty hand"), labels);
+                assertTrue(FoundryDisplay.stationX(page, 1, 0) < FoundryDisplay.fluidX(page));
+            } else assertTrue(labels.contains(page.amount + " mB/s"));
+        }
+    }
+
     @Test void jeiSeparatesHeatingFromPouringAndKeepsAllMeasurementsInsideTheCard() {
         var actions = new java.util.HashSet<String>();
         for (Page page : Foundry.pages("minecraft:raw_copper", "minecraft:copper_ingot")) {
@@ -131,6 +155,28 @@ class FoundryTest {
         assertEquals(1, units(r.values.get(0)));
     }
 
+    @Test void washingIronRemovesTheAirRequirementForBillets() {
+        var rows = Foundry.pages("minecraft:raw_copper", "minecraft:copper_ingot");
+        for (String input : new String[]{"minecraft:raw_iron", "minecraft:iron_ore", "minecraft:deepslate_iron_ore",
+                "firstworks:washed_iron", OCHRE}) {
+            int target = input.startsWith("minecraft:") ? 850 : 750;
+            var page = rows.stream().filter(row -> input.equals(row.input)).findFirst().orElseThrow();
+            assertEquals(target, page.temperature);
+            assertFalse(java.util.Arrays.asList(page.stations(900)).contains("bellows"));
+            assertTrue(java.util.Arrays.asList(page.stations(700)).contains("bellows"));
+            assertEquals(target > 800, java.util.Arrays.asList(page.stations()).contains("bellows"));
+            Rig r = new Rig();
+            r.values.put(0, 3);
+            r.tank(0).item = input;
+            r.heat = target - 1;
+            for (int i = 0; i < 5; i++) r.tick(0);
+            assertEquals(input, r.tank(0).item);
+            r.heat = target;
+            for (int i = 0; i < 5; i++) r.tick(0);
+            assertEquals("firstworks:cast_iron_billet", r.tank(0).item);
+        }
+    }
+
     @Test void ironAndGoldHaveCompleteCastingRoutesAndViewerRows() {
         var rows = Foundry.pages("minecraft:raw_copper", "minecraft:copper_ingot");
         for (String metal : new String[]{"iron", "gold"}) {
@@ -140,7 +186,7 @@ class FoundryTest {
             boolean gold = metal.equals("gold");
             r.values.put(0, gold ? SOLID : 3);
             r.tank(0).item = ore;
-            r.heat = SMELT;
+            r.heat = gold ? SMELT : 850;
             for (int j = 0; j < 5; j++) r.tick(0);
             if (gold) {
                 assertEquals(ore, r.tank(0).item);

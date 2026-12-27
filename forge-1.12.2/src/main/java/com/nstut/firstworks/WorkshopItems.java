@@ -56,7 +56,7 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
                 ore = "firstworksHammer";
                 break;
             case "charcoal_igniters":
-                if (name.equals("firstworks:fire_starter") || name.equals("minecraft:flint_and_steel")) return true;
+                if (name.equals("firstworks:fire_starter") || name.equals("minecraft:flint_and_steel") || name.equals("minecraft:fire_charge")) return true;
                 ore = "firstworksCharcoalIgniter";
                 break;
             case "workstation_igniters":
@@ -80,7 +80,7 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
     }
 
     static boolean igniter(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getItem() == Items.FLINT_AND_STEEL || stack.getItem() == Items.FIRE_CHARGE
+        return !stack.isEmpty() && (stack.getItem() instanceof net.minecraft.item.ItemFlintAndSteel || stack.getItem() == Items.FIRE_CHARGE
                 || tagged(stack, "workstation_igniters"));
     }
 

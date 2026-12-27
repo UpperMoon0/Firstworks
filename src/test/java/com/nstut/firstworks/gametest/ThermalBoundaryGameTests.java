@@ -116,11 +116,14 @@ public final class ThermalBoundaryGameTests {
         h.assertTrue(!data.contains("FirstworksWorkshopOutput") && !data.contains("FirstworksWorkshopInput")
                 && data.getString("FirstworksWorkshopCatalyst").equals(ModItems.CASTING_MOLD.get().getDescriptionId())
                 && data.getInt("FirstworksWorkshopCatalystCount") == 1
-                && data.getInt("FirstworksWorkshopFuelCount") == 1, "Expected only the mold and fuel");
+                && data.getInt("FWCountFuel") == 1 && data.getLong("FuelSeconds") == 80, "Expected only the mold and fuel");
         furnace.takeStored(player);
         WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
         h.assertTrue(!data.contains("FirstworksWorkshopCatalyst") && !data.contains("FirstworksWorkshopCatalystCount")
-                && data.getInt("FirstworksWorkshopFuelCount") == 1, "Stale catalyst after removal");
+                && data.getInt("FWCountFuel") == 1 && data.getLong("FuelSeconds") == 80, "Stale catalyst after removal");
+        h.assertTrue(furnace.ignite() && furnace.insertFuel(new ItemStack(Items.STICK), false), "Failed to queue stick");
+        WorkshopProgressProvider.INSTANCE.appendServerData(data, accessor);
+        h.assertTrue(data.getLong("FuelSeconds") == 85 && !data.getBoolean("NeedsIgnition"), "Expected coal plus a stick");
         h.succeed();
     }
 

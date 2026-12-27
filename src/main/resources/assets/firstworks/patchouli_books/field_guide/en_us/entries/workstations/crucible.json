@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Iron and Gold",
-      "text": "Use Bellows to melt Raw Gold or gold ore directly at 1064°C. Gold goes straight to casting. For iron, heat raw iron, washed iron or iron ore to 750°C for one billet, then melt it at 1125°C. Pour 144 mB into an Ingot Mold for one ingot."
+      "text": "Use Bellows to melt Raw Gold or gold ore directly at 1064°C. Gold goes straight to casting. Washed Iron makes one billet at 750°C. Raw Iron and iron ores need 850°C with air. Melt the billet at 1125°C. Pour 144 mB into an Ingot Mold for one ingot."
     },
     {
       "type": "patchouli:text",

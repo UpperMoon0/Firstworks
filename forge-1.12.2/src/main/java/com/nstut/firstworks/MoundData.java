@@ -105,7 +105,7 @@ public final class MoundData extends WorldSavedData {
     public static void onIgnite(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getWorld() instanceof WorldServer) || event.getFace() == null) return;
         ItemStack held = event.getItemStack();
-        if (!WorkshopItems.tagged(held, "charcoal_igniters")) return;
+        if (!WorkshopItems.tagged(held, "charcoal_igniters") && !(held.getItem() instanceof net.minecraft.item.ItemFlintAndSteel)) return;
         EntityPlayer player = event.getEntityPlayer();
         Probe result = ignite((WorldServer) event.getWorld(), event.getPos(), event.getFace());
         if (result == Probe.PASS) return;
@@ -115,8 +115,10 @@ public final class MoundData extends WorldSavedData {
             HeatStationEntity.feedback(player, new net.minecraft.util.text.TextComponentTranslation(result.key(), result.arguments()));
             return;
         }
-        if (!player.isCreative())
-            held.damageItem(1, player);
+        if (!player.isCreative()) {
+            if (held.isItemStackDamageable()) held.damageItem(1, player);
+            else held.shrink(1);
+        }
     }
 
     @SubscribeEvent

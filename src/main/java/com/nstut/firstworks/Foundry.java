@@ -99,6 +99,11 @@ public final class Foundry {
         return OCHRE.equals(id) ? 8 : 1;
     }
 
+    public static int smeltTemperature(String id) {
+        return "minecraft:raw_iron".equals(id) || "minecraft:iron_ore".equals(id)
+                || "minecraft:deepslate_iron_ore".equals(id) ? 850 : SMELT;
+    }
+
     public static String oreBillet(String id) {
         if (OCHRE.equals(id) || id.equals("firstworks:washed_iron") || id.equals("minecraft:raw_iron") || id.equals("minecraft:iron_ore") || id.equals("minecraft:deepslate_iron_ore"))
             return "firstworks:cast_iron_billet";
@@ -154,14 +159,20 @@ public final class Foundry {
         }
 
         public boolean smelting() {
-            return action.equals("smelt") || action.equals("melt") || action.equals("compress") || action.equals("blast_air");
+            return action.equals("smelt") || action.equals("melt");
         }
 
-        public String[] stations() {
+        public boolean compression() { return action.equals("compress"); }
+        public boolean airHeating() { return action.equals("blast_air"); }
+
+        public String[] stations() { return stations(800); }
+
+        public String[] stations(int fuelCeiling) {
             if (action.equals("compress")) return new String[]{"bellows"};
-            if (action.equals("blast_air")) return new String[]{"tuyere", "crucible_furnace"};
-            if (action.equals("smelt")) return new String[]{"crucible_furnace", "crucible"};
-            if (action.equals("melt")) return new String[]{"crucible_furnace", "crucible", "bellows"};
+            if (action.equals("blast_air")) return new String[]{"crucible_furnace"};
+            if (smelting()) return temperature > fuelCeiling
+                    ? new String[]{"crucible_furnace", "crucible", "bellows"}
+                    : new String[]{"crucible_furnace", "crucible"};
             if (action.equals("cast")) return new String[]{"crucible", "pouring_spout", "casting_mold"};
             return new String[]{"crucible"};
         }
@@ -188,7 +199,7 @@ public final class Foundry {
                 "firstworks:copper_ore", OCHRE, "firstworks:washed_iron", "minecraft:raw_iron", "minecraft:iron_ore", "minecraft:deepslate_iron_ore"}) {
             String billet = oreBillet(ore);
             pages.add(new Page("smelt", ore, billet.isEmpty() ? 3 : chargeSize(ore), billet.isEmpty() ? BILLET : billet,
-                    null, 0, false, SMELT, 0));
+                    null, 0, false, smeltTemperature(ore), 0));
         }
         for (Recipe r : recipes()) {
             if (r.input != null) {
@@ -554,7 +565,7 @@ public final class Foundry {
                         replace(p, state);
                         sync(p);
                     }
-                    if (state >= 3 && state < SOLID && celsius >= SMELT) {
+                    if (state >= 3 && state < SOLID && celsius >= smeltTemperature(t.item)) {
                         state++;
                         if (state == SOLID) {
                             String metal = oreBillet(t.item);

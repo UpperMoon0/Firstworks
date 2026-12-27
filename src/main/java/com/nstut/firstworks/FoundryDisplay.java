@@ -6,20 +6,25 @@ import java.util.function.ToIntFunction;
 public final class FoundryDisplay {
     private FoundryDisplay() {}
 
-    public static final String[] SMELTING = {"crucible_furnace", "crucible", "bellows", "tuyere"};
+    public static final String[] SMELTING = {"crucible_furnace", "crucible", "bellows"};
     public static final String[] CASTING = {"crucible", "pouring_spout", "casting_channel", "casting_mold"};
+
+    public static int stationX(Foundry.Page page, int count, int index) {
+        return page.compression() ? 32 : stationX(count, index);
+    }
 
     public static int stationX(int count, int index) {
         return 76 + 21 * index - (count - 1) * 21 / 2;
     }
 
     public static int fluidX(Foundry.Page page) {
+        if (page.compression()) return 120;
         if (page.fluidIn) return page.input == null ? 8 : 36;
         return page.output == null ? 144 : 114;
     }
 
     public static int slotY(Foundry.Page page) {
-        return page.smelting() || "cast".equals(page.action) ? 6 : 15;
+        return page.smelting() || page.compression() || page.airHeating() || "cast".equals(page.action) ? 6 : 15;
     }
 
     public static boolean showHint(Foundry.Page page, double x, double y) {
@@ -40,11 +45,9 @@ public final class FoundryDisplay {
         boolean filling = "fill".equals(page.action);
         boolean emptying = "empty".equals(page.action);
         int y = slotY(page) + 8;
-        if ("compress".equals(page.action)) {
-            RecipeSymbol.PRESS.draw(fill, 13, y - 4);
-            arrow(fill, 30, stationX(stations, 0) - 6, y);
-            arrow(fill, stationX(stations, 0) + 21, 136, y);
-            RecipeSymbol.WIND.draw(fill, 78, 31);
+        if (page.compression()) {
+            arrow(fill, 56, 112, y);
+            text.draw(temperature, (168 - width.applyAsInt(temperature)) / 2, 31);
             return;
         }
         if ("blast_air".equals(page.action)) {

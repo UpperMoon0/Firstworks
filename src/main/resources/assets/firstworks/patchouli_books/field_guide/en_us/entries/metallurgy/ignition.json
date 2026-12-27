@@ -17,12 +17,12 @@
     {
       "type": "patchouli:text",
       "title": "Modded Igniters",
-      "text": "Items exposing NeoForge fire-starting ability work automatically. Packs can add other items to the workstation igniter tag. Charcoal Mounds use a separate charcoal igniter tag, including Fire Starter and Flint and Steel by default."
+      "text": "Items exposing NeoForge fire-starting ability work automatically. Packs can add other items to the workstation igniter tag. Charcoal Mounds use a separate charcoal igniter tag, which also supports Fire Charges."
     },
     {
       "type": "patchouli:text",
       "title": "Burnout",
-      "text": "Both stations consume one fuel on ignition, using its native furnace burn time. A live fire automatically consumes queued fuel when the timer expires. Fire survives recipe completion and Bellows boost expiry, even while idle. Only complete burnout requires new ignition."
+      "text": "Both stations consume one fuel on ignition, using its native furnace burn time. A live fire automatically consumes queued fuel when the timer expires. Fire survives recipe completion and loss of compressed air, even while idle. Only complete burnout requires new ignition."
     },
     {
       "type": "patchouli:crafting",

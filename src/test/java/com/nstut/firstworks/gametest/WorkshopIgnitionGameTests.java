@@ -429,6 +429,24 @@ public final class WorkshopIgnitionGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void bothFireboxesUseNativeFurnaceValues(GameTestHelper h) {
+        var pos = new BlockPos(3, 1, 3);
+        for (var block : new net.minecraft.world.level.block.Block[]{ModBlocks.KILN.get(), ModBlocks.CRUCIBLE_FURNACE.get()}) {
+            for (var item : new net.minecraft.world.item.Item[]{Items.STICK, Items.OAK_PLANKS, Items.COAL_BLOCK, Items.LAVA_BUCKET}) {
+                h.setBlock(pos, block);
+                WorkshopBlockEntity station = h.getBlockEntity(pos);
+                var fuel = new ItemStack(item);
+                int expected = fuel.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING);
+                h.assertTrue(expected > 0 && station.insertFuel(fuel, false) && station.ignite(), "Fuel rejected " + item);
+                h.assertTrue(station.getBurnTicks() == expected, "Wrong duration for " + item);
+                if (item == Items.LAVA_BUCKET) h.assertTrue(station.getFuel().is(Items.BUCKET), "Missing empty bucket");
+                h.setBlock(pos, Blocks.AIR);
+            }
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void airAndFuelNeverIgniteCrucibleAndAirLossOnlyPausesWork(GameTestHelper h) {
         BlockPos pos = new BlockPos(3, 1, 3);
@@ -466,6 +484,31 @@ public final class WorkshopIgnitionGameTests {
         h.assertTrue(furnace.getProgress() > progress && furnace.isHot(), "Fresh boost did not resume work");
         furnace.getBlockState().useItemOn(tool, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
         h.assertTrue(tool.getDamageValue() == 1, "Live fire consumed duplicate ignition durability");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void moundConsumesExactlyOneFireCharge(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var hand = InteractionHand.MAIN_HAND;
+        var charge = new ItemStack(Items.FIRE_CHARGE, 2);
+        player.setItemInHand(hand, charge);
+        var pos = new BlockPos(3, 2, 3);
+        var absolute = h.absolutePos(pos);
+        var hit = new BlockHitResult(Vec3.atCenterOf(absolute), Direction.UP, absolute, false);
+        for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) {
+            var log = pos.offset(x, 0, z);
+            h.setBlock(log, Blocks.OAK_LOG);
+            for (var face : Direction.values()) {
+                var neighbor = log.relative(face);
+                if (!neighbor.equals(pos.above()) && h.getBlockState(neighbor).isAir()) h.setBlock(neighbor, Blocks.DIRT);
+            }
+        }
+        for (int i = 0; i < 2; i++) {
+            var event = new PlayerInteractEvent.RightClickBlock(player, hand, absolute, hit);
+            GameplayEvents.igniteCharcoalMound(event);
+            h.assertTrue(event.isCanceled() && charge.getCount() == 1, "Mound must consume exactly one charge");
+        }
         h.succeed();
     }
 

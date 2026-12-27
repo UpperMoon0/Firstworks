@@ -55,7 +55,7 @@ final class WorkshopItems implements WorkshopCraft.Materials<ItemStack> {
     }
 
     static boolean igniter(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getItem() == Items.FLINT_AND_STEEL || stack.getItem() == Items.FIRE_CHARGE
+        return !stack.isEmpty() && (stack.getItem() instanceof net.minecraft.world.item.FlintAndSteelItem || stack.getItem() == Items.FIRE_CHARGE
                 || tagged(stack, "workstation_igniters"));
     }
 

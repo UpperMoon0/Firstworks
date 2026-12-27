@@ -28,7 +28,7 @@ Animals provide Raw Hide. Seal eight Rotten Flesh with 1000 mB of water in a Bar
 
 Primitive Flint, Bone and Copper Knives support fibre gathering and hide work.
 
-- Seal **Raw Iron** in a Barrel with 250 mB of water per piece for 30 seconds. On 1.12.2 and 1.16.5, use Iron Ore. Each piece yields one **Washed Iron** and has an independent 25% chance of one Raw Ochre. Open the barrel and collect both together. Washed Iron smelts like ordinary iron ore in the Crucible. You can still smelt the original ore directly in the Crucible.
+- Seal **Raw Iron** in a Barrel with 250 mB of water per piece for 30 seconds. On 1.12.2 and 1.16.5, use Iron Ore. Each piece yields one **Washed Iron** and has an independent 25% chance of one Raw Ochre. Open the barrel and collect both together. Washing lowers the heat needed to make a billet by 100°C.
 
 ## Renewable resin tapping
 
@@ -55,7 +55,7 @@ Wet Mortar remains the primitive binder for structural brick construction.
 
 Craft **Primitive Tongs** from two sticks and one Twine before you start. Upgrade to **Copper Tongs** for 192 transfers, three times the life of primitive tongs. Both Copper Tongs and Copper Shears use one Copper Fastener each. Use empty tongs in either hand to collect a hot workpiece (500°C or hotter by default). Each pair carries one item, or an indivisible unfinished forging batch. The jaws show the workpiece as it cools. Check its tooltip before unloading. Use loaded tongs on a compatible station to insert the workpiece, or sneak-use in air to unload it. Hot items carried outside tongs cause temperature-dependent burns unless tagged worn protection applies.
 
-1. Build a **Smelter** with seven refractory bricks and one Mortar in the top-center slot. Place a fired **Crucible** on top. Load coal or charcoal into the base and light it.
+1. Build a **Smelter** with seven refractory bricks and one Mortar in the top-center slot. Place a fired **Crucible** on top. Load any furnace fuel into the base and light it with an igniter. Each fuel lasts as long as it does in a furnace.
 2. Add three Raw Copper or three matching copper ore blocks to the Crucible. After 12 seconds at 750°C or hotter, collect the Crude Copper Billet with tongs.
 3. Anneal the billet on a campfire, heat it in a lit Kiln, then hammer it on a Stone Anvil for a Copper Ingot. At 500°C or hotter, a Copper Ingot can become a Copper Plate (Flatten, Draw, Flatten) or eight Copper Fasteners (Draw, Flatten, Bend).
 4. Spend two fasteners on **Bellows**. Point them directly at the Smelter or connect them with **Air Pipes**. Pump to raise its ceiling from 800°C to 1150°C. The Kiln stays airless.
@@ -70,9 +70,9 @@ Rub two Leather with one Ground Ochre, then seal both pieces with 500 mB of Tann
 
 Grind a Brick, Fired Clay Cup, empty Clay Bucket or Flower Pot for one Grog in a Mortar and Pestle or two in a Quern.
 
-**Gold is casting-only.** Put Raw Gold, Gold Ore, Deepslate Gold Ore or Nether Gold Ore in the Crucible. Use Bellows to reach 1064°C. Each piece melts directly into 144 mB of molten gold. Pour into an Ingot Mold and collect one Gold Ingot after four seconds.
+**Gold is casting-only.** Put Raw Gold, Gold Ore, Deepslate Gold Ore or Nether Gold Ore in the Crucible. Supply compressed air to reach 1064°C. Each piece melts directly into 144 mB of molten gold. Pour into an Ingot Mold and collect one Gold Ingot after four seconds.
 
-**Iron** makes one billet per piece of raw iron, washed iron or iron ore at 750°C. Melt the billet at 1125°C and pour 144 mB per ingot. Iron cools in five seconds. These are gameplay temperatures. Direct furnace and blast furnace recipes for these ores are disabled by default. Look up the ore, billet, fluid or ingot in JEI under **Smelting** and **Casting**.
+**Iron** yields one billet per piece. Washed Iron needs 750°C and fuel alone. Raw Iron and iron ore blocks need 850°C and compressed air. Melt the billet at 1125°C and pour 144 mB per ingot. Iron cools in five seconds. These are gameplay temperatures. Direct furnace and blast furnace recipes for these ores are disabled by default. Look up the ore, billet, fluid or ingot in JEI under **Smelting** and **Casting**.
 
 **Moving molten metal** requires an iron bucket. Close the spout and add matching billets or gold ore while the metal is hot. Seven portions make 1008 mB. Filling a bucket takes 1000 mB and leaves 8 mB in the Crucible. Use the filled bucket on another Crucible to empty it. A clay bucket breaks on contact with molten metal.
 
@@ -124,7 +124,7 @@ Firstworks can stand alone as a tactile early-game overhaul or serve as the prim
 Optional integrations make the systems readable without replacing their in-world character:
 
 - **Jade** shows live status for Barrels, Looms, Brick Molds, Mortar & Pestle, Querns, Charcoal Mounds/Piles, Pottery Wheels, Stone Anvils, Kilns, Smelters, and Bellows airflow.
-- **JEI** adds categories for Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, Workshop Processing, Kiln Heating, Cooling Treatment, and Charcoal Mound information. Workshop views include station catalysts, Bellows requirements, and pack-added Crucible fuels.
+- **JEI** adds categories for Barrel Processing, Hand Spinning, Loom Weaving, Brick Molding, Mortar Grinding, Quern Grinding, Workshop Processing, Kiln Heating, Air Compression, Air-Assisted Heating, Smelting, Casting, Cooling Treatment, and Charcoal Mound information. Workshop views include station catalysts, Bellows requirements, and native furnace fuels.
 - **KubeJS** supports custom recipes, wood registration, and start/completion lifecycle events, including cancellable workshop starts.
 
 For the full recipe schemas, public tags, configuration options, automation contract, and KubeJS examples, see the [Packmaker Guide](https://github.com/UpperMoon0/Firstworks/blob/main/docs/PACKMAKERS.md).

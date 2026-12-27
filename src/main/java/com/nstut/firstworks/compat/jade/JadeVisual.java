@@ -30,6 +30,13 @@ final class JadeVisual {
         return id == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.get(id).getDefaultInstance();
     }
 
+    static void fire(ITooltip tooltip, Component label) {
+        var helper = IElementHelper.get();
+        tooltip.add(helper.sprite(ResourceLocation.withDefaultNamespace("container/furnace/lit_progress"), 10, 10));
+        tooltip.append(helper.spacer(3, 0));
+        tooltip.append(label);
+    }
+
     static void row(ITooltip tooltip, String id, Component label) {
         ItemStack icon = stack(id);
         if (icon.isEmpty()) {

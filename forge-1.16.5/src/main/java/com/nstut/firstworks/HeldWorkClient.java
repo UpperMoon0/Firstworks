@@ -78,7 +78,7 @@ public final class HeldWorkClient {
             } else if (block instanceof HeatStation) {
                 HeatInventory.Station kind = HeatStation.kind(((HeatStation) block).defaultBlockState());
                 if (kind == HeatInventory.Station.KILN || kind == HeatInventory.Station.CRUCIBLE_FURNACE)
-                    event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.workshop.ignite"));
+                    event.getToolTip().add(new net.minecraft.util.text.TranslationTextComponent("hint.firstworks.workshop.firing"));
             }
         }
         if (event.getItemStack().getItem() instanceof HandSpindle)

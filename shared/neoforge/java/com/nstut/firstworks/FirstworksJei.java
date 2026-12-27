@@ -28,10 +28,14 @@ public final class FirstworksJei implements IModPlugin {
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
         IGuiHelper foundryGui = registration.getJeiHelpers().getGuiHelper();
+        compression = new CastCategory(foundryGui, "air_compression", null);
+        airHeating = new CastCategory(foundryGui, "air_heating", null);
         smelting = new CastCategory(foundryGui, "smelting", "crucible_furnace");
         casting = new CastCategory(foundryGui, "casting", "casting_mold");
         resin = new ResinCategory(foundryGui);
         registration.addRecipeCategories(resin);
+        registration.addRecipeCategories(compression);
+        registration.addRecipeCategories(airHeating);
         registration.addRecipeCategories(smelting);
         registration.addRecipeCategories(casting);
         categories.clear();
@@ -132,6 +136,8 @@ public final class FirstworksJei implements IModPlugin {
     }
 
     @Override public void registerRecipes(IRecipeRegistration registration) {
+        List<CastRow> strokes = new java.util.ArrayList<>();
+        List<CastRow> stages = new java.util.ArrayList<>();
         List<CastRow> heats = new java.util.ArrayList<>();
         List<CastRow> pours = new java.util.ArrayList<>();
         for (Foundry.Page page : Foundry.displayPages(HeatData.RAW, HeatData.INGOT,
@@ -143,7 +149,11 @@ public final class FirstworksJei implements IModPlugin {
                 PortSettings.active.airUseHigh,
                 PortSettings.active.crucibleHeatingRate)) {
             CastRow row = new CastRow(page);
-            if (row.available()) (page.smelting() ? heats : pours).add(row);
+            if (!row.available()) continue;
+            if (page.compression()) strokes.add(row);
+            else if (page.airHeating()) stages.add(row);
+            else if (page.smelting()) heats.add(row);
+            else pours.add(row);
         }
         List<ItemStack> logs = new java.util.ArrayList<>();
         List<ItemStack> knives = new java.util.ArrayList<>();
@@ -160,6 +170,8 @@ public final class FirstworksJei implements IModPlugin {
                     new ResinRow(logs, knives, false), new ResinRow(logs, knives, true));
             registration.addRecipes(resin.type, harvests);
         }
+        registration.addRecipes(compression.type, strokes);
+        registration.addRecipes(airHeating.type, stages);
         registration.addRecipes(smelting.type, heats);
         registration.addRecipes(casting.type, pours);
         ProcessDisplay.pages(PortSettings.active, (item, key, args) ->
@@ -175,6 +187,10 @@ public final class FirstworksJei implements IModPlugin {
     }
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        registration.addRecipeCatalyst(stack("firstworks:bellows", 1), compression.type);
+        registration.addRecipeCatalyst(stack("firstworks:crucible_furnace", 1), airHeating.type);
+        registration.addRecipeCatalyst(stack("firstworks:tuyere", 1), airHeating.type);
+        registration.addRecipeCatalyst(stack("firstworks:bellows", 1), airHeating.type);
         for (String id : FoundryDisplay.SMELTING)
             registration.addRecipeCatalyst(stack("firstworks:" + id, 1), smelting.type);
         for (String id : FoundryDisplay.CASTING)
@@ -278,7 +294,7 @@ public final class FirstworksJei implements IModPlugin {
     }
 
     private ResinCategory resin;
-    private CastCategory smelting, casting;
+    private CastCategory smelting, casting, compression, airHeating;
 
     private static final class CastRow {
         final Foundry.Page page;
@@ -288,7 +304,7 @@ public final class FirstworksJei implements IModPlugin {
             this.page = page;
             input = stack(page.input, page.count);
             output = stack(page.output, 1);
-            for (String id : page.stations()) stations.add(stack("firstworks:" + id, 1));
+            for (String id : page.stations(PortSettings.active.crucibleBaseTemperature)) stations.add(stack("firstworks:" + id, 1));
         }
 
         boolean available() {
@@ -297,7 +313,8 @@ public final class FirstworksJei implements IModPlugin {
         }
 
         String temperature() {
-            return page.smelting() ? PortSettings.active.heatTemperatureUnit.format(page.temperature) : "";
+            if (page.compression()) return TEXT.translate("jei.firstworks.pump_once");
+            return page.smelting() || page.airHeating() ? PortSettings.active.heatTemperatureUnit.format(page.temperature) : "";
         }
 
         String label() {
@@ -314,7 +331,8 @@ public final class FirstworksJei implements IModPlugin {
         CastCategory(IGuiHelper gui, String id, String item) {
             this.id = id;
             type = RecipeType.create("firstworks", id, CastRow.class);
-            icon = gui.createDrawableItemStack(stack("firstworks:" + item, 1));
+            icon = item == null ? gui.drawableBuilder(Identifier.parse("firstworks:" + "textures/gui/" + id + ".png"), 0, 0, 16, 16)
+                    .setTextureSize(16, 16).build() : gui.createDrawableItemStack(stack("firstworks:" + item, 1));
         }
         @Override public RecipeType<CastRow> getRecipeType() { return type; }
         @Override public IDrawable getIcon() { return icon; }
@@ -329,7 +347,7 @@ public final class FirstworksJei implements IModPlugin {
             if (!row.output.isEmpty()) layout.addSlot(RecipeIngredientRole.OUTPUT, 144, y)
                     .setOutputSlotBackground().addItemStack(row.output);
             for (int j = 0; j < row.stations.size(); j++)
-                layout.addSlot(RecipeIngredientRole.CRAFTING_STATION, FoundryDisplay.stationX(row.stations.size(), j), y)
+                layout.addSlot(RecipeIngredientRole.CRAFTING_STATION, FoundryDisplay.stationX(row.page, row.stations.size(), j), y)
                         .setStandardSlotBackground().addItemStack(row.stations.get(j));
             if (page.fluid != null) layout.addSlot(page.fluidIn ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT,
                     FoundryDisplay.fluidX(page), y).setStandardSlotBackground()

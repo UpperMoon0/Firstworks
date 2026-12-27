@@ -36,7 +36,6 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
     private static final String INPUT_COUNT = "FirstworksWorkshopInputCount";
     private static final String CATALYST = "FirstworksWorkshopCatalyst";
     private static final String CATALYST_COUNT = "FirstworksWorkshopCatalystCount";
-    private static final String FUEL_COUNT = "FirstworksWorkshopFuelCount";
     private static final String OUTPUT = "FirstworksWorkshopOutput";
     private static final String OUTPUT_COUNT = "FirstworksWorkshopOutputCount";
     private static final String RESULT = "FirstworksWorkshopResult";
@@ -73,6 +72,8 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         // The workpiece drives forging hints, but a catalyst may be collected first.
         var collection = workshop.nextCollectionStack();
         JadeVisual.put(data, "Catalyst", workshop.getCatalyst());
+        data.remove("FWCountFuel");
+        data.remove("FWIconFuel");
         JadeVisual.put(data, "Fuel", workshop.getFuel());
         JadeVisual.put(data, "Collection", collection);
         double collectionTemperature = collection == visible ? itemTemperature
@@ -97,7 +98,10 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
         data.putBoolean("NeedsIgnition", workshop.needsIgnition());
         putStack(data, INPUT, INPUT_COUNT, workshop.getInput());
         putStack(data, CATALYST, CATALYST_COUNT, workshop.getCatalyst());
-        data.putInt(FUEL_COUNT, workshop.getFuel().getCount());
+        var fuel = workshop.getFuel();
+        long queued = (long) fuel.getCount() * Math.max(0, fuel.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING));
+        data.putLong("FuelSeconds", (queued + workshop.getBurnTicks() + 19) / 20);
+        data.putBoolean("FuelRemainder", !fuel.isEmpty() && queued == 0);
         putStack(data, OUTPUT, OUTPUT_COUNT, workshop.getOutput());
         data.putInt(PROGRESS, workshop.getProgress());
         if (WorkshopRecipe.CRUCIBLE_FURNACE.equals(workshop.station())) {
@@ -169,10 +173,19 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
             if (data.getInt("RiseSeconds") > 0) JadeVisual.row(tooltip, "minecraft:clock",
                     Component.translatable("jade.firstworks.air.heating", data.getInt("RiseSeconds")));
         }
-        if (data.getInt("BurnTicks") > 0) JadeVisual.row(tooltip, "minecraft:campfire", Component.translatable("jade.firstworks.workshop.burn_time",
-                (data.getInt("BurnTicks") + 19) / 20).withStyle(ChatFormatting.GOLD));
-        if (data.getBoolean("NeedsIgnition") && !WorkshopRecipe.KILN.equals(station)) JadeVisual.row(tooltip, "firstworks:fire_starter", Component.translatable("hint.firstworks.workshop.ignite")
-                .withStyle(ChatFormatting.YELLOW));
+        boolean kiln = WorkshopRecipe.KILN.equals(station);
+        if (kiln || WorkshopRecipe.CRUCIBLE_FURNACE.equals(station)) {
+            long seconds = data.getLong("FuelSeconds");
+            if (seconds > 0) JadeVisual.fire(tooltip, Component.translatable(
+                    "jade.firstworks.workshop.fuel_reserve", seconds).withStyle(ChatFormatting.GOLD));
+            if (data.getBoolean("FuelRemainder")) {
+                JadeVisual.row(tooltip, data.getString("FWIconFuel"), Component.translatable("jade.firstworks.workshop.remainder"));
+            } else if (!(kiln && (data.getBoolean("KilnCannotHeat") || data.getBoolean("ReheatingBlocked")))) {
+                if (seconds == 0) JadeVisual.fire(tooltip, Component.translatable("jade.firstworks.workshop.needs_fuel"));
+                else if (data.getBoolean("NeedsIgnition")) tooltip.add(Component.translatable("hint.firstworks.workshop.ignite")
+                        .withStyle(ChatFormatting.YELLOW));
+            }
+        }
         boolean locked = data.getBoolean("ReheatingBlocked");
         if (data.getBoolean("Heatable")) {
             float heat = data.getFloat("Heat");
@@ -212,9 +225,7 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
                 JadeVisual.row(tooltip, data.getString("FWIconCatalyst"), Component.translatable("jade.firstworks.workshop.catalyst",
                         data.getInt(CATALYST_COUNT), Component.translatable(data.getString(CATALYST))));
             }
-            if (data.getInt(FUEL_COUNT) > 0) {
-                JadeVisual.row(tooltip, data.getString("FWIconFuel"), Component.translatable("jade.firstworks.workshop.fuel_reserve", data.getInt(FUEL_COUNT)));
-            }
+            if (WorkshopRecipe.CRUCIBLE_FURNACE.equals(station)) return;
             tooltip.add(Component.translatable(WorkshopRecipe.POTTERY_WHEEL.equals(station)
                     ? "jade.firstworks.workshop.batch" : "jade.firstworks.workshop.empty"));
             return;
@@ -225,9 +236,8 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
                 tooltip.add(Component.translatable("jade.firstworks.kiln.retrieve").withStyle(ChatFormatting.YELLOW));
                 return;
             }
-            tooltip.add(Component.translatable(data.getInt("BurnTicks") > 0
-                    ? "jade.firstworks.kiln.heating" : data.getBoolean("NeedsIgnition")
-                            ? "hint.firstworks.workshop.ignite" : "jade.firstworks.workshop.needs_fuel").withStyle(ChatFormatting.GRAY));
+            if (data.getInt("BurnTicks") > 0) tooltip.add(Component.translatable("jade.firstworks.kiln.heating")
+                    .withStyle(ChatFormatting.GRAY));
             return;
         }
 
@@ -284,12 +294,6 @@ public enum WorkshopProgressProvider implements IBlockComponentProvider, IServer
                 BoxStyle.getTransparent(), false).size(new Vec2(140, 12)));
 
         if (WorkshopRecipe.CRUCIBLE_FURNACE.equals(station)) {
-            int fuel = data.getInt(FUEL_COUNT);
-            if (fuel == 0 && data.getInt("BurnTicks") == 0 && !data.getBoolean(RUNNING) && progress == 0) {
-                JadeVisual.row(tooltip, "minecraft:coal", Component.translatable("jade.firstworks.workshop.needs_fuel")
-                        .withStyle(ChatFormatting.YELLOW));
-            }
-
             if (data.getDouble("Temperature") < data.getInt("RequiredTemperature"))
                 tooltip.add(Component.translatable("jade.firstworks.workshop.required_temperature",
                         unit.format(data.getInt("RequiredTemperature"))).withStyle(ChatFormatting.YELLOW));

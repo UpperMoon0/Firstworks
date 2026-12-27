@@ -59,7 +59,7 @@ public abstract class WorkshopBlock extends BaseEntityBlock {
             java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         if (station.equals(WorkshopRecipe.KILN) || station.equals(WorkshopRecipe.CRUCIBLE_FURNACE))
-            tooltip.add(net.minecraft.network.chat.Component.translatable("hint.firstworks.workshop.ignite"));
+            tooltip.add(net.minecraft.network.chat.Component.translatable("hint.firstworks.workshop.firing"));
     }
 
     public String station() {

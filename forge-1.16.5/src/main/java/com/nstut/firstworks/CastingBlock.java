@@ -378,7 +378,7 @@ public final class CastingBlock extends net.minecraft.block.ContainerBlock {
         }
         if (n >= LIQUID) hint(player, tank.frozen ? "frozen" : "liquid", tank.amount, tank.fluid, (int) degrees);
         else if (n >= SOLID) hint(player, "billet", units(n), (int) degrees);
-        else if (!Foundry.oreBillet(tank.item).isEmpty()) hint(player, "ore", (int) degrees);
+        else if (!Foundry.oreBillet(tank.item).isEmpty()) hint(player, "ore", (int) degrees, Foundry.smeltTemperature(tank.item));
         else hint(player, "charge", units(n), (int) degrees);
     }
 

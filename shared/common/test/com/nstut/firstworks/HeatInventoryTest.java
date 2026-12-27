@@ -736,10 +736,26 @@ public class HeatInventoryTest {
                 .orElseThrow(() -> new AssertionError("Missing " + key));
     }
 
+    @Test public void smelterDistinguishesFuelFromRemaindersAndWorkpieces() {
+        StationReadout cold = readHeat(CRUCIBLE_FURNACE, false, false, 0);
+        row(cold, "jade.firstworks.workshop.needs_fuel");
+        assertFalse(cold.lines.stream().anyMatch(line -> line[0].endsWith(".empty")));
+        slots.fuel = slots.create("coal", 8);
+        StationReadout ready = readHeat(CRUCIBLE_FURNACE, false, false, 0);
+        row(ready, "hint.firstworks.workshop.ignite");
+        assertEquals("640", row(ready, "jade.firstworks.workshop.fuel_reserve")[1]);
+        slots.burn = 100;
+        slots.fuel = slots.create("minecraft:bucket", 1);
+        StationReadout spent = readHeat(CRUCIBLE_FURNACE, false, false, 0);
+        row(spent, "jade.firstworks.workshop.remainder");
+        assertEquals("5", row(spent, "jade.firstworks.workshop.fuel_reserve")[1]);
+        assertFalse(spent.lines.stream().anyMatch(line -> line[0].endsWith(".ignite")));
+    }
+
     @Test public void jadeUsesPickupOrderAndSavedHeatEvenWhenReheatingIsBlocked() {
         slots.fuel = slots.create("coal", 2);
         StationReadout empty = readHeat(KILN, false, false, 0);
-        assertEquals("2", row(empty, "jade.firstworks.workshop.fuel_reserve")[1]);
+        assertEquals("160", row(empty, "jade.firstworks.workshop.fuel_reserve")[1]);
         row(empty, "hint.firstworks.workshop.ignite");
         slots.input = slots.create(HeatData.INGOT, 1);
         slots.heat(slots.input, 900, 10);
