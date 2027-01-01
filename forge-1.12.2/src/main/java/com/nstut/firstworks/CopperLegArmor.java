@@ -2,6 +2,7 @@ package com.nstut.firstworks;
 
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemArmor;
@@ -33,15 +34,34 @@ final class CopperLegArmor extends ItemArmor {
 
         private Model(boolean leggings) {
             super(leggings ? 0.5F : 1.0F);
-            bipedRightLeg.addChild(detail(leggings, false));
-            bipedLeftLeg.addChild(detail(leggings, true));
+            if (leggings) {
+                // Match the chest footprint at body Y=13, moving with the torso instead of the legs.
+                // Legacy boxes only support uniform inflation. Scale just this child vertically.
+                ModelRenderer plate = new ModelRenderer(this, 0, 0) {
+                    @Override
+                    public void render(float scale) {
+                        GlStateManager.pushMatrix();
+                        try {
+                            GlStateManager.translate(0, 13 * scale, 0);
+                            GlStateManager.scale(1, 3.9F / 7, 1);
+                            super.render(scale);
+                        } finally {
+                            GlStateManager.popMatrix();
+                        }
+                    }
+                };
+                plate.addBox(-4, 1, -2, 8, 5, 4, 1.0F);
+                bipedBody.addChild(plate);
+            } else {
+                bipedRightLeg.addChild(lining(false));
+                bipedLeftLeg.addChild(lining(true));
+            }
         }
 
-        private ModelRenderer detail(boolean leggings, boolean mirror) {
-            // Raised thigh plates use the unused sleeves. Recessed boot lining uses the blank upper corner.
-            ModelRenderer part = new ModelRenderer(this, 40, leggings ? 16 : 0);
+        private ModelRenderer lining(boolean mirror) {
+            ModelRenderer part = new ModelRenderer(this, 40, 0);
             part.mirror = mirror;
-            part.addBox(-2, 0, -2, 4, 12, 4, leggings ? 1.0F : 0.5F);
+            part.addBox(-2, 0, -2, 4, 12, 4, 0.5F);
             return part;
         }
     }

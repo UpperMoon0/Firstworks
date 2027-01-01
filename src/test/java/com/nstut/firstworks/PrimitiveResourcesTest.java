@@ -34,6 +34,11 @@ class PrimitiveResourcesTest {
                 assertEquals(slit && !fastener ? 0 : 255, outer.getRGB(x, y) >>> 24);
             }
         }
+        // Distinct right and left highlights in the continuous eight-pixel front and back.
+        assertEquals(0xff8a4129, inner.getRGB(4, 4));
+        assertEquals(0xff9c4e31, inner.getRGB(8, 4));
+        assertEquals(0xff54281a, inner.getRGB(16, 4));
+        assertEquals(0xffc15a36, inner.getRGB(20, 4));
         for (int y = 20; y < 32; y++) {
             for (int x = 16; x < 40; x++)
                 assertEquals(255, outer.getRGB(x, y) >>> 24, "Chest at " + x + "," + y);
@@ -41,7 +46,6 @@ class PrimitiveResourcesTest {
                 assertEquals(y >= 29 ? 255 : 0, boots.getRGB(x, y) >>> 24, "Boot at " + x + "," + y);
             assertEquals(y < 24 ? 255 : 0, outer.getRGB(47, y) >>> 24, "Inner shoulder at " + y);
             assertEquals(y < 22 ? 255 : 0, outer.getRGB(44, y) >>> 24, "Outer shoulder at " + y);
-            assertEquals(y < 25 ? 255 : 0, inner.getRGB(45, y) >>> 24, "Raised plate at " + y);
             for (int x = 0; x < 16; x++) {
                 assertEquals(y >= 29 ? 255 : 0, boots.getRGB(40 + x, y - 16) >>> 24, "Lining at " + y);
                 assertEquals(0, outer.getRGB(40 + x, y - 16) >>> 24, "Helmet overlay at " + y);
