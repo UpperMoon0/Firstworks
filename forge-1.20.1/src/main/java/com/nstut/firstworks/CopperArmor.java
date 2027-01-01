@@ -12,7 +12,9 @@ enum CopperArmor implements ArmorMaterial {
     static void register(DeferredRegister<Item> items) {
         for (ArmorItem.Type slot : ArmorItem.Type.values()) {
             items.register("copper_" + slot.getName(), () ->
-                    new ArmorItem(INSTANCE, slot, new Item.Properties()));
+                    slot == ArmorItem.Type.LEGGINGS || slot == ArmorItem.Type.BOOTS
+                            ? new CopperLegArmor(slot)
+                            : new ArmorItem(INSTANCE, slot, new Item.Properties()));
         }
     }
 

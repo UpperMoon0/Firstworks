@@ -8,6 +8,11 @@ import com.nstut.firstworks.content.KnifeItem;
 import com.nstut.firstworks.content.TanninSolutionBucketItem;
 import com.nstut.firstworks.content.TreeBarkItem;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.FlintAndSteelItem;
@@ -237,8 +242,17 @@ public final class ModItems {
         ARMOR.register(bus);
         for (ArmorItem.Type type : new ArmorItem.Type[]{ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE,
                 ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS}) {
-            ITEMS.register("copper_" + type.getName(), () -> new ArmorItem(COPPER_ARMOR, type,
-                    new Item.Properties().durability(type.getDurability(11))));
+            ITEMS.register("copper_" + type.getName(), () -> {
+                var properties = new Item.Properties().durability(type.getDurability(11));
+                if (type != ArmorItem.Type.BOOTS) return new ArmorItem(COPPER_ARMOR, type, properties);
+                return new ArmorItem(COPPER_ARMOR, type, properties) {
+                    @Override
+                    public ResourceLocation getArmorTexture(ItemStack stack, Entity wearer, EquipmentSlot slot,
+                                                            ArmorMaterial.Layer layer, boolean innerModel) {
+                        return Firstworks.id("textures/models/armor/copper_boots.png");
+                    }
+                };
+            });
         }
         com.nstut.firstworks.ToolTypes.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         com.nstut.firstworks.Foundry.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());

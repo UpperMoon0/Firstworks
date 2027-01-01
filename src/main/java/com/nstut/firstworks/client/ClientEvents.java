@@ -5,7 +5,14 @@ import com.nstut.firstworks.content.ColoredFleeceItem;
 import com.nstut.firstworks.registry.ModBlockEntities;
 import com.nstut.firstworks.registry.ModFluids;
 import com.nstut.firstworks.registry.ModItems;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -21,6 +28,18 @@ import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtension
 
 @EventBusSubscriber(modid = Firstworks.MOD_ID, value = Dist.CLIENT)
 public final class ClientEvents {
+
+    @SubscribeEvent
+    public static void copperLegArmor(RegisterClientExtensionsEvent event) {
+        event.registerItem(new IClientItemExtensions() {
+            @Override
+            public HumanoidModel<?> getHumanoidArmorModel(LivingEntity wearer, ItemStack stack,
+                                                         EquipmentSlot slot, HumanoidModel<?> original) {
+                return CopperLegArmorModel.forSlot(slot, original);
+            }
+        }, BuiltInRegistries.ITEM.get(Firstworks.id("copper_leggings")),
+                BuiltInRegistries.ITEM.get(Firstworks.id("copper_boots")));
+    }
 
     @SubscribeEvent
     public static void heatBuffer(net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent event) {

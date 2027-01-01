@@ -12,7 +12,9 @@ enum CopperArmor implements IArmorMaterial {
     static void register(DeferredRegister<Item> items) {
         for (net.minecraft.inventory.EquipmentSlotType slot : new net.minecraft.inventory.EquipmentSlotType[]{net.minecraft.inventory.EquipmentSlotType.HEAD, net.minecraft.inventory.EquipmentSlotType.CHEST, net.minecraft.inventory.EquipmentSlotType.LEGS, net.minecraft.inventory.EquipmentSlotType.FEET}) {
             items.register("copper_" + new String[]{"boots","leggings","chestplate","helmet"}[slot.getIndex()], () ->
-                    new ArmorItem(INSTANCE, slot, CreativeGroup.properties()));
+                    slot == net.minecraft.inventory.EquipmentSlotType.LEGS || slot == net.minecraft.inventory.EquipmentSlotType.FEET
+                            ? new CopperLegArmor(slot)
+                            : new ArmorItem(INSTANCE, slot, CreativeGroup.properties()));
         }
     }
 
