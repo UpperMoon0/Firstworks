@@ -1097,8 +1097,8 @@ def generate(target, out):
     generate_progression(target, out, resources, modern)
     gear = () if modern else COPPER_GEAR
     if gear:
-        for layer in (1, 2):
-            path = f"textures/models/armor/copper_layer_{layer}.png"
+        for layer in ("layer_1", "layer_2", "boots"):
+            path = f"textures/models/armor/copper_{layer}.png"
             (assets / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ASSETS / path, assets / path)
     tool_ids = ", ".join(map(json.dumps, (*TOOLS, *BUCKETS, *gear)))

@@ -200,7 +200,9 @@ public final class Firstworks {
         for (net.minecraft.inventory.EntityEquipmentSlot slot : net.minecraft.inventory.EntityEquipmentSlot.values()) {
             if (slot.getSlotType() == net.minecraft.inventory.EntityEquipmentSlot.Type.ARMOR)
                 registerTool(event, "copper_" + new String[]{"boots","leggings","chestplate","helmet"}[slot.getIndex()],
-                        new net.minecraft.item.ItemArmor(COPPER_ARMOR, 0, slot));
+                        slot == net.minecraft.inventory.EntityEquipmentSlot.LEGS || slot == net.minecraft.inventory.EntityEquipmentSlot.FEET
+                                ? new CopperLegArmor(COPPER_ARMOR, slot)
+                                : new net.minecraft.item.ItemArmor(COPPER_ARMOR, 0, slot));
         }
         PrimitiveTools.register((id, item) -> registerTool(event, id, item), "flint", PrimitiveTools.FLINT);
         registerTool(event, "clay_bucket", CLAY_BUCKET);

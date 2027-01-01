@@ -36,8 +36,8 @@ def check_jar(path, target, release, version):
             if modern and f"data/firstworks/recipe/{gear}.json" in jar.namelist():
                 raise ValueError(f"{target}: duplicate vanilla {gear}")
         if not modern:
-            for layer in (1, 2):
-                jar.getinfo(f"assets/firstworks/textures/models/armor/copper_layer_{layer}.png")
+            for layer in ("layer_1", "layer_2", "boots"):
+                jar.getinfo(f"assets/firstworks/textures/models/armor/copper_{layer}.png")
         entry = jar.read("com/nstut/firstworks/Firstworks.class")
         if int.from_bytes(entry[6:8], "big") != release + 44:
             raise ValueError(f"Wrong Java release in {path}")

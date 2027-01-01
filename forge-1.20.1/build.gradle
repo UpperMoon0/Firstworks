@@ -3,6 +3,8 @@ plugins {
     id 'net.minecraftforge.gradle' version '6.0.54'
 }
 
+sourceSets.main.java.srcDir '../shared/humanoid/java'
+
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 def gameTestDir = file(project.hasProperty("testJade") ? "build/jade-run" :

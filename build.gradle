@@ -24,6 +24,8 @@ base {
     archivesName = mod_id
 }
 
+sourceSets.main.java.srcDir 'shared/humanoid/java'
+
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 configurations {

@@ -21,22 +21,39 @@ class PrimitiveResourcesTest {
         Path dir = Path.of("src/main/resources/assets/firstworks/textures/models/armor");
         var outer = javax.imageio.ImageIO.read(dir.resolve("copper_layer_1.png").toFile());
         var inner = javax.imageio.ImageIO.read(dir.resolve("copper_layer_2.png").toFile());
-        for (var layer : List.of(outer, inner)) {
+        var boots = javax.imageio.ImageIO.read(dir.resolve("copper_boots.png").toFile());
+        for (var layer : List.of(outer, inner, boots)) {
             assertEquals(64, layer.getWidth());
             assertEquals(32, layer.getHeight());
         }
-        // Helmet sides and crown, chest and sleeves, boot soles, trouser legs and waist.
-        for (int y = 0; y < 32; y++) {
-            for (int x = 0; x < 64; x++) {
-                boolean visor = y >= 11 && y < 16 && x >= 9 && x < 15;
-                boolean helmet = y < 8 ? x >= 8 && x < 24 : y < 16 && x < 32;
-                boolean torso = y >= 20 && x >= 16 && x < 56;
-                boolean caps = y >= 16 && y < 20 && (x >= 8 && x < 12 || x >= 20 && x < 36 || x >= 44 && x < 52);
-                boolean boots = y >= 27 && x < 16;
-                if (helmet || torso || caps || boots)
-                    assertEquals(visor ? 0 : 255, outer.getRGB(x, y) >>> 24, "Outer layer at " + x + "," + y);
-                if (y >= 20 && x < 16 || y >= 29 && x < 40)
-                    assertEquals(255, inner.getRGB(x, y) >>> 24, "Leggings at " + x + "," + y);
+        // The visor wraps around the helmet, with a small fastener on each side.
+        for (int y = 8; y < 16; y++) {
+            for (int x = 0; x < 32; x++) {
+                boolean slit = y == 11 || y == 12;
+                boolean fastener = x >= 2 && x <= 4 || x >= 19 && x <= 21;
+                assertEquals(slit && !fastener ? 0 : 255, outer.getRGB(x, y) >>> 24);
+            }
+        }
+        // Distinct right and left highlights in the continuous eight-pixel front and back.
+        assertEquals(0xff8a4129, inner.getRGB(4, 4));
+        assertEquals(0xff9c4e31, inner.getRGB(8, 4));
+        assertEquals(0xff54281a, inner.getRGB(16, 4));
+        assertEquals(0xffc15a36, inner.getRGB(20, 4));
+        for (int y = 20; y < 32; y++) {
+            for (int x = 16; x < 40; x++)
+                assertEquals(255, outer.getRGB(x, y) >>> 24, "Chest at " + x + "," + y);
+            for (int x = 0; x < 16; x++)
+                assertEquals(y >= 29 ? 255 : 0, boots.getRGB(x, y) >>> 24, "Boot at " + x + "," + y);
+            assertEquals(y < 24 ? 255 : 0, outer.getRGB(47, y) >>> 24, "Inner shoulder at " + y);
+            assertEquals(y < 22 ? 255 : 0, outer.getRGB(44, y) >>> 24, "Outer shoulder at " + y);
+            for (int x = 0; x < 16; x++) {
+                assertEquals(y >= 29 ? 255 : 0, boots.getRGB(40 + x, y - 16) >>> 24, "Lining at " + y);
+                assertEquals(0, outer.getRGB(40 + x, y - 16) >>> 24, "Helmet overlay at " + y);
+                assertEquals(0, outer.getRGB(x, y) >>> 24, "Unused leg at " + y);
+                boolean knee = (y == 25 || y == 27) && (x == 5 || x == 6);
+                boolean band = y == 26;
+                assertEquals(knee || band ? 255 : 0, inner.getRGB(x, y) >>> 24,
+                        "Inner leg at " + x + "," + y);
             }
         }
     }
